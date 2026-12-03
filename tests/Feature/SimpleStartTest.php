@@ -87,6 +87,18 @@ class SimpleStartTest extends TestCase
         $this->assertSame(1, (int) $lib->fresh()->simple_start);
     }
 
+    public function test_branch_already_saved_by_the_csv_import_starts_simple(): void
+    {
+        $lib = $this->newLibrary();
+        $branch = Branch::withoutGlobalScopes()->create(['library_id' => $lib->id, 'name' => 'From CSV', 'status' => 1]);
+
+        // the CSV import passes "had no branches before" because its branch is already saved
+        SimpleStart::prepareNewBranch($branch, $lib->id, 0, false);
+
+        $this->assertSame(FeatureToggles::basicHidden(), json_decode($branch->hide_field, true));
+        $this->assertSame(1, (int) $lib->fresh()->simple_start);
+    }
+
     public function test_existing_library_is_left_as_it_was(): void
     {
         [$lib] = $this->readyLibrary(0);

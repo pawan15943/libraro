@@ -15,8 +15,15 @@
 --    Run BEFORE deploying the code (the code reads libraries.simple_start).
 -- ---------------------------------------------------------------------
 
--- 1a. column
-ALTER TABLE `libraries` ADD COLUMN IF NOT EXISTS `simple_start` TINYINT(1) NOT NULL DEFAULT 0;
+-- 1a. column (works on MySQL and MariaDB: adds it only when it is missing)
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'libraries' AND COLUMN_NAME = 'simple_start');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `libraries` ADD COLUMN `simple_start` TINYINT(1) NOT NULL DEFAULT 0',
+    'SELECT ''simple_start already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
 
 -- 1b. mark the migration as run
 INSERT INTO `migrations` (`migration`, `batch`)

@@ -1546,10 +1546,20 @@ class Controller extends BaseController
 
             $branch_name = trim($data['branch_name']);
             $slug = Str::slug($branch_name);
+            $libraryHadBranches = Branch::withoutGlobalScopes()->where('library_id', $library_id)->exists();
             $branch = Branch::updateOrCreate(
                 ['name' => $branch_name, 'library_id' => $library_id, 'display_name' => trim($data['display_name']) ?? null],
                 ['slug' => $slug]
             );
+
+            // Simple start: a branch this CSV just created gets the same start as one made in the setup wizard
+            if ($branch && $branch->wasRecentlyCreated && $branch->hide_field === null) {
+                $branchesNow = Branch::where('library_id', $library_id)->count();
+                \App\Support\SimpleStart::prepareNewBranch($branch, (int) $library_id, $libraryHadBranches ? $branchesNow - 1 : 0, $libraryHadBranches);
+                if ($branch->isDirty('hide_field')) {
+                    $branch->save();
+                }
+            }
 
             if (!$branch) {
                 \Log::info('Branch creation returned null');

@@ -17,7 +17,7 @@ class SimpleStart
      * Call before a NEW branch is saved. First branch of a library: basic options + mark the library.
      * Later branch of a Simple start library: same options as its first branch.
      */
-    public static function prepareNewBranch(Branch $branch, int $libraryId, int $branchCount): void
+    public static function prepareNewBranch(Branch $branch, int $libraryId, int $branchCount, ?bool $hadBranches = null): void
     {
         $library = Library::withoutGlobalScopes()->find($libraryId);
         if (! $library) {
@@ -26,7 +26,8 @@ class SimpleStart
 
         // a library that once had branches (deleted since) is not new: leave it as it was
         // (withoutGlobalScopes also drops the soft-delete scope, so deleted branches count)
-        $hadBranches = Branch::withoutGlobalScopes()->where('library_id', $libraryId)->exists();
+        // ($hadBranches is passed by callers whose branch is already saved, e.g. the CSV import)
+        $hadBranches ??= Branch::withoutGlobalScopes()->where('library_id', $libraryId)->exists();
 
         if ($branchCount === 0 && ! $hadBranches) {
             $branch->hide_field = FeatureToggles::basicHideField();
