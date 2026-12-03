@@ -32,10 +32,10 @@
     [$psS, $psE] = $psShift->bookingTimes();
     $psTime = $psShift->isAnyTime() ? $psShift->timeLabel() : (($psShift->start_time && $psShift->end_time) ? $psFmt($psShift->start_time) . ' – ' . $psFmt($psShift->end_time) : '');
     $psSub = match ($psMode) {
-        'duration' => $psHrs . ' hr · pick time',
-        'free' => 'Your time & price',
-        'flexible' => $psHrs . ' hr · any time',
-        default => $psOn ? $psTime : 'Not free',
+        'duration' => __(':hrs hr · pick time', ['hrs' => $psHrs]),
+        'free' => __('Your time & price'),
+        'flexible' => __(':hrs hr · any time', ['hrs' => $psHrs]),
+        default => $psOn ? $psTime : __('Not free'),
     };
 @endphp
 <option value="{{ $psShift->id }}" data-mode="{{ $psMode }}" data-hours="{{ $psHrs }}" data-s="{{ $psS }}" data-e="{{ $psE }}" data-time="{{ $psTime }}" data-sub="{{ $psSub }}" @disabled(!$psOn) @selected($psOn && $psSelected === (string) $psShift->id)>{{ $psShift->name }}</option>

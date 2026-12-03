@@ -16,8 +16,8 @@
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h1 class="modal-title fs-5" id="cf-modal-label">Transactions</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h1 class="modal-title fs-5" id="cf-modal-label">{{ __('Transactions') }}</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
       </div>
       <div class="modal-body">
         <p id="transactionPendingBadge" class="small text-muted mb-2 d-none"></p>
@@ -26,34 +26,34 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Plan Price</th>
-                <th>Other Addon Cost <span class="fw-normal text-muted small">(Locker | miscellaneous | token)</span></th>
-                <th>Discount on Plan Price</th>
-                <th>Paid Amt</th>
-                <th>Pending Amt</th>
-                <th>Payment Date</th>
-                <th>Payment Mode</th>
-                <th>Download Receipt</th>
+                <th>{{ __('Plan Price') }}</th>
+                <th>{{ __('Other Addon Cost') }} <span class="fw-normal text-muted small">({{ __('Locker') }} | {{ __('miscellaneous') }} | {{ __('token') }})</span></th>
+                <th>{{ __('Discount on Plan Price') }}</th>
+                <th>{{ __('Paid Amt') }}</th>
+                <th>{{ __('Pending Amt') }}</th>
+                <th>{{ __('Payment Date') }}</th>
+                <th>{{ __('Payment Mode') }}</th>
+                <th>{{ __('Download Receipt') }}</th>
               </tr>
             </thead>
             <tbody id="transactionTableBody">
               <tr>
-                <td colspan="9" class="text-center text-muted">Open from a learner row to load data.</td>
+                <td colspan="9" class="text-center text-muted">{{ __('Open from a learner row to load data.') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <h6 class="mb-2">All activity for this learner</h6>
+        <h6 class="mb-2">{{ __('All activity for this learner') }}</h6>
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0">
             <thead>
               <tr>
-                <th>Particular</th>
-                <th>Payment Type</th>
-                <th>Payment Mode</th>
-                <th>Amt.</th>
-                <th>Payment Date</th>
-                <th>Dr / Cr</th>
+                <th>{{ __('Particular') }}</th>
+                <th>{{ __('Payment Type') }}</th>
+                <th>{{ __('Payment Mode') }}</th>
+                <th>{{ __('Amt.') }}</th>
+                <th>{{ __('Payment Date') }}</th>
+                <th>{{ __('Dr / Cr') }}</th>
               </tr>
             </thead>
             <tbody id="activityTableBody">
@@ -65,7 +65,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">{{ __('Close') }}</button>
       </div>
     </div>
   </div>
@@ -73,8 +73,8 @@
 {{-- Large profile preview — keep display:flex for centering --}}
 <div id="imageViewModal" class="image-modal lml-photo" style="display:none;opacity:0;" aria-hidden="true">
     <div class="image-modal-content">
-        <span class="close-modal" role="button" tabindex="0" aria-label="Close">&times;</span>
-        <img src="" id="modalImage" alt="Profile photo preview">
+        <span class="close-modal" role="button" tabindex="0" aria-label="{{ __('Close') }}">&times;</span>
+        <img src="" id="modalImage" alt="{{ __('Profile photo preview') }}">
     </div>
 </div>
 
@@ -97,17 +97,17 @@ $lmlPay = request()->get('payment_filter');
 $lmlUrl = fn ($params) => route('learners', array_filter(array_merge(request()->except(['page', 'status', 'payment_filter']), $params), fn ($v) => $v !== null && $v !== ''));
 $lmlTiles = [
     // "All members" lists current members and future bookings together
-    ['All members', $lmlCounts['all'] ?? $learners->total(), $lmlUrl([]), !$lmlStatus && !$lmlPay, 'users-round', 'acc'],
-    ['Active', $lmlCounts['active'] ?? null, $lmlUrl(['status' => 'active']), $lmlStatus === 'active', 'user-check', 'ok'],
-    ['About to expire', $lmlCounts['about_to_expire'] ?? null, $lmlUrl(['status' => 'about_to_expire']), $lmlStatus === 'about_to_expire', 'clock-alert', 'orange'],
-    ['Extension', $lmlCounts['extended'] ?? null, $lmlUrl(['status' => 'extended']), $lmlStatus === 'extended', 'hourglass', 'amber'],
-    ['Payment due', $lmlCounts['pending_payment'] ?? null, $lmlUrl(['payment_filter' => 'pending_payment']), $lmlPay === 'pending_payment', 'indian-rupee', 'bad'],
-    ['Non-expiry', $lmlCounts['non_expiry'] ?? null, $lmlUrl(['status' => 'non_expiry']), $lmlStatus === 'non_expiry', 'calendar-check', 'pink'],
-    ['Expired', $lmlPastCounts['expired'] ?? ($expired_seat ?? null), $lmlUrl(['status' => 'expired']), $lmlStatus === 'expired', 'calendar-x', 'mut'],
-    ['Closed', $lmlPastCounts['closed'] ?? null, $lmlUrl(['status' => 'closed']), $lmlStatus === 'closed', 'lock', 'gray'],
-    ['Deleted', $lmlPastCounts['deleted'] ?? null, $lmlUrl(['status' => 'deleted']), $lmlStatus === 'deleted', 'trash', 'bad'],
+    [__('All members'), $lmlCounts['all'] ?? $learners->total(), $lmlUrl([]), !$lmlStatus && !$lmlPay, 'users-round', 'acc'],
+    [__('Active'), $lmlCounts['active'] ?? null, $lmlUrl(['status' => 'active']), $lmlStatus === 'active', 'user-check', 'ok'],
+    [__('About to expire'), $lmlCounts['about_to_expire'] ?? null, $lmlUrl(['status' => 'about_to_expire']), $lmlStatus === 'about_to_expire', 'clock-alert', 'orange'],
+    [__('Extension'), $lmlCounts['extended'] ?? null, $lmlUrl(['status' => 'extended']), $lmlStatus === 'extended', 'hourglass', 'amber'],
+    [__('Payment due'), $lmlCounts['pending_payment'] ?? null, $lmlUrl(['payment_filter' => 'pending_payment']), $lmlPay === 'pending_payment', 'indian-rupee', 'bad'],
+    [__('Non-expiry'), $lmlCounts['non_expiry'] ?? null, $lmlUrl(['status' => 'non_expiry']), $lmlStatus === 'non_expiry', 'calendar-check', 'pink'],
+    [__('Expired'), $lmlPastCounts['expired'] ?? ($expired_seat ?? null), $lmlUrl(['status' => 'expired']), $lmlStatus === 'expired', 'calendar-x', 'mut'],
+    [__('Closed'), $lmlPastCounts['closed'] ?? null, $lmlUrl(['status' => 'closed']), $lmlStatus === 'closed', 'lock', 'gray'],
+    [__('Deleted'), $lmlPastCounts['deleted'] ?? null, $lmlUrl(['status' => 'deleted']), $lmlStatus === 'deleted', 'trash', 'bad'],
 ];
-$lmlTiles[] = ['Future bookings', $lmlPastCounts['future'] ?? null, $lmlUrl(['status' => 'future']), $lmlStatus === 'future', 'calendar-clock', 'gold'];
+$lmlTiles[] = [__('Future bookings'), $lmlPastCounts['future'] ?? null, $lmlUrl(['status' => 'future']), $lmlStatus === 'future', 'calendar-clock', 'gold'];
 
 $lmlSeatMap = collect(generateSeatNumbers())->keyBy('main');
 $lmlSeatLabel = function ($no) use ($lmlSeatMap) {
@@ -125,8 +125,8 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
 
     <div class="lml-head">
         <div>
-            <div class="lml-crumb">Library<x-lb-icon name="chevron-right" /><span>Members list</span></div>
-            <h1 class="lml-title">Members list</h1>
+            <div class="lml-crumb">{{ __('Library') }}<x-lb-icon name="chevron-right" /><span>{{ __('Members list') }}</span></div>
+            <h1 class="lml-title">{{ __('Members list') }}</h1>
         </div>
         @php
             // filters in use open the filter row; the icon shows how many
@@ -136,8 +136,8 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
         <div class="lml-head-r">
             @include('partials.view-toggles', ['vt' => (!in_array('24', $hiddenFields) && !empty($planTypeCounts)) ? ['counts', 'shifts', 'filters'] : ['counts', 'filters'], 'vtActive' => $vtActive])
             @if(!empty($hasPendingSyncLearners))
-            <a href="javascript:void(0)" class="lml-sync" id="btnSyncLearnerStatus" title="Recalculate & sync expired learner statuses">
-                <i class="fa-solid fa-arrows-rotate" id="syncStatusSpinIcon"></i> Sync status
+            <a href="javascript:void(0)" class="lml-sync" id="btnSyncLearnerStatus" title="{{ __('Recalculate & sync expired learner statuses') }}">
+                <i class="fa-solid fa-arrows-rotate" id="syncStatusSpinIcon"></i> {{ __('Sync status') }}
             </a>
             @endif
         </div>
@@ -146,7 +146,7 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
     <div id="lmlTop">
     {{-- Status tiles: one swipe row with arrows, shown by default (the counts icon still hides it) --}}
     <div class="lml-tilebar vt-on" data-vt="counts">
-        <button type="button" class="lml-tilenav lml-tilenav--prev" data-tilenav="-1" aria-label="Previous filters" hidden><x-lb-icon name="chevron-left" /></button>
+        <button type="button" class="lml-tilenav lml-tilenav--prev" data-tilenav="-1" aria-label="{{ __('Previous filters') }}" hidden><x-lb-icon name="chevron-left" /></button>
         <div class="lml-tiles" role="list">
             @foreach($lmlTiles as $t)
             <a href="{{ $t[2] }}" class="lml-tile lml-tile--{{ $t[5] }} {{ $t[3] ? 'is-on' : '' }}" @if($t[3]) aria-current="true" @endif data-lml-nav role="listitem">
@@ -155,19 +155,19 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
             </a>
             @endforeach
         </div>
-        <button type="button" class="lml-tilenav lml-tilenav--next" data-tilenav="1" aria-label="More filters" hidden><x-lb-icon name="chevron-right" /></button>
+        <button type="button" class="lml-tilenav lml-tilenav--next" data-tilenav="1" aria-label="{{ __('More filters') }}" hidden><x-lb-icon name="chevron-right" /></button>
     </div>
 
     @if(!in_array('24', $hiddenFields) && !empty($planTypeCounts))
     <div class="lml-shiftcounts" data-vt="shifts">
-        <span class="lml-shiftcounts-l">By shift</span>
+        <span class="lml-shiftcounts-l">{{ __('By shift') }}</span>
         @foreach($planTypeCounts as $plan)
         <span class="lml-sc" title="{{ $plan['name'] }}">{{ $plan['name'] }}<b>{{ $plan['count'] }}</b></span>
         @endforeach
         @if(!empty($genral_seat))
-        <span class="lml-sc">General<b>{{ $genral_seat }}</b></span>
+        <span class="lml-sc">{{ __('General') }}<b>{{ $genral_seat }}</b></span>
         @endif
-        <span class="lml-sc">Non-expiry<b>{{ $lmlCounts['non_expiry'] ?? 0 }}</b></span>
+        <span class="lml-sc">{{ __('Non-expiry') }}<b>{{ $lmlCounts['non_expiry'] ?? 0 }}</b></span>
     </div>
     @endif
     </div>
@@ -177,28 +177,28 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
         @can('has-permission', 'Filter')
         <label class="lml-search">
             <x-lb-icon name="search" />
-            <input type="search" name="search" id="search_learner_input" placeholder="Search by name, mobile or email" value="{{ request()->get('search') }}" autocomplete="off">
+            <input type="search" name="search" id="search_learner_input" placeholder="{{ __('Search by name, mobile or email') }}" value="{{ request()->get('search') }}" autocomplete="off">
             <span class="lml-spin" aria-hidden="true"></span>
         </label>
         {{-- status stays in view: current members, past bookings (history) and future bookings --}}
         <label class="lml-pick lml-pick--status">
             <x-lb-icon name="clock-3" />
-            <select name="status" id="status" aria-label="Status">
-                <optgroup label="Current">
-                    <option value="">All current</option>
-                    <option value="active" @selected($lmlStatus == 'active')>Active</option>
-                    <option value="about_to_expire" @selected($lmlStatus == 'about_to_expire')>About to expire</option>
-                    <option value="extended" @selected($lmlStatus == 'extended')>In extension</option>
-                    <option value="non_expiry" @selected($lmlStatus == 'non_expiry')>Non-expiry</option>
+            <select name="status" id="status" aria-label="{{ __('Status') }}">
+                <optgroup label="{{ __('Current') }}">
+                    <option value="">{{ __('All current') }}</option>
+                    <option value="active" @selected($lmlStatus == 'active')>{{ __('Active') }}</option>
+                    <option value="about_to_expire" @selected($lmlStatus == 'about_to_expire')>{{ __('About to expire') }}</option>
+                    <option value="extended" @selected($lmlStatus == 'extended')>{{ __('In extension') }}</option>
+                    <option value="non_expiry" @selected($lmlStatus == 'non_expiry')>{{ __('Non-expiry') }}</option>
                 </optgroup>
-                <optgroup label="Past">
-                    <option value="expired" @selected($lmlStatus == 'expired')>Expired</option>
-                    <option value="closed" @selected($lmlStatus == 'closed')>Closed</option>
-                    <option value="deleted" @selected($lmlStatus == 'deleted')>Deleted</option>
-                    <option value="history" @selected($lmlStatus == 'history')>All history</option>
+                <optgroup label="{{ __('Past') }}">
+                    <option value="expired" @selected($lmlStatus == 'expired')>{{ __('Expired') }}</option>
+                    <option value="closed" @selected($lmlStatus == 'closed')>{{ __('Closed') }}</option>
+                    <option value="deleted" @selected($lmlStatus == 'deleted')>{{ __('Deleted') }}</option>
+                    <option value="history" @selected($lmlStatus == 'history')>{{ __('All history') }}</option>
                 </optgroup>
-                <optgroup label="Upcoming">
-                    <option value="future" @selected($lmlStatus == 'future')>Future bookings</option>
+                <optgroup label="{{ __('Upcoming') }}">
+                    <option value="future" @selected($lmlStatus == 'future')>{{ __('Future bookings') }}</option>
                 </optgroup>
             </select>
             <x-lb-icon name="chevron-down" class="lml-pick-chev" />
@@ -207,10 +207,10 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
         <label class="lml-pick {{ $vtActive ? 'vt-on' : '' }}" data-vt="filters">
             <x-lb-icon name="arrow-up-down" />
             @php $lmlSort = request('sort_by') === 'seat_no' ? (request('sort_order') === 'desc' ? 'desc' : 'asc') : ''; @endphp
-            <select id="lmlSort" aria-label="Sort">
-                <option value="" @selected($lmlSort === '')>Seat no. · default</option>
-                <option value="asc" @selected($lmlSort === 'asc')>Seat no. · 1 → 99</option>
-                <option value="desc" @selected($lmlSort === 'desc')>Seat no. · 99 → 1</option>
+            <select id="lmlSort" aria-label="{{ __('Sort') }}">
+                <option value="" @selected($lmlSort === '')>{{ __('Seat no.') }} · {{ __('default') }}</option>
+                <option value="asc" @selected($lmlSort === 'asc')>{{ __('Seat no.') }} · 1 → 99</option>
+                <option value="desc" @selected($lmlSort === 'desc')>{{ __('Seat no.') }} · 99 → 1</option>
             </select>
             <x-lb-icon name="chevron-down" class="lml-pick-chev" />
             <input type="hidden" name="sort_by" value="{{ $lmlSort ? 'seat_no' : '' }}">
@@ -219,59 +219,59 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
         @can('has-permission', 'Filter')
         @php $lmlMore = (int) request()->filled('plan_id') + (int) request()->filled('payment_filter') + (int) request()->filled('seat_no'); @endphp
         <div class="dropdown lml-more-f {{ $vtActive ? 'vt-on' : '' }}" data-vt="filters">
-            <button type="button" class="lml-fbtn {{ $lmlMore ? 'is-on' : '' }}" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="More filters" title="More filters"><x-lb-icon name="funnel" /><span>Filters</span>@if($lmlMore)<em>{{ $lmlMore }}</em>@endif</button>
+            <button type="button" class="lml-fbtn {{ $lmlMore ? 'is-on' : '' }}" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="{{ __('More filters') }}" title="{{ __('More filters') }}"><x-lb-icon name="funnel" /><span>{{ __('Filters') }}</span>@if($lmlMore)<em>{{ $lmlMore }}</em>@endif</button>
             <div class="dropdown-menu dropdown-menu-end lml-fpanel">
-                <div class="lml-fpanel-h">Filter members</div>
-                <label class="lml-ff"><span>Plan</span>
+                <div class="lml-fpanel-h">{{ __('Filter members') }}</div>
+                <label class="lml-ff"><span>{{ __('Plan') }}</span>
                     <select name="plan_id" id="plan_id" class="lp-sel">
-                        <option value="">All plans</option>
+                        <option value="">{{ __('All plans') }}</option>
                         @foreach($plans as $plan)
                         <option value="{{ $plan->id }}" @selected(request()->get('plan_id') == $plan->id)>{{ $plan->name }}</option>
                         @endforeach
                     </select>
                 </label>
-                <label class="lml-ff"><span>Payment</span>
+                <label class="lml-ff"><span>{{ __('Payment') }}</span>
                     <select name="payment_filter" id="payment_filter" class="lp-sel">
-                        <option value="">Any payment</option>
-                        <option value="paid" @selected($lmlPay == 'paid')>Paid</option>
-                        <option value="pending_payment" @selected($lmlPay == 'pending_payment')>Pending payment</option>
-                        <option value="failed_payment" @selected($lmlPay == 'failed_payment')>Failed payment</option>
+                        <option value="">{{ __('Any payment') }}</option>
+                        <option value="paid" @selected($lmlPay == 'paid')>{{ __('Paid') }}</option>
+                        <option value="pending_payment" @selected($lmlPay == 'pending_payment')>{{ __('Pending payment') }}</option>
+                        <option value="failed_payment" @selected($lmlPay == 'failed_payment')>{{ __('Failed payment') }}</option>
                     </select>
                 </label>
-                <label class="lml-ff"><span>Seat</span>
+                <label class="lml-ff"><span>{{ __('Seat') }}</span>
                     <select name="seat_no" id="seat_no" class="lp-sel">
-                        <option value="">All seats</option>
+                        <option value="">{{ __('All seats') }}</option>
                         @for($sn = 1; $sn <= $totalSeats; $sn++)
-                        <option value="{{ $sn }}" @selected(request()->get('seat_no') == $sn)>Seat {{ $lmlSeatLabel($sn) }}</option>
+                        <option value="{{ $sn }}" @selected(request()->get('seat_no') == $sn)>{{ __('Seat :no', ['no' => $lmlSeatLabel($sn)]) }}</option>
                         @endfor
                     </select>
                 </label>
                 <div class="lml-fpanel-f">
-                    <button type="button" id="clearFilter" class="lml-clear">Clear all</button>
-                    <button type="submit" class="lp-btn lp-btn--sm">Apply</button>
+                    <button type="button" id="clearFilter" class="lml-clear">{{ __('Clear all') }}</button>
+                    <button type="submit" class="lp-btn lp-btn--sm">{{ __('Apply') }}</button>
                 </div>
             </div>
         </div>
         @endcan
-        <div class="lml-view" role="group" aria-label="Layout">
-            <button type="button" data-view="grid" class="is-on" aria-pressed="true" title="Cards" aria-label="Cards"><x-lb-icon name="layout-grid" /></button>
-            <button type="button" data-view="list" aria-pressed="false" title="List" aria-label="List"><x-lb-icon name="list" /></button>
+        <div class="lml-view" role="group" aria-label="{{ __('Layout') }}">
+            <button type="button" data-view="grid" class="is-on" aria-pressed="true" title="{{ __('Cards') }}" aria-label="{{ __('Cards') }}"><x-lb-icon name="layout-grid" /></button>
+            <button type="button" data-view="list" aria-pressed="false" title="{{ __('List') }}" aria-label="{{ __('List') }}"><x-lb-icon name="list" /></button>
         </div>
         <div class="dropdown">
-            <button type="button" class="lml-iconbtn" data-bs-toggle="dropdown" aria-expanded="false" title="Export" aria-label="Export"><x-lb-icon name="download" /></button>
+            <button type="button" class="lml-iconbtn" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Export') }}" aria-label="{{ __('Export') }}"><x-lb-icon name="download" /></button>
             <div class="dropdown-menu dropdown-menu-end lp-menu">
-                <a href="{{ route('learners.export-csv') }}" class="lp-mi"><x-lb-icon name="file-spreadsheet" /><span>All data in CSV<small>Every member with plan details</small></span></a>
-                <a href="{{ route('learners.list.pdf', request()->query()) }}" class="lp-mi" target="_blank" id="lmlPdfLink"><x-lb-icon name="file-text" /><span>Current list as PDF<small>Uses the filters you have applied</small></span></a>
+                <a href="{{ route('learners.export-csv') }}" class="lp-mi"><x-lb-icon name="file-spreadsheet" /><span>{{ __('All data in CSV') }}<small>{{ __('Every member with plan details') }}</small></span></a>
+                <a href="{{ route('learners.list.pdf', request()->query()) }}" class="lp-mi" target="_blank" id="lmlPdfLink"><x-lb-icon name="file-text" /><span>{{ __('Current list as PDF') }}<small>{{ __('Uses the filters you have applied') }}</small></span></a>
                 @can('has-permission', 'Import Learners')
                 @if(!in_array('11', $hiddenFields))
                 <hr>
-                <a href="{{ route('library.upload.form') }}" class="lp-mi"><x-lb-icon name="upload" /><span>Import members<small>Upload a CSV to the portal</small></span></a>
+                <a href="{{ route('library.upload.form') }}" class="lp-mi"><x-lb-icon name="upload" /><span>{{ __('Import members') }}<small>{{ __('Upload a CSV to the portal') }}</small></span></a>
                 @endif
                 @endcan
             </div>
         </div>
         @can('has-permission', 'Book Seat')
-        <a href="javascript:;" class="lp-btn lml-add noseat_popup"><x-lb-icon name="plus" />Add member</a>
+        <a href="javascript:;" class="lp-btn lml-add noseat_popup"><x-lb-icon name="plus" />{{ __('Add member') }}</a>
         @endcan
     </form>
 
@@ -280,35 +280,35 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
     <div class="lp-card lp-empty lml-empty no-data-found">
         <span><x-lb-icon name="users-round" /></span>
         @if($hasActiveFilters)
-        <b>No members found</b>
-        No members match the selected filters. Try changing or clearing the filters.
-        <button type="button" class="lp-btn lp-btn--ghost lml-empty-clear" style="margin-top:8px"><x-lb-icon name="x" />Clear filters</button>
+        <b>{{ __('No members found') }}</b>
+        {{ __('No members match the selected filters. Try changing or clearing the filters.') }}
+        <button type="button" class="lp-btn lp-btn--ghost lml-empty-clear" style="margin-top:8px"><x-lb-icon name="x" />{{ __('Clear filters') }}</button>
         @else
         @if($lmlMode === 'history')
-        <b>No past bookings</b>
-        Expired, closed and deleted bookings show up here.
+        <b>{{ __('No past bookings') }}</b>
+        {{ __('Expired, closed and deleted bookings show up here.') }}
         @elseif($lmlMode === 'future')
-        <b>No future bookings</b>
-        Bookings that start on an upcoming date show up here.
+        <b>{{ __('No future bookings') }}</b>
+        {{ __('Bookings that start on an upcoming date show up here.') }}
         @else
-        <b>No members added yet</b>
-        You haven’t added any members to your library yet. Book a seat to add your first member.
+        <b>{{ __('No members added yet') }}</b>
+        {{ __('You haven’t added any members to your library yet. Book a seat to add your first member.') }}
         @endif
         @if(getCurrentBranch() !=0)
-        <a href="javascript:;" class="lp-btn lml-book-first" style="margin-top:8px"><x-lb-icon name="plus" />Book seat</a>
+        <a href="javascript:;" class="lp-btn lml-book-first" style="margin-top:8px"><x-lb-icon name="plus" />{{ __('Book seat') }}</a>
         @else
-        <span>Select your branch first from the top bar.</span>
+        <span>{{ __('Select your branch first from the top bar.') }}</span>
         @endif
         @endif
     </div>
     @else
 
     <div class="lml-bar">
-        <p><b>{{ $learners->total() }}</b> member{{ $learners->total() == 1 ? '' : 's' }}@if($learners->lastPage() > 1) · page {{ $learners->currentPage() }} of {{ $learners->lastPage() }}@endif</p>
+        <p><b>{{ $learners->total() }}</b> {{ trans_choice('member|members', $learners->total()) }}@if($learners->lastPage() > 1) · {{ __('page :current of :last', ['current' => $learners->currentPage(), 'last' => $learners->lastPage()]) }}@endif</p>
     </div>
 
     {{-- one card for every filter: current, past (history) and future bookings look the same --}}
-    <div class="lml-thead lml-thead--inline lml-thead--member" aria-hidden="true"><span>Member</span><span>Shift</span><span>Plan</span><span>Duration</span><span>Payment</span><span></span></div>
+    <div class="lml-thead lml-thead--inline lml-thead--member" aria-hidden="true"><span>{{ __('Member') }}</span><span>{{ __('Shift') }}</span><span>{{ __('Plan') }}</span><span>{{ __('Duration') }}</span><span>{{ __('Payment') }}</span><span></span></div>
     <div id="learnerCardsList" class="learner-cards-list lml-grid is-active">
     @foreach($learners as $key => $value)
         @include('learner.partials.lml-card')
@@ -318,7 +318,7 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
     {{-- Pagination --}}
     @if ($learners->lastPage() > 1)
     <ul class="paginations lml-pages">
-        <li><a href="{{ $learners->onFirstPage() ? '#' : $learners->previousPageUrl() }}" class="{{ $learners->onFirstPage() ? 'is-off' : '' }}" aria-label="Previous page"><x-lb-icon name="chevron-left" />Prev</a></li>
+        <li><a href="{{ $learners->onFirstPage() ? '#' : $learners->previousPageUrl() }}" class="{{ $learners->onFirstPage() ? 'is-off' : '' }}" aria-label="{{ __('Previous page') }}"><x-lb-icon name="chevron-left" />{{ __('Prev') }}</a></li>
         @if ($learners->currentPage() > 3)
         <li><a href="{{ $learners->url(1) }}">1</a></li>
         <li><span>…</span></li>
@@ -330,7 +330,7 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
             <li><span>…</span></li>
             <li><a href="{{ $learners->url($learners->lastPage()) }}">{{ $learners->lastPage() }}</a></li>
         @endif
-        <li><a href="{{ $learners->hasMorePages() ? $learners->nextPageUrl() : '#' }}" class="{{ $learners->hasMorePages() ? '' : 'is-off' }}" aria-label="Next page">Next<x-lb-icon name="chevron-right" /></a></li>
+        <li><a href="{{ $learners->hasMorePages() ? $learners->nextPageUrl() : '#' }}" class="{{ $learners->hasMorePages() ? '' : 'is-off' }}" aria-label="{{ __('Next page') }}">{{ __('Next') }}<x-lb-icon name="chevron-right" /></a></li>
     </ul>
     @endif
 
@@ -361,10 +361,10 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
 
         $('#transactionPendingBadge').addClass('d-none').text('');
         $('#transactionTableBody').html(
-            '<tr><td colspan="9" class="text-center">Loading...</td></tr>'
+            '<tr><td colspan="9" class="text-center">' + lpT('Loading...') + '</td></tr>'
         );
         $('#activityTableBody').html(
-            '<tr><td colspan="6" class="text-center">Loading...</td></tr>'
+            '<tr><td colspan="6" class="text-center">' + lpT('Loading...') + '</td></tr>'
         );
 
         $.ajax({
@@ -373,7 +373,7 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
             success: function (res) {
                 if (!res.status) {
                     $('#transactionTableBody').html(
-                        '<tr><td colspan="9" class="text-center text-danger">Unable to load transactions.</td></tr>'
+                        '<tr><td colspan="9" class="text-center text-danger">' + lpT('Unable to load transactions.') + '</td></tr>'
                     );
                     $('#activityTableBody').html(
                         '<tr><td colspan="6" class="text-center text-danger">—</td></tr>'
@@ -383,11 +383,11 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
 
                 var badgeText = '';
                 if (!res.transactions || res.transactions.length === 0) {
-                    badgeText = 'No transaction records for this learner.';
+                    badgeText = lpT('No transaction records for this learner.');
                 } else if (res.has_pending) {
-                    badgeText = 'Showing rows with pending balance.';
+                    badgeText = lpT('Showing rows with pending balance.');
                 } else {
-                    badgeText = 'No pending balance — showing latest transaction summary.';
+                    badgeText = lpT('No pending balance — showing latest transaction summary.');
                 }
                 $('#transactionPendingBadge').removeClass('d-none').text(badgeText);
 
@@ -395,7 +395,7 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
                     var rows = '';
                     res.transactions.forEach(function (item, index) {
                         var receiptCell = item.receipt_url
-                            ? '<a href="' + item.receipt_url + '" target="_blank" rel="noopener">Download</a>'
+                            ? '<a href="' + item.receipt_url + '" target="_blank" rel="noopener">' + lpT('Download') + '</a>'
                             : '<span class="text-muted">—</span>';
                         rows += '<tr>' +
                             '<td>' + (index + 1) + '</td>' +
@@ -412,7 +412,7 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
                     $('#transactionTableBody').html(rows);
                 } else {
                     $('#transactionTableBody').html(
-                        '<tr><td colspan="9" class="text-center">No transactions found.</td></tr>'
+                        '<tr><td colspan="9" class="text-center">' + lpT('No transactions found.') + '</td></tr>'
                     );
                 }
 
@@ -431,13 +431,13 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
                     $('#activityTableBody').html(aRows);
                 } else {
                     $('#activityTableBody').html(
-                        '<tr><td colspan="6" class="text-center">No activity recorded.</td></tr>'
+                        '<tr><td colspan="6" class="text-center">' + lpT('No activity recorded.') + '</td></tr>'
                     );
                 }
             },
             error: function () {
                 $('#transactionTableBody').html(
-                    '<tr><td colspan="9" class="text-center text-danger">Failed to load. Please try again.</td></tr>'
+                    '<tr><td colspan="9" class="text-center text-danger">' + lpT('Failed to load. Please try again.') + '</td></tr>'
                 );
                 $('#activityTableBody').html(
                     '<tr><td colspan="6" class="text-center text-danger">—</td></tr>'
@@ -633,7 +633,7 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
                     if (response.success) {
                         Swal.fire({
                             icon: 'success',
-                            title: 'Status Synchronized',
+                            title: lpT('Status Synchronized'),
                             text: response.message,
                             timer: 1500,
                             showConfirmButton: false
@@ -641,13 +641,13 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
                             if (typeof window.lpRefresh === 'function') window.lpRefresh(); else location.reload();
                         });
                     } else {
-                        Swal.fire('Error', response.message || 'Something went wrong', 'error');
+                        Swal.fire(lpT('Error'), response.message || lpT('Something went wrong'), 'error');
                     }
                 },
                 error: function(xhr) {
                     $icon.removeClass('fa-spin');
                     $btn.prop('disabled', false);
-                    Swal.fire('Error', 'Failed to update learner statuses.', 'error');
+                    Swal.fire(lpT('Error'), lpT('Failed to update learner statuses.'), 'error');
                 }
             });
         });
@@ -668,11 +668,11 @@ $lmlMoney = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','
             if (val && navigator.clipboard) {
                 navigator.clipboard.writeText(val).then(function() {
                     if (typeof toastr !== 'undefined') {
-                        toastr.success('Copied: ' + val);
+                        toastr.success(lpT('Copied: :value', {value: val}));
                     }
                 }).catch(function() {
                     if (typeof toastr !== 'undefined') {
-                        toastr.info('Copied: ' + val);
+                        toastr.info(lpT('Copied: :value', {value: val}));
                     }
                 });
             }

@@ -172,7 +172,7 @@ class ReportController extends Controller
             );
         }
 
-        return redirect()->route('report.monthly')->with('success', 'Expenses recorded successfully!');
+        return redirect()->route('report.monthly')->with('success', __('Expenses recorded successfully!'));
     }
 
     public function pendingPayment(Request $request){
@@ -1468,6 +1468,31 @@ class ReportController extends Controller
         }
 
         return view('report.growth', $data);
+    }
+
+    /** All branches together — each branch's seats, money in, expenses and profit / loss, month or year wise. */
+    public function branchesPnl(Request $request, \App\Services\BranchPnlService $pnl)
+    {
+        $branches = $pnl->branchesFor(getAuthenticatedUser());
+        $p = $pnl->period($request->get('view'), $request->get('month'), $request->get('year'));
+        $data = $pnl->build($branches, $p) + ['p' => $p, 'branchCount' => $branches->count()];
+
+        // months to jump to: this one back to when the library started recording money
+        $first = LearnerTransactionActivity::withoutGlobalScopes()->whereIn('branch_id', $branches->pluck('id')->all() ?: [0])->min('date');
+        $first = $first ? Carbon::parse($first)->startOfMonth() : Carbon::today()->startOfMonth();
+        $first = $first->max(Carbon::today()->startOfMonth()->subMonths(35));
+        $data['firstKey'] = $first->format('Y-m');
+        $data['monthOptions'] = collect();
+        for ($c = Carbon::today()->startOfMonth(); $c->gte($first); $c->subMonthNoOverflow()) {
+            $data['monthOptions']->push($c->copy());
+        }
+        $data['yearOptions'] = range(Carbon::today()->year, $first->year);
+
+        if ($request->ajax()) {
+            return response()->json(['html' => view('report._branches', $data)->render()]);
+        }
+
+        return view('report.branches', $data);
     }
 
     /** Reports overview — today's numbers, what needs attention and every report in one place. */

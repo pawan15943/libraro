@@ -70,7 +70,7 @@ class LibraryReferralController extends Controller
             ->get();
 
         if ($referrals->count() < 3) {
-            abort(403, 'Not enough points to redeem');
+            abort(403, __('Not enough points to redeem'));
         }
 
         DB::table('library_referrals')
@@ -95,7 +95,7 @@ class LibraryReferralController extends Controller
         
     });
 
-    return back()->with('success','Reward redeemed successfully!');
+    return back()->with('success',__('Reward redeemed successfully!'));
 }
 
 }

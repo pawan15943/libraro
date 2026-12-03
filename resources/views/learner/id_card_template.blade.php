@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
 
     <!-- Dedicated ID Card Stylesheet -->
-    <link rel="stylesheet" href="{{ asset('public/css/id-card.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('public/css/id-card.css') }}?v={{ @filemtime(public_path('css/id-card.css')) }}">
 
     <style>
         @page {

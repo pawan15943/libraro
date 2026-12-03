@@ -24,7 +24,7 @@
 @endphp
 
 @if($notifCount > 0)
-    <link rel="stylesheet" href="{{ asset('public/css/website-notification.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('public/css/website-notification.css') }}?v={{ @filemtime(public_path('css/website-notification.css')) }}">
     @php
         $batchKey = $activeWebNotifs->pluck('batch_id')->implode('_');
     @endphp

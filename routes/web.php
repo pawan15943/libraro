@@ -376,6 +376,7 @@ Route::middleware(['portal:library', 'auth.library_or_user', 'verified.library',
     Route::get('reports', [ReportController::class, 'hub'])->name('reports.hub')->middleware("library.can:Manage Report");
     Route::get('reports/occupancy', [ReportController::class, 'occupancy'])->name('reports.occupancy')->middleware("library.can:Manage Report");
     Route::get('reports/growth', [ReportController::class, 'growth'])->name('reports.growth')->middleware("library.can:Manage Report");
+    Route::get('reports/branches', [ReportController::class, 'branchesPnl'])->name('reports.branches')->middleware("library.can:Manage Report");
     Route::get('monthly/payment/collection', [ReportController::class, 'monthlyPaymentCollection'])->name('monthly.payment.collection.report')->middleware("library.can:Manage Report");
     Route::get('/monthly-payment-export', [ReportController::class, 'exportMonthlyPayment'])->name('monthly.payment.export');
 
@@ -391,6 +392,7 @@ Route::middleware(['portal:library', 'auth.library_or_user', 'verified.library',
     Route::post('increment-message-count', [LearnerController::class, 'incrementMessageCount'])->name('increment.message.count');
     Route::get('settings', [LibraryController::class, 'librarySetting'])->name('library.settings');
     Route::post('settings/store', [LibraryController::class, 'SettingStore'])->name('library.settings.store');
+    Route::post('settings/language', [LibraryController::class, 'languageStore'])->name('library.settings.language');
     Route::get('feedback', [LibraryController::class, 'libraryFeedback'])->name('library.feedback');
     Route::post('feedback/store', [LibraryController::class, 'feedbackStore'])->name('library.feedback.store');
     Route::get('list/notification', [NotificationController::class, 'show'])->name('list.notification');

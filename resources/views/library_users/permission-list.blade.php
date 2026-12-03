@@ -11,29 +11,29 @@
 <div class="lpg lst">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library-users.index') }}">Staff</a><x-lb-icon name="chevron-right" /><span>Permission</span></div>
-            <h1>Permission</h1>
+            <div class="lpg-crumb"><a href="{{ route('library-users.index') }}">{{ __('Staff') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Permission') }}</span></div>
+            <h1>{{ __('Permission') }}</h1>
             {{-- kept visible (has an id): lb-clean.css hides plain page subtitles --}}
-            <p id="permNote">Predefined · view only · {{ $total }} in your plan</p>
+            <p id="permNote">{{ __('Predefined · view only · :total in your plan', ['total' => $total]) }}</p>
         </div>
         <div class="lpg-head-r">
-            <a href="{{ route('library-users.index') }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="users-round" />Staff</a>
+            <a href="{{ route('library-users.index') }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="users-round" />{{ __('Staff') }}</a>
         </div>
     </header>
 
     @if($grouped->isEmpty())
-        <section class="lpg-card lst-ro-empty">Your plan doesn't include staff permissions. Upgrade your plan to give staff permission.</section>
+        <section class="lpg-card lst-ro-empty">{{ __("Your plan doesn't include staff permissions. Upgrade your plan to give staff permission.") }}</section>
     @else
         <label class="lpg-search lst-ro-search">
             <x-lb-icon name="search" />
-            <input type="search" id="permSearch" placeholder="Search permissions" autocomplete="off">
+            <input type="search" id="permSearch" placeholder="{{ __('Search permissions') }}" autocomplete="off">
         </label>
         <div class="lst-ro-grid" id="permGrid">
             @foreach($grouped as $catId => $perms)
                 <section class="lpg-card lst-ro" data-cat>
                     <div class="lpg-card-h">
                         <span class="lpg-ic"><x-lb-icon name="key-round" /></span>
-                        <div><h2>{{ $categoryNames[$catId] ?? 'Other' }}</h2></div>
+                        <div><h2>{{ $categoryNames[$catId] ?? __('Other') }}</h2></div>
                         <span class="lpg-tag">{{ $perms->count() }}</span>
                     </div>
                     <ul class="lst-ro-list">
@@ -44,7 +44,7 @@
                 </section>
             @endforeach
         </div>
-        <div class="lpg-empty" id="permNoMatch" hidden><b>No permission matches</b></div>
+        <div class="lpg-empty" id="permNoMatch" hidden><b>{{ __('No permission matches') }}</b></div>
     @endif
 </div>
 

@@ -1,6 +1,6 @@
 @extends('layouts.library')
 
-@section('title', 'Branches')
+@section('title', __('Branches'))
 
 @push('lp-styles')
 <link rel="stylesheet" href="{{ asset('public/css/lb-pages.css') }}?v={{ @filemtime(public_path('css/lb-pages.css')) }}">
@@ -21,20 +21,20 @@
 <div class="lpg lbl">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Branches</span></div>
-            <h1>Branches</h1>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Branches') }}</span></div>
+            <h1>{{ __('Branches') }}</h1>
         </div>
         @if($canAdd && !$branches->isEmpty())
             <div class="lpg-head-r">
                 @if($atBranchLimit)
                     @if((int) (optional(getLibrary())->library_type ?? 0) !== 3)
                         {{-- Basic: more branches is a Pro feature (upgrade modal) --}}
-                        <a href="javascript:;" class="lp-btn lp-btn--ghost is-pro-locked" data-pro-lock="More than one branch"><x-lb-icon name="plus" />Add branch<span class="lp-pro-badge">Pro</span></a>
+                        <a href="javascript:;" class="lp-btn lp-btn--ghost is-pro-locked" data-pro-lock="More than one branch"><x-lb-icon name="plus" />{{ __('Add branch') }}<span class="lp-pro-badge">Pro</span></a>
                     @else
-                        <a href="{{ route('subscriptions.choosePlan') }}" class="lp-btn lp-btn--ghost" title="{{ $branchLimit['message'] }}"><x-lb-icon name="gem" />Upgrade for more branches</a>
+                        <a href="{{ route('subscriptions.choosePlan') }}" class="lp-btn lp-btn--ghost" title="{{ $branchLimit['message'] }}"><x-lb-icon name="gem" />{{ __('Upgrade for more branches') }}</a>
                     @endif
                 @else
-                    <a href="{{ route('branch.configure.create') }}" class="lp-btn"><x-lb-icon name="plus" />Add branch</a>
+                    <a href="{{ route('branch.configure.create') }}" class="lp-btn"><x-lb-icon name="plus" />{{ __('Add branch') }}</a>
                 @endif
             </div>
         @endif
@@ -43,12 +43,12 @@
     @if($branches->isEmpty())
         <section class="lpg-card lbl-empty">
             <span class="lbl-empty-ic"><x-lb-icon name="building" /></span>
-            <h2>Add your first branch</h2>
-            <p>Seats, shifts, fees and the booking QR are set up per branch.</p>
+            <h2>{{ __('Add your first branch') }}</h2>
+            <p>{{ __('Seats, shifts, fees and the booking QR are set up per branch.') }}</p>
             @if($canAdd)
-                <a href="{{ route('branch.configure.create') }}" class="lp-btn"><x-lb-icon name="plus" />Add branch</a>
+                <a href="{{ route('branch.configure.create') }}" class="lp-btn"><x-lb-icon name="plus" />{{ __('Add branch') }}</a>
             @else
-                <p class="lbl-note">You don't have permission to add branches.</p>
+                <p class="lbl-note">{{ __('You don\'t have permission to add branches.') }}</p>
             @endif
         </section>
     @else
@@ -71,23 +71,23 @@
                         <div class="lbl-title">
                             <h3 data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $displayName }}">{{ $displayName }}</h3>
                             <div class="lbl-tags">
-                                <span>Branch {{ $key + 1 }}</span>
-                                @if($isCurrent)<span class="lbl-tag is-acc">Current</span>@endif
-                                <span class="lbl-status {{ $branchOn ? 'is-on' : 'is-off' }}">{{ $branchOn ? 'Active' : 'Inactive' }}</span>
+                                <span>{{ __('Branch :no', ['no' => $key + 1]) }}</span>
+                                @if($isCurrent)<span class="lbl-tag is-acc">{{ __('Current') }}</span>@endif
+                                <span class="lbl-status {{ $branchOn ? 'is-on' : 'is-off' }}">{{ $branchOn ? __('Active') : __('Inactive') }}</span>
                             </div>
                         </div>
                     </div>
 
                     <div class="lbl-body">
                         <ul class="lbl-contact">
-                            <li><x-lb-icon name="map-pin" /><span>{{ $value->library_address ?: 'Address not added yet' }}</span></li>
+                            <li><x-lb-icon name="map-pin" /><span>{{ $value->library_address ?: __('Address not added yet') }}</span></li>
                             <li><x-lb-icon name="phone" /><span>{{ $value->mobile ? '+91 ' . $value->mobile : '—' }}</span></li>
                             <li><x-lb-icon name="mail" /><span>{{ $value->email ?: '—' }}</span></li>
                         </ul>
                         @if($value->uuid)
-                            <a href="{{ route('branch.qr.pdf', $value->uuid) }}" target="_blank" class="lbl-qr noLoader" title="Download booking QR">
+                            <a href="{{ route('branch.qr.pdf', $value->uuid) }}" target="_blank" class="lbl-qr noLoader" title="{{ __('Download booking QR') }}">
                                 {!! QrCode::size(64)->margin(0)->generate(route('qr.branch', $value->uuid)) !!}
-                                <span>Booking QR</span>
+                                <span>{{ __('Booking QR') }}</span>
                             </a>
                         @endif
                     </div>
@@ -95,13 +95,13 @@
                     {{-- each number with its own edit link (permission-gated), two rows of three --}}
                     @php
                         $tiles = [
-                            ['armchair', $seats, 'Seats', 'Add Library Seats', route('seat.create', $value->id)],
-                            ['clock-3', $hours ? $hours . ' hrs' : '—', 'Open daily', 'Add Operating Hours', route('hour.create', $value->id)],
-                            ['hourglass', (int) ($value->extend_days ?? 0) . ' days', 'Grace (Extend)', 'Add Extend Days', route('extendDay.create', $value->id)],
-                            ['lock', '₹' . number_format($value->locker_amount ?? 0), 'Locker / month', 'Add Locker Amount', route('lockeramount.create', $value->id)],
-                            ['hand-coins', '₹' . number_format($value->token_money ?? 0), 'Token money', 'Add Token Money', route('tokenAmount.create', $value->id)],
+                            ['armchair', $seats, __('Seats'), 'Add Library Seats', route('seat.create', $value->id)],
+                            ['clock-3', $hours ? __(':n hrs', ['n' => $hours]) : '—', __('Open daily'), 'Add Operating Hours', route('hour.create', $value->id)],
+                            ['hourglass', __(':n days', ['n' => (int) ($value->extend_days ?? 0)]), __('Grace (Extend)'), 'Add Extend Days', route('extendDay.create', $value->id)],
+                            ['lock', '₹' . number_format($value->locker_amount ?? 0), __('Locker / month'), 'Add Locker Amount', route('lockeramount.create', $value->id)],
+                            ['hand-coins', '₹' . number_format($value->token_money ?? 0), __('Token money'), 'Add Token Money', route('tokenAmount.create', $value->id)],
                             // the shifts page edits the current branch only
-                            ['layers', $activeShifts, 'Shifts', null, $isCurrent ? route('library.configration') : null],
+                            ['layers', $activeShifts, __('Shifts'), null, $isCurrent ? route('library.configration') : null],
                         ];
                     @endphp
                     <div class="lbl-stats">
@@ -110,7 +110,7 @@
                                 <span class="lbl-stat-top">
                                     <x-lb-icon :name="$ic" />
                                     @if($url && (!$perm || Gate::allows('has-permission', $perm)))
-                                        <a href="{{ $url }}" class="lbl-edit" title="Edit {{ strtolower($label) }}" aria-label="Edit {{ strtolower($label) }} of {{ $displayName }}"><x-lb-icon name="pencil" /></a>
+                                        <a href="{{ $url }}" class="lbl-edit" title="{{ __('Edit :item', ['item' => mb_strtolower($label)]) }}" aria-label="{{ __('Edit :item of :branch', ['item' => mb_strtolower($label), 'branch' => $displayName]) }}"><x-lb-icon name="pencil" /></a>
                                     @endif
                                 </span>
                                 <b>{{ $val }}</b><span>{{ $label }}</span>
@@ -120,55 +120,57 @@
 
                     @if(isset($plans) && $plans->isNotEmpty())
                         <div class="lbl-plans">
-                            <span class="lbl-plans-l"><x-lb-icon name="calendar-days" />Plans</span>
+                            <span class="lbl-plans-l"><x-lb-icon name="calendar-days" />{{ __('Plans') }}</span>
                             @foreach($plans as $plan)
                                 <span class="lbl-chip">{{ $plan->name }}</span>
                             @endforeach
-                            @if(!empty($value->fixed_billing_date))<span class="lbl-chip is-soft">Billing on {{ $value->fixed_billing_date }}</span>@endif
+                            @if(!empty($value->fixed_billing_date))<span class="lbl-chip is-soft">{{ __('Billing on :date', ['date' => $value->fixed_billing_date]) }}</span>@endif
                             @can('has-permission', 'Add Plan Master')
-                                <a href="{{ route('plan.index') }}" class="lbl-edit lbl-plans-edit" title="Edit plans" aria-label="Edit plans"><x-lb-icon name="pencil" /></a>
+                                @if(!\App\Support\FeatureToggles::hidden('m_plans'))
+                                <a href="{{ route('plan.index') }}" class="lbl-edit lbl-plans-edit" title="{{ __('Edit plans') }}" aria-label="{{ __('Edit plans') }}"><x-lb-icon name="pencil" /></a>
+                                @endif
                             @endcan
                         </div>
                     @endif
 
                     {{-- money above the bill: advance only, or advance / higher price (docs/LEARNER_ADVANCE.md) --}}
                     @if(extraAsPricePermitted())
-                    <label class="lbl-switch" title="When a learner pays more than the bill">
+                    <label class="lbl-switch" title="{{ __('When a learner pays more than the bill') }}">
                         <span class="lbl-switch-ic"><x-lb-icon name="indian-rupee" /></span>
-                        <span class="lbl-switch-t"><b>Higher price on extra payment</b><small data-hp-note>{{ $value->allow_higher_price ? 'Extra paid: choose advance or a higher price' : 'Extra paid is always kept as advance' }}</small></span>
-                        <input type="checkbox" role="switch" class="js-higher-price" data-url="{{ route('branch.higherPrice', $value->id) }}" @checked($value->allow_higher_price) aria-label="Higher price on extra payment for {{ $displayName }}">
+                        <span class="lbl-switch-t"><b>{{ __('Higher price on extra payment') }}</b><small data-hp-note>{{ $value->allow_higher_price ? __('Extra paid: choose advance or a higher price') : __('Extra paid is always kept as advance') }}</small></span>
+                        <input type="checkbox" role="switch" class="js-higher-price" data-url="{{ route('branch.higherPrice', $value->id) }}" @checked($value->allow_higher_price) aria-label="{{ __('Higher price on extra payment for :branch', ['branch' => $displayName]) }}">
                         <i class="lbl-switch-ui" aria-hidden="true"></i>
                     </label>
                     @endif
 
                     <details class="lbl-shifts">
-                        <summary><x-lb-icon name="clock" />Shifts &amp; fees<em>{{ $activeShifts }}</em><x-lb-icon name="chevron-down" /></summary>
+                        <summary><x-lb-icon name="clock" />{{ __('Shifts & fees') }}<em>{{ $activeShifts }}</em><x-lb-icon name="chevron-down" /></summary>
                         <ul>
                             @forelse($shifts as $shift)
                                 @php $shiftOn = !$shift->deleted_at; @endphp
                                 <li class="{{ $shiftOn ? '' : 'is-off' }}">
-                                    <div><b>{{ $shift->name }}</b><small>{{ $shift->isAnyTime() ? 'Library hours' : $time($shift->start_time) . ' – ' . $time($shift->end_time) }}</small></div>
-                                    <span class="lbl-shift-r"><span class="lbl-status {{ $shiftOn ? 'is-on' : 'is-off' }}">{{ $shiftOn ? 'Active' : 'Inactive' }}</span><b>₹{{ number_format($shift->price->price ?? 0) }}</b></span>
+                                    <div><b>{{ $shift->name }}</b><small>{{ $shift->isAnyTime() ? __('Library hours') : $time($shift->start_time) . ' – ' . $time($shift->end_time) }}</small></div>
+                                    <span class="lbl-shift-r"><span class="lbl-status {{ $shiftOn ? 'is-on' : 'is-off' }}">{{ $shiftOn ? __('Active') : __('Inactive') }}</span><b>₹{{ number_format($shift->price->price ?? 0) }}</b></span>
                                 </li>
                             @empty
-                                <li class="is-empty">No shifts yet.</li>
+                                <li class="is-empty">{{ __('No shifts yet.') }}</li>
                             @endforelse
                         </ul>
                     </details>
 
                     <div class="lbl-actions">
                         @can('has-permission','Edit Branch')
-                            <a href="{{ route('branch.edit', $value->id) }}" class="lp-btn lbl-act-main"><x-lb-icon name="pencil" />Edit branch</a>
+                            <a href="{{ route('branch.edit', $value->id) }}" class="lp-btn lbl-act-main"><x-lb-icon name="pencil" />{{ __('Edit branch') }}</a>
                         @endcan
                         @if($value->uuid)
-                            <a href="{{ route('branch.qr.pdf', ['uuid' => $value->uuid, 'download' => 1]) }}" class="lp-btn lp-btn--ghost noLoader" title="Download booking QR"><x-lb-icon name="download" /><span>Download QR</span></a>
-                            <a href="{{ route('branch.qr.pdf', $value->uuid) }}" target="_blank" class="lp-btn lp-btn--ghost noLoader" title="Print booking QR"><x-lb-icon name="printer" /><span>Print QR</span></a>
+                            <a href="{{ route('branch.qr.pdf', ['uuid' => $value->uuid, 'download' => 1]) }}" class="lp-btn lp-btn--ghost noLoader" title="{{ __('Download booking QR') }}"><x-lb-icon name="download" /><span>{{ __('Download QR') }}</span></a>
+                            <a href="{{ route('branch.qr.pdf', $value->uuid) }}" target="_blank" class="lp-btn lp-btn--ghost noLoader" title="{{ __('Print booking QR') }}"><x-lb-icon name="printer" /><span>{{ __('Print QR') }}</span></a>
                         @endif
                         {{-- delete only an empty branch that isn't the open one or the only one (the delete checks the same) --}}
                         @if($branchLearners > 0)
-                            <span class="lbl-inuse" data-bs-toggle="tooltip" title="{{ $branchLearners }} learner{{ $branchLearners === 1 ? '' : 's' }} in this branch, so it can't be deleted">In use</span>
+                            <span class="lbl-inuse" data-bs-toggle="tooltip" title="{{ trans_choice(':count learner in this branch, so it can\'t be deleted|:count learners in this branch, so it can\'t be deleted', $branchLearners, ['count' => $branchLearners]) }}">{{ __('In use') }}</span>
                         @elseif(!$isCurrent && $branches->count() > 1)
-                            <button type="button" class="lbl-del js-branch-del" data-id="{{ $value->id }}" data-name="{{ $displayName }}" data-bs-toggle="tooltip" title="Delete branch" aria-label="Delete {{ $displayName }}"><x-lb-icon name="trash" /></button>
+                            <button type="button" class="lbl-del js-branch-del" data-id="{{ $value->id }}" data-name="{{ $displayName }}" data-bs-toggle="tooltip" title="{{ __('Delete branch') }}" aria-label="{{ __('Delete :branch', ['branch' => $displayName]) }}"><x-lb-icon name="trash" /></button>
                         @endif
                     </div>
                 </article>
@@ -202,11 +204,11 @@
         var on = cb.checked, note = cb.closest('.lbl-switch').querySelector('[data-hp-note]');
         cb.disabled = true;
         $.post(cb.getAttribute('data-url'), { _token: '{{ csrf_token() }}', on: on ? 1 : 0 }).done(function (r) {
-            note.textContent = on ? 'Extra paid: choose advance or a higher price' : 'Extra paid is always kept as advance';
+            note.textContent = on ? lpT('Extra paid: choose advance or a higher price') : lpT('Extra paid is always kept as advance');
             if (window.lpToast) lpToast(r.message, 'success'); else if (window.toastr) toastr.success(r.message);
         }).fail(function (xhr) {
             cb.checked = !on;
-            var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Couldn\'t save. Please try again.';
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) || lpT('Couldn\'t save. Please try again.');
             if (window.lpToast) lpToast(msg, 'error'); else if (window.toastr) toastr.error(msg); else alert(msg);
         }).always(function () { cb.disabled = false; });
     });
@@ -220,9 +222,9 @@
         if (!btn) return;
         var name = btn.getAttribute('data-name');
         lbConfirm({
-            title: 'Delete ' + name + '?',
-            html: '<b>' + $('<i>').text(name).html() + '</b> will be deleted for good and won\'t show anywhere in your panel. This can\'t be undone.',
-            confirm: 'Delete branch'
+            title: lpT('Delete :branch?', {branch: name}),
+            html: lpT(':branch will be deleted for good and won\'t show anywhere in your panel. This can\'t be undone.', {branch: '<b>' + $('<i>').text(name).html() + '</b>'}),
+            confirm: lpT('Delete branch')
         }).then(function (ok) {
             if (!ok) return;
             btn.disabled = true;
@@ -231,11 +233,11 @@
                 type: 'DELETE',
                 data: { _token: '{{ csrf_token() }}', table: 'Branch', deleteType: 'permanent' }
             }).done(function () {
-                try { sessionStorage.setItem('lbs_saved', name + ' is deleted.'); } catch (x) {}
+                try { sessionStorage.setItem('lbs_saved', lpT(':branch is deleted.', {branch: name})); } catch (x) {}
                 location.reload();
             }).fail(function (xhr) {
                 btn.disabled = false;
-                var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Couldn\'t delete this branch. Please try again.';
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) || lpT('Couldn\'t delete this branch. Please try again.');
                 if (window.lpToast) lpToast(msg, 'error'); else if (window.toastr) toastr.error(msg); else alert(msg);
             });
         });

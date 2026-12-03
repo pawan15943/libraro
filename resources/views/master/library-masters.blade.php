@@ -1,6 +1,6 @@
 @extends('layouts.library')
 
-@section('title', 'Library setup')
+@section('title', __('Library setup'))
 
 @push('lp-styles')
 <link rel="stylesheet" href="{{ asset('public/css/lb-pages.css') }}?v={{ @filemtime(public_path('css/lb-pages.css')) }}">
@@ -13,35 +13,35 @@
     $onboarding = $iscomp == false && !$is_expire;
     $invalid = session('invalidRecords') ?: [];
     $cols = [
-        ['branch_name', 'Branch name', 'e.g. Main Branch'],
-        ['display_name', 'Display name', 'Optional, shown to learners'],
-        ['Operating_hour', 'Open hours', '12, 14, 16 or 24'],
-        ['start_time · end_time', 'Timings', '24-hour, e.g. 06:00 · 22:00'],
-        ['extend_day', 'Grace days', 'Days allowed after expiry'],
-        ['total_seat', 'Seats', 'Total seats in the branch'],
-        ['fullday_price · halfday_price', 'Shift fees', 'Monthly fee per shift'],
-        ['allday_price · fullnight_price', '24h & night fees', 'Leave 0 if not offered'],
-        ['locker_amount', 'Locker fee', 'Monthly, 0 if none'],
+        ['branch_name', __('Branch name'), __('e.g. Main Branch')],
+        ['display_name', __('Display name'), __('Optional, shown to learners')],
+        ['Operating_hour', __('Open hours'), __('12, 14, 16 or 24')],
+        ['start_time · end_time', __('Timings'), __('24-hour, e.g. 06:00 · 22:00')],
+        ['extend_day', __('Grace days'), __('Days allowed after expiry')],
+        ['total_seat', __('Seats'), __('Total seats in the branch')],
+        ['fullday_price · halfday_price', __('Shift fees'), __('Monthly fee per shift')],
+        ['allday_price · fullnight_price', __('24h & night fees'), __('Leave 0 if not offered')],
+        ['locker_amount', __('Locker fee'), __('Monthly, 0 if none')],
     ];
 @endphp
 
 <div class="lpg lpg--narrow llm">
     @if($onboarding)
-        <ol class="lpg-steps" aria-label="Setup steps">
-            <li class="is-done"><a href="{{ $checkSub ? '#' : route('subscriptions.choosePlan') }}"><i>1</i>Plan</a></li>
-            <li class="is-done"><a href="{{ $ispaid ? '#' : route('subscriptions.payment') }}"><i>2</i>Payment</a></li>
-            <li class="is-done"><a href="{{ $ispaid ? route('branch.configure.create') : '#' }}"><i>3</i>Branch</a></li>
-            <li class="is-on"><a href="{{ ($checkSub && $ispaid && $isProfile) ? route('library.master') : '#' }}"><i>4</i>Configure</a></li>
+        <ol class="lpg-steps" aria-label="{{ __('Setup steps') }}">
+            <li class="is-done"><a href="{{ $checkSub ? '#' : route('subscriptions.choosePlan') }}"><i>1</i>{{ __('Plan') }}</a></li>
+            <li class="is-done"><a href="{{ $ispaid ? '#' : route('subscriptions.payment') }}"><i>2</i>{{ __('Payment') }}</a></li>
+            <li class="is-done"><a href="{{ $ispaid ? route('branch.configure.create') : '#' }}"><i>3</i>{{ __('Branch') }}</a></li>
+            <li class="is-on"><a href="{{ ($checkSub && $ispaid && $isProfile) ? route('library.master') : '#' }}"><i>4</i>{{ __('Configure') }}</a></li>
         </ol>
     @endif
 
     <header class="lpg-head">
         <div class="lpg-head-t">
             @unless($onboarding)
-                <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Library setup</span></div>
+                <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Library setup') }}</span></div>
             @endunless
-            <h1>{{ $onboarding ? 'You’re all set — let’s get things ready' : 'Set up your library' }}</h1>
-            <p>Add branches, timings, seats and fees in one go with a single CSV file.</p>
+            <h1>{{ $onboarding ? __('You’re all set — let’s get things ready') : __('Set up your library') }}</h1>
+            <p>{{ __('Add branches, timings, seats and fees in one go with a single CSV file.') }}</p>
         </div>
     </header>
 
@@ -60,7 +60,7 @@
     @if(session('successCount'))
         <div class="llm-alert is-ok">
             <x-lb-icon name="circle-check" />
-            <p><b>{{ session('successCount') }}</b> {{ \Illuminate\Support\Str::plural('record', (int) session('successCount')) }} imported successfully.</p>
+            <p>{!! trans_choice(':count record imported successfully.|:count records imported successfully.', (int) session('successCount'), ['count' => '<b>' . e(session('successCount')) . '</b>']) !!}</p>
         </div>
     @endif
 
@@ -794,14 +794,14 @@
     {{-- import --}}
     <section class="lpg-card llm-card">
         <ol class="llm-how">
-            <li><span>1</span><div><b>Download the sample</b><small>A ready CSV with the right columns.</small></div></li>
-            <li><span>2</span><div><b>Fill your details</b><small>One row per branch. Open in Excel or Google Sheets.</small></div></li>
-            <li><span>3</span><div><b>Upload it here</b><small>We create shifts, seats and fees for you.</small></div></li>
+            <li><span>1</span><div><b>{{ __('Download the sample') }}</b><small>{{ __('A ready CSV with the right columns.') }}</small></div></li>
+            <li><span>2</span><div><b>{{ __('Fill your details') }}</b><small>{{ __('One row per branch. Open in Excel or Google Sheets.') }}</small></div></li>
+            <li><span>3</span><div><b>{{ __('Upload it here') }}</b><small>{{ __('We create shifts, seats and fees for you.') }}</small></div></li>
         </ol>
 
         <a href="{{ url('public/sample/master.csv') }}" class="llm-sample noLoader" download="master.csv">
             <span class="lpg-ic is-ok"><x-lb-icon name="file-spreadsheet" /></span>
-            <span class="llm-sample-t"><b>master.csv</b><small>Sample library master file</small></span>
+            <span class="llm-sample-t"><b>master.csv</b><small>{{ __('Sample library master file') }}</small></span>
             <x-lb-icon name="download" />
         </a>
 
@@ -813,8 +813,8 @@
             <label class="lpg-drop @error('csv_file') is-bad @enderror" id="llmDrop">
                 <span class="lpg-drop-ic"><x-lb-icon name="file-up" /></span>
                 <span class="lpg-drop-t">
-                    <b id="llmFile">Choose your filled CSV</b>
-                    <small id="llmFileHint">Tap to browse or drop the file here · .csv only</small>
+                    <b id="llmFile">{{ __('Choose your filled CSV') }}</b>
+                    <small id="llmFileHint">{{ __('Tap to browse or drop the file here · .csv only') }}</small>
                 </span>
                 <input type="file" name="csv_file" id="llmInput" accept=".csv,text/csv">
             </label>
@@ -822,38 +822,38 @@
                 <p class="llm-err">{{ $message }}</p>
             @enderror
 
-            <button type="submit" class="lp-btn llm-go" id="llmGo" disabled><x-lb-icon name="upload" />Import data</button>
+            <button type="submit" class="lp-btn llm-go" id="llmGo" disabled><x-lb-icon name="upload" />{{ __('Import data') }}</button>
         </form>
 
         <div id="export-progress-container" class="llm-prog" @if(!session('autoExportCsv')) hidden @endif>
             <progress id="export-progress-bar" value="0" max="100"></progress>
-            <span id="export-progress-text">Preparing download: 0%</span>
+            <span id="export-progress-text">{{ __('Preparing download: :p%', ['p' => 0]) }}</span>
         </div>
     </section>
 
     {{-- invalid rows --}}
     <div id="invalid-records-section">
         @if(count($invalid) > 0)
-            <div class="lpg-sec">Rows not imported <span class="lpg-n">{{ count($invalid) }}</span>
-                <em><button type="button" class="llm-clear" id="clearInvalidRecordsButton">Dismiss</button></em>
+            <div class="lpg-sec">{{ __('Rows not imported') }} <span class="lpg-n">{{ count($invalid) }}</span>
+                <em><button type="button" class="llm-clear" id="clearInvalidRecordsButton">{{ __('Dismiss') }}</button></em>
             </div>
             <div class="lpg-list llm-bad">
                 @foreach ($invalid as $record)
                     <div class="lpg-row">
                         <span class="lpg-ic is-bad"><x-lb-icon name="circle-x" /></span>
                         <div class="lpg-row-t">
-                            <b>{{ $record['error'] ?? 'No error provided' }}</b>
+                            <b>{{ $record['error'] ?? __('No error provided') }}</b>
                             <small>
-                                <span>{{ $record['Operating_hour'] ?? '—' }} hrs</span>
+                                <span>{{ __(':n hrs', ['n' => $record['Operating_hour'] ?? '—']) }}</span>
                                 <span>{{ $record['start_time'] ?? '—' }} – {{ $record['end_time'] ?? '—' }}</span>
-                                <span>{{ $record['total_seat'] ?? '—' }} seats</span>
-                                <span>Full day ₹{{ $record['fullday_price'] ?? '—' }}</span>
+                                <span>{{ __(':n seats', ['n' => $record['total_seat'] ?? '—']) }}</span>
+                                <span>{{ __('Full day') }} ₹{{ $record['fullday_price'] ?? '—' }}</span>
                             </small>
                         </div>
                     </div>
                 @endforeach
             </div>
-            <p class="llm-sub">A CSV of these rows downloads automatically — fix them and upload again.</p>
+            <p class="llm-sub">{{ __('A CSV of these rows downloads automatically — fix them and upload again.') }}</p>
 
             @if(session('autoExportCsv'))
             <script type="text/javascript">
@@ -865,7 +865,7 @@
                     var timer = setInterval(function () {
                         progress += 10;
                         bar.value = progress;
-                        txt.textContent = 'Preparing download: ' + progress + '%';
+                        txt.textContent = lpT('Preparing download: :p%', {p: progress});
                         if (progress >= 100) {
                             clearInterval(timer);
                             window.location.href = url;
@@ -882,8 +882,8 @@
         <div class="lpg-card-h">
             <span class="lpg-ic is-blue"><x-lb-icon name="table" /></span>
             <div>
-                <h2>What goes in each column</h2>
-                <p>Keep the header row exactly as in the sample.</p>
+                <h2>{{ __('What goes in each column') }}</h2>
+                <p>{{ __('Keep the header row exactly as in the sample.') }}</p>
             </div>
         </div>
         <dl class="llm-cols">
@@ -898,11 +898,11 @@
 
     <div class="llm-help">
         <span class="lpg-ic"><x-lb-icon name="headset" /></span>
-        <p>Can’t use Excel? Use <b>Library Master Console</b> from the left menu instead. Stuck anywhere — call <a href="tel:+918114479678">+91 81144 79678</a>.</p>
+        <p>{{ __('Can’t use Excel? Use') }} <b>{{ __('Library Master Console') }}</b> {{ __('from the left menu instead. Stuck anywhere — call') }} <a href="tel:+918114479678">+91 81144 79678</a>.</p>
     </div>
 
     @if($iscomp)
-        <a href="{{ route('library.home') }}" class="lp-btn llm-dash"><x-lb-icon name="layout-dashboard" />Take me to my dashboard<x-lb-icon name="arrow-right" /></a>
+        <a href="{{ route('library.home') }}" class="lp-btn llm-dash"><x-lb-icon name="layout-dashboard" />{{ __('Take me to my dashboard') }}<x-lb-icon name="arrow-right" /></a>
     @endif
 </div>
 
@@ -920,8 +920,8 @@
             var f = input.files && input.files[0];
             drop.classList.toggle('has-file', !!f);
             go.disabled = !f;
-            name.textContent = f ? f.name : 'Choose your filled CSV';
-            hint.textContent = f ? (f.size / 1024).toFixed(1) + ' KB · tap to change' : 'Tap to browse or drop the file here · .csv only';
+            name.textContent = f ? f.name : lpT('Choose your filled CSV');
+            hint.textContent = f ? lpT(':size KB · tap to change', {size: (f.size / 1024).toFixed(1)}) : lpT('Tap to browse or drop the file here · .csv only');
         }
         input.addEventListener('change', pick);
         ['dragenter', 'dragover'].forEach(function (t) {

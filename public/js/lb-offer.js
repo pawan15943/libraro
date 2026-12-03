@@ -14,6 +14,7 @@
 (function () {
     if (window.__lbOfferInit) return;
     window.__lbOfferInit = true;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     function num(v) { v = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(v) ? v : 0; }
     function r2(n) { return Math.round(n * 100) / 100; }
@@ -114,16 +115,16 @@
                 var head = '<span class="lbo-ic">' + icon('party-popper') + '</span><div class="lbo-t"><b>' + esc(O.name) + ' · ' + esc(O.label) + '</b>';
                 if (manualAmt > off + 0.009) {
                     card.className = 'lbo-card is-muted';
-                    card.innerHTML = head + '<small>The manual discount of ' + money(manualAmt) + ' is bigger than this offer (' + money(off) + '), so it stays.</small></div>';
+                    card.innerHTML = head + '<small>' + T('The manual discount of :manual is bigger than this offer (:offer), so it stays.', { manual: money(manualAmt), offer: money(off) }) + '</small></div>';
                     return;
                 }
                 card.className = 'lbo-card';
                 var gross = p + locker;
-                card.innerHTML = head + '<small>Applied automatically' + (O.end_date ? ' · till ' + esc(fmtDate(O.end_date)) : '') + '</small></div>' +
+                card.innerHTML = head + '<small>' + T('Applied automatically') + (O.end_date ? ' · ' + T('till :date', { date: esc(fmtDate(O.end_date)) }) : '') + '</small></div>' +
                     '<dl class="lbo-sum">' +
-                    '<div><dt>Original price</dt><dd>' + money(gross) + '</dd></div>' +
-                    '<div class="is-off"><dt>Discount</dt><dd>− ' + money(off) + '</dd></div>' +
-                    '<div class="is-pay"><dt>Final payable</dt><dd>' + money(Math.max(0, gross - off)) + '</dd></div>' +
+                    '<div><dt>' + T('Original price') + '</dt><dd>' + money(gross) + '</dd></div>' +
+                    '<div class="is-off"><dt>' + T('Discount') + '</dt><dd>− ' + money(off) + '</dd></div>' +
+                    '<div class="is-pay"><dt>' + T('Final payable') + '</dt><dd>' + money(Math.max(0, gross - off)) + '</dd></div>' +
                     '</dl>';
             }
 

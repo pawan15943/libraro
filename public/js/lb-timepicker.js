@@ -21,6 +21,7 @@
 (function () {
     'use strict';
     if (window.LbTime) return;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     var NS = 'http://www.w3.org/2000/svg';
     var bound = new WeakMap();
@@ -142,9 +143,9 @@
         field.classList.toggle('is-empty', min === null);
         field.classList.toggle('is-invalid', input.classList.contains('is-invalid'));
         rec.text.textContent = min === null
-            ? opt(input, 'placeholder', input.getAttribute('placeholder') && !/^hh/i.test(input.getAttribute('placeholder')) ? input.getAttribute('placeholder') : 'Select time')
+            ? opt(input, 'placeholder', input.getAttribute('placeholder') && !/^hh/i.test(input.getAttribute('placeholder')) ? input.getAttribute('placeholder') : T('Select time'))
             : label(min);
-        field.setAttribute('aria-label', (input.getAttribute('aria-label') || input.name || 'Time') + ': ' + rec.text.textContent);
+        field.setAttribute('aria-label', (input.getAttribute('aria-label') || input.name || T('Time')) + ': ' + rec.text.textContent);
         if (off && state && state.rec === rec) close();
     }
 
@@ -165,22 +166,22 @@
     function build() {
         pop = el('div', 'lbt-pop');
         pop.setAttribute('role', 'dialog');
-        pop.setAttribute('aria-label', 'Choose time');
+        pop.setAttribute('aria-label', T('Choose time'));
         pop.innerHTML =
             '<div class="lbt-head">' +
                 '<div class="lbt-read"><b class="lbt-rh">--</b><i>:</i><b class="lbt-rm">--</b></div>' +
-                '<div class="lbt-ap" role="group" aria-label="AM or PM">' +
+                '<div class="lbt-ap" role="group" aria-label="' + T('AM or PM') + '">' +
                     '<button type="button" data-ap="0">AM</button><button type="button" data-ap="1">PM</button>' +
                 '</div>' +
             '</div>' +
-            '<div class="lbt-sec"><span>Hour</span></div>' +
+            '<div class="lbt-sec"><span>' + T('Hour') + '</span></div>' +
             '<div class="lbt-grid lbt-hours"></div>' +
-            '<div class="lbt-sec"><span>Minutes</span></div>' +
+            '<div class="lbt-sec"><span>' + T('Minutes') + '</span></div>' +
             '<div class="lbt-grid lbt-mins"></div>' +
             '<div class="lbt-foot">' +
-                '<button type="button" class="lbt-btn lbt-clear">Clear</button>' +
-                '<button type="button" class="lbt-btn lbt-now">Now</button>' +
-                '<button type="button" class="lbt-btn lbt-ok">Set time</button>' +
+                '<button type="button" class="lbt-btn lbt-clear">' + T('Clear') + '</button>' +
+                '<button type="button" class="lbt-btn lbt-now">' + T('Now') + '</button>' +
+                '<button type="button" class="lbt-btn lbt-ok">' + T('Set time') + '</button>' +
             '</div>';
         var hours = pop.querySelector('.lbt-hours');
         for (var h = 1; h <= 12; h++) {

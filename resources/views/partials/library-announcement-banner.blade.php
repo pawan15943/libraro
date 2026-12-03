@@ -51,11 +51,11 @@
 
         // tone + icon per kind of notice
         [$tone, $icon, $label] = match($libType) {
-            'offers' => ['teal', 'tag', 'Offer'],
-            'wishes' => ['green', 'gift', 'Wishes'],
-            'maintenance' => ['amber', 'wrench', 'Maintenance'],
-            'order' => ['orange', 'bell-ring', 'Order'],
-            default => ['red', 'megaphone', ucfirst($libType)],
+            'offers' => ['teal', 'tag', __('Offer')],
+            'wishes' => ['green', 'gift', __('Wishes')],
+            'maintenance' => ['amber', 'wrench', __('Maintenance')],
+            'order' => ['orange', 'bell-ring', __('Order')],
+            default => ['red', 'megaphone', __(ucfirst($libType))],
         };
 
         // stored links may be relative ("/library/orders/3"): keep the app's base path (e.g. /libraro)
@@ -72,15 +72,15 @@
     <div id="libraro-library-announcement-{{ $batchId }}" class="lp-notice is-{{ $tone }}" role="status" hidden>
         <span class="lp-notice-badge"><x-lb-icon :name="$icon" />{{ $label }}</span>
         <p class="lp-notice-t">
-            <b>{{ $libData['title'] ?? 'Notice' }}</b>
+            <b>{{ $libData['title'] ?? __('Notice') }}</b>
             @if (!empty($libData['description']))<span>{{ $libData['description'] }}</span>@endif
         </p>
         <div class="lp-notice-a">
             @if ($link)
-                <a href="{{ $link }}" class="lp-notice-go" @if ($isExternal) target="_blank" rel="noopener" @endif>{{ $libType === 'order' ? 'Open order' : 'View details' }}<x-lb-icon name="arrow-right" /></a>
+                <a href="{{ $link }}" class="lp-notice-go" @if ($isExternal) target="_blank" rel="noopener" @endif>{{ $libType === 'order' ? __('Open order') : __('View details') }}<x-lb-icon name="arrow-right" /></a>
             @endif
-            <a href="{{ route('list.notification') }}" class="lp-notice-all" title="All notices"><x-lb-icon name="bell" /><span>All notices</span></a>
-            <button type="button" class="lp-notice-x" onclick="dismissLibraryNotice('{{ $batchId }}')" aria-label="Hide this notice"><x-lb-icon name="x" /></button>
+            <a href="{{ route('list.notification') }}" class="lp-notice-all" title="{{ __('All notices') }}"><x-lb-icon name="bell" /><span>{{ __('All notices') }}</span></a>
+            <button type="button" class="lp-notice-x" onclick="dismissLibraryNotice('{{ $batchId }}')" aria-label="{{ __('Hide this notice') }}"><x-lb-icon name="x" /></button>
         </div>
     </div>
 

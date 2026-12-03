@@ -6,6 +6,7 @@
 (function () {
     'use strict';
     var C = window.LibraroCrypto, K = window.LibraroKeys;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     // static, trusted icon markup (never built from user text)
     var SVG = {
@@ -28,7 +29,7 @@
     }
     function iconBtn(name, label, cls) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'lc-ib' + (cls ? ' ' + cls : '');
-        b.setAttribute('aria-label', label); b.title = label; b.appendChild(icon(name)); return b;
+        label = T(label); b.setAttribute('aria-label', label); b.title = label; b.appendChild(icon(name)); return b;
     }
     var EMOJI = {
         'Smileys': '😀 😃 😄 😁 😆 😅 😂 🤣 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤔 🫡 😎 🥳 😴 😌 😬 🙄 😢 😭 😤 😡 🥺 😳 😱 🤯 🤒',
@@ -55,14 +56,14 @@
         var banner = el('div', 'lc-banner'); banner.hidden = true;
         var head = el('div', 'lc-head');
         var av = el('span', 'lc-av', (String(cfg.otherName || '?').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('') || '?').toUpperCase());
-        var title = el('div', 'lc-title'); title.appendChild(el('b', null, cfg.otherName)); var sub = el('small', null, (cfg.otherSub ? cfg.otherSub + ' · ' : '') + 'End-to-end encrypted'); title.appendChild(sub);
+        var title = el('div', 'lc-title'); title.appendChild(el('b', null, cfg.otherName)); var sub = el('small', null, (cfg.otherSub ? cfg.otherSub + ' · ' : '') + T('End-to-end encrypted')); title.appendChild(sub);
         var who = el('div', 'lc-who'); who.appendChild(av); who.appendChild(title);
         var tools = el('div', 'lc-tools');
-        var btnCode = el('button', 'lc-link', 'Security code'); btnCode.type = 'button';
-        var btnBackup = el('button', 'lc-link', 'Key backup'); btnBackup.type = 'button';
+        var btnCode = el('button', 'lc-link', T('Security code')); btnCode.type = 'button';
+        var btnBackup = el('button', 'lc-link', T('Key backup')); btnBackup.type = 'button';
         tools.appendChild(btnCode); tools.appendChild(btnBackup);
         if (window.LibraroNotify && 'Notification' in window && Notification.permission === 'default') {
-            var btnAlerts = el('button', 'lc-link', 'Alerts'); btnAlerts.type = 'button'; btnAlerts.title = 'Get a notification when a new message arrives';
+            var btnAlerts = el('button', 'lc-link', T('Alerts')); btnAlerts.type = 'button'; btnAlerts.title = T('Get a notification when a new message arrives');
             btnAlerts.onclick = function () { LibraroNotify.askPermission().then(function () { btnAlerts.remove(); }); };
             tools.insertBefore(btnAlerts, tools.firstChild);
         }
@@ -71,8 +72,8 @@
         var list = el('div', 'lc-list'); list.setAttribute('aria-live', 'polite');
         var empty = el('div', 'lc-empty');
         empty.appendChild(el('div', 'lc-empty-ic', '🔒'));
-        empty.appendChild(el('b', null, cfg.emptyTitle || 'Start a private conversation'));
-        empty.appendChild(el('p', null, cfg.emptyText || 'Your messages are scrambled before they leave this device. Only you and ' + cfg.otherName + ' can read them.'));
+        empty.appendChild(el('b', null, cfg.emptyTitle || T('Start a private conversation')));
+        empty.appendChild(el('p', null, cfg.emptyText || T('Your messages are scrambled before they leave this device. Only you and :name can read them.', { name: cfg.otherName })));
         if (cfg.quick && cfg.quick.length) {
             var chips = el('div', 'lc-chips');
             cfg.quick.forEach(function (t) {
@@ -87,21 +88,21 @@
         var btnClip = iconBtn('clip', 'Attach a photo or file'), btnEmoji = iconBtn('smile', 'Emoji');
         var fileIn = el('input'); fileIn.type = 'file'; fileIn.hidden = true;
         fileIn.accept = 'image/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip';
-        var input = el('textarea', 'lc-input'); input.rows = 1; input.maxLength = 2000; input.placeholder = 'Type a message'; input.setAttribute('aria-label', 'Message');
+        var input = el('textarea', 'lc-input'); input.rows = 1; input.maxLength = 2000; input.placeholder = T('Type a message'); input.setAttribute('aria-label', T('Message'));
         var btnMic = iconBtn('mic', 'Record a voice message', 'lc-mic');
-        var send = el('button', 'lc-send'); send.type = 'submit'; send.setAttribute('aria-label', 'Send'); send.title = 'Send'; send.appendChild(icon('send')); send.hidden = true;
+        var send = el('button', 'lc-send'); send.type = 'submit'; send.setAttribute('aria-label', T('Send')); send.title = T('Send'); send.appendChild(icon('send')); send.hidden = true;
         form.appendChild(btnClip); form.appendChild(btnEmoji); form.appendChild(fileIn); form.appendChild(input); form.appendChild(btnMic); form.appendChild(send);
         var pick = el('div', 'lc-emoji'); pick.hidden = true;
         var rec = el('div', 'lc-rec'); rec.hidden = true;
         var recCancel = iconBtn('trash', 'Cancel recording', 'lc-rec-x');
         var recDot = el('i', 'lc-rec-dot'), recTime = el('b', 'lc-rec-time', '0:00'), recBars = el('span', 'lc-rec-bars');
         for (var bi = 0; bi < 18; bi++) recBars.appendChild(el('i'));
-        var recSend = el('button', 'lc-send'); recSend.type = 'button'; recSend.setAttribute('aria-label', 'Send voice message'); recSend.appendChild(icon('send'));
+        var recSend = el('button', 'lc-send'); recSend.type = 'button'; recSend.setAttribute('aria-label', T('Send voice message')); recSend.appendChild(icon('send'));
         rec.appendChild(recCancel); rec.appendChild(recDot); rec.appendChild(recTime); rec.appendChild(recBars); rec.appendChild(recSend);
         var note = el('div', 'lc-note'); note.hidden = true;
         root.appendChild(banner); root.appendChild(head); root.appendChild(panel); root.appendChild(list); root.appendChild(note); root.appendChild(pick); root.appendChild(rec); root.appendChild(form);
 
-        function setNote(t) { note.textContent = t || ''; note.hidden = !t; }
+        function setNote(t) { note.textContent = t ? T(t) : ''; note.hidden = !t; }
         // no spinner or greyed buttons while the key is being prepared: the composer stays normal
         function lock(on, why) {
             input.disabled = on; send.disabled = on; btnClip.disabled = on; btnEmoji.disabled = on; btnMic.disabled = on;
@@ -174,19 +175,19 @@
             if (env.k === 'image' && SAFE_IMG.test(f.m || '')) {
                 var ph = el('div', 'lc-img is-wait'); box.appendChild(ph);
                 var show = function (blob) {
-                    var url = URL.createObjectURL(blob), im = el('img'); im.alt = f.n || 'Photo'; im.src = url; im.onclick = function () { lightbox(url); };
+                    var url = URL.createObjectURL(blob), im = el('img'); im.alt = f.n || T('Photo'); im.src = url; im.onclick = function () { lightbox(url); };
                     ph.classList.remove('is-wait'); ph.textContent = ''; ph.appendChild(im);
                 };
-                if (local) show(local); else if (!aesKey) ph.textContent = 'Photo'; else loadBlob(env, aesKey, sender).then(show).catch(function () { ph.textContent = 'Could not load photo'; });
+                if (local) show(local); else if (!aesKey) ph.textContent = T('Photo'); else loadBlob(env, aesKey, sender).then(show).catch(function () { ph.textContent = T('Could not load photo'); });
             } else if (env.k === 'audio' && /^audio\//.test(f.m || '')) {
-                var wrap = el('div', 'lc-voice'); wrap.appendChild(el('span', 'lc-voice-t', 'Voice message' + (f.d ? ' · ' + mmss(f.d) : '')));
+                var wrap = el('div', 'lc-voice'); wrap.appendChild(el('span', 'lc-voice-t', T('Voice message') + (f.d ? ' · ' + mmss(f.d) : '')));
                 box.appendChild(wrap);
                 var put = function (blob) { var a = el('audio'); a.controls = true; a.preload = 'metadata'; a.src = URL.createObjectURL(blob); wrap.appendChild(a); };
-                if (local) put(local); else if (aesKey) loadBlob(env, aesKey, sender).then(put).catch(function () { wrap.appendChild(el('small', null, 'Could not load')); });
+                if (local) put(local); else if (aesKey) loadBlob(env, aesKey, sender).then(put).catch(function () { wrap.appendChild(el('small', null, T('Could not load'))); });
             } else {
                 var card = el('button', 'lc-file'); card.type = 'button';
                 card.appendChild(icon('file', 22));
-                var t = el('span', 'lc-file-t'); t.appendChild(el('b', null, f.n || 'File')); t.appendChild(el('small', null, humanSize(f.s || 0)));
+                var t = el('span', 'lc-file-t'); t.appendChild(el('b', null, f.n || T('File'))); t.appendChild(el('small', null, humanSize(f.s || 0)));
                 card.appendChild(t); card.appendChild(icon('down', 18));
                 card.onclick = function () {
                     var go = function (blob) {
@@ -200,7 +201,7 @@
             if (env.t) box.appendChild(el('span', 'lc-text', env.t));
             return box;
         }
-        var LOCKED = "Can't decrypt on this device. Restore your key backup to read it.";
+        var LOCKED = T("Can't decrypt on this device. Restore your key backup to read it.");
 
         function handle(data) {
             var keys = data.keys || {}, chain = Promise.resolve();
@@ -230,9 +231,9 @@
             if (!known) { try { localStorage.setItem(k, peer.fingerprint); } catch (e) {} return; }
             if (known !== peer.fingerprint) {
                 banner.hidden = false; banner.textContent = '';
-                banner.appendChild(el('b', null, 'The security code with ' + cfg.otherName + ' has changed. '));
-                banner.appendChild(document.createTextNode('This happens when they use a new device or reset their key. If you did not expect it, check the code with them in person or by phone before sharing anything private. '));
-                var ok = el('button', 'lc-link', 'I have checked'); ok.type = 'button';
+                banner.appendChild(el('b', null, T('The security code with :name has changed.', { name: cfg.otherName }) + ' '));
+                banner.appendChild(document.createTextNode(T('This happens when they use a new device or reset their key. If you did not expect it, check the code with them in person or by phone before sharing anything private.') + ' '));
+                var ok = el('button', 'lc-link', T('I have checked')); ok.type = 'button';
                 ok.onclick = function () { try { localStorage.setItem(k, peer.fingerprint); } catch (e) {} banner.hidden = true; };
                 banner.appendChild(ok);
             }
@@ -278,7 +279,7 @@
         function failRow(row, err, again) {
             row.classList.remove('is-sending'); row.classList.add('is-failed');
             var st = err && err.status && err.status.status;
-            row.querySelector('.lc-meta').textContent = st === 429 ? 'Too fast. Wait a moment, then tap to retry.' : st === 409 ? 'Not sent. They have not turned on chat yet.' : st === 413 ? 'Too big. Maximum is 10 MB.' : 'Not sent. Tap to retry.';
+            row.querySelector('.lc-meta').textContent = T(st === 429 ? 'Too fast. Wait a moment, then tap to retry.' : st === 409 ? 'Not sent. They have not turned on chat yet.' : st === 413 ? 'Too big. Maximum is 10 MB.' : 'Not sent. Tap to retry.');
             row.onclick = function () { row.remove(); again(); };
         }
         function postSend(k, plain, row) {
@@ -346,7 +347,7 @@
                 });
             }
             Object.keys(EMOJI).forEach(function (n) {
-                var t = el('button', 'lc-emoji-tab', n); t.type = 'button'; t.dataset.n = n; t.onclick = function () { show(n); }; tabs.appendChild(t);
+                var t = el('button', 'lc-emoji-tab', T(n)); t.type = 'button'; t.dataset.n = n; t.onclick = function () { show(n); }; tabs.appendChild(t);
             });
             pick.appendChild(tabs); pick.appendChild(grid); show('Smileys');
             btnEmoji.onclick = function (e) { e.stopPropagation(); pick.hidden = !pick.hidden; };
@@ -395,28 +396,28 @@
             if (!panel.hidden && panel.dataset.kind === kind) { panel.hidden = true; return; }
             panel.hidden = false; panel.dataset.kind = kind; panel.textContent = '';
             if (kind === 'code') {
-                panel.appendChild(el('b', null, 'Security code'));
-                var code = el('div', 'lc-code', other && me ? '…' : 'Available once both of you have opened chat.');
+                panel.appendChild(el('b', null, T('Security code')));
+                var code = el('div', 'lc-code', other && me ? '…' : T('Available once both of you have opened chat.'));
                 panel.appendChild(code);
-                panel.appendChild(el('p', null, 'Only your browser and ' + cfg.otherName + "'s browser can read these messages. Not even Libraro's server can. To be sure nobody swapped a key on the way, ask them to open this page and compare this code. It must be exactly the same on both screens."));
+                panel.appendChild(el('p', null, T("Only your browser and :name's browser can read these messages. Not even Libraro's server can. To be sure nobody swapped a key on the way, ask them to open this page and compare this code. It must be exactly the same on both screens.", { name: cfg.otherName })));
                 if (other && me) C.safetyCode(me.jwk, other.jwk).then(function (c) { code.textContent = c; });
             } else {
-                panel.appendChild(el('b', null, 'Key backup'));
-                panel.appendChild(el('p', null, 'Your private key lives only in this browser. If you clear browser data or use a new phone or computer, you cannot read old messages unless you saved a backup. The backup is locked with a passphrase you choose. Libraro cannot recover it for you.'));
-                var pass = el('input', 'lc-field'); pass.type = 'password'; pass.placeholder = 'Passphrase (8+ characters)'; pass.autocomplete = 'new-password';
-                var blob = el('textarea', 'lc-field'); blob.rows = 3; blob.placeholder = 'Backup text appears here. To restore, paste it here.';
+                panel.appendChild(el('b', null, T('Key backup')));
+                panel.appendChild(el('p', null, T('Your private key lives only in this browser. If you clear browser data or use a new phone or computer, you cannot read old messages unless you saved a backup. The backup is locked with a passphrase you choose. Libraro cannot recover it for you.')));
+                var pass = el('input', 'lc-field'); pass.type = 'password'; pass.placeholder = T('Passphrase (8+ characters)'); pass.autocomplete = 'new-password';
+                var blob = el('textarea', 'lc-field'); blob.rows = 3; blob.placeholder = T('Backup text appears here. To restore, paste it here.');
                 var msg = el('div', 'lc-msg');
-                var bx = el('button', 'lc-link is-solid', 'Create backup'); bx.type = 'button';
-                var br = el('button', 'lc-link', 'Restore from backup'); br.type = 'button';
+                var bx = el('button', 'lc-link is-solid', T('Create backup')); bx.type = 'button';
+                var br = el('button', 'lc-link', T('Restore from backup')); br.type = 'button';
                 bx.onclick = function () {
-                    if (pass.value.length < 8) { msg.textContent = 'Use a passphrase with at least 8 characters.'; return; }
-                    msg.textContent = 'Working…';
-                    K.exportBackup(cfg.scope, pass.value).then(function (t) { blob.value = t; msg.textContent = 'Copy this text and keep it safe. You also need the passphrase.'; }).catch(function (e) { msg.textContent = e.message; });
+                    if (pass.value.length < 8) { msg.textContent = T('Use a passphrase with at least 8 characters.'); return; }
+                    msg.textContent = T('Working…');
+                    K.exportBackup(cfg.scope, pass.value).then(function (t) { blob.value = t; msg.textContent = T('Copy this text and keep it safe. You also need the passphrase.'); }).catch(function (e) { msg.textContent = e.message; });
                 };
                 br.onclick = function () {
-                    if (!blob.value.trim() || !pass.value) { msg.textContent = 'Paste your backup text and enter the passphrase.'; return; }
-                    msg.textContent = 'Restoring…';
-                    K.importBackup(cfg.scope, blob.value, pass.value).then(function () { msg.textContent = 'Restored. Reloading…'; setTimeout(function () { location.reload(); }, 600); }).catch(function (e) { msg.textContent = e.message; });
+                    if (!blob.value.trim() || !pass.value) { msg.textContent = T('Paste your backup text and enter the passphrase.'); return; }
+                    msg.textContent = T('Restoring…');
+                    K.importBackup(cfg.scope, blob.value, pass.value).then(function () { msg.textContent = T('Restored. Reloading…'); setTimeout(function () { location.reload(); }, 600); }).catch(function (e) { msg.textContent = e.message; });
                 };
                 var r = el('div', 'lc-btnrow'); r.appendChild(bx); r.appendChild(br);
                 panel.appendChild(pass); panel.appendChild(blob); panel.appendChild(r); panel.appendChild(msg);

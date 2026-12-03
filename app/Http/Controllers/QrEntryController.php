@@ -768,7 +768,7 @@ class QrEntryController extends Controller
             })
             ->findOrFail($id);
         if ($customer->type === \App\Services\LearnerPayLinkService::TYPE_DUE) {
-            return redirect()->route('library.home')->with('error', 'This is a pending-fee payment. Check the screenshot and approve it from Online / QR bookings on the dashboard.');
+            return redirect()->route('library.home')->with('error', __('This is a pending-fee payment. Check the screenshot and approve it from Online / QR bookings on the dashboard.'));
         }
         $plans = Plan::withoutGlobalScopes()->where('library_id', getLibraryId())->listable()->get();
 
@@ -794,7 +794,7 @@ class QrEntryController extends Controller
     {
         // a pending-fee payment is not a seat booking: it has its own approve (docs/QR_PAY_LINK.md)
         if ($request->booking_id && Booking::where('id', $request->booking_id)->value('type') === \App\Services\LearnerPayLinkService::TYPE_DUE) {
-            return redirect()->route('library.home')->with('error', 'This is a pending-fee payment. Approve it from Online / QR bookings on the dashboard.');
+            return redirect()->route('library.home')->with('error', __('This is a pending-fee payment. Approve it from Online / QR bookings on the dashboard.'));
         }
 
         if(!$request->direct_validate && !isset($request->direct_validate)){
@@ -850,22 +850,22 @@ class QrEntryController extends Controller
         ];
        
         $messages = [
-            'booking_id.required' => 'Booking ID is required.',
-            'branch_id.required' => 'Please select a branch.',
-            'plan_id.required' => 'Please select a plan.',
-            'plan_type_id.required' => 'Please select a plan type.',
-            'plan_price_id.required' => 'Please select a plan price.',
+            'booking_id.required' => __('Booking ID is required.'),
+            'branch_id.required' => __('Please select a branch.'),
+            'plan_id.required' => __('Please select a plan.'),
+            'plan_type_id.required' => __('Please select a plan type.'),
+            'plan_price_id.required' => __('Please select a plan price.'),
            
-            'payment_mode.required' => 'Please select a payment mode.',
+            'payment_mode.required' => __('Please select a payment mode.'),
 
-            'mobile.digits' => 'Mobile number must be exactly 10 digits.',
-            'alternate_mobile.digits' => 'Alternate mobile must be exactly 10 digits.',
-            'email.email' => 'Please enter a valid email address.',
-            'dob.date' => 'Please enter a valid date of birth.',
+            'mobile.digits' => __('Mobile number must be exactly 10 digits.'),
+            'alternate_mobile.digits' => __('Alternate mobile must be exactly 10 digits.'),
+            'email.email' => __('Please enter a valid email address.'),
+            'dob.date' => __('Please enter a valid date of birth.'),
 
-            'locker_no.required_if' => 'Locker number is required when locker is selected.',
-            'locker_no.numeric' => 'Locker number must be numeric.',
-            'locker_amount.required_if' => 'Locker amount is required when locker is selected.',
+            'locker_no.required_if' => __('Locker number is required when locker is selected.'),
+            'locker_no.numeric' => __('Locker number must be numeric.'),
+            'locker_amount.required_if' => __('Locker amount is required when locker is selected.'),
         ];
        
         $validator = Validator::make($request->all(), $rules,$messages);
@@ -927,7 +927,7 @@ class QrEntryController extends Controller
                 if (\App\Services\BillingAmountService::discountExceedsPayable($planPrice, $locker, $request->discount_type, (float) ($request->discount_amount ?? 0))) {
                     DB::rollBack();
 
-                    return redirect()->back()->with('error', 'Discount cannot be more than the total payable amount.')->withInput();
+                    return redirect()->back()->with('error', __('Discount cannot be more than the total payable amount.'))->withInput();
                 }
 
                 // the library's running global offer, or the manual discount when it is bigger (docs/GLOBAL_DISCOUNT.md)
@@ -947,7 +947,7 @@ class QrEntryController extends Controller
                 if($pending_amount > 0 && !$request->due_date){
                     DB::rollBack();
 
-                    return redirect()->back()->with('error', 'Due date is required')->withInput();
+                    return redirect()->back()->with('error', __('Due date is required'))->withInput();
                 }
 
                 $start_date = $request->input('plan_start_date')? Carbon::parse($request->input('plan_start_date')) : Carbon::parse($bookingurl->plan_start_date);
@@ -1035,7 +1035,7 @@ class QrEntryController extends Controller
                     DB::rollBack();
 
                     return redirect()->back()
-                        ->with('error', 'Renewal already exists. Multiple renewals are not allowed.')
+                        ->with('error', __('Renewal already exists. Multiple renewals are not allowed.'))
                         ->withInput();
                 }
 
@@ -1049,7 +1049,7 @@ class QrEntryController extends Controller
                         DB::rollBack();
 
                         return redirect()->back()
-                            ->with('error', 'Current plan is active and not eligible for renewal yet.')
+                            ->with('error', __('Current plan is active and not eligible for renewal yet.'))
                             ->withInput();
                     }
 
@@ -1084,13 +1084,13 @@ class QrEntryController extends Controller
             ) {
                 DB::rollBack();
 
-                return redirect()->back()->with('error', 'Paid amount is not valid')->withInput();
+                return redirect()->back()->with('error', __('Paid amount is not valid'))->withInput();
                
             }
             if (($pending_amount > 0) && (!$request->due_date)) {
                 DB::rollBack();
 
-                return redirect()->back()->with('error', 'Due Date is required')->withInput();
+                return redirect()->back()->with('error', __('Due Date is required'))->withInput();
               
             }
             
@@ -1235,7 +1235,7 @@ class QrEntryController extends Controller
             DB::commit();
 
             // same success screen as a booking made from the panel: receipt + share on WhatsApp / SMS
-            return redirect()->route('learners.booking.done', $learner_detail->id)->with('success', 'Booking approved and seat allotted.');
+            return redirect()->route('learners.booking.done', $learner_detail->id)->with('success', __('Booking approved and seat allotted.'));
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', $e->getMessage())->withInput();

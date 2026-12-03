@@ -1,29 +1,30 @@
 @extends('report.layout')
 
-@section('title', 'Reports')
+@section('title', __('Reports'))
 @section('rpt-hub', '1')
-@section('rpt-name', 'Reports')
-@section('rpt-desc', now()->format('l, j F') . ' — your library at a glance, and every report in one place.')
+@section('rpt-name', __('Reports'))
+@section('rpt-desc', now()->format('l, j F') . ' — ' . __('your library at a glance, and every report in one place.'))
 
 @section('rpt-body')
     @php
         $o = $k['occ'];
         $cards = [
-            'Money' => [
-                ['payment.collection.report', 'Payment Collection Report', 'wallet', 'is-ok', 'Collections', 'Every fee received — by day, mode and member.', rptInr($k['in']), 'this month'],
-                ['monthly.payment.collection.report', '', 'receipt-text', '', 'Cash book', 'Daily money in and out, including expenses and refunds.', rptInr($k['net']), 'net this month'],
-                ['report.monthly', 'Monthly Revenue Report', 'scale', 'is-violet', 'Profit & loss', 'Month-by-month income, expenses and what you kept.', null, null],
-                ['partial.payment.collection.report', 'Partial Payment Report', 'hand-coins', 'is-bad', 'Dues to collect', 'Balances members owe, oldest first, with reminders.', rptInr($k['dues']), $k['dues_count'] . ' members'],
+            __('Money') => [
+                ['payment.collection.report', 'Payment Collection Report', 'wallet', 'is-ok', __('Collections'), __('Every fee received — by day, mode and member.'), rptInr($k['in']), __('this month')],
+                ['monthly.payment.collection.report', '', 'receipt-text', '', __('Cash book'), __('Daily money in and out, including expenses and refunds.'), rptInr($k['net']), __('net this month')],
+                ['report.monthly', 'Monthly Revenue Report', 'scale', 'is-violet', __('Profit & loss'), __('Month-by-month income, expenses and what you kept.'), null, null],
+                ['reports.branches', 'Monthly Revenue Report', 'building', 'is-ok', __('All branches P&L'), __('Seats, revenue, expenses and profit or loss of every branch together.'), null, null],
+                ['partial.payment.collection.report', 'Partial Payment Report', 'hand-coins', 'is-bad', __('Dues to collect'), __('Balances members owe, oldest first, with reminders.'), rptInr($k['dues']), trans_choice(':count member|:count members', $k['dues_count'], ['count' => $k['dues_count']])],
             ],
-            'Members' => [
-                ['upcoming.payment.report', 'Upcoming Payment Report', 'calendar-clock', 'is-warn', 'Renewals', 'Expiring soon, in grace period and expired — act before seats go empty.', $k['exp_count'], 'ending in 7 days'],
-                ['learner.report', 'Learner Report', 'users', '', 'Members', 'The booking register — seat, plan, dates and payment.', $k['active'], 'active'],
-                ['reports.growth', 'Manage Report', 'trending-up', 'is-ok', 'Growth & retention', 'New members, renewals and leavers each month; renewal rate.', $k['new'], 'joined this month'],
+            __('Members') => [
+                ['upcoming.payment.report', 'Upcoming Payment Report', 'calendar-clock', 'is-warn', __('Renewals'), __('Expiring soon, in grace period and expired — act before seats go empty.'), $k['exp_count'], __('ending in 7 days')],
+                ['learner.report', 'Learner Report', 'users', '', __('Members'), __('The booking register — seat, plan, dates and payment.'), $k['active'], __('active')],
+                ['reports.growth', 'Manage Report', 'trending-up', 'is-ok', __('Growth & retention'), __('New members, renewals and leavers each month; renewal rate.'), $k['new'], __('joined this month')],
             ],
-            'Operations' => [
-                ['reports.occupancy', 'Manage Report', 'gauge', 'is-violet', 'Seat occupancy', 'How full each shift is and how much empty seats cost you.', $o ? $o['pct'] . '%' : null, $o ? 'occupied' : null],
-                ['attendance.report', 'Attendance Report', 'calendar-days', '', 'Attendance', 'Daily register and members who have stopped coming.', $k['present'], 'checked in today'],
-                ['activities.all', '', 'activity', '', 'Activity log', 'Every swap, renewal, plan change and edit, with who did it.', null, null],
+            __('Operations') => [
+                ['reports.occupancy', 'Manage Report', 'gauge', 'is-violet', __('Seat occupancy'), __('How full each shift is and how much empty seats cost you.'), $o ? $o['pct'] . '%' : null, $o ? __('occupied') : null],
+                ['attendance.report', 'Attendance Report', 'calendar-days', '', __('Attendance'), __('Daily register and members who have stopped coming.'), $k['present'], __('checked in today')],
+                ['activities.all', '', 'activity', '', __('Activity log'), __('Every swap, renewal, plan change and edit, with who did it.'), null, null],
             ],
         ];
         $chg = $k['in_change'];
@@ -34,50 +35,50 @@
             <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="wallet" /></span>
                 @if(!is_null($chg))<span class="lpg-tag {{ $chg >= 0 ? 'is-ok' : 'is-bad' }}"><x-lb-icon name="{{ $chg >= 0 ? 'trending-up' : 'trending-down' }}" />{{ abs($chg) }}%</span>@endif
             </div>
-            <span>Collected this month</span>
+            <span>{{ __('Collected this month') }}</span>
             <b>{{ rptInr($k['in']) }}</b>
-            <small>{{ rptInr($k['today_in']) }} today · vs same day last month</small>
+            <small>{{ __(':amount today · vs same day last month', ['amount' => rptInr($k['today_in'])]) }}</small>
         </a>
         <a class="rpt-kpi {{ $k['net'] >= 0 ? 'is-violet' : 'is-bad' }}" href="{{ route('report.monthly') }}">
             <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="scale" /></span><span class="rpt-kpi-go"><x-lb-icon name="arrow-up-right" /></span></div>
-            <span>Net this month</span>
+            <span>{{ __('Net this month') }}</span>
             <b>{{ rptInr($k['net']) }}</b>
-            <small>after {{ rptInr($k['out']) }} spent</small>
+            <small>{{ __('after :amount spent', ['amount' => rptInr($k['out'])]) }}</small>
         </a>
         <a class="rpt-kpi {{ $k['dues'] > 0 ? 'is-bad' : '' }}" href="{{ route('partial.payment.collection.report') }}">
             <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="hand-coins" /></span><span class="rpt-kpi-go"><x-lb-icon name="arrow-up-right" /></span></div>
-            <span>Dues outstanding</span>
+            <span>{{ __('Dues outstanding') }}</span>
             <b>{{ rptInr($k['dues']) }}</b>
-            <small>{{ $k['dues_count'] }} {{ \Illuminate\Support\Str::plural('member', $k['dues_count']) }} owe</small>
+            <small>{{ trans_choice(':count member owe|:count members owe', $k['dues_count'], ['count' => $k['dues_count']]) }}</small>
         </a>
         @if($o)
             <a class="rpt-kpi" href="{{ route('reports.occupancy') }}">
                 <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="gauge" /></span><span class="rpt-kpi-go"><x-lb-icon name="arrow-up-right" /></span></div>
-                <span>Occupancy</span>
+                <span>{{ __('Occupancy') }}</span>
                 <b>{{ $o['pct'] }}%</b>
-                <small>{{ $o['empty'] }} empty · {{ $k['active'] }} active members</small>
+                <small>{{ __(':vacant empty · :live active members', ['vacant' => $o['empty'], 'live' => $k['active']]) }}</small>
             </a>
         @else
             <a class="rpt-kpi" href="{{ route('learner.report') }}">
                 <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="users" /></span><span class="rpt-kpi-go"><x-lb-icon name="arrow-up-right" /></span></div>
-                <span>Active members</span>
+                <span>{{ __('Active members') }}</span>
                 <b>{{ $k['active'] }}</b>
-                <small>{{ $k['new'] }} joined this month</small>
+                <small>{{ __(':num joined this month', ['num' => $k['new']]) }}</small>
             </a>
         @endif
     </div>
 
     @php
         $tasks = array_filter([
-            $k['exp_count'] ? ['upcoming.payment.report', 'calendar-clock', 'is-warn', $k['exp_count'] . ' ' . \Illuminate\Support\Str::plural('plan', $k['exp_count']) . ($k['exp_count'] === 1 ? ' ends' : ' end') . ' in the next 7 days', 'Send renewal reminders before the seats go empty', rptInr($k['exp_value'])] : null,
-            $k['dues'] > 0 ? ['partial.payment.collection.report', 'hand-coins', 'is-bad', $k['dues_count'] . ' ' . \Illuminate\Support\Str::plural('member', $k['dues_count']) . ($k['dues_count'] === 1 ? ' has' : ' have') . ' a pending balance', 'Call the oldest dues first', rptInr($k['dues'])] : null,
-            $o && $o['empty'] > 0 ? ['reports.occupancy', 'sofa', '', $o['empty'] . ' ' . \Illuminate\Support\Str::plural('seat', $o['empty']) . ($o['empty'] === 1 ? ' is' : ' are') . ' completely empty', 'See which shifts have room to sell', rptInr($o['potential']) . '/mo'] : null,
+            $k['exp_count'] ? ['upcoming.payment.report', 'calendar-clock', 'is-warn', trans_choice(':count plan ends in the next 7 days|:count plans end in the next 7 days', $k['exp_count'], ['count' => $k['exp_count']]), __('Send renewal reminders before the seats go empty'), rptInr($k['exp_value'])] : null,
+            $k['dues'] > 0 ? ['partial.payment.collection.report', 'hand-coins', 'is-bad', trans_choice(':count member has a pending balance|:count members have a pending balance', $k['dues_count'], ['count' => $k['dues_count']]), __('Call the oldest dues first'), rptInr($k['dues'])] : null,
+            $o && $o['empty'] > 0 ? ['reports.occupancy', 'sofa', '', trans_choice(':count seat is completely empty|:count seats are completely empty', $o['empty'], ['count' => $o['empty']]), __('See which shifts have room to sell'), __(':amount/mo', ['amount' => rptInr($o['potential'])])] : null,
         ]);
     @endphp
 
     @if(count($tasks))
         <section class="rh-att">
-            <div class="rh-att-h"><span class="lpg-ic is-warn"><x-lb-icon name="bell-ring" /></span><h2>Needs your attention</h2></div>
+            <div class="rh-att-h"><span class="lpg-ic is-warn"><x-lb-icon name="bell-ring" /></span><h2>{{ __('Needs your attention') }}</h2></div>
             @foreach($tasks as [$route, $icon, $toneCls, $title, $sub, $val])
                 <a class="rh-task" href="{{ route($route) }}">
                     <span class="lpg-ic {{ $toneCls }}"><x-lb-icon name="{{ $icon }}" /></span>

@@ -16,11 +16,11 @@
             <div class="lsd-head">
                 <span class="lsd-head-ic" data-lsd-headic><x-lb-icon name="armchair" /></span>
                 <div class="lsd-head-t">
-                    <small>Seat details</small>
-                    <h2 id="lsdTitle" data-lsd="title">Seat</h2>
+                    <small>{{ __('Seat details') }}</small>
+                    <h2 id="lsdTitle" data-lsd="title">{{ __('Seat') }}</h2>
                     <span data-lsd="kind">&nbsp;</span>
                 </div>
-                <button type="button" class="lsd-x" data-bs-dismiss="modal" aria-label="Close"><x-lb-icon name="x" /></button>
+                <button type="button" class="lsd-x" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
             </div>
 
             <div class="lsd-body" id="lsdBody">
@@ -40,34 +40,34 @@
                                 <small><x-lb-icon name="fingerprint-pattern" />UID <span data-lsd="muid">—</span></small>
                                 <span class="lsd-pills" data-lsd="mpills"></span>
                             </div>
-                            <button type="button" class="lsd-x" data-bs-dismiss="modal" aria-label="Close"><x-lb-icon name="x" /></button>
+                            <button type="button" class="lsd-x" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
                         </div>
                         <div class="lsd-tiles" data-lsd="tiles"></div>
                         {{-- multi-shift booking: every shift with its seat, timing and fee (docs/ADVANCED_SHIFTS.md) --}}
                         <div class="lsd-shiftbox" data-lsd="mshiftsWrap" hidden>
-                            <div class="lsd-label">Shifts <em data-lsd="mshiftsCount"></em></div>
+                            <div class="lsd-label">{{ __('Shifts') }} <em data-lsd="mshiftsCount"></em></div>
                             <div class="lsd-shiftlist" data-lsd="mshifts"></div>
                         </div>
                         <div class="lsd-prog lsd-prog--m">
-                            <div class="lsd-prog-t"><span>Plan used</span><span data-lsd="mleft">—</span></div>
+                            <div class="lsd-prog-t"><span>{{ __('Plan used') }}</span><span data-lsd="mleft">—</span></div>
                             <div class="lsd-bar"><i data-lsd="mbar"></i></div>
                         </div>
-                        <div class="lsd-label lsd-label--row"><span>Payments</span><a href="#" class="lsd-alltx" data-lsd="alltx" hidden>All transactions<x-lb-icon name="chevron-right" /></a></div>
+                        <div class="lsd-label lsd-label--row"><span>{{ __('Payments') }}</span><a href="#" class="lsd-alltx" data-lsd="alltx" hidden>{{ __('All transactions') }}<x-lb-icon name="chevron-right" /></a></div>
                         <div class="lsd-paylist" data-lsd="pay"></div>
                     </div>
 
                     <div class="lsd-bday" data-lsd="bday" hidden>
                         <span class="lsd-bday-ic"><x-lb-icon name="cake" /></span>
-                        <span class="lsd-bday-t"><b data-lsd="bdayTitle">Birthday today!</b><small>Send a wish — it takes 2 seconds.</small></span>
-                        <a href="#" target="_blank" rel="noopener" class="lsd-bday-btn" data-lsd="bdayLink"><x-lb-brand name="whatsapp" />Send wishes</a>
+                        <span class="lsd-bday-t"><b data-lsd="bdayTitle">{{ __('Birthday today!') }}</b><small>{{ __('Send a wish — it takes 2 seconds.') }}</small></span>
+                        <a href="#" target="_blank" rel="noopener" class="lsd-bday-btn" data-lsd="bdayLink"><x-lb-brand name="whatsapp" />{{ __('Send wishes') }}</a>
                     </div>
 
                     <div class="lsd-member">
                         {{-- payment due: one bar above the photo (filled by lb-seatdetail.js) --}}
                         <div class="lsd-duebar" data-lsd="duebar" hidden>
                             <span class="lsd-duebar-ic"><x-lb-icon name="hand-coins" /></span>
-                            <span class="lsd-duebar-t"><b data-lsd="dueAmt">₹0</b> payment due<small data-lsd="dueWhen"></small></span>
-                            <a href="javascript:void(0)" class="lsd-duebar-btn settlement-learner" data-lsd="dueBtn" data-id="" data-learnerdetail="">Collect</a>
+                            <span class="lsd-duebar-t"><b data-lsd="dueAmt">₹0</b> {{ __('payment due') }}<small data-lsd="dueWhen"></small></span>
+                            <a href="javascript:void(0)" class="lsd-duebar-btn settlement-learner" data-lsd="dueBtn" data-id="" data-learnerdetail="">{{ __('Collect') }}</a>
                         </div>
                         <div class="lsd-member-row">
                             <span class="lsd-av" data-lsd="avatar"></span>
@@ -79,38 +79,38 @@
                             <a href="#" target="_blank" rel="noopener" class="lsd-wa" data-lsd="wa" aria-label="WhatsApp" title="WhatsApp" hidden><x-lb-brand name="whatsapp" /></a>
                         </div>
                         <div class="lsd-prog">
-                            <div class="lsd-prog-t"><span>Plan used</span><span data-lsd="left">—</span></div>
+                            <div class="lsd-prog-t"><span>{{ __('Plan used') }}</span><span data-lsd="left">—</span></div>
                             <div class="lsd-bar"><i data-lsd="bar"></i></div>
                         </div>
                         <div class="lsd-member-acts">
                             @if(Auth::user()->can('has-permission', 'Edit Seat'))
-                            <a href="javascript:void(0)" class="lsd-chip header-edit-profile-btn" id="headerEditProfileBtn"><x-lb-icon name="user-round" />Edit profile</a>
+                            <a href="javascript:void(0)" class="lsd-chip header-edit-profile-btn" id="headerEditProfileBtn"><x-lb-icon name="user-round" />{{ __('Edit profile') }}</a>
                             @endif
-                            <a href="javascript:void(0)" class="lsd-chip header-edit-plan-btn" id="headerEditPlanBtn" style="display:none;"><x-lb-icon name="square-pen" />Edit plan</a>
+                            <a href="javascript:void(0)" class="lsd-chip header-edit-plan-btn" id="headerEditPlanBtn" style="display:none;"><x-lb-icon name="square-pen" />{{ __('Edit plan') }}</a>
                         </div>
                     </div>
 
-                    <div class="lsd-label lsd-label--details">Details</div>
+                    <div class="lsd-label lsd-label--details">{{ __('Details') }}</div>
                     <div class="lsd-groups" data-lsd="groups"></div>
 
                     <div class="lsd-label lsd-label--row">
-                        <span>Actions</span>
+                        <span>{{ __('Actions') }}</span>
                         <span class="lsd-arrows">
-                            <button type="button" class="lsd-arrow" id="opScrollLeftBtn" aria-label="Scroll actions left"><x-lb-icon name="chevron-left" /></button>
-                            <button type="button" class="lsd-arrow" id="opScrollRightBtn" aria-label="Scroll actions right"><x-lb-icon name="chevron-right" /></button>
+                            <button type="button" class="lsd-arrow" id="opScrollLeftBtn" aria-label="{{ __('Scroll actions left') }}"><x-lb-icon name="chevron-left" /></button>
+                            <button type="button" class="lsd-arrow" id="opScrollRightBtn" aria-label="{{ __('Scroll actions right') }}"><x-lb-icon name="chevron-right" /></button>
                         </span>
                     </div>
                     <div class="modal-op-items lsd-ops" id="modalOpContainer">
-                        <div class="lsd-ops-loading" id="modalOpLoadingPlaceholder">Loading actions…</div>
+                        <div class="lsd-ops-loading" id="modalOpLoadingPlaceholder">{{ __('Loading actions…') }}</div>
                     </div>
 
                     <div class="lsd-docs" data-lsd="docsWrap" hidden>
-                        <div class="lsd-label">Uploaded documents <em data-lsd="docsCount"></em></div>
+                        <div class="lsd-label">{{ __('Uploaded documents') }} <em data-lsd="docsCount"></em></div>
                         <div class="lsd-hscroll" data-lsd="docs"></div>
                     </div>
 
                     <div class="lsd-tx" data-lsd="txWrap" hidden>
-                        <div class="lsd-label">Last transaction</div>
+                        <div class="lsd-label">{{ __('Last transaction') }}</div>
                         <div class="lsd-hscroll" data-lsd="tx"></div>
                     </div>
                 </div>
@@ -131,13 +131,13 @@
                 @can('has-permission', 'Renew Seat')
                 <input type="hidden" value="" id="user_id">
                 <input type="hidden" value="" id="learner_detail_id">
-                <a id="upgrade" class="lp-btn lsd-renew" href="javascript:void(0)" style="display:none;"><x-lb-icon name="refresh-cw" />Renew library membership</a>
+                <a id="upgrade" class="lp-btn lsd-renew" href="javascript:void(0)" style="display:none;"><x-lb-icon name="refresh-cw" />{{ __('Renew library membership') }}</a>
                 @else
                 <input type="hidden" value="" id="user_id">
                 <input type="hidden" value="" id="learner_detail_id">
                 @endcan
-                <a href="#" class="lsd-close lsd-full" data-lsd="full" hidden>Full profile</a>
-                <button type="button" class="lsd-close" data-bs-dismiss="modal">Close</button>
+                <a href="#" class="lsd-close lsd-full" data-lsd="full" hidden>{{ __('Full profile') }}</a>
+                <button type="button" class="lsd-close" data-bs-dismiss="modal">{{ __('Close') }}</button>
             </div>
         </div>
     </div>

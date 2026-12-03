@@ -1,26 +1,26 @@
 @extends('layouts.library')
 @section('content')
 
-<link rel="stylesheet" href="{{ asset('public/css/learner-list.css') }}?v={{ time() }}" />
+<link rel="stylesheet" href="{{ asset('public/css/learner-list.css') }}?v={{ @filemtime(public_path('css/learner-list.css')) }}" />
 
 <!-- Profile Image Preview Modal -->
 <div id="imageViewModal" class="image-modal" style="display:none;opacity:0;" aria-hidden="true">
     <div class="image-modal-content">
-        <span class="close-modal" role="button" tabindex="0" aria-label="Close">&times;</span>
-        <img src="" id="modalImage" alt="Profile photo preview">
+        <span class="close-modal" role="button" tabindex="0" aria-label="{{ __('Close') }}">&times;</span>
+        <img src="" id="modalImage" alt="{{ __('Profile photo preview') }}">
     </div>
 </div>
 
 @if($learners->isEmpty())
 <div class="info-message mb-3">
     <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
-    There is currently no history available for this General seat for any learners.
+    {{ __('There is currently no history available for this General seat for any learners.') }}
 </div>
 @else
 
 <div class="learner-list-module">
     <div class="mb-3">
-        <p class="m-0"><b>{{ $learners->total() }} Records for {{ $learners->perPage() }} per page</b></p>
+        <p class="m-0"><b>{{ __(':total Records for :size per page', ['total' => $learners->total(), 'size' => $learners->perPage()]) }}</b></p>
     </div>
 
     @foreach($learners as $value)
@@ -51,15 +51,15 @@
                     <div class="learner-top-row">
                         <div class="learner-top-left">
                             <div class="seat-badge-box">
-                                <span class="seat-label">Seat No. :</span>
+                                <span class="seat-label">{{ __('Seat No.') }} :</span>
                                 <span class="seat-val">GEN</span>
                             </div>
                             <div class="learner-meta-block">
                                 <span class="learner-expiry-line">
                                     @if($operation == 'closeSeat')
-                                        <span class="text-secondary"><i class="fa-regular fa-clock me-1"></i> Closed Seat on {{ $operationDate ? date('j M Y', strtotime($operationDate)) : '' }}</span>
+                                        <span class="text-secondary"><i class="fa-regular fa-clock me-1"></i> {{ __('Closed Seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']) }}</span>
                                     @elseif($operation == 'deleteSeat' && $value->deleted_at != null)
-                                        <span class="text-danger"><i class="fa-regular fa-clock me-1"></i> Deleted Seat on {{ $operationDate ? date('j M Y', strtotime($operationDate)) : '' }}</span>
+                                        <span class="text-danger"><i class="fa-regular fa-clock me-1"></i> {{ __('Deleted Seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']) }}</span>
                                     @else
                                         {!! getUserStatusWithSpan($value->plan_end_date, $learner_id) !!}
                                     @endif
@@ -69,8 +69,8 @@
 
                         <ul class="learner-actions-strip">
                             <li>
-                                <a href="{{ route('learners.show', $value->id) }}" class="action-btn-pill" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="View Seat Details">
-                                    <i class="fa-solid fa-eye me-1"></i> View Seat Details
+                                <a href="{{ route('learners.show', $value->id) }}" class="action-btn-pill" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('View Seat Details') }}">
+                                    <i class="fa-solid fa-eye me-1"></i> {{ __('View Seat Details') }}
                                 </a>
                             </li>
                         </ul>
@@ -81,7 +81,7 @@
                         {{-- Column 1: Learner Profile --}}
                         <div class="learner-profile-col">
                             <div class="avatar-wrap">
-                                <a href="{{ (!empty($learner) && !empty($learner->profile_picture)) ? asset($learner->profile_picture) : asset('public/img/student_profile.jpeg') }}" class="view-image learner-list-profile-photo" title="View profile photo">
+                                <a href="{{ (!empty($learner) && !empty($learner->profile_picture)) ? asset($learner->profile_picture) : asset('public/img/student_profile.jpeg') }}" class="view-image learner-list-profile-photo" title="{{ __('View profile photo') }}">
                                     <img src="{{ (!empty($learner) && !empty($learner->profile_picture)) ? asset($learner->profile_picture) : asset('public/img/student_profile.jpeg') }}"
                                          alt="{{ $learner->name ?? 'profile' }}" class="avatar-img">
                                 </a>
@@ -92,7 +92,7 @@
                                 <div class="detail-row">
                                     <span class="detail-label">UID :</span>
                                     <a href="{{ route('learners.show', $learner_id) }}" class="detail-value">{{ $learner->learner_no ?? '' }}</a>
-                                    <button type="button" class="copy-btn copy-action-btn" data-copy="{{ $learner->learner_no ?? '' }}" title="Copy UID">
+                                    <button type="button" class="copy-btn copy-action-btn" data-copy="{{ $learner->learner_no ?? '' }}" title="{{ __('Copy UID') }}">
                                         <i class="fa-regular fa-clone"></i>
                                     </button>
                                 </div>
@@ -100,7 +100,7 @@
                                     <span class="detail-label">M :</span>
                                     <a href="tel:+91-{{ $learner->mobile ?? '' }}" class="detail-value">+91-{{ $learner->mobile ? display_learner_mobile($learner->mobile) : '' }}</a>
                                     @if($learner && $learner->mobile)
-                                    <button type="button" class="copy-action-btn" data-copy="{{ $learner->mobile }}" title="Copy Mobile">
+                                    <button type="button" class="copy-action-btn" data-copy="{{ $learner->mobile }}" title="{{ __('Copy Mobile') }}">
                                         <i class="fa-regular fa-clone"></i>
                                     </button>
                                     @endif
@@ -110,7 +110,7 @@
                                     @if($learner && $learner->email)
                                         <a href="mailto:{{ $learner->email }}" class="detail-value detail-email">{{ display_learner_email($learner->email) }}</a>
                                     @else
-                                        <span class="text-danger detail-email" style="font-size: 11.5px;"><i class="fa-solid fa-xmark"></i> Email ID Not Available</span>
+                                        <span class="text-danger detail-email" style="font-size: 11.5px;"><i class="fa-solid fa-xmark"></i> {{ __('Email ID Not Available') }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -122,7 +122,7 @@
                                 <i class="fa-regular fa-file-lines"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Subscription Info</span>
+                                <span class="info-label">{{ __('Subscription Info') }}</span>
                                 <span class="info-value">
                                     {{ $value->planType->name ?? '—' }}@if(!empty($value->plan->name)) ({{ $value->plan->name }})@endif
                                 </span>
@@ -135,12 +135,12 @@
                                 <i class="fa-regular fa-calendar-days"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Plan Duration</span>
+                                <span class="info-label">{{ __('Plan Duration') }}</span>
                                 <span class="info-value">
                                     @if(!empty($value->plan_start_date) && !empty($value->plan_end_date))
-                                        {{ date('j M Y', strtotime($value->plan_start_date)) }} to {{ date('j M Y', strtotime($value->plan_end_date)) }}
+                                        {{ __(':start to :end', ['start' => date('j M Y', strtotime($value->plan_start_date)), 'end' => date('j M Y', strtotime($value->plan_end_date))]) }}
                                     @elseif(!empty($value->plan_start_date))
-                                        From {{ date('j M Y', strtotime($value->plan_start_date)) }}
+                                        {{ __('From :date', ['date' => date('j M Y', strtotime($value->plan_start_date))]) }}
                                     @else
                                         —
                                     @endif
@@ -154,21 +154,21 @@
                                 <i class="fa-regular fa-credit-card"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Payment Status</span>
+                                <span class="info-label">{{ __('Payment Status') }}</span>
                                 <div class="d-flex align-items-center">
                                     @if((paylater($learner_detail_id) && $totalPendingAmt != 0) || pending_amt($learner_detail_id))
                                         <a href="javascript:void(0)" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" class="text-danger fw-bold settlement-learner text-decoration-none">
-                                            Due ₹{{ rtrim(rtrim(number_format($totalPendingAmt, 2, '.', ''), '0'), '.') }}@if(!empty($formattedDueDate)) ({{ $formattedDueDate }})@endif
+                                            {{ __('Due') }} ₹{{ rtrim(rtrim(number_format($totalPendingAmt, 2, '.', ''), '0'), '.') }}@if(!empty($formattedDueDate)) ({{ $formattedDueDate }})@endif
                                         </a>
                                     @elseif(!empty($totalPendingAmt) && $totalPendingAmt == 0)
-                                        <span class="text-success fw-bold payment-status-value">Fully Paid</span>
+                                        <span class="text-success fw-bold payment-status-value">{{ __('Fully Paid') }}</span>
                                         @if(optional(learnerTransaction($learner_id, $learner_detail_id))->id)
                                         <form action="{{ route('learner.receipt.download') }}" method="POST" target="_blank" class="d-inline ms-1" enctype="multipart/form-data">
                                             @csrf
                                             <input type="hidden" name="learner_id" value="{{ $learner_id }}">
                                             <input type="hidden" name="id" value="{{ optional(learnerTransaction($learner_id, $learner_detail_id))->id ?? 'NA' }}">
                                             <input type="hidden" name="type" value="learner">
-                                            <button type="submit" class="receipt-btn noLoader" title="Download Receipt">
+                                            <button type="submit" class="receipt-btn noLoader" title="{{ __('Download Receipt') }}">
                                                 <i class="fa-solid fa-download"></i>
                                             </button>
                                         </form>
@@ -186,12 +186,12 @@
                                 <i class="fa-solid fa-lock"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Locker</span>
+                                <span class="info-label">{{ __('Locker') }}</span>
                                 <span class="info-value">
                                     @if(optional($transaction)->locker_amount)
-                                        Yes – ₹{{ $transaction->locker_amount }} Paid
+                                        {{ __('Yes – ₹:amount Paid', ['amount' => $transaction->locker_amount]) }}
                                     @else
-                                        No
+                                        {{ __('No') }}
                                     @endif
                                 </span>
                             </div>
@@ -205,7 +205,7 @@
                     <div class="mobile-profile-header">
                         <div class="mobile-profile-left">
                             <div class="avatar-wrap">
-                                <a href="{{ (!empty($learner) && !empty($learner->profile_picture)) ? asset($learner->profile_picture) : asset('public/img/student_profile.jpeg') }}" class="view-image learner-list-profile-photo" title="View profile photo">
+                                <a href="{{ (!empty($learner) && !empty($learner->profile_picture)) ? asset($learner->profile_picture) : asset('public/img/student_profile.jpeg') }}" class="view-image learner-list-profile-photo" title="{{ __('View profile photo') }}">
                                     <img src="{{ (!empty($learner) && !empty($learner->profile_picture)) ? asset($learner->profile_picture) : asset('public/img/student_profile.jpeg') }}"
                                          alt="{{ $learner->name ?? 'profile' }}" class="avatar-img">
                                 </a>
@@ -214,12 +214,12 @@
                             <div class="mobile-details-text">
                                 <div class="mobile-name-row">
                                     <h5 class="mobile-name">{{ $learner->name ?? '' }}</h5>
-                                    <span class="mobile-seat-badge">Seat GEN</span>
+                                    <span class="mobile-seat-badge">{{ __('Seat') }} GEN</span>
                                 </div>
                                 <div class="detail-row">
                                     <span class="detail-label">UID :</span>
                                     <a href="{{ route('learners.show', $learner_id) }}" class="detail-value">{{ $learner->learner_no ?? '' }}</a>
-                                    <button type="button" class="copy-btn copy-action-btn" data-copy="{{ $learner->learner_no ?? '' }}" title="Copy UID">
+                                    <button type="button" class="copy-btn copy-action-btn" data-copy="{{ $learner->learner_no ?? '' }}" title="{{ __('Copy UID') }}">
                                         <i class="fa-regular fa-clone"></i>
                                     </button>
                                 </div>
@@ -237,12 +237,12 @@
                                     @if($learner && $learner->email)
                                         <a href="mailto:{{ $learner->email }}" class="detail-value detail-email">{{ display_learner_email($learner->email) }}</a>
                                     @else
-                                        <span class="text-danger detail-email" style="font-size: 11.5px;"><i class="fa-solid fa-xmark"></i> Email ID Not Available</span>
+                                        <span class="text-danger detail-email" style="font-size: 11.5px;"><i class="fa-solid fa-xmark"></i> {{ __('Email ID Not Available') }}</span>
                                     @endif
                                 </div>
                             </div>
                         </div>
-                        <a href="{{ route('learners.show', $value->id) }}" class="mobile-chevron-link" title="View Details">
+                        <a href="{{ route('learners.show', $value->id) }}" class="mobile-chevron-link" title="{{ __('View Details') }}">
                             <i class="fa-solid fa-chevron-right"></i>
                         </a>
                     </div>
@@ -253,9 +253,9 @@
                             <i class="fa-regular fa-clock"></i>
                             <span>
                                 @if($operation == 'closeSeat')
-                                    Closed Seat on {{ $operationDate ? date('j M Y', strtotime($operationDate)) : '' }}
+                                    {{ __('Closed Seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']) }}
                                 @elseif($operation == 'deleteSeat' && $value->deleted_at != null)
-                                    Deleted Seat on {{ $operationDate ? date('j M Y', strtotime($operationDate)) : '' }}
+                                    {{ __('Deleted Seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']) }}
                                 @else
                                     {{ $planStatus['status'] ?? '' }}
                                 @endif
@@ -272,7 +272,7 @@
                                 <i class="fa-regular fa-file-lines"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Subscription Info</span>
+                                <span class="info-label">{{ __('Subscription Info') }}</span>
                                 <span class="info-value">
                                     {{ $value->planType->name ?? '—' }}@if(!empty($value->plan->name)) ({{ $value->plan->name }})@endif
                                 </span>
@@ -285,12 +285,12 @@
                                 <i class="fa-regular fa-calendar-days"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Plan Duration</span>
+                                <span class="info-label">{{ __('Plan Duration') }}</span>
                                 <span class="info-value">
                                     @if(!empty($value->plan_start_date) && !empty($value->plan_end_date))
-                                        {{ date('j M Y', strtotime($value->plan_start_date)) }} to {{ date('j M Y', strtotime($value->plan_end_date)) }}
+                                        {{ __(':start to :end', ['start' => date('j M Y', strtotime($value->plan_start_date)), 'end' => date('j M Y', strtotime($value->plan_end_date))]) }}
                                     @elseif(!empty($value->plan_start_date))
-                                        From {{ date('j M Y', strtotime($value->plan_start_date)) }}
+                                        {{ __('From :date', ['date' => date('j M Y', strtotime($value->plan_start_date))]) }}
                                     @else
                                         —
                                     @endif
@@ -304,14 +304,14 @@
                                 <i class="fa-regular fa-credit-card"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Payment Status</span>
+                                <span class="info-label">{{ __('Payment Status') }}</span>
                                 <div class="d-flex align-items-center">
                                     @if((paylater($learner_detail_id) && $totalPendingAmt != 0) || pending_amt($learner_detail_id))
                                         <a href="javascript:void(0)" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" class="text-danger fw-bold settlement-learner text-decoration-none">
-                                            Due ₹{{ rtrim(rtrim(number_format($totalPendingAmt, 2, '.', ''), '0'), '.') }}@if(!empty($formattedDueDate)) ({{ $formattedDueDate }})@endif
+                                            {{ __('Due') }} ₹{{ rtrim(rtrim(number_format($totalPendingAmt, 2, '.', ''), '0'), '.') }}@if(!empty($formattedDueDate)) ({{ $formattedDueDate }})@endif
                                         </a>
                                     @elseif(!empty($totalPendingAmt) && $totalPendingAmt == 0)
-                                        <span class="text-success fw-bold payment-status-value">Fully Paid</span>
+                                        <span class="text-success fw-bold payment-status-value">{{ __('Fully Paid') }}</span>
                                     @else
                                         <span class="text-muted payment-status-value">—</span>
                                     @endif
@@ -325,12 +325,12 @@
                                 <i class="fa-solid fa-lock"></i>
                             </div>
                             <div class="info-text">
-                                <span class="info-label">Locker</span>
+                                <span class="info-label">{{ __('Locker') }}</span>
                                 <span class="info-value">
                                     @if(optional($transaction)->locker_amount)
-                                        Yes – ₹{{ $transaction->locker_amount }} Paid
+                                        {{ __('Yes – ₹:amount Paid', ['amount' => $transaction->locker_amount]) }}
                                     @else
-                                        No
+                                        {{ __('No') }}
                                     @endif
                                 </span>
                             </div>
@@ -340,22 +340,22 @@
                     {{-- Actions Section with Horizontally Scrollable Row --}}
                     <div class="mobile-actions-container">
                         <div class="mobile-actions-header">
-                            <h6 class="mobile-actions-title">Actions</h6>
-                            <span class="mobile-actions-seeall">See All <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i></span>
+                            <h6 class="mobile-actions-title">{{ __('Actions') }}</h6>
+                            <span class="mobile-actions-seeall">{{ __('See All') }} <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i></span>
                         </div>
                         <div class="mobile-actions-scroll">
                             <div class="mobile-action-item">
                                 <a href="{{ route('learners.show', $value->id) }}" class="action-btn">
                                     <i class="fa-solid fa-eye"></i>
                                 </a>
-                                <span class="mobile-action-label">Details</span>
+                                <span class="mobile-action-label">{{ __('Details') }}</span>
                             </div>
                             @if(!empty($learner?->mobile))
                             <div class="mobile-action-item">
                                 <a href="tel:+91-{{ $learner->mobile }}" class="action-btn">
                                     <i class="fa-solid fa-phone"></i>
                                 </a>
-                                <span class="mobile-action-label">Call</span>
+                                <span class="mobile-action-label">{{ __('Call') }}</span>
                             </div>
                             <div class="mobile-action-item">
                                 <a href="https://wa.me/+91{{ $learner->mobile }}" target="_blank" class="action-btn">
@@ -369,7 +369,7 @@
 
                         {{-- Full-width "View Seat Details →" button --}}
                         <a href="{{ route('learners.show', $value->id) }}" class="mobile-view-details-btn">
-                            View Seat Details <i class="fa-solid fa-arrow-right"></i>
+                            {{ __('View Seat Details') }} <i class="fa-solid fa-arrow-right"></i>
                         </a>
                     </div>
                 </div>
@@ -384,7 +384,7 @@
         {{-- Prev Button --}}
         <li>
             <a href="{{ $learners->onFirstPage() ? '#' : $learners->appends(request()->all())->previousPageUrl() }}" class="w-auto px-3 text-muted {{ $learners->onFirstPage() ? 'disabled' : '' }}">
-                Prev
+                {{ __('Prev') }}
             </a>
         </li>
 
@@ -400,7 +400,7 @@
         {{-- Next Button --}}
         <li>
             <a href="{{ $learners->hasMorePages() ? $learners->appends(request()->all())->nextPageUrl() : '#' }}" class="w-auto px-3 text-muted {{ $learners->hasMorePages() ? '' : 'disabled' }}">
-                Next
+                {{ __('Next') }}
             </a>
         </li>
     </ul>

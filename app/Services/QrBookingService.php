@@ -32,12 +32,12 @@ class QrBookingService
             $booking = Booking::find($request->booking_id);
 
             if (!$booking) {
-                throw new \Exception('Booking not found');
+                throw new \Exception(__('Booking not found'));
             }
 
             // a pending-fee payment from the pay link is not a seat booking (docs/QR_PAY_LINK.md)
             if ($booking->type === \App\Services\LearnerPayLinkService::TYPE_DUE) {
-                throw new \Exception('This is a pending-fee payment. Approve it from Online / QR bookings on the web dashboard.');
+                throw new \Exception(__('This is a pending-fee payment. Approve it from Online / QR bookings on the web dashboard.'));
             }
 
             // ✅ Seat
@@ -90,7 +90,7 @@ class QrBookingService
                 $paid_amount = (float) $request->paid_amount;
 
                 if (BillingAmountService::discountExceedsPayable($planPrice, $locker, $request->discount_type, (float) ($request->discount_amount ?? 0))) {
-                    throw new \Exception('Discount cannot be more than the total payable amount.');
+                    throw new \Exception(__('Discount cannot be more than the total payable amount.'));
                 }
 
                 // the library's running global offer (docs/GLOBAL_DISCOUNT.md)
@@ -109,7 +109,7 @@ class QrBookingService
                 $pending_amount = $billing['pending_amount'];
 
                 if ($pending_amount > 0 && !$request->due_date) {
-                    throw new \Exception('Due date is required');
+                    throw new \Exception(__('Due date is required'));
                 }
 
                 $start_date = $request->plan_start_date
@@ -131,7 +131,7 @@ class QrBookingService
             $planType = PlanType::withoutGlobalScopes()->find($plan_type_id);
 
             if (!$planType) {
-                throw new \Exception('Invalid plan type selected');
+                throw new \Exception(__('Invalid plan type selected'));
             }
 
             $hours = $planType->slot_hours;
@@ -215,7 +215,7 @@ class QrBookingService
 
                 if ($futurePlanExists) {
                     return redirect()->back()
-                        ->with('error', 'Renewal already exists. Multiple renewals are not allowed.')
+                        ->with('error', __('Renewal already exists. Multiple renewals are not allowed.'))
                         ->withInput();
                 }
 
@@ -227,7 +227,7 @@ class QrBookingService
                     // ❌ Active & NOT in buffer days
                     if ($planEndDate->gt($expiryLimit)) {
                         return redirect()->back()
-                            ->with('error', 'Current plan is active and not eligible for renewal yet.')
+                            ->with('error', __('Current plan is active and not eligible for renewal yet.'))
                             ->withInput();
                     }
 
@@ -273,12 +273,12 @@ class QrBookingService
                 || ((float) $total_amt > 0 && $paid_amount == 0)
             ) {
 
-                throw new \Exception('Paid amount is not valid');
+                throw new \Exception(__('Paid amount is not valid'));
             }
 
             if (($pending_amount > 0) && (!$request->due_date)) {
 
-                throw new \Exception('Due Date is required');
+                throw new \Exception(__('Due Date is required'));
             }
 
             /*
@@ -447,7 +447,7 @@ class QrBookingService
 
                 'status' => true,
 
-                'message' => 'Booking verified successfully',
+                'message' => __('Booking verified successfully'),
 
                 'learner_id' => $customer->id,
             ];
@@ -505,11 +505,11 @@ class QrBookingService
                 ->exists();
 
             if ($futurePlanExists) {
-                throw new \Exception('Renewal already exists. Multiple renewals are not allowed.');
+                throw new \Exception(__('Renewal already exists. Multiple renewals are not allowed.'));
             }
 
             if ($activePlan && Carbon::parse($activePlan->plan_end_date)->gt($expiryLimit)) {
-                throw new \Exception('Current plan is active and not eligible for renewal yet.');
+                throw new \Exception(__('Current plan is active and not eligible for renewal yet.'));
             }
         }
 
@@ -578,7 +578,7 @@ class QrBookingService
         $totalHour = \App\Models\Hour::withoutGlobalScopes()->where('branch_id', $branchId)->value('hour') ?? 0;
 
         if ($totalHour === 0) {
-            return ['error' => true, 'message' => 'Total available hours not set.'];
+            return ['error' => true, 'message' => __('Total available hours not set.')];
         }
 
         $hours = PlanType::where('id', $planTypeId)->value('slot_hours') ?? 0;
@@ -592,7 +592,7 @@ class QrBookingService
             ->exists();
 
         if ($conflict) {
-            return ['error' => true, 'message' => 'This plan type seat is already booked'];
+            return ['error' => true, 'message' => __('This plan type seat is already booked')];
         }
 
         $usedHours = Learner::leftJoin('learner_detail', 'learner_detail.learner_id', '=', 'learners.id')
@@ -603,7 +603,7 @@ class QrBookingService
             ->sum('hours');
 
         if (($usedHours + $hours) > $totalHour) {
-            return ['error' => true, 'message' => 'This seat is already reserved for the full library hours.'];
+            return ['error' => true, 'message' => __('This seat is already reserved for the full library hours.')];
         }
 
         $futureConflict = Learner::leftJoin('learner_detail', 'learner_detail.learner_id', '=', 'learners.id')
@@ -614,7 +614,7 @@ class QrBookingService
             ->exists();
 
         if ($futureConflict) {
-            return ['error' => true, 'message' => 'This plan conflicts with a future booking.'];
+            return ['error' => true, 'message' => __('This plan conflicts with a future booking.')];
         }
 
         return ['error' => false];

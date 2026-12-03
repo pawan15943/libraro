@@ -203,7 +203,7 @@ class OrderBoardController extends Controller
             throw $e;
         }
 
-        $msg = 'Order #'.Str::afterLast($order->order_no, '-').' → '.$order->statusLabel().'.';
+        $msg = __('Order #:num → :status.', ['num' => Str::afterLast($order->order_no, '-'), 'status' => $order->statusLabel()]);
 
         return $request->expectsJson()
             ? response()->json(['success' => true, 'message' => $msg, 'status' => $order->status, 'v' => (int) $order->version])
@@ -222,7 +222,7 @@ class OrderBoardController extends Controller
         $this->replacements->markUnavailable($this->order($id), (int) $data['line_id'], ! empty($data['item_id']) ? (int) $data['item_id'] : null,
             isset($data['qty']) ? (int) $data['qty'] : null, ! $request->boolean('keep_in_stock'));
 
-        return back()->with('success', ! empty($data['item_id']) ? 'Suggestion sent to the learner.' : 'The learner is asked to remove the item.');
+        return back()->with('success', ! empty($data['item_id']) ? __('Suggestion sent to the learner.') : __('The learner is asked to remove the item.'));
     }
 
     /** Staff take an unavailable item off the order (e.g. the learner did not answer). */
@@ -230,7 +230,7 @@ class OrderBoardController extends Controller
     {
         $order = $this->replacements->removeLine($this->order($id), $lineId);
 
-        return back()->with('success', 'Item removed. New total ₹'.number_format((float) $order->total, 2).'.');
+        return back()->with('success', __('Item removed. New total ₹:amount.', ['amount' => number_format((float) $order->total, 2)]));
     }
 
     public function reviewProof(Request $request, int $id, int $paymentId)
@@ -238,7 +238,7 @@ class OrderBoardController extends Controller
         $data = $request->validate(['decision' => 'required|in:approve,reject', 'note' => 'nullable|string|max:255']);
         $order = $this->payments->reviewProof($this->order($id), $paymentId, $data['decision'] === 'approve', $data['note'] ?? null);
 
-        return back()->with('success', $data['decision'] === 'approve' ? 'Payment approved. Status: '.$order->paymentLabel().'.' : 'Payment proof rejected. The learner can pay again.');
+        return back()->with('success', $data['decision'] === 'approve' ? __('Payment approved. Status: :status.', ['status' => $order->paymentLabel()]) : __('Payment proof rejected. The learner can pay again.'));
     }
 
     public function recordPayment(Request $request, int $id)
@@ -251,7 +251,7 @@ class OrderBoardController extends Controller
         ]);
         $order = $this->payments->recordPayment($this->order($id), (float) $data['amount'], $data['method'], $data['ref'] ?? null, $data['note'] ?? null);
 
-        return back()->with('success', 'Payment recorded. Status: '.$order->paymentLabel().'.');
+        return back()->with('success', __('Payment recorded. Status: :status.', ['status' => $order->paymentLabel()]));
     }
 
     public function recordRefund(Request $request, int $id)
@@ -264,7 +264,7 @@ class OrderBoardController extends Controller
         ]);
         $order = $this->payments->recordRefund($this->order($id), (float) $data['amount'], $data['method'], $data['ref'] ?? null, $data['note'] ?? null);
 
-        return back()->with('success', 'Refund recorded. Status: '.$order->paymentLabel().'.');
+        return back()->with('success', __('Refund recorded. Status: :status.', ['status' => $order->paymentLabel()]));
     }
 
     /** The learner's print file (private storage). */

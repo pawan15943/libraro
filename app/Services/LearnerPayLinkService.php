@@ -102,7 +102,7 @@ class LearnerPayLinkService
         ];
 
         if (! $branch) {
-            return array_merge($ctx, ['state' => 'nothing', 'message' => 'This library branch is not available any more.']);
+            return array_merge($ctx, ['state' => 'nothing', 'message' => __('This library branch is not available any more.')]);
         }
 
         $waiting = $this->waitingBooking($learner, $purpose);
@@ -112,7 +112,7 @@ class LearnerPayLinkService
 
         if ($purpose === 'due') {
             if ($pending <= 0) {
-                return array_merge($ctx, ['state' => 'nothing', 'message' => 'You have no pending amount. Thank you!']);
+                return array_merge($ctx, ['state' => 'nothing', 'message' => __('You have no pending amount. Thank you!')]);
             }
             $ctx['amount'] = $pending;
         } else {

@@ -287,12 +287,12 @@
     <div class="lsm-seat-top">
         <span class="lsm-seat-no">{{ $seatLabel }}</span>
         <span class="lsm-flags">
-            <span class="lsm-flag-cake" title="Birthday today"><x-lb-icon name="cake" /></span>
-            <i class="lsm-blink lsm-blink--due" title="Payment due"></i>
-            <i class="lsm-blink lsm-blink--ext" title="Extension due"></i>
+            <span class="lsm-flag-cake" title="{{ __('Birthday today') }}"><x-lb-icon name="cake" /></span>
+            <i class="lsm-blink lsm-blink--due" title="{{ __('Payment due') }}"></i>
+            <i class="lsm-blink lsm-blink--ext" title="{{ __('Extension due') }}"></i>
             @if($shiftCount > 0)
                 {{-- shift shown / shifts of this seat; the tooltip says how many are booked and free --}}
-                <span class="lsm-seat-count is-on" title="{{ $lsmTakenCount }} booked · {{ $lsmFreeCount }} available" aria-label="{{ $lsmTakenCount }} booked, {{ $lsmFreeCount }} available"><span class="current-shift-num">1</span>@if($shiftCount > 1)<small>/{{ $shiftCount }}</small>@endif</span>
+                <span class="lsm-seat-count is-on" title="{{ __(':taken booked · :free available', ['taken' => $lsmTakenCount, 'free' => $lsmFreeCount]) }}" aria-label="{{ __(':taken booked, :free available', ['taken' => $lsmTakenCount, 'free' => $lsmFreeCount]) }}"><span class="current-shift-num">1</span>@if($shiftCount > 1)<small>/{{ $shiftCount }}</small>@endif</span>
             @endif
         </span>
     </div>
@@ -324,40 +324,40 @@
              data-status-label="{{ $sl['status'] }}"
              data-status-color="{{ $statusColor }}" @if($sIdx !== 0) aria-hidden="true" @endif>
             @if($isAvail)
-                <span class="lsm-free avatar-circle-available" title="Available for booking"><x-lb-icon name="armchair" /></span>
-                <b class="seat-student-name lsm-name lsm-name--free">Available</b>
+                <span class="lsm-free avatar-circle-available" title="{{ __('Available for booking') }}"><x-lb-icon name="armchair" /></span>
+                <b class="seat-student-name lsm-name lsm-name--free">{{ __('Available') }}</b>
             @elseif($shift['type'] === 'future')
-                <span class="lsm-free lsm-free--future avatar-circle-future" title="Future booking: {{ $shift['name'] }}"><x-lb-icon name="calendar-clock" /></span>
+                <span class="lsm-free lsm-free--future avatar-circle-future" title="{{ __('Future booking: :name', ['name' => $shift['name']]) }}"><x-lb-icon name="calendar-clock" /></span>
                 <b class="seat-student-name lsm-name" title="{{ $shift['name'] }}">{{ $shortName }}</b>
-                <span class="lsm-sub lsm-sub--future">{{ $shift['day_type_label'] ?? 'Future booking' }}</span>
+                <span class="lsm-sub lsm-sub--future">{{ $shift['day_type_label'] ?? __('Future booking') }}</span>
             @else
                 <span class="lsm-av-wrap is-{{ $tone }}">
                     @if($hasPhoto)
-                        <a href="{{ asset($shift['profile_picture']) }}" class="lsm-av lsm-av--photo view-image" title="View {{ $shift['name'] }} photo"><img src="{{ asset($shift['profile_picture']) }}" alt="" loading="lazy" decoding="async"></a>
+                        <a href="{{ asset($shift['profile_picture']) }}" class="lsm-av lsm-av--photo view-image" title="{{ __('View :name photo', ['name' => $shift['name']]) }}"><img src="{{ asset($shift['profile_picture']) }}" alt="" loading="lazy" decoding="async"></a>
                     @else
                         <span class="lsm-av lsm-av--init">{{ $initials }}</span>
                     @endif
-                    <span class="{{ $avatarDotClass }} lsm-av-dot" title="{{ $sl['status'] }}" hidden></span>
+                    <span class="{{ $avatarDotClass }} lsm-av-dot" title="{{ __($sl['status']) }}" hidden></span>
                     {{-- fee due: the amount sits on the avatar --}}
                     @if($sl['due'] && !empty($shift['due_amount']) && $shift['due_amount'] > 0)
-                        <span class="seat-due-amount-pill lsm-av-due" title="Due: ₹{{ number_format($shift['due_amount']) }}">₹{{ number_format($shift['due_amount']) }}</span>
+                        <span class="seat-due-amount-pill lsm-av-due" title="{{ __('Due: ₹:amount', ['amount' => number_format($shift['due_amount'])]) }}">₹{{ number_format($shift['due_amount']) }}</span>
                     @elseif(!empty($shift['advance_amount']) && $shift['advance_amount'] > 0)
                         {{-- advance: paid over the bills, used on the next renewal --}}
-                        <span class="lsm-av-due lsm-av-adv" title="Advance: ₹{{ number_format($shift['advance_amount']) }} (used on the next renewal)">+₹{{ number_format($shift['advance_amount']) }}</span>
+                        <span class="lsm-av-due lsm-av-adv" title="{{ __('Advance: ₹:amount (used on the next renewal)', ['amount' => number_format($shift['advance_amount'])]) }}">+₹{{ number_format($shift['advance_amount']) }}</span>
                     @endif
                 </span>
                 <b class="seat-student-name lsm-name" title="{{ $shift['name'] }}">{{ $shortName }}</b>
                 @if($sl['bday'])
-                    <span class="lsm-sub lsm-sub--bday"><x-lb-icon name="party-popper" />Happy birthday!</span>
+                    <span class="lsm-sub lsm-sub--bday"><x-lb-icon name="party-popper" />{{ __('Happy birthday!') }}</span>
                 @elseif($sl['due'] && !empty($shift['due_amount']) && $shift['due_amount'] > 0)
                 @elseif($sl['frozen'])
                     <span class="lsm-sub lsm-sub--frozen">{{ $shift['day_type_label'] }}</span>
                 @elseif($tone !== 'booked')
-                    <span class="lsm-sub lsm-sub--{{ $tone }}">{{ $sl['status'] }}</span>
+                    <span class="lsm-sub lsm-sub--{{ $tone }}">{{ __($sl['status']) }}</span>
                 @endif
             @endif
             {{-- what a tap on the card does for this shift (the card click presses the button below) --}}
-            <span class="lsm-cta {{ $isAvail ? 'is-book' : 'is-view' }}" aria-hidden="true">{{ $isAvail ? 'Book' : 'View' }}</span>
+            <span class="lsm-cta {{ $isAvail ? 'is-book' : 'is-view' }}" aria-hidden="true">{{ $isAvail ? __('Book') : __('View') }}</span>
             <span class="card-action-bar lsm-act">
                 @if($isAvail)
                 <button type="button" class="first_popup" tabindex="-1"
@@ -365,31 +365,31 @@
                         data-id="{{ $seatNo }}"
                         data-seat_no="{{ $seatNo }}"
                         data-plan_type_id="{{ $shift['plan_type_id'] ?? '' }}"
-                        data-day_type_id="{{ $shift['day_type_id'] ?? '' }}">Book</button>
+                        data-day_type_id="{{ $shift['day_type_id'] ?? '' }}">{{ __('Book') }}</button>
                 @else
                 <button type="button" class="second_popup" tabindex="-1"
-                        data-bs-toggle="modal" data-bs-target="#seatAllotmentModal2" data-seat_no="{{ $seatNo }}" data-userid="{{ $shift['user_id'] }}">View</button>
+                        data-bs-toggle="modal" data-bs-target="#seatAllotmentModal2" data-seat_no="{{ $seatNo }}" data-userid="{{ $shift['user_id'] }}">{{ __('View') }}</button>
                 @endif
             </span>
         </div>
         @endforeach
         @if(empty($lsmSlides))
-        <div class="lsm-slide is-booked active-slide"><span class="lsm-free lsm-free--na"><x-lb-icon name="lock" /></span><b class="lsm-name">Not available</b></div>
+        <div class="lsm-slide is-booked active-slide"><span class="lsm-free lsm-free--na"><x-lb-icon name="lock" /></span><b class="lsm-name">{{ __('Not available') }}</b></div>
         @endif
         </div>
     </div>
 
     <div class="lsm-foot">
-        <button type="button" class="shift-prev-btn lsm-arrow" data-seat="{{ $seatNo }}" title="Previous shift" aria-label="Previous shift" @if($shiftCount < 2) disabled @endif><x-lb-icon name="chevron-left" /></button>
+        <button type="button" class="shift-prev-btn lsm-arrow" data-seat="{{ $seatNo }}" title="{{ __('Previous shift') }}" aria-label="{{ __('Previous shift') }}" @if($shiftCount < 2) disabled @endif><x-lb-icon name="chevron-left" /></button>
         <span class="lsm-shift" title="{{ $lsm0['sname'] }}{{ $lsm0['stime'] ? ' · ' . $lsm0['stime'] : '' }}">
             <span class="lsm-shift-n"><i style="background: {{ $lsm0['scolor'] }}"></i><span>{{ $lsm0['sname'] }}</span></span>
             <small>{{ $lsm0['stime'] }}</small>
         </span>
-        <button type="button" class="shift-next-btn lsm-arrow" data-seat="{{ $seatNo }}" title="Next shift" aria-label="Next shift" @if($shiftCount < 2) disabled @endif><x-lb-icon name="chevron-right" /></button>
+        <button type="button" class="shift-next-btn lsm-arrow" data-seat="{{ $seatNo }}" title="{{ __('Next shift') }}" aria-label="{{ __('Next shift') }}" @if($shiftCount < 2) disabled @endif><x-lb-icon name="chevron-right" /></button>
     </div>
     <div class="shift-dots-row lsm-dots">
         @foreach($lsmSlides as $sIdx => $sl)
-        <span class="shift-dot lsm-d is-{{ $sl['tone'] }} {{ $sIdx === 0 ? 'active-dot' : '' }}" style="--c: {{ $sl['scolor'] }}" data-seat="{{ $seatNo }}" data-shift-idx="{{ $sIdx }}" role="button" aria-label="Show shift {{ $sIdx + 1 }}"></span>
+        <span class="shift-dot lsm-d is-{{ $sl['tone'] }} {{ $sIdx === 0 ? 'active-dot' : '' }}" style="--c: {{ $sl['scolor'] }}" data-seat="{{ $seatNo }}" data-shift-idx="{{ $sIdx }}" role="button" aria-label="{{ __('Show shift :n', ['n' => $sIdx + 1]) }}"></span>
         @endforeach
     </div>
 </div>

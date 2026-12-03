@@ -10,15 +10,15 @@
             <table class="table text-center datatable" id="datatable">
                 <thead>
                     <tr>
-                        <th>S.No</th>
-                        <th>Learner Name</th>
-                        <th>Frequency</th>
-                        <th>Purpose</th>
-                        <th>Resources</th>
-                        <th>Resource Suggestions</th>
-                        <th>Rating</th>
-                        <th>Staff helpful</th>
-                        <th>Comment</th>
+                        <th>{{ __('S.No') }}</th>
+                        <th>{{ __('Learner Name') }}</th>
+                        <th>{{ __('Frequency') }}</th>
+                        <th>{{ __('Purpose') }}</th>
+                        <th>{{ __('Resources') }}</th>
+                        <th>{{ __('Resource Suggestions') }}</th>
+                        <th>{{ __('Rating') }}</th>
+                        <th>{{ __('Staff helpful') }}</th>
+                        <th>{{ __('Comment') }}</th>
                     </tr>
                 </thead>
 
@@ -30,28 +30,28 @@
                         <td>{{$key+1}}</td>
                         <td>{{$value->learner_name}}</td>
                         <td>@if($value->frequency==1)
-                        Daily
+                        {{ __('Daily') }}
                         @elseif($value->frequency==2)
-                        Weekly
+                        {{ __('Weekly') }}
                         @elseif($value->frequency==3)
-                        Occasionally
+                        {{ __('Occasionally') }}
                         @elseif($value->frequency==4)
-                        Rarely
+                        {{ __('Rarely') }}
                         @endif
                         </td>
                         <td> {{$value->purpose}}</td>
                         <td>@if($value->resources==1)
-                            Yes
+                            {{ __('Yes') }}
                             @else
-                           No
+                           {{ __('No') }}
                             @endif
                         </td>
                         <td> {{$value->resource_suggestions}}</td>
                         <td> {{$value->rating}}</td>
                         <td>@if($value->staff==1)
-                        Yes
+                        {{ __('Yes') }}
                             @else
-                           No
+                           {{ __('No') }}
                             @endif
                         </td>
                         <td>{{$value->comments}}</td>

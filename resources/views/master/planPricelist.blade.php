@@ -1,7 +1,7 @@
 @extends('layouts.library')
 @section('content')
 <meta name="csrf-token" content="{{ csrf_token() }}" />
-<link rel="stylesheet" href="{{ asset('public/css/library-style.css') }}">
+<link rel="stylesheet" href="{{ asset('public/css/library-style.css') }}?v={{ @filemtime(public_path('css/library-style.css')) }}">
 
 <!-- Main content -->
 <div id="success-message" class="alert alert-success" style="display:none;"></div>

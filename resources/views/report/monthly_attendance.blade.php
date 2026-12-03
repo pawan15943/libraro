@@ -1,11 +1,11 @@
 @extends('report.layout')
 
-@section('title', 'Attendance')
-@section('rpt-name', 'Attendance')
-@section('rpt-desc', 'Who is actually coming — and who has stopped. Regular members renew; absent ones leave.')
+@section('title', __('Attendance'))
+@section('rpt-name', __('Attendance'))
+@section('rpt-desc', __('Who is actually coming — and who has stopped. Regular members renew; absent ones leave.'))
 
 @section('rpt-actions')
-    <button type="button" class="lp-btn lp-btn--ghost" data-rpt-csv="attendance"><x-lb-icon name="download" />Export</button>
+    <button type="button" class="lp-btn lp-btn--ghost" data-rpt-csv="attendance"><x-lb-icon name="download" />{{ __('Export') }}</button>
 @endsection
 
 @section('rpt-filters')
@@ -14,7 +14,7 @@
         <input type="hidden" name="month" value="{{ $month }}">
         <label class="lpg-search">
             <x-lb-icon name="search" />
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Search name, mobile or seat" autocomplete="off">
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search name, mobile or seat') }}" autocomplete="off">
         </label>
     </form>
 @endsection

@@ -12,31 +12,31 @@
 
     $views = [
         'Seats' => [
-            'total_booking' => 'All bookings',
-            'active_booking' => 'Active seats',
-            'expired_seats' => 'Expired seats',
-            'expired_in_five' => 'Expiring in 5 days',
-            'extended_seat' => 'In extension',
+            'total_booking' => __('All bookings'),
+            'active_booking' => __('Active seats'),
+            'expired_seats' => __('Expired seats'),
+            'expired_in_five' => __('Expiring in 5 days'),
+            'extended_seat' => __('In extension'),
         ],
         'This month' => [
-            'thisbooking_slot' => 'All this month',
-            'booing_slot' => 'Booked this month',
-            'expire_booking_slot' => 'Expired this month',
-            'till_previous_book' => 'Carried from last month',
+            'thisbooking_slot' => __('All this month'),
+            'booing_slot' => __('Booked this month'),
+            'expire_booking_slot' => __('Expired this month'),
+            'till_previous_book' => __('Carried from last month'),
         ],
         'Payments' => [
-            'online_paid' => 'Paid online',
-            'offline_paid' => 'Paid in cash',
-            'other_paid' => 'Pay later',
+            'online_paid' => __('Paid online'),
+            'offline_paid' => __('Paid in cash'),
+            'other_paid' => __('Pay later'),
         ],
         'Activity' => [
-            'renew_seat' => 'Renewals',
-            'learnerUpgrade' => 'Upgrades',
-            'change_plan_seat' => 'Plan changes',
-            'swap_seat' => 'Seat swaps',
-            'reactive_seat' => 'Reactivations',
-            'close_seat' => 'Closed seats',
-            'delete_seat' => 'Deleted seats',
+            'renew_seat' => __('Renewals'),
+            'learnerUpgrade' => __('Upgrades'),
+            'change_plan_seat' => __('Plan changes'),
+            'swap_seat' => __('Seat swaps'),
+            'reactive_seat' => __('Reactivations'),
+            'close_seat' => __('Closed seats'),
+            'delete_seat' => __('Deleted seats'),
         ],
     ];
     $flat = collect($views)->collapse();
@@ -46,7 +46,7 @@
     $usesMonth = !in_array($typeKey, ['expired_in_five', 'extended_seat'], true);
     $y = (int) request('year', date('Y'));
     $m = (int) request('month', date('m'));
-    $periodText = $usesMonth ? date('F Y', mktime(0, 0, 0, $m, 1, $y)) : 'As of today · ' . now()->format('d M Y');
+    $periodText = $usesMonth ? date('F Y', mktime(0, 0, 0, $m, 1, $y)) : __('As of today') . ' · ' . now()->format('d M Y');
     $fmtDate = function ($d) { try { return $d && $d !== 'N/A' ? Carbon::parse($d)->format('d M Y') : '—'; } catch (\Throwable $e) { return (string) $d; } };
     $today = Carbon::today();
 
@@ -96,14 +96,14 @@
     $total = count($rows);
     $cnt = fn ($k, $v) => count(array_filter($rows, fn ($r) => $r[$k] === $v));
     $tiles = [
-        ['all', 'All members', $total, 'users', 'all'],
-        ['active', 'Active', $cnt('active', true), 'user-check', 'active'],
-        ['inactive', 'Inactive', $cnt('active', false), 'user-x', 'inactive'],
-        ['paid', 'Paid', $cnt('paid', true), 'badge-check', 'paid'],
-        ['unpaid', 'Unpaid', $cnt('paid', false), 'indian-rupee', 'unpaid'],
+        ['all', __('All members'), $total, 'users', 'all'],
+        ['active', __('Active'), $cnt('active', true), 'user-check', 'active'],
+        ['inactive', __('Inactive'), $cnt('active', false), 'user-x', 'inactive'],
+        ['paid', __('Paid'), $cnt('paid', true), 'badge-check', 'paid'],
+        ['unpaid', __('Unpaid'), $cnt('paid', false), 'indian-rupee', 'unpaid'],
     ];
     if ($typeKey === 'extended_seat') {
-        $tiles[] = ['', 'Grace period', '+' . ($extendDay ?? 0) . 'd', 'hourglass', 'grace'];
+        $tiles[] = ['', __('Grace period'), '+' . ($extendDay ?? 0) . 'd', 'hourglass', 'grace'];
     }
     $baseParams = fn (array $p) => array_filter(array_merge(['type' => $typeKey, 'year' => $y, 'month' => $m], $p), fn ($v) => $v !== null && $v !== '');
 @endphp
@@ -113,17 +113,17 @@
     @php $vtActive = collect(request()->except(['page', 'search', 'view']))->filter(fn ($v) => $v !== null && $v !== '')->count(); @endphp
 <header class="lpg-head ltv-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Seats</span></div>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Seats') }}</span></div>
             <h1 id="svTitle">{{ $title }}</h1>
             <p id="svPeriod">{{ $periodText }}</p>
         </div>
         <div class="lpg-head-r">
                 @include('partials.view-toggles', ['vt' => ['counts', 'filters'], 'vtActive' => $vtActive])
-            <label class="lpg-field is-select lsv-view" title="Choose a list">
+            <label class="lpg-field is-select lsv-view" title="{{ __('Choose a list') }}">
                 <x-lb-icon name="layers" />
-                <select id="svType" aria-label="List">
+                <select id="svType" aria-label="{{ __('List') }}">
                     @foreach($views as $group => $items)
-                        <optgroup label="{{ $group }}">
+                        <optgroup label="{{ __($group) }}">
                             @foreach($items as $k => $label)
                                 <option value="{{ $k }}" @selected($typeKey === $k)>{{ $label }}</option>
                             @endforeach
@@ -131,14 +131,14 @@
                     @endforeach
                 </select>
             </label>
-            <label class="lpg-field ltv-month" title="Choose month" @unless($usesMonth) hidden @endunless>
+            <label class="lpg-field ltv-month" title="{{ __('Choose month') }}" @unless($usesMonth) hidden @endunless>
                 <x-lb-icon name="calendar-days" />
-                <input type="month" id="svMonth" value="{{ sprintf('%04d-%02d', $y, $m) }}" aria-label="Month">
+                <input type="month" id="svMonth" value="{{ sprintf('%04d-%02d', $y, $m) }}" aria-label="{{ __('Month') }}">
             </label>
         </div>
     </header>
 
-    <nav class="ltv-kpis lsv-kpis" data-vt="counts" id="svKpis" aria-label="Filter by status">
+    <nav class="ltv-kpis lsv-kpis" data-vt="counts" id="svKpis" aria-label="{{ __('Filter by status') }}">
         @foreach($tiles as [$key, $label, $value, $icon, $tone])
             @if($key !== '')
                 @php $pct = $total ? (int) round($value / $total * 100) : 0; @endphp
@@ -160,18 +160,18 @@
     <div class="lpg-tools ltv-tools">
         <label class="lpg-search">
             <x-lb-icon name="search" />
-            <input type="search" id="svSearch" placeholder="Search name, mobile, seat or UID" autocomplete="off" enterkeyhint="search">
+            <input type="search" id="svSearch" placeholder="{{ __('Search name, mobile, seat or UID') }}" autocomplete="off" enterkeyhint="search">
             <span class="ltv-spin" aria-hidden="true"></span>
         </label>
         <div class="ltv-filters {{ $vtActive ? 'vt-on' : '' }}" data-vt="filters">
-            <label class="lpg-field is-select" title="Sort">
+            <label class="lpg-field is-select" title="{{ __('Sort') }}">
                 <x-lb-icon name="arrow-up-down" />
-                <select id="svSort" aria-label="Sort by">
-                    <option value="">{{ $isActivity ? 'Newest activity' : 'Default order' }}</option>
-                    <option value="end">Ends soonest</option>
-                    <option value="end-desc">Ends latest</option>
-                    <option value="seat">Seat number</option>
-                    <option value="name">Name A–Z</option>
+                <select id="svSort" aria-label="{{ __('Sort by') }}">
+                    <option value="">{{ $isActivity ? __('Newest activity') : __('Default order') }}</option>
+                    <option value="end">{{ __('Ends soonest') }}</option>
+                    <option value="end-desc">{{ __('Ends latest') }}</option>
+                    <option value="seat">{{ __('Seat number') }}</option>
+                    <option value="name">{{ __('Name A–Z') }}</option>
                 </select>
             </label>
         </div>
@@ -179,15 +179,15 @@
 
     <section id="svList" aria-live="polite">
         <div class="ltv-bar">
-            <p><b id="svShown">{{ $total }}</b> of {{ $total }} {{ \Illuminate\Support\Str::plural('member', $total) }}</p>
+            <p><b id="svShown">{{ $total }}</b> {{ trans_choice('of :count member|of :count members', $total, ['count' => $total]) }}</p>
             <div class="ltv-bar-r">
-                <label class="ltv-pp">Show
-                    <select id="svPerPage" aria-label="Rows per page">
+                <label class="ltv-pp">{{ __('Show') }}
+                    <select id="svPerPage" aria-label="{{ __('Rows per page') }}">
                         @foreach([25, 50, 100] as $pp)<option value="{{ $pp }}">{{ $pp }}</option>@endforeach
                     </select>
                 </label>
                 @if($total)
-                    <button type="button" class="lpg-ibtn ltv-csv" id="svCsv" title="Download as CSV" aria-label="Download CSV"><x-lb-icon name="download" /></button>
+                    <button type="button" class="lpg-ibtn ltv-csv" id="svCsv" title="{{ __('Download as CSV') }}" aria-label="{{ __('Download CSV') }}"><x-lb-icon name="download" /></button>
                 @endif
             </div>
         </div>
@@ -196,18 +196,18 @@
             <div class="ltv-table lsv-table" role="table" aria-label="{{ $title }}">
                 <div class="ltv-tr lsv-tr ltv-th" role="row">
                     <span role="columnheader">#</span>
-                    <span role="columnheader">Member</span>
-                    <span role="columnheader">Plan · shift</span>
-                    <span role="columnheader">Duration</span>
-                    <span role="columnheader">Status</span>
-                    <span role="columnheader" class="ltv-r">Actions</span>
+                    <span role="columnheader">{{ __('Member') }}</span>
+                    <span role="columnheader">{{ __('Plan · shift') }}</span>
+                    <span role="columnheader">{{ __('Duration') }}</span>
+                    <span role="columnheader">{{ __('Status') }}</span>
+                    <span role="columnheader" class="ltv-r">{{ __('Actions') }}</span>
                 </div>
                 @foreach($rows as $i => $r)
                     @php
                         $seatTxt = $r['seat'] ? getSeatDisplayShortFloorName($r['seat']) : 'GEN';
                         $d = $r['days'];
                         $dueTone = $d === null ? '' : ($d < 0 ? 'is-bad' : ($d <= 5 ? 'is-warn' : ''));
-                        $dueTxt = $d === null ? '' : ($d < 0 ? 'Ended ' . abs($d) . 'd ago' : ($d === 0 ? 'Ends today' : 'Ends in ' . $d . 'd'));
+                        $dueTxt = $d === null ? '' : ($d < 0 ? __('Ended :days ago', ['days' => abs($d) . 'd']) : ($d === 0 ? __('Ends today') : __('Ends in :days', ['days' => $d . 'd'])));
                     @endphp
                     <div class="ltv-tr lsv-tr" role="row"
                          data-i="{{ $i }}"
@@ -224,7 +224,7 @@
                                     @else
                                         <b>{{ $r['name'] }}</b>
                                     @endif
-                                    <span class="lsv-chip c-seat"><x-lb-icon name="armchair" />{{ $seatTxt === 'GEN' ? 'General' : 'Seat ' . $seatTxt }}</span>
+                                    <span class="lsv-chip c-seat"><x-lb-icon name="armchair" />{{ $seatTxt === 'GEN' ? __('General') : __('Seat') . ' ' . $seatTxt }}</span>
                                 </span>
                                 <small>
                                     @if($r['phone'])<a href="tel:+91{{ $r['phone'] }}" class="lsv-tel">+91 {{ display_learner_mobile($r['phone']) }}</a>@endif
@@ -241,17 +241,17 @@
                             @if($dueTxt)<small class="{{ $dueTone }}">{{ $dueTxt }}</small>@endif
                         </span>
                         <span class="lsv-st" role="cell">
-                            <span class="lsv-chip {{ $r['active'] ? 'c-active' : 'c-inactive' }}"><i></i>{{ $r['active'] ? 'Active' : 'Inactive' }}</span>
-                            <span class="lsv-chip {{ $r['paid'] ? 'c-paid' : 'c-unpaid' }}"><i></i>{{ $r['paid'] ? 'Paid' : 'Unpaid' }}</span>
+                            <span class="lsv-chip {{ $r['active'] ? 'c-active' : 'c-inactive' }}"><i></i>{{ $r['active'] ? __('Active') : __('Inactive') }}</span>
+                            <span class="lsv-chip {{ $r['paid'] ? 'c-paid' : 'c-unpaid' }}"><i></i>{{ $r['paid'] ? __('Paid') : __('Unpaid') }}</span>
                         </span>
                         <span class="lsv-act" role="cell">
                             @if($r['phone'])
-                                <a href="https://wa.me/91{{ $r['phone'] }}" target="_blank" rel="noopener" class="lpg-round lsv-wa noLoader" title="WhatsApp" aria-label="WhatsApp {{ $r['name'] }}"><x-lb-icon name="message-circle" /></a>
+                                <a href="https://wa.me/91{{ $r['phone'] }}" target="_blank" rel="noopener" class="lpg-round lsv-wa noLoader" title="WhatsApp" aria-label="{{ __('WhatsApp :name', ['name' => $r['name']]) }}"><x-lb-icon name="message-circle" /></a>
                             @endif
                             @if($r['id'])
-                                <a href="{{ route('learners.show', $r['id']) }}" class="lpg-round" title="View profile" aria-label="View {{ $r['name'] }}"><x-lb-icon name="eye" /></a>
+                                <a href="{{ route('learners.show', $r['id']) }}" class="lpg-round" title="{{ __('View profile') }}" aria-label="{{ __('View :name', ['name' => $r['name']]) }}"><x-lb-icon name="eye" /></a>
                                 @can('has-permission', 'Edit Plan')
-                                <a href="{{ route('learners.edit.plan', $r['id']) }}" class="lpg-round" title="Edit plan" aria-label="Edit plan for {{ $r['name'] }}"><x-lb-icon name="square-pen" /></a>
+                                <a href="{{ route('learners.edit.plan', $r['id']) }}" class="lpg-round" title="{{ __('Edit plan') }}" aria-label="{{ __('Edit plan for :name', ['name' => $r['name']]) }}"><x-lb-icon name="square-pen" /></a>
                                 @endcan
                             @endif
                         </span>
@@ -260,15 +260,15 @@
             </div>
             <div class="lpg-empty" id="svNone" hidden style="margin-top:8px">
                 <span><x-lb-icon name="search" /></span>
-                <b>No members match</b>
-                <p>Try a different search or tap “All”.</p>
+                <b>{{ __('No members match') }}</b>
+                <p>{{ __('Try a different search or tap “All”.') }}</p>
             </div>
             <ul class="lpg-pages" id="svPages"></ul>
         @else
             <div class="lpg-empty">
                 <span><x-lb-icon name="inbox" /></span>
-                <b>Nothing in “{{ $title }}”</b>
-                <p>{{ $usesMonth ? 'No members for ' . $periodText . '. Try another month or list.' : 'No members are in this list right now.' }}</p>
+                <b>{{ __('Nothing in “:list”', ['list' => $title]) }}</b>
+                <p>{{ $usesMonth ? __('No members for :period. Try another month or list.', ['period' => $periodText]) : __('No members are in this list right now.') }}</p>
             </div>
         @endif
     </section>
@@ -326,11 +326,11 @@
         root.querySelector('#svNone').hidden = list.length > 0;
         var ul = root.querySelector('#svPages'), html = '';
         if (pages > 1) {
-            html += '<li><a href="#" data-pg="' + (state.page - 1) + '" class="' + (state.page === 1 ? 'is-off' : '') + '" aria-label="Previous page">‹</a></li>';
+            html += '<li><a href="#" data-pg="' + (state.page - 1) + '" class="' + (state.page === 1 ? 'is-off' : '') + '" aria-label="' + lpT('Previous page') + '">‹</a></li>';
             for (var p = Math.max(1, state.page - 2); p <= Math.min(pages, state.page + 2); p++) {
                 html += '<li><a href="#" data-pg="' + p + '" class="' + (p === state.page ? 'is-on' : '') + '">' + p + '</a></li>';
             }
-            html += '<li><a href="#" data-pg="' + (state.page + 1) + '" class="' + (state.page === pages ? 'is-off' : '') + '" aria-label="Next page">›</a></li>';
+            html += '<li><a href="#" data-pg="' + (state.page + 1) + '" class="' + (state.page === pages ? 'is-off' : '') + '" aria-label="' + lpT('Next page') + '">›</a></li>';
         }
         ul.innerHTML = html;
     }

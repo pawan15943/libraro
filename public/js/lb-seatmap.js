@@ -7,6 +7,7 @@
 (function ($) {
     'use strict';
     if (!$) return;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     var state = { status: 'all', floor: '' };
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -184,8 +185,8 @@
             var $f = $(this);
             var free = $f.find('.seat-card-item[data-has-available="1"]').length;
             var due = $f.find('.seat-card-item[data-has-due="1"]').length;
-            $f.find('[data-floor-free]').text(free + ' free');
-            $f.find('[data-floor-due]').text(due + ' due').prop('hidden', !due);
+            $f.find('[data-floor-free]').text(T(':num free', { num: free }));
+            $f.find('[data-floor-due]').text(T(':num due', { num: due })).prop('hidden', !due);
         });
     }
 

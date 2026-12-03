@@ -11,23 +11,23 @@
 
 @php
     $fbRating = (int) old('rating', 5);
-    $fbWords = [1 => 'Poor', 2 => 'Fair', 3 => 'Good', 4 => 'Very good', 5 => 'Excellent'];
+    $fbWords = [1 => __('Poor'), 2 => __('Fair'), 3 => __('Good'), 4 => __('Very good'), 5 => __('Excellent')];
 @endphp
 
 <div class="lpg lpg--narrow">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Feedback</span></div>
-            <h1>Share feedback</h1>
-            <p>Tell us what’s working and what isn’t. Every message is read by the Libraro team.</p>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Feedback') }}</span></div>
+            <h1>{{ __('Share feedback') }}</h1>
+            <p>{{ __('Tell us what’s working and what isn’t. Every message is read by the Libraro team.') }}</p>
         </div>
     </header>
 
     @if($is_feedback)
         <section class="lpg-card lfb-done">
             <span class="lfb-done-ic"><x-lb-icon name="party-popper" /></span>
-            <b>Thanks — we got your feedback</b>
-            <p>Your feedback for this library has been recorded. We use it to decide what to build and fix next.</p>
+            <b>{{ __('Thanks — we got your feedback') }}</b>
+            <p>{{ __('Your feedback for this library has been recorded. We use it to decide what to build and fix next.') }}</p>
         </section>
     @else
         <form action="{{ route('library.feedback.store') }}" method="POST" enctype="multipart/form-data" id="libraryFeedbackForm">
@@ -35,11 +35,11 @@
 
             <section class="lef-sec">
                 <div class="lef-f {{ $errors->has('rating') ? 'is-bad' : '' }}">
-                    <label>How would you rate Libraro? <i>*</i></label>
+                    <label>{{ __('How would you rate Libraro?') }} <i>*</i></label>
                     <input type="hidden" name="rating" id="ratingValueInput" value="{{ $fbRating }}">
-                    <div class="lfb-stars" role="radiogroup" aria-label="Rating">
+                    <div class="lfb-stars" role="radiogroup" aria-label="{{ __('Rating') }}">
                         @for($s = 1; $s <= 5; $s++)
-                            <button type="button" class="lfb-star {{ $s <= $fbRating ? 'is-on' : '' }}" data-val="{{ $s }}" role="radio" aria-checked="{{ $s === $fbRating ? 'true' : 'false' }}" aria-label="{{ $s }} star{{ $s > 1 ? 's' : '' }} — {{ $fbWords[$s] }}"><x-lb-icon name="star" /></button>
+                            <button type="button" class="lfb-star {{ $s <= $fbRating ? 'is-on' : '' }}" data-val="{{ $s }}" role="radio" aria-checked="{{ $s === $fbRating ? 'true' : 'false' }}" aria-label="{{ trans_choice(':count star|:count stars', $s, ['count' => $s]) }} — {{ $fbWords[$s] }}"><x-lb-icon name="star" /></button>
                         @endfor
                         <span class="lfb-rate-t" id="ratingTextHint">{{ $fbWords[$fbRating] ?? '' }}</span>
                     </div>
@@ -47,7 +47,7 @@
                 </div>
 
                 <div class="lef-f {{ $errors->has('feedback_feature_id') ? 'is-bad' : '' }}">
-                    <label>Which part is this about? <i>*</i></label>
+                    <label>{{ __('Which part is this about?') }} <i>*</i></label>
                     <div class="lpg-radio">
                         @foreach($feedback_features as $feature)
                             <label><input type="radio" name="feedback_feature_id" value="{{ $feature->id }}" @checked(old('feedback_feature_id') == $feature->id) required><span>{{ $feature->name }}</span></label>
@@ -57,38 +57,38 @@
                 </div>
 
                 <div class="lef-f {{ $errors->has('description') ? 'is-bad' : '' }}">
-                    <label for="feedbackDescriptionText">Your feedback <i>*</i></label>
-                    <div class="lef-in is-area"><textarea name="description" id="feedbackDescriptionText" rows="4" placeholder="What do you like? What should we improve or add?" required>{{ old('description') }}</textarea></div>
+                    <label for="feedbackDescriptionText">{{ __('Your feedback') }} <i>*</i></label>
+                    <div class="lef-in is-area"><textarea name="description" id="feedbackDescriptionText" rows="4" placeholder="{{ __('What do you like? What should we improve or add?') }}" required>{{ old('description') }}</textarea></div>
                     @error('description')<p class="lef-err">{{ $message }}</p>@enderror
                 </div>
 
                 <div class="lef-f {{ $errors->has('recommend') ? 'is-bad' : '' }}">
-                    <label>Would you recommend Libraro to another library owner? <i>*</i></label>
+                    <label>{{ __('Would you recommend Libraro to another library owner?') }} <i>*</i></label>
                     <div class="lpg-radio is-seg" style="max-width:320px">
-                        <label><input type="radio" name="recommend" value="Yes" @checked(old('recommend', 'Yes') == 'Yes')><span><x-lb-icon name="thumbs-up" />Yes</span></label>
-                        <label><input type="radio" name="recommend" value="No" @checked(old('recommend') == 'No')><span><x-lb-icon name="thumbs-up" style="transform:scaleY(-1)" />Not yet</span></label>
+                        <label><input type="radio" name="recommend" value="Yes" @checked(old('recommend', 'Yes') == 'Yes')><span><x-lb-icon name="thumbs-up" />{{ __('Yes') }}</span></label>
+                        <label><input type="radio" name="recommend" value="No" @checked(old('recommend') == 'No')><span><x-lb-icon name="thumbs-up" style="transform:scaleY(-1)" />{{ __('Not yet') }}</span></label>
                     </div>
                     @error('recommend')<p class="lef-err">{{ $message }}</p>@enderror
                 </div>
 
                 <div class="lef-f {{ $errors->has('attachment') ? 'is-bad' : '' }}">
-                    <label>Screenshot <span>Optional · JPG, PNG or PDF · up to 2 MB</span></label>
-                    <div class="lpg-drop" id="feedbackDropzone" role="button" tabindex="0" aria-label="Attach a screenshot">
+                    <label>{{ __('Screenshot') }} <span>{{ __('Optional · JPG, PNG or PDF · up to 2 MB') }}</span></label>
+                    <div class="lpg-drop" id="feedbackDropzone" role="button" tabindex="0" aria-label="{{ __('Attach a screenshot') }}">
                         <input type="file" name="attachment" id="attachmentInput" accept=".jpg,.jpeg,.png,.pdf">
                         <span class="lpg-drop-ic" id="atIc"><x-lb-icon name="image" /></span>
                         <span class="lpg-drop-t">
-                            <b id="atName">Add a screenshot, or <u>browse</u></b>
-                            <small id="atMeta">Helps us see exactly what you mean</small>
+                            <b id="atName">{{ __('Add a screenshot, or') }} <u>{{ __('browse') }}</u></b>
+                            <small id="atMeta">{{ __('Helps us see exactly what you mean') }}</small>
                         </span>
-                        <button type="button" class="lpg-round is-bad" id="removeAttachmentBtn" hidden title="Remove" aria-label="Remove attachment"><x-lb-icon name="trash" /></button>
+                        <button type="button" class="lpg-round is-bad" id="removeAttachmentBtn" hidden title="{{ __('Remove') }}" aria-label="{{ __('Remove attachment') }}"><x-lb-icon name="trash" /></button>
                     </div>
                     @error('attachment')<p class="lef-err">{{ $message }}</p>@enderror
                 </div>
             </section>
 
             <div class="lpg-save">
-                <p>Your library name is sent with the feedback.</p>
-                <button type="submit" class="lp-btn"><x-lb-icon name="send" />Send feedback</button>
+                <p>{{ __('Your library name is sent with the feedback.') }}</p>
+                <button type="submit" class="lp-btn"><x-lb-icon name="send" />{{ __('Send feedback') }}</button>
             </div>
         </form>
     @endif
@@ -135,7 +135,7 @@
                 ic.innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt="">';
             }
             nm.textContent = f.name;
-            meta.textContent = size(f.size) + (f.size > 2097152 ? ' · too large, max 2 MB' : '');
+            meta.textContent = size(f.size) + (f.size > 2097152 ? ' · ' + lpT('too large, max 2 MB') : '');
             rm.hidden = false;
         }
         drop.addEventListener('click', function (e) { if (!e.target.closest('#removeAttachmentBtn') && !drop.classList.contains('has-file')) file.click(); });

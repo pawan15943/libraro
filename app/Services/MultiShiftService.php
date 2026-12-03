@@ -103,7 +103,7 @@ class MultiShiftService
                 (int) $detail->id
             );
             if ($result['error']) {
-                throw new \Exception('Extra shift ' . ($i + 2) . ' (Seat ' . $slot->seat_no . '): ' . $result['message']);
+                throw new \Exception(__('Extra shift :num (Seat :no): :reason', ['num' => $i + 2, 'no' => $slot->seat_no, 'reason' => $result['message']]));
             }
             $this->assertNoOwnClash($placed, (string) $slot->seat_no, (int) $slot->plan_type_id, $i + 2);
 
@@ -123,7 +123,7 @@ class MultiShiftService
     {
         // extra shifts in one booking are a Pro plan feature
         if ($shifts && !libraryPlanAllows('Multiple Shifts')) {
-            throw new \Exception('Booking more than one shift on a seat is part of the Pro plan. Upgrade your plan to use it.');
+            throw new \Exception(__('Booking more than one shift on a seat is part of the Pro plan. Upgrade your plan to use it.'));
         }
         // the booking's own shifts so far: the main one and any it already holds (an operation adding more)
         $placed = $this->mainPlacement($detail);
@@ -146,7 +146,7 @@ class MultiShiftService
             );
 
             if ($result['error']) {
-                throw new \Exception('Shift ' . ($i + 2) . ' (Seat ' . $shift['seat_no'] . '): ' . $result['message']);
+                throw new \Exception(__('Shift :num (Seat :no): :reason', ['num' => $i + 2, 'no' => $shift['seat_no'], 'reason' => $result['message']]));
             }
             $this->assertNoOwnClash($placed, (string) $shift['seat_no'], (int) $shift['plan_type_id'], $i + 2);
 
@@ -194,7 +194,7 @@ class MultiShiftService
         foreach ($placed as $p) {
             if ($p['seat'] === $seat && $type && $p['start'] && $p['end']
                 && planTypeTimesOverlap($p['start'], $p['end'], $type->start_time, $type->end_time)) {
-                throw new \Exception('Shift ' . $n . ' (Seat ' . $seat . '): overlaps another shift of this booking on the same seat.');
+                throw new \Exception(__('Shift :num (Seat :no): overlaps another shift of this booking on the same seat.', ['num' => $n, 'no' => $seat]));
             }
         }
         $placed[] = ['seat' => $seat, 'start' => $type?->start_time, 'end' => $type?->end_time];

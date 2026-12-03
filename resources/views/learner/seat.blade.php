@@ -55,13 +55,13 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
 
     <div class="lsm-head">
         <div>
-            <div class="lsm-crumb">Library<x-lb-icon name="chevron-right" /><span>Seat map</span></div>
-            <h1 class="lsm-title">Seat map</h1>
+            <div class="lsm-crumb">{{ __('Library') }}<x-lb-icon name="chevron-right" /><span>{{ __('Seat map') }}</span></div>
+            <h1 class="lsm-title">{{ __('Seat map') }}</h1>
         </div>
         <div class="lsm-head-r">
         @include('partials.view-toggles', ['vt' => count($floors ?? []) > 1 ? ['counts', 'shifts', 'filters'] : ['counts', 'shifts']])
         @can('has-permission', 'Book Seat')
-        <a href="javascript:;" class="lp-btn lsm-new noseat_popup"><x-lb-icon name="user-plus" />New booking</a>
+        <a href="javascript:;" class="lp-btn lsm-new noseat_popup"><x-lb-icon name="user-plus" />{{ __('New booking') }}</a>
         {{-- Stable target for the booking script's click handler (seat cards are re-rendered by AJAX) --}}
         <button type="button" class="first_popup d-none" id="lsmBookProxy" data-bs-toggle="modal" data-bs-target="#seatAllotmentModal" tabindex="-1" aria-hidden="true"></button>
         @endcan
@@ -70,15 +70,15 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
 
     {{-- Shift tabs · floors · search --}}
     <div class="lsm-bar">
-        <div class="lsm-seg" id="lsmShiftSeg" role="group" aria-label="Filter by shift" data-vt="shifts">
-            <button type="button" class="is-on" data-shift="" title="All shifts"><i class="lsm-segdot lsm-segdot--all"></i><span><b>All shifts</b><small>Swipe each card</small></span></button>
+        <div class="lsm-seg" id="lsmShiftSeg" role="group" aria-label="{{ __('Filter by shift') }}" data-vt="shifts">
+            <button type="button" class="is-on" data-shift="" title="{{ __('All shifts') }}"><i class="lsm-segdot lsm-segdot--all"></i><span><b>{{ __('All shifts') }}</b><small>{{ __('Swipe each card') }}</small></span></button>
             @foreach($allBranchPlanTypes as $pt)
             <button type="button" data-shift="{{ strtolower($pt->name) }}" title="{{ $pt->name }}{{ $lsmPT[$pt->id]['time'] ? ' · ' . $lsmPT[$pt->id]['time'] : '' }}"><i class="lsm-segdot" style="background: {{ $lsmPT[$pt->id]['color'] }}"></i><span><b>{{ $pt->name }}</b>@if($lsmPT[$pt->id]['time'])<small>{{ $lsmPT[$pt->id]['time'] }}</small>@endif</span></button>
             @endforeach
         </div>
         @if(count($floors ?? []) > 1)
-        <div class="lsm-floors" id="lsmFloorSeg" role="group" aria-label="Filter by floor" data-vt="filters">
-            <button type="button" class="is-on" data-floor=""><x-lb-icon name="layers" />All floors</button>
+        <div class="lsm-floors" id="lsmFloorSeg" role="group" aria-label="{{ __('Filter by floor') }}" data-vt="filters">
+            <button type="button" class="is-on" data-floor=""><x-lb-icon name="layers" />{{ __('All floors') }}</button>
             @foreach($floors as $fi => $floor)
             <button type="button" data-floor="f{{ $floor->id ?? $fi }}"><x-lb-icon name="layers" />{{ $floor->name }}</button>
             @endforeach
@@ -86,11 +86,11 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
         @endif
         <label class="lsm-search">
             <x-lb-icon name="search" />
-            <input type="search" id="seatSearchInput" placeholder="Find a member or seat" autocomplete="off" aria-label="Find a member or seat">
-            <button type="button" id="resetSeatFilterBtn" class="lsm-reset" title="Clear filters" hidden><x-lb-icon name="x" /><span>Clear</span></button>
+            <input type="search" id="seatSearchInput" placeholder="{{ __('Find a member or seat') }}" autocomplete="off" aria-label="{{ __('Find a member or seat') }}">
+            <button type="button" id="resetSeatFilterBtn" class="lsm-reset" title="{{ __('Clear filters') }}" hidden><x-lb-icon name="x" /><span>{{ __('Clear') }}</span></button>
         </label>
         <select id="seatShiftFilterSelect" class="d-none" aria-hidden="true" tabindex="-1">
-            <option value="">All Shifts</option>
+            <option value="">{{ __('All shifts') }}</option>
             @foreach($allBranchPlanTypes as $pt)
             <option value="{{ strtolower($pt->name) }}">{{ $pt->name }}</option>
             @endforeach
@@ -101,16 +101,16 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
     </div>
 
     {{-- Status tiles (tap one to filter, tap again to clear) --}}
-    <div class="lsm-stats" role="group" aria-label="Filter by status" data-vt="counts">
+    <div class="lsm-stats" role="group" aria-label="{{ __('Filter by status') }}" data-vt="counts">
         <button type="button" class="seat-status-filter-btn lsm-stat d-none active" data-filter="all"></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="booked" style="--c: var(--lp-acc)"><i></i><span><b data-count="booked">–</b><small>Booked</small></span></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="available" style="--c: var(--lp-green)"><i></i><span><b data-count="available">–</b><small>Free</small></span></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="due" style="--c: var(--lp-red)"><i></i><span><b data-count="due">–</b><small>Payment due</small></span></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="extended" style="--c: var(--lp-amber)"><i></i><span><b data-count="extended">–</b><small>Extension due</small></span></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="expiring" style="--c: #eb881f"><i></i><span><b data-count="expiring">–</b><small>Expiring soon</small></span></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="future" style="--c: #c09600"><i></i><span><b data-count="future">–</b><small>Future booked</small></span></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="non_expired" style="--c: #bf2a82"><i></i><span><b data-count="non_expired">–</b><small>Non-expired</small></span></button>
-        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="bday" style="--c: var(--lp-rose)"><i></i><span><b data-count="bday">–</b><small>Birthdays today</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="booked" style="--c: var(--lp-acc)"><i></i><span><b data-count="booked">–</b><small>{{ __('Booked') }}</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="available" style="--c: var(--lp-green)"><i></i><span><b data-count="available">–</b><small>{{ __('Free') }}</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="due" style="--c: var(--lp-red)"><i></i><span><b data-count="due">–</b><small>{{ __('Payment due') }}</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="extended" style="--c: var(--lp-amber)"><i></i><span><b data-count="extended">–</b><small>{{ __('Extension due') }}</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="expiring" style="--c: #eb881f"><i></i><span><b data-count="expiring">–</b><small>{{ __('Expiring soon') }}</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="future" style="--c: #c09600"><i></i><span><b data-count="future">–</b><small>{{ __('Future booked') }}</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="non_expired" style="--c: #bf2a82"><i></i><span><b data-count="non_expired">–</b><small>{{ __('Non-expired') }}</small></span></button>
+        <button type="button" class="seat-status-filter-btn lsm-stat" data-filter="bday" style="--c: var(--lp-rose)"><i></i><span><b data-count="bday">–</b><small>{{ __('Birthdays today') }}</small></span></button>
     </div>
 
     {{-- Library seats / General seats --}}
@@ -118,14 +118,14 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
     <ul class="nav lsm-tabs" id="lsmTabs" role="tablist">
         <li role="presentation">
             <button class="nav-link active" id="pills-home-tab" data-bs-toggle="pill" data-bs-target="#pills-home" type="button" role="tab" aria-controls="pills-home" aria-selected="true">
-                <x-lb-icon name="armchair" />Library seats<span class="lsm-tab-n" data-lsm-total>{{ $total_seats ?? 0 }}</span>
+                <x-lb-icon name="armchair" />{{ __('Library seats') }}<span class="lsm-tab-n" data-lsm-total>{{ $total_seats ?? 0 }}</span>
             </button>
         </li>
         @can('has-permission', 'General Seat Booking')
         @if(!in_array('12', toggleHideField()))
         <li role="presentation">
             <button class="nav-link" id="pills-profile-tab" data-bs-toggle="pill" data-bs-target="#pills-profile" type="button" role="tab" aria-controls="pills-profile" aria-selected="false">
-                <x-lb-icon name="users-round" />General seats<span class="lsm-tab-n" data-lsm-gen>{{ countWithoutSeatNo() }}</span>
+                <x-lb-icon name="users-round" />{{ __('General seats') }}<span class="lsm-tab-n" data-lsm-gen>{{ countWithoutSeatNo() }}</span>
             </button>
         </li>
         @endif
@@ -276,17 +276,17 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
                         <button type="button" class="lsm-floor-h" data-bs-toggle="collapse" data-bs-target="#floorCollapse_{{ $floorId }}" aria-expanded="true" aria-controls="floorCollapse_{{ $floorId }}">
                             <span class="lsm-floor-b">{{ $floorBadge }}</span>
                             <b class="floor-title-text">{{ $floor->name }}</b>
-                            <small>{{ $floorSeatCount }} seats @if($floorSeatCount)· {{ $startSeat }}–{{ $floorLastSeat }}@endif</small>
+                            <small>{{ __(':count seats', ['count' => $floorSeatCount]) }} @if($floorSeatCount)· {{ $startSeat }}–{{ $floorLastSeat }}@endif</small>
                             <span class="lsm-floor-r">
-                                <span class="lsm-pill lsm-pill--ok" data-floor-free>– free</span>
-                                <span class="lsm-pill lsm-pill--bad" data-floor-due hidden>– due</span>
+                                <span class="lsm-pill lsm-pill--ok" data-floor-free>– {{ __('free') }}</span>
+                                <span class="lsm-pill lsm-pill--bad" data-floor-due hidden>– {{ __('due') }}</span>
                             </span>
                             <span class="lsm-floor-chev"><x-lb-icon name="chevron-down" /></span>
                         </button>
                         <div class="collapse show floor-seat-collapse" id="floorCollapse_{{ $floorId }}">
                             <div class="seat-booking lsm-grid">
                             @for($seatNo2 = $startSeat; $seatNo2 <= $endSeat && $seatNo <= $total_seats; $seatNo2++)
-                                @include('learner.partials.seat-card', ['seatLabelText' => 'Seat ' . $seatNo2])
+                                @include('learner.partials.seat-card', ['seatLabelText' => __('Seat') . ' ' . $seatNo2])
                                 @php
                                     $seatNo++;
                                     $startSeat++;
@@ -302,11 +302,11 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
                     <section class="floor-collapsible-card lsm-floor" data-floor="funassigned">
                         <button type="button" class="lsm-floor-h" data-bs-toggle="collapse" data-bs-target="#floorCollapse_unassigned" aria-expanded="true" aria-controls="floorCollapse_unassigned">
                             <span class="lsm-floor-b"><x-lb-icon name="layout-grid" /></span>
-                            <b class="floor-title-text">{{ count($floors ?? []) ? 'Other seats' : 'All seats' }}</b>
-                            <small>{{ $total_seats - $seatNo + 1 }} seats · {{ $seatNo }}–{{ $total_seats }}</small>
+                            <b class="floor-title-text">{{ count($floors ?? []) ? __('Other seats') : __('All seats') }}</b>
+                            <small>{{ __(':count seats', ['count' => $total_seats - $seatNo + 1]) }} · {{ $seatNo }}–{{ $total_seats }}</small>
                             <span class="lsm-floor-r">
-                                <span class="lsm-pill lsm-pill--ok" data-floor-free>– free</span>
-                                <span class="lsm-pill lsm-pill--bad" data-floor-due hidden>– due</span>
+                                <span class="lsm-pill lsm-pill--ok" data-floor-free>– {{ __('free') }}</span>
+                                <span class="lsm-pill lsm-pill--bad" data-floor-due hidden>– {{ __('due') }}</span>
                             </span>
                             <span class="lsm-floor-chev"><x-lb-icon name="chevron-down" /></span>
                         </button>
@@ -314,7 +314,7 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
                             <div class="seat-booking lsm-grid">
                             @for($seatNo2 = $seatNo; $seatNo2 <= $total_seats; $seatNo2++)
                                 @php $seatNo = $seatNo2; @endphp
-                                @include('learner.partials.seat-card', ['seatLabelText' => 'Seat ' . $seatNo])
+                                @include('learner.partials.seat-card', ['seatLabelText' => __('Seat') . ' ' . $seatNo])
                             @endfor
                             </div>
                         </div>
@@ -322,25 +322,25 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
                 @endif
                 <div class="lp-card lp-empty lsm-nomatch" hidden>
                     <span><x-lb-icon name="search" /></span>
-                    <b>No seats match</b>
-                    Try another name, seat number or filter.
+                    <b>{{ __('No seats match') }}</b>
+                    {{ __('Try another name, seat number or filter.') }}
                 </div>
             @else
                 <div class="lp-card lp-empty lsm-empty">
                     <span><x-lb-icon name="armchair" /></span>
-                    <b>No seats yet</b>
-                    Add your seats in branch settings to see the seat map.
+                    <b>{{ __('No seats yet') }}</b>
+                    {{ __('Add your seats in branch settings to see the seat map.') }}
                 </div>
             @endif
 
             <div class="lsm-legend">
-                <span><i style="background: var(--lp-red)"></i>Payment due</span>
-                <span><i style="background: var(--lp-amber)"></i>Extension due</span>
-                <span><i style="background: #eb881f"></i>Expiring soon</span>
-                <span><i style="background: #c09600"></i>Future booked</span>
-                <span><i style="background: #bf2a82"></i>Non-expired</span>
-                <span><x-lb-icon name="armchair" class="lsm-legend-free" />Free seat</span>
-                @if($lsmShowDob)<span><x-lb-icon name="cake" class="lsm-legend-cake" />Birthday today</span>@endif
+                <span><i style="background: var(--lp-red)"></i>{{ __('Payment due') }}</span>
+                <span><i style="background: var(--lp-amber)"></i>{{ __('Extension due') }}</span>
+                <span><i style="background: #eb881f"></i>{{ __('Expiring soon') }}</span>
+                <span><i style="background: #c09600"></i>{{ __('Future booked') }}</span>
+                <span><i style="background: #bf2a82"></i>{{ __('Non-expired') }}</span>
+                <span><x-lb-icon name="armchair" class="lsm-legend-free" />{{ __('Free seat') }}</span>
+                @if($lsmShowDob)<span><x-lb-icon name="cake" class="lsm-legend-cake" />{{ __('Birthday today') }}</span>@endif
             </div>
             </div> <!-- End #realSeatContentContainer -->
         </div>
@@ -349,8 +349,8 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
             <section class="floor-collapsible-card lsm-floor">
                 <div class="lsm-floor-h lsm-floor-h--static">
                     <span class="lsm-floor-b"><x-lb-icon name="users-round" /></span>
-                    <b class="floor-title-text">General seats</b>
-                    <small>{{ countWithoutSeatNo() }} booked · no fixed seat</small>
+                    <b class="floor-title-text">{{ __('General seats') }}</b>
+                    <small>{{ __(':count booked · no fixed seat', ['count' => countWithoutSeatNo()]) }}</small>
                 </div>
                 <div class="floor-seat-collapse">
                     <div class="seat-booking lsm-grid">
@@ -402,7 +402,7 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
                         $hasDue = $pendingAmountCache[$user->learner_detail_id] ?? pending_amt($user->learner_detail_id);
                         $isFuture = (!empty($user->plan_start_date) && \Carbon\Carbon::parse($user->plan_start_date)->isFuture());
                         $gTone = $hasDue ? 'due' : ($isNonExpiry ? 'nonexp' : ($isExt ? 'ext' : ($isExpiring ? 'exp' : ($isFuture ? 'future' : 'booked'))));
-                        $gStatus = $hasDue ? 'Fee Overdue' : ($isNonExpiry ? 'Non-Expired' : ($isExt ? 'In Extension' : ($isExpiring ? 'Expiring Soon' : ($isFuture ? 'Future Booked' : 'Active Booked'))));
+                        $gStatus = $hasDue ? __('Fee Overdue') : ($isNonExpiry ? __('Non-Expired') : ($isExt ? __('In Extension') : ($isExpiring ? __('Expiring Soon') : ($isFuture ? __('Future Booked') : __('Active Booked')))));
                         $gInitials = collect(explode(' ', trim((string) $user->name)))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: strtoupper(substr($user->name, 0, 2));
                         $gShort = (function ($n) { $p = preg_split('/\s+/', trim((string) $n)); return count($p) > 1 ? $p[0] . ' ' . mb_substr(end($p), 0, 1) . '.' : $n; })($user->name);
                         $gPt = $lsmPT[$user->plan_type_id] ?? null;
@@ -426,45 +426,45 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
                              data-has-non-expired="{{ $isNonExpiry ? '1' : '0' }}"
                              data-has-bday="{{ $gBday ? '1' : '0' }}"
                              data-cur="{{ $gTone }}" data-cur-bday="{{ $gBday ? '1' : '0' }}"
-                             tabindex="0" role="button" aria-label="General seat {{ $genIdx + 1 }}">
+                             tabindex="0" role="button" aria-label="{{ __('General seat') }} {{ $genIdx + 1 }}">
                             <i class="lsm-bday-bar" aria-hidden="true"></i>
                             <div class="lsm-seat-top">
                                 <span class="lsm-seat-no">GEN {{ sprintf('%02d', $genIdx + 1) }}</span>
                                 <span class="lsm-flags">
-                                    <span class="lsm-flag-cake" title="Birthday today"><x-lb-icon name="cake" /></span>
-                                    <i class="lsm-blink lsm-blink--due" title="Payment due"></i>
-                                    <i class="lsm-blink lsm-blink--ext" title="Extension due"></i>
+                                    <span class="lsm-flag-cake" title="{{ __('Birthday today') }}"><x-lb-icon name="cake" /></span>
+                                    <i class="lsm-blink lsm-blink--due" title="{{ __('Payment due') }}"></i>
+                                    <i class="lsm-blink lsm-blink--ext" title="{{ __('Extension due') }}"></i>
                                 </span>
                             </div>
                             <div class="lsm-view"><div class="shift-slides-wrapper lsm-track">
                                 <div class="shift-slide-item lsm-slide is-{{ $gTone }} active-slide" data-shift-idx="0" data-tone="{{ $gTone }}" data-bday="{{ $gBday ? '1' : '0' }}">
                                     <span class="lsm-av-wrap is-{{ $gTone }}">
                                         @if($hasPhoto)
-                                        <a href="{{ asset($user->profile_picture) }}" class="lsm-av lsm-av--photo view-image" title="View {{ $user->name }} photo"><img src="{{ asset($user->profile_picture) }}" alt="" loading="lazy" decoding="async"></a>
+                                        <a href="{{ asset($user->profile_picture) }}" class="lsm-av lsm-av--photo view-image" title="{{ __('View :name photo', ['name' => $user->name]) }}"><img src="{{ asset($user->profile_picture) }}" alt="" loading="lazy" decoding="async"></a>
                                         @else
                                         <span class="lsm-av lsm-av--init">{{ $gInitials }}</span>
                                         @endif
-                                        @if($hasDue && $gDueVal > 0)<span class="seat-due-amount-pill lsm-av-due">₹{{ number_format($gDueVal) }}</span>@elseif($gAdv > 0)<span class="lsm-av-due lsm-av-adv" title="Advance: ₹{{ number_format($gAdv) }} (used on the next renewal)">+₹{{ number_format($gAdv) }}</span>@endif
+                                        @if($hasDue && $gDueVal > 0)<span class="seat-due-amount-pill lsm-av-due">₹{{ number_format($gDueVal) }}</span>@elseif($gAdv > 0)<span class="lsm-av-due lsm-av-adv" title="{{ __('Advance: :amount (used on the next renewal)', ['amount' => '₹' . number_format($gAdv)]) }}">+₹{{ number_format($gAdv) }}</span>@endif
                                     </span>
                                     <b class="seat-student-name lsm-name" title="{{ $user->name }}">{{ $gShort }}</b>
                                     @if($gBday)
-                                        <span class="lsm-sub lsm-sub--bday"><x-lb-icon name="party-popper" />Happy birthday!</span>
+                                        <span class="lsm-sub lsm-sub--bday"><x-lb-icon name="party-popper" />{{ __('Happy birthday!') }}</span>
                                     @elseif($hasDue && $gDueVal <= 0)
-                                        <span class="seat-due-amount-pill lsm-sub lsm-sub--due">Payment due</span>
+                                        <span class="seat-due-amount-pill lsm-sub lsm-sub--due">{{ __('Payment due') }}</span>
                                     @elseif($genIsFrozen)
-                                        <span class="lsm-sub lsm-sub--frozen">Freezed on {{ \Carbon\Carbon::parse($user->freeze_start_date)->format('d/m/Y') }}</span>
+                                        <span class="lsm-sub lsm-sub--frozen">{{ __('Freezed on :date', ['date' => \Carbon\Carbon::parse($user->freeze_start_date)->format('d/m/Y')]) }}</span>
                                     @elseif($gTone !== 'booked')
                                         <span class="lsm-sub lsm-sub--{{ $gTone }}">{{ $gStatus }}</span>
                                     @endif
-                                    <span class="lsm-cta is-view" aria-hidden="true">View</span>
+                                    <span class="lsm-cta is-view" aria-hidden="true">{{ __('View') }}</span>
                                     <span class="card-action-bar lsm-act">
-                                        <button type="button" class="second_popup_without_seat" tabindex="-1" data-bs-toggle="modal" data-bs-target="#seatAllotmentModal2" data-userid="{{ $user->id }}">View</button>
+                                        <button type="button" class="second_popup_without_seat" tabindex="-1" data-bs-toggle="modal" data-bs-target="#seatAllotmentModal2" data-userid="{{ $user->id }}">{{ __('View') }}</button>
                                     </span>
                                 </div>
                             </div></div>
                             <div class="lsm-foot">
                                 <span class="lsm-shift" title="{{ $user->plan_type_name }}">
-                                    <span class="lsm-shift-n"><i style="background: {{ $gPt['color'] ?? '#7b7c83' }}"></i><span>{{ $user->plan_type_name ?? 'General' }}</span></span>
+                                    <span class="lsm-shift-n"><i style="background: {{ $gPt['color'] ?? '#7b7c83' }}"></i><span>{{ $user->plan_type_name ?? __('General') }}</span></span>
                                     <small>{{ $gPt['time'] ?? '' }}</small>
                                 </span>
                             </div>
@@ -474,8 +474,8 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
                     @else
                     <div class="lp-empty lsm-empty-gen">
                         <span><x-lb-icon name="users-round" /></span>
-                        <b>No general seats booked</b>
-                        There are no general seat bookings for this branch yet.
+                        <b>{{ __('No general seats booked') }}</b>
+                        {{ __('There are no general seat bookings for this branch yet.') }}
                     </div>
                     @endif
                     </div>
@@ -487,8 +487,8 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
 @else
 <div class="lp-card lp-empty lsm-empty">
     <span><x-lb-icon name="building" /></span>
-    <b>Select a branch</b>
-    Choose a branch from the top bar to see its seat map.
+    <b>{{ __('Select a branch') }}</b>
+    {{ __('Choose a branch from the top bar to see its seat map.') }}
 </div>
 @endif
 </div>
@@ -501,8 +501,8 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
 
 <div id="imageViewModal" class="image-modal" style="display:none;opacity:0;" aria-hidden="true">
     <div class="image-modal-content">
-        <span class="close-modal" title="Close">&times;</span>
-        <img id="modalImage" src="" alt="Full view">
+        <span class="close-modal" title="{{ __('Close') }}">&times;</span>
+        <img id="modalImage" src="" alt="{{ __('Full view') }}">
     </div>
 </div>
 

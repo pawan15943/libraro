@@ -32,7 +32,7 @@ class AiAssistantController extends Controller
 
         $libraryId = getLibraryId();
         if (! $libraryId) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized or missing library session.'], 401);
+            return response()->json(['success' => false, 'message' => __('Unauthorized or missing library session.')], 401);
         }
 
         return response()->json($this->aiService->processQuery(
@@ -93,7 +93,7 @@ class AiAssistantController extends Controller
 
         $this->historyQuery($libraryId)->delete();
 
-        return response()->json(['success' => true, 'message' => 'Chat history cleared.']);
+        return response()->json(['success' => true, 'message' => __('Chat history cleared.')]);
     }
 
     /**

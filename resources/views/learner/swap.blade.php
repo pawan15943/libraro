@@ -13,36 +13,36 @@ if ($planEndDate) {
     $diffExtendDay = $today->diffInDays($inextendDate, false);
 
     if ($diffInDays < 0 && $diffExtendDay < 0) {
-        $statusText = 'Expired ' . abs($diffInDays) . ' days ago';
+        $statusText = __('Expired :count days ago', ['count' => abs($diffInDays)]);
         $statusClass = 'status-expired';
         $statusIcon = 'fa-solid fa-circle-xmark';
     } elseif ($diffInDays < 0 && $diffExtendDay > 0) {
-        $statusText = 'Extension: ' . abs($diffExtendDay) . ' days left';
+        $statusText = __('Extension: :count days left', ['count' => abs($diffExtendDay)]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock-rotate-left';
     } elseif ($diffInDays < 0 && $diffExtendDay == 0) {
-        $statusText = 'Extension ends today';
+        $statusText = __('Extension ends today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 0) {
-        $statusText = 'Expires today';
+        $statusText = __('Expires today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 1) {
-        $statusText = 'Expires in 1 day';
+        $statusText = __('Expires in 1 day');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } elseif ($diffInDays <= 5) {
-        $statusText = 'Expires in ' . $diffInDays . ' days';
+        $statusText = __('Expires in :count days', ['count' => $diffInDays]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } else {
-        $statusText = 'Active (Expires in ' . $diffInDays . ' days)';
+        $statusText = __('Active (Expires in :count days)', ['count' => $diffInDays]);
         $statusClass = 'status-active';
         $statusIcon = 'fa-solid fa-circle-check';
     }
 } else {
-    $statusText = 'Active';
+    $statusText = __('Active');
     $statusClass = 'status-active';
     $statusIcon = 'fa-solid fa-circle-check';
 }
@@ -60,7 +60,7 @@ $class = $planDetails['class'];
     $lswTone = $statusClass === 'status-expired' ? 'bad' : ($statusClass === 'status-warning' ? 'warn' : 'ok');
     $lswSeatMap = collect(generateSeatNumbers());
     $lswCurSeat = $customer->seat_no ?? null;
-    $lswCurLabel = $lswCurSeat ? (getSeatDisplayShortFloorName($lswCurSeat) ?? $lswCurSeat) : 'General';
+    $lswCurLabel = $lswCurSeat ? (getSeatDisplayShortFloorName($lswCurSeat) ?? $lswCurSeat) : __('General');
     $lswShift = $customer->plan_type_name ?? 'N/A';
     $lswSeats = collect($newAvailableSeats)->map(function ($v) {
         $v = (array) $v;
@@ -70,7 +70,7 @@ $class = $planDetails['class'];
             'main' => $v['main'],
             'num' => $v['floor'] ?? $v['main'],
             'short' => $short,
-            'floor' => $floorName ?: 'Other seats',
+            'floor' => $floorName ?: __('Other seats'),
             'display' => $v['display'] ?? ('Seat No - ' . $v['main']),
         ];
     })->values();
@@ -101,10 +101,10 @@ $class = $planDetails['class'];
         <header class="lsw-head">
             <span class="lsw-head-ic"><x-lb-icon name="arrow-left-right" /></span>
             <div class="lsw-head-t">
-                <span class="lsw-kicker">Swap seat</span>
-                <h2>Move {{ $lswFirst }} to another seat</h2>
+                <span class="lsw-kicker">{{ __('Swap seat') }}</span>
+                <h2>{{ __('Move :name to another seat', ['name' => $lswFirst]) }}</h2>
             </div>
-            <a href="{{ route('learners') }}" class="lsw-close" title="Back to learners" aria-label="Back to learners"><x-lb-icon name="x" /></a>
+            <a href="{{ route('learners') }}" class="lsw-close" title="{{ __('Back to learners') }}" aria-label="{{ __('Back to learners') }}"><x-lb-icon name="x" /></a>
         </header>
 
         <div class="lsw-body">
@@ -112,16 +112,16 @@ $class = $planDetails['class'];
             @include('learner.partials.member-card', ['mcLearner' => $customer, 'mcStatus' => $statusText, 'mcTone' => $lswTone])
 
             {{-- from → to --}}
-            <section class="lsw-route" aria-label="Seat change">
+            <section class="lsw-route" aria-label="{{ __('Seat change') }}">
                 <div class="lsw-from">
-                    <span class="lsw-route-k">Current seat <x-lb-icon name="lock" /></span>
-                    <strong>{{ $lswCurSeat ? $lswCurLabel : 'General' }}</strong>
+                    <span class="lsw-route-k">{{ __('Current seat') }} <x-lb-icon name="lock" /></span>
+                    <strong>{{ $lswCurSeat ? $lswCurLabel : __('General') }}</strong>
                     <small>{{ $lswShift }}</small>
                 </div>
                 <span class="lsw-route-arrow" aria-hidden="true"><x-lb-icon name="arrow-right" /></span>
                 <div class="lsw-to" id="lswTo" data-state="empty">
-                    <span class="lsw-route-k">New seat</span>
-                    <strong id="lswToLabel">Pick below</strong>
+                    <span class="lsw-route-k">{{ __('New seat') }}</span>
+                    <strong id="lswToLabel">{{ __('Pick below') }}</strong>
                     <small id="lswToSub">{{ $lswShift }}</small>
                 </div>
             </section>
@@ -129,12 +129,12 @@ $class = $planDetails['class'];
             {{-- seat picker --}}
             <section class="lsw-pick">
                 <div class="lsw-pick-head">
-                    <h4>Choose new seat</h4>
-                    <span class="lsw-count" id="lswCount">{{ $lswSeats->count() }} free</span>
+                    <h4>{{ __('Choose new seat') }}</h4>
+                    <span class="lsw-count" id="lswCount">{{ __(':n free', ['n' => $lswSeats->count()]) }}</span>
                     @if($lswSeats->count())
                     <span class="lsw-rail-nav">
-                        <button type="button" class="lsw-rail-btn" id="lswPrev" aria-label="Previous seats"><x-lb-icon name="chevron-left" /></button>
-                        <button type="button" class="lsw-rail-btn" id="lswNext" aria-label="Next seats"><x-lb-icon name="chevron-right" /></button>
+                        <button type="button" class="lsw-rail-btn" id="lswPrev" aria-label="{{ __('Previous seats') }}"><x-lb-icon name="chevron-left" /></button>
+                        <button type="button" class="lsw-rail-btn" id="lswNext" aria-label="{{ __('Next seats') }}"><x-lb-icon name="chevron-right" /></button>
                     </span>
                     @endif
                 </div>
@@ -143,12 +143,12 @@ $class = $planDetails['class'];
                 <div class="lsw-tools">
                     <label class="lsw-search">
                         <x-lb-icon name="search" />
-                        <input type="search" id="seat_search_input" placeholder="Search seat number, e.g. 12" autocomplete="off" spellcheck="false" inputmode="search" aria-controls="lswGrid">
-                        <button type="button" class="lsw-search-x" id="lswSearchX" aria-label="Clear search" hidden><x-lb-icon name="x" /></button>
+                        <input type="search" id="seat_search_input" placeholder="{{ __('Search seat number, e.g. 12') }}" autocomplete="off" spellcheck="false" inputmode="search" aria-controls="lswGrid">
+                        <button type="button" class="lsw-search-x" id="lswSearchX" aria-label="{{ __('Clear search') }}" hidden><x-lb-icon name="x" /></button>
                     </label>
                     @if($lswFloors->count() > 1)
-                    <div class="lsw-floors" role="tablist" aria-label="Floors">
-                        <button type="button" class="lsw-floor is-on" data-floor="" role="tab" aria-selected="true"><x-lb-icon name="layers" />All</button>
+                    <div class="lsw-floors" role="tablist" aria-label="{{ __('Floors') }}">
+                        <button type="button" class="lsw-floor is-on" data-floor="" role="tab" aria-selected="true"><x-lb-icon name="layers" />{{ __('All') }}</button>
                         @foreach($lswFloors as $f)
                         <button type="button" class="lsw-floor" data-floor="{{ $f }}" role="tab" aria-selected="false">{{ $f }}</button>
                         @endforeach
@@ -156,7 +156,7 @@ $class = $planDetails['class'];
                     @endif
                 </div>
 
-                <div class="lsw-grid" id="lswGrid" role="listbox" aria-label="Available seats" aria-orientation="horizontal">
+                <div class="lsw-grid" id="lswGrid" role="listbox" aria-label="{{ __('Available seats') }}" aria-orientation="horizontal">
                     @foreach($lswSeats as $s)
                     <button type="button" class="lsw-seat" role="option" aria-selected="false"
                         data-value="{{ $s['main'] }}" data-floor="{{ $s['floor'] }}"
@@ -168,12 +168,12 @@ $class = $planDetails['class'];
                     </button>
                     @endforeach
                 </div>
-                <p class="lsw-empty" id="lswEmpty" hidden><x-lb-icon name="search" /> No free seat matches “<span id="lswEmptyQ"></span>”</p>
+                <p class="lsw-empty" id="lswEmpty" hidden><x-lb-icon name="search" /> {{ __('No free seat matches') }} “<span id="lswEmptyQ"></span>”</p>
                 @else
                 <div class="lsw-none">
                     <span class="lsw-none-ic"><x-lb-icon name="armchair" /></span>
-                    <strong>No vacant seat in {{ $lswShift }}</strong>
-                    <p>Every seat is taken in this shift right now. Free a seat or change the plan’s shift, then try again.</p>
+                    <strong>{{ __('No vacant seat in :shift', ['shift' => $lswShift]) }}</strong>
+                    <p>{{ __('Every seat is taken in this shift right now. Free a seat or change the plan’s shift, then try again.') }}</p>
                 </div>
                 @endif
 
@@ -189,12 +189,12 @@ $class = $planDetails['class'];
         {{-- footer --}}
         <footer class="lsw-foot">
             <div class="lsw-fee">
-                <span>Fee change</span>
-                <strong>No extra fee</strong>
+                <span>{{ __('Fee change') }}</span>
+                <strong>{{ __('No extra fee') }}</strong>
             </div>
-            <a href="{{ route('learners') }}" class="lsw-btn-ghost">Cancel</a>
+            <a href="{{ route('learners') }}" class="lsw-btn-ghost">{{ __('Cancel') }}</a>
             <button type="submit" class="lsw-btn-primary btn-submit-swap no-auto-enable" id="swapsubmit" disabled>
-                <x-lb-icon name="arrow-left-right" /><span>Swap seat</span>
+                <x-lb-icon name="arrow-left-right" /><span>{{ __('Swap seat') }}</span>
             </button>
         </footer>
     </form>
@@ -251,7 +251,7 @@ $class = $planDetails['class'];
                 toLabel.textContent = chosen.getAttribute('data-label');
                 seatState('checking');
             } else {
-                toLabel.textContent = 'Pick below';
+                toLabel.textContent = lpT('Pick below');
                 seatState('empty');
             }
             select.value = chosen ? chosen.getAttribute('data-value') : '';
@@ -307,7 +307,7 @@ $class = $planDetails['class'];
                 s.hidden = !(okFloor && okQ);
                 if (!s.hidden) n++;
             });
-            if (count) count.textContent = (q || floor) ? n + ' of ' + total + ' free' : total + ' free';
+            if (count) count.textContent = (q || floor) ? lpT(':n of :total free', {n: n, total: total}) : lpT(':n free', {n: total});
             if (empty) { empty.hidden = n > 0; if (emptyQ) emptyQ.textContent = search.value.trim() || floor; }
             if (searchX) searchX.hidden = !search.value;
             if (grid) { grid.scrollLeft = 0; railEdges(); }
@@ -342,7 +342,7 @@ $class = $planDetails['class'];
             let st = '';
             if (!txt) st = '';
             else if (html.includes('fa-spin') || txt.startsWith('checking')) st = 'checking';
-            else if (txt.includes('available to swap') && !txt.includes('not')) st = 'ok';
+            else if ((txt.includes('available to swap') && !txt.includes('not')) || txt === String(lpT('Seat is Available to swap.')).trim().toLowerCase()) st = 'ok';
             else st = 'bad';
             statusBox.setAttribute('data-state', st);
             if (chosen) seatState(st || 'checking');
@@ -357,15 +357,15 @@ $class = $planDetails['class'];
                 e.preventDefault(); e.stopPropagation();
                 setSubmitButtonState(false);
                 statusBox.setAttribute('data-state', 'bad');
-                status.innerHTML = '<span>Please pick an available seat before swapping.</span>';
+                status.innerHTML = '<span>' + lpT('Please pick an available seat before swapping.') + '</span>';
                 (search || grid || submit).focus && (search || submit).focus();
                 return false;
             }
-            setTimeout(function () { submit.disabled = true; submit.classList.add('is-busy'); submit.querySelector('span').textContent = 'Swapping…'; }, 0);
+            setTimeout(function () { submit.disabled = true; submit.classList.add('is-busy'); submit.querySelector('span').textContent = lpT('Swapping…'); }, 0);
         });
 
         // Back/forward cache: reset the busy button
-        window.addEventListener('pageshow', function (e) { if (e.persisted) { submit.classList.remove('is-busy'); submit.querySelector('span').textContent = 'Swap seat'; choose(null); } });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { submit.classList.remove('is-busy'); submit.querySelector('span').textContent = lpT('Swap seat'); choose(null); } });
     });
 </script>
 

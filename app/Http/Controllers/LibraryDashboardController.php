@@ -1458,7 +1458,7 @@ class LibraryDashboardController extends Controller
     {
         // one learner's activity is a Pro plan feature (the branch-wide activity log stays open)
         if ($request->filled('learner_id') && !libraryPlanAllows('Learner Activity')) {
-            return redirect()->route('library.home')->with('error', 'A learner\'s activity is part of the Pro plan. Upgrade your plan to use it.');
+            return redirect()->route('library.home')->with('error', __('A learner\'s activity is part of the Pro plan. Upgrade your plan to use it.'));
         }
         $operationOptions = [
             'edit' => 'Learner / Plan Edited',

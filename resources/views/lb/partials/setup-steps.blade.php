@@ -6,11 +6,11 @@
 @php
     $lbSetup = librarySetup();
     $lbStepOn = $step ?? $lbSetup['current'];
-    $lbSteps = ['plan' => 'Choose plan', 'branch' => 'Branch', 'shift' => 'Shift'];
+    $lbSteps = ['plan' => __('Choose plan'), 'branch' => __('Branch'), 'shift' => __('Shift')];
     $lbKeys = array_keys($lbSteps);
 @endphp
 @if($lbSetup['in_setup'])
-<nav class="lbs-steps" aria-label="Setup steps">
+<nav class="lbs-steps" aria-label="{{ __('Setup steps') }}">
     <ol>
         @foreach($lbSteps as $key => $label)
             @php
@@ -19,7 +19,7 @@
             @endphp
             <li class="{{ $state }}" @if($state === 'is-on') aria-current="step" @endif>
                 <i>@if($state === 'is-done')<x-lb-icon name="check" />@else{{ $n }}@endif</i>
-                <span><small>Step {{ $n }} of 3</small>{{ $label }}</span>
+                <span><small>{{ __('Step :n of 3', ['n' => $n]) }}</small>{{ $label }}</span>
             </li>
         @endforeach
     </ol>

@@ -7,11 +7,11 @@
 <div class="lbc" id="lbConfirm" role="dialog" aria-modal="true" aria-labelledby="lbcTitle" aria-describedby="lbcText" hidden>
     <div class="lbc-card">
         <span class="lbc-ic" id="lbcIcon"><x-lb-icon name="trash" /></span>
-        <h3 id="lbcTitle">Are you sure?</h3>
+        <h3 id="lbcTitle">{{ __('Are you sure?') }}</h3>
         <p id="lbcText"></p>
         <div class="lbc-acts">
-            <button type="button" class="lbc-btn" data-lbc="no">Cancel</button>
-            <button type="button" class="lbc-btn is-danger" data-lbc="yes">Delete</button>
+            <button type="button" class="lbc-btn" data-lbc="no">{{ __('Cancel') }}</button>
+            <button type="button" class="lbc-btn is-danger" data-lbc="yes">{{ __('Delete') }}</button>
         </div>
     </div>
 </div>
@@ -42,6 +42,7 @@
     var box = document.getElementById('lbConfirm');
     var yes = box.querySelector('[data-lbc="yes"]'), no = box.querySelector('[data-lbc="no"]');
     var done = null, lastFocus = null;
+    var T = function (s) { return window.lpT ? window.lpT(s) : s; };
     function close(answer) {
         if (!done) return;
         box.hidden = true;
@@ -57,11 +58,11 @@
     window.lbConfirm = function (o) {
         o = o || {};
         if (done) close(false);
-        document.getElementById('lbcTitle').textContent = o.title || 'Are you sure?';
+        document.getElementById('lbcTitle').textContent = T(o.title || 'Are you sure?');
         document.getElementById('lbcText').innerHTML = o.html || '';
-        if (!o.html) document.getElementById('lbcText').textContent = o.text || '';
-        yes.textContent = o.confirm || 'Delete';
-        no.textContent = o.cancel || 'Cancel';
+        if (!o.html) document.getElementById('lbcText').textContent = o.text ? T(o.text) : '';
+        yes.textContent = T(o.confirm || 'Delete');
+        no.textContent = T(o.cancel || 'Cancel');
         var info = o.tone === 'info';
         box.classList.toggle('is-info', info);
         yes.classList.toggle('is-danger', !info);

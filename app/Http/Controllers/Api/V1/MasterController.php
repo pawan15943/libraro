@@ -2793,7 +2793,7 @@ class MasterController extends Controller
     // ✅ Show toggle-feature list (current hide/show state)
     public function toggleFeatureList(Request $request)
     {
-        if ($denied = $this->denyWithoutAppPermission('Manage Feature Toggles')) {
+        if (! \App\Support\FeatureToggles::simpleStartOwner(auth('library_api')->user()) && $denied = $this->denyWithoutAppPermission('Manage Feature Toggles')) {
             return $denied;
         }
 
@@ -2807,7 +2807,7 @@ class MasterController extends Controller
     // ✅ Update toggle-feature hide/show state (bulk save, same as web toggle switches)
     public function updateToggleFeature(Request $request)
     {
-        if ($denied = $this->denyWithoutAppPermission('Manage Feature Toggles')) {
+        if (! \App\Support\FeatureToggles::simpleStartOwner(auth('library_api')->user()) && $denied = $this->denyWithoutAppPermission('Manage Feature Toggles')) {
             return $denied;
         }
 
@@ -2845,7 +2845,7 @@ class MasterController extends Controller
     // ✅ Check one feature's (or, without an id, every feature's) show/hide state for the active branch
     public function checkToggleFeature(Request $request)
     {
-        if ($denied = $this->denyWithoutAppPermission('Manage Feature Toggles')) {
+        if (! \App\Support\FeatureToggles::simpleStartOwner(auth('library_api')->user()) && $denied = $this->denyWithoutAppPermission('Manage Feature Toggles')) {
             return $denied;
         }
 

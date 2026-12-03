@@ -8,44 +8,44 @@
 <div class="rpt-kpis">
     <div class="rpt-kpi is-warn">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="calendar-clock" /></span></div>
-        <span>Expiring in {{ $filters['days'] }} days</span>
+        <span>{{ __('Expiring in :num days', ['num' => $filters['days']]) }}</span>
         <b>{{ $m['total_upcoming'] }}</b>
-        <small>{{ \Illuminate\Support\Str::plural('member', $m['total_upcoming']) }} to renew</small>
+        <small>{{ trans_choice('member to renew|members to renew', $m['total_upcoming']) }}</small>
     </div>
     <div class="rpt-kpi is-bad">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="alarm-clock" /></span></div>
-        <span>Ends today</span>
+        <span>{{ __('Ends today') }}</span>
         <b>{{ $m['expiring_today'] }}</b>
-        <small>call them first</small>
+        <small>{{ __('call them first') }}</small>
     </div>
     <div class="rpt-kpi">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="sunrise" /></span></div>
-        <span>Ends tomorrow</span>
+        <span>{{ __('Ends tomorrow') }}</span>
         <b>{{ $m['expiring_tomorrow'] }}</b>
-        <small>{{ $m['expiring_later'] }} later in the window</small>
+        <small>{{ __(':num later in the window', ['num' => $m['expiring_later']]) }}</small>
     </div>
     <div class="rpt-kpi is-ok">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="indian-rupee" /></span></div>
-        <span>Renewal value</span>
+        <span>{{ __('Renewal value') }}</span>
         <b>{{ rptInr($m['renewal_value']) }}</b>
-        <small>if everyone renews</small>
+        <small>{{ __('if everyone renews') }}</small>
     </div>
 </div>
 
 @if($m['total_upcoming'])
     <p class="rpt-insight">
         <x-lb-icon name="sparkles" />
-        <span><b>{{ rptInr($m['renewal_value']) }}</b> is up for renewal. Members reminded 2–3 days before expiry renew far more often than those reminded after — send the WhatsApp nudge now.</span>
+        <span>{!! __(':amount is up for renewal. Members reminded 2–3 days before expiry renew far more often than those reminded after — send the WhatsApp nudge now.', ['amount' => '<b>' . e(rptInr($m['renewal_value'])) . '</b>']) !!}</span>
     </p>
 @endif
 
-<div class="rpt-sec">Ending soonest first <span class="lpg-n">{{ $learners->count() }}</span></div>
+<div class="rpt-sec">{{ __('Ending soonest first') }} <span class="lpg-n">{{ $learners->count() }}</span></div>
 
 @if($learners->isEmpty())
     <div class="lpg-empty">
         <span><x-lb-icon name="calendar-check" /></span>
-        <b>No plans ending in the next {{ $filters['days'] }} days</b>
-        <p>Try a longer window like 15 or 30 days.</p>
+        <b>{{ __('No plans ending in the next :num days', ['num' => $filters['days']]) }}</b>
+        <p>{{ __('Try a longer window like 15 or 30 days.') }}</p>
     </div>
 @else
     <div class="rpt-list">
@@ -57,7 +57,7 @@
                 $phone = rptPhone($l->mobile);
                 $end = $d ? Carbon::parse($d->plan_end_date) : null;
                 $left = $end ? (int) $today->diffInDays($end, false) : null;
-                $tag = $left === 0 ? ['Ends today', 'is-bad'] : ($left === 1 ? ['Ends tomorrow', 'is-warn'] : ['In ' . $left . ' days', 'is-acc']);
+                $tag = $left === 0 ? [__('Ends today'), 'is-bad'] : ($left === 1 ? [__('Ends tomorrow'), 'is-warn'] : [__('In :num days', ['num' => $left]), 'is-acc']);
                 $plan = optional(optional($d)->plan)->name;
                 $shift = optional(optional($d)->planType)->name;
                 $msg = "Hi {$name},\n\nYour library plan" . ($seat ? " for seat {$seat}" : '') . ' ends on ' . optional($end)->format('j M Y') . ".\nRenew now to keep your seat" . ($shift ? " in the {$shift} shift" : '') . ".\n\n– {$branchName}";
@@ -72,20 +72,20 @@
                     </div>
                     <small>
                         @if($plan)<span>{{ $plan }}@if($shift) · {{ $shift }}@endif</span>@endif
-                        @if($end)<span>Ends {{ $end->format('j M Y') }}</span>@endif
+                        @if($end)<span>{{ __('Ends :date', ['date' => $end->format('j M Y')]) }}</span>@endif
                         @if($phone)<span class="is-ph">+91 {{ $phone }}</span>@endif
                     </small>
                 </div>
                 <div class="rpt-amt">
-                    <b>{{ rptInr(optional($d)->plan_price_id) }}</b><small>to renew</small>
+                    <b>{{ rptInr(optional($d)->plan_price_id) }}</b><small>{{ __('to renew') }}</small>
                 </div>
                 <div class="rpt-acts">
                     @if($phone)
-                        <a href="tel:+91{{ $phone }}" class="lpg-round" title="Call" aria-label="Call {{ $name }}"><x-lb-icon name="phone" /></a>
-                        <a href="https://wa.me/91{{ $phone }}?text={{ rawurlencode(appendPayLink($msg, learnerPayLink($l->id, 'renew'), 'renew')) }}" target="_blank" rel="noopener" class="lpg-round is-wa noLoader" title="Send renewal reminder" aria-label="Remind {{ $name }} on WhatsApp"><x-lb-icon name="message-circle" /></a>
+                        <a href="tel:+91{{ $phone }}" class="lpg-round" title="{{ __('Call') }}" aria-label="{{ __('Call :name', ['name' => $name]) }}"><x-lb-icon name="phone" /></a>
+                        <a href="https://wa.me/91{{ $phone }}?text={{ rawurlencode(appendPayLink($msg, learnerPayLink($l->id, 'renew'), 'renew')) }}" target="_blank" rel="noopener" class="lpg-round is-wa noLoader" title="{{ __('Send renewal reminder') }}" aria-label="{{ __('Remind :name on WhatsApp', ['name' => $name]) }}"><x-lb-icon name="message-circle" /></a>
                     @endif
                     @if($d)
-                        <a href="{{ route('learner.payment', $d->id) }}" class="lpg-round is-pri" title="Renew now" aria-label="Renew {{ $name }}"><x-lb-icon name="refresh-cw" /></a>
+                        <a href="{{ route('learner.payment', $d->id) }}" class="lpg-round is-pri" title="{{ __('Renew now') }}" aria-label="{{ __('Renew :name', ['name' => $name]) }}"><x-lb-icon name="refresh-cw" /></a>
                     @endif
                 </div>
             </article>

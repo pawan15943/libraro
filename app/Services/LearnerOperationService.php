@@ -51,17 +51,17 @@ class LearnerOperationService
             //    Reactivate (a new booking from today) applies; renewing it would bill days already gone.
             if (in_array($dto->operation, ['RENEW', 'UPGRADE', 'CHANGE PLAN', 'EDIT'], true)) {
                 if ((int) $customer->frozen_status === 1) {
-                    throw new Exception('This plan is frozen. Unfreeze it first, then try again.');
+                    throw new Exception(__('This plan is frozen. Unfreeze it first, then try again.'));
                 }
                 $planHasStarted = !$lastDetail->plan_start_date || Carbon::parse($lastDetail->plan_start_date)->lte(Carbon::today());
                 if ($planHasStarted && (int) $customer->no_expiry !== 1 && $lastDetail->plan_end_date
                     && getPlanStatusDetails($lastDetail->plan_end_date, getExtendDays($dto->branch_id))['diff_extend_day'] < 0) {
-                    throw new Exception('This plan has expired (grace days are over too). Use Reactivate to give the learner a new plan.');
+                    throw new Exception(__('This plan has expired (grace days are over too). Use Reactivate to give the learner a new plan.'));
                 }
             }
 
             if ($dto->operation == 'RENEW' && ! $this->learnerLifecycleService->shouldShowRenewOption($customer->id)) {
-                throw new Exception('This learner already has an upcoming plan queued. Renew is not available until it starts.');
+                throw new Exception(__('This learner already has an upcoming plan queued. Renew is not available until it starts.'));
             }
 
             $beforeOperation = [
@@ -102,7 +102,7 @@ class LearnerOperationService
 
                 $oldEndDate = Carbon::parse($lastDetail->plan_end_date);
                 if ($start_date->lt($oldEndDate)) {
-                    throw new Exception("Start date cannot be before the last plan's end date (".$oldEndDate->format('d-m-Y').").");
+                    throw new Exception(__('Start date cannot be before the last plan\'s end date (:date).', ['date' => $oldEndDate->format('d-m-Y')]));
                 }
              } elseif($dto->operation == 'EDIT'){
                 $start_date = $dto->start_date
@@ -268,7 +268,7 @@ class LearnerOperationService
             return [
                 'status'=>true,
                 'start_date_blocked' => $startDateBlocked,
-                'message'=>'Operation completed'
+                'message'=>__('Operation completed')
             ];
 
         } catch (\Throwable $e) {
@@ -288,15 +288,15 @@ class LearnerOperationService
         $customer = Learner::withTrashed()->findOrFail($dto->learner_id);
 
         if ($customer->trashed() && $dto->operation !== 'REACTIVE') {
-            throw new Exception("Learner is deleted. Reactivate before performing this operation.");
+            throw new Exception(__('Learner is deleted. Reactivate before performing this operation.'));
         }
 
         if ($dto->operation === 'REACTIVE' && !$customer->trashed() && (int) $customer->status === 1) {
-            throw new Exception("Learner is already active.");
+            throw new Exception(__('Learner is already active.'));
         }
 
         if(alreadyRenewed($customer->id)){
-            throw new Exception("Already have plan in queue");
+            throw new Exception(__('Already have plan in queue'));
         }
 
         $lastDetail = LearnerDetail::withTrashed()->where('learner_id',$customer->id)
@@ -304,7 +304,7 @@ class LearnerOperationService
             ->first();
 
         if(!$lastDetail){
-            throw new Exception("Learner detail not found");
+            throw new Exception(__('Learner detail not found'));
         }
 
         return [$customer,$lastDetail];
@@ -331,7 +331,7 @@ class LearnerOperationService
             }
             $mainPrice = round((float) $dto->plan_price - $others, 2);
             if ($mainPrice < 0) {
-                throw new Exception('The shift prices add up to more than the plan price.');
+                throw new Exception(__('The shift prices add up to more than the plan price.'));
             }
         }
 
@@ -361,7 +361,7 @@ class LearnerOperationService
         $isCarriedOverDiscount = ! $discountKeysPresent && in_array($dto->operation, ['CHANGE PLAN', 'EDIT'], true);
 
         if (! $isCarriedOverDiscount && BillingAmountService::discountExceedsPayable((float) $dto->plan_price, $lockerAmount, $discountType, $discountAmount)) {
-            throw new Exception('Discount cannot be more than the total payable amount.');
+            throw new Exception(__('Discount cannot be more than the total payable amount.'));
         }
 
         // A custom plan's price is set by the owner on the form (docs/CUSTOM_PLAN.md), and so is
@@ -444,7 +444,7 @@ class LearnerOperationService
             }
             $paid_amount = ($dto->operation === 'EDIT' || $dto->operation=='CHANGE PLAN')  ? $old_price + (((int) $dto->payment_mode === 3) ? 0 : max(0, $diff_amount)) : $old_price + $diff_amount;
             if ((int) $dto->payment_mode !== 3 && $diff_amount > $grossAmount) {
-                throw new Exception("Paid amount not valid");
+                throw new Exception(__('Paid amount not valid'));
             }
             $pending_amount =$effective-$paid_amount;
             if ($dto->payment_mode == 3) {
@@ -500,7 +500,7 @@ class LearnerOperationService
                 ]);
 
                 if ($refundedNow > $totalRefundOwed + 0.01) {
-                    throw new Exception("Refund amount not valid");
+                    throw new Exception(__('Refund amount not valid'));
                 }
 
                 $refundedNow = min($refundedNow, $totalRefundOwed);
@@ -577,7 +577,7 @@ class LearnerOperationService
         }
 
         if($pending>0 && empty($dto->due_date)){
-            throw new Exception("Due date required");
+            throw new Exception(__('Due date required'));
         }
 
         $is_paid = in_array($dto->payment_mode,[1,2]) ? 1 : 0;
@@ -994,7 +994,7 @@ class LearnerOperationService
             try {
                 $learner->dob = \Carbon\Carbon::parse($dto->dob)->format('Y-m-d');
             } catch (\Exception $e) {
-                throw new Exception('Invalid date format for dob.');
+                throw new Exception(__('Invalid date format for dob.'));
             }
         }
 

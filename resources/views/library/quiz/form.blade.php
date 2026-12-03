@@ -27,12 +27,12 @@
     <header class="lpg-head">
         <div class="lpg-head-t">
             <div class="lpg-crumb">
-                <a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" />
-                <a href="{{ route('quiz.index') }}">Student quizzes</a><x-lb-icon name="chevron-right" />
-                <span>{{ $quiz ? 'Edit' : 'New' }}</span>
+                <a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" />
+                <a href="{{ route('quiz.index') }}">{{ __('Student quizzes') }}</a><x-lb-icon name="chevron-right" />
+                <span>{{ $quiz ? __('Edit') : __('New') }}</span>
             </div>
-            <h1>{{ $quiz ? 'Edit quiz' : 'New quiz' }}</h1>
-            <p>Type a question, fill the options and tap the letter of the right answer. That's it.</p>
+            <h1>{{ $quiz ? __('Edit quiz') : __('New quiz') }}</h1>
+            <p>{{ __("Type a question, fill the options and tap the letter of the right answer. That's it.") }}</p>
         </div>
     </header>
 
@@ -51,42 +51,42 @@
         <section class="lef-sec">
             <div class="lef-sec-h">
                 <span class="lef-sec-ic is-blue"><x-lb-icon name="notebook-pen" /></span>
-                <div><h4>Quiz details</h4><p>Students see the name and the time limit before they start.</p></div>
+                <div><h4>{{ __('Quiz details') }}</h4><p>{{ __('Students see the name and the time limit before they start.') }}</p></div>
             </div>
             <div class="lef-grid">
                 <div class="lef-f is-full">
-                    <label for="qz_title">Quiz name <i>*</i></label>
-                    <div class="lef-in"><x-lb-icon name="pen-line" /><input type="text" name="title" id="qz_title" value="{{ old('title', $quiz->title ?? '') }}" maxlength="150" placeholder="e.g. SSC GK practice test 1" required></div>
+                    <label for="qz_title">{{ __('Quiz name') }} <i>*</i></label>
+                    <div class="lef-in"><x-lb-icon name="pen-line" /><input type="text" name="title" id="qz_title" value="{{ old('title', $quiz->title ?? '') }}" maxlength="150" placeholder="{{ __('e.g. SSC GK practice test 1') }}" required></div>
                 </div>
                 <div class="lef-f is-full">
-                    <label>Time limit</label>
+                    <label>{{ __('Time limit') }}</label>
                     @php $dur = (int) old('duration_minutes', $quiz->duration_minutes ?? 0); @endphp
-                    <div class="lqz-chips" role="radiogroup" aria-label="Time limit">
-                        @foreach ([0 => 'No limit', 10 => '10 min', 20 => '20 min', 30 => '30 min', 60 => '1 hour'] as $m => $label)
+                    <div class="lqz-chips" role="radiogroup" aria-label="{{ __('Time limit') }}">
+                        @foreach ([0 => __('No limit'), 10 => __(':count min', ['count' => 10]), 20 => __(':count min', ['count' => 20]), 30 => __(':count min', ['count' => 30]), 60 => __('1 hour')] as $m => $label)
                             <button type="button" class="lqz-chip {{ $dur === $m ? 'is-on' : '' }}" data-min="{{ $m }}" role="radio" aria-checked="{{ $dur === $m ? 'true' : 'false' }}">{{ $label }}</button>
                         @endforeach
                         <span class="lqz-chip lqz-chip--in {{ !in_array($dur, [0, 10, 20, 30, 60], true) ? 'is-on' : '' }}">
-                            <input type="number" name="duration_minutes" id="qz_dur" min="0" max="600" inputmode="numeric" value="{{ $dur }}" aria-label="Minutes"><small>min</small>
+                            <input type="number" name="duration_minutes" id="qz_dur" min="0" max="600" inputmode="numeric" value="{{ $dur }}" aria-label="{{ __('Minutes') }}"><small>{{ __('min') }}</small>
                         </span>
                     </div>
                 </div>
             </div>
 
             <details class="lqz-more" @if($moreOpen) open @endif>
-                <summary><x-lb-icon name="chevron-right" />More options <span>Optional</span></summary>
+                <summary><x-lb-icon name="chevron-right" />{{ __('More options') }} <span>{{ __('Optional') }}</span></summary>
                 <div class="lef-grid">
                     <div class="lef-f">
-                        <label for="qz_exam">For exam</label>
+                        <label for="qz_exam">{{ __('For exam') }}</label>
                         <div class="lef-in is-select"><x-lb-icon name="graduation-cap" />
                             <select name="exam_id" id="qz_exam">
-                                <option value="">Any exam</option>
+                                <option value="">{{ __('Any exam') }}</option>
                                 @foreach ($exams as $e)<option value="{{ $e->id }}" @selected(old('exam_id', $quiz->exam_id ?? '') == $e->id)>{{ $e->name }}</option>@endforeach
                             </select>
                         </div>
                     </div>
                     <div class="lef-f">
-                        <label for="qz_desc">Note for students</label>
-                        <div class="lef-in"><x-lb-icon name="message-square-text" /><input type="text" name="description" id="qz_desc" maxlength="1000" value="{{ old('description', $quiz->description ?? '') }}" placeholder="e.g. Based on last week's class"></div>
+                        <label for="qz_desc">{{ __('Note for students') }}</label>
+                        <div class="lef-in"><x-lb-icon name="message-square-text" /><input type="text" name="description" id="qz_desc" maxlength="1000" value="{{ old('description', $quiz->description ?? '') }}" placeholder="{{ __("e.g. Based on last week's class") }}"></div>
                     </div>
                 </div>
             </details>
@@ -96,16 +96,16 @@
         <section class="lef-sec">
             <div class="lef-sec-h">
                 <span class="lef-sec-ic is-amber"><x-lb-icon name="book-open" /></span>
-                <div><h4>Subjects</h4><p>One is enough. Add more (up to {{ $maxSubjects }}) to get a score per subject.</p></div>
+                <div><h4>{{ __('Subjects') }}</h4><p>{{ __('One is enough. Add more (up to :max) to get a score per subject.', ['max' => $maxSubjects]) }}</p></div>
             </div>
             <div class="lqz-subjects" id="subjectList">
                 @for ($i = 0; $i < $maxSubjects; $i++)
                     <span class="lqz-subj" data-i="{{ $i }}" @if(trim((string) $initialSubjects[$i]) === '') hidden @endif>
-                        <input type="text" name="subjects[{{ $i }}]" class="subj" data-i="{{ $i }}" maxlength="60" placeholder="Subject name" value="{{ $initialSubjects[$i] }}" aria-label="Subject {{ $i + 1 }}">
-                        <button type="button" class="lqz-subj-x" title="Remove subject" aria-label="Remove subject"><x-lb-icon name="x" /></button>
+                        <input type="text" name="subjects[{{ $i }}]" class="subj" data-i="{{ $i }}" maxlength="60" placeholder="{{ __('Subject name') }}" value="{{ $initialSubjects[$i] }}" aria-label="{{ __('Subject :number', ['number' => $i + 1]) }}">
+                        <button type="button" class="lqz-subj-x" title="{{ __('Remove subject') }}" aria-label="{{ __('Remove subject') }}"><x-lb-icon name="x" /></button>
                     </span>
                 @endfor
-                <button type="button" class="lqz-chip lqz-chip--add" id="addSubject"><x-lb-icon name="plus" />Subject</button>
+                <button type="button" class="lqz-chip lqz-chip--add" id="addSubject"><x-lb-icon name="plus" />{{ __('Subject') }}</button>
             </div>
         </section>
 
@@ -113,29 +113,29 @@
         <section class="lef-sec">
             <div class="lef-sec-h">
                 <span class="lef-sec-ic is-green"><x-lb-icon name="list-checks" /></span>
-                <div><h4>Questions <span class="lqz-count"><b id="qCount">0</b> / {{ $max }}</span></h4><p>Tap the letter next to the right answer. Options C and D are optional.</p></div>
+                <div><h4>{{ __('Questions') }} <span class="lqz-count"><b id="qCount">0</b> / {{ $max }}</span></h4><p>{{ __('Tap the letter next to the right answer. Options C and D are optional.') }}</p></div>
             </div>
 
             <div id="qList" class="lqz-qlist"></div>
 
             <div class="lqz-addbar">
-                <button type="button" class="lp-btn" id="addQ"><x-lb-icon name="plus" />Add question</button>
-                <button type="button" class="lp-btn lp-btn--ghost" id="pasteToggle" aria-expanded="false" aria-controls="pasteBox"><x-lb-icon name="copy" />Paste many</button>
+                <button type="button" class="lp-btn" id="addQ"><x-lb-icon name="plus" />{{ __('Add question') }}</button>
+                <button type="button" class="lp-btn lp-btn--ghost" id="pasteToggle" aria-expanded="false" aria-controls="pasteBox"><x-lb-icon name="copy" />{{ __('Paste many') }}</button>
             </div>
 
             <div class="lqz-paste" id="pasteBox" hidden>
-                <p><b>Paste questions from WhatsApp, Word or a PDF.</b> Write each one like this:</p>
+                <p><b>{{ __('Paste questions from WhatsApp, Word or a PDF.') }}</b> {{ __('Write each one like this:') }}</p>
 <pre>1. Capital of India?
 A) Mumbai
 B) New Delhi
 C) Kolkata
 D) Chennai
 Answer: B</pre>
-                <textarea id="pasteText" rows="8" placeholder="Paste your questions here"></textarea>
+                <textarea id="pasteText" rows="8" placeholder="{{ __('Paste your questions here') }}"></textarea>
                 <p class="lqz-paste-msg" id="pasteMsg" role="status"></p>
                 <div class="lqz-paste-act">
-                    <button type="button" class="lp-btn lp-btn--ghost" id="pasteCancel">Close</button>
-                    <button type="button" class="lp-btn" id="pasteAdd"><x-lb-icon name="plus" />Add these questions</button>
+                    <button type="button" class="lp-btn lp-btn--ghost" id="pasteCancel">{{ __('Close') }}</button>
+                    <button type="button" class="lp-btn" id="pasteAdd"><x-lb-icon name="plus" />{{ __('Add these questions') }}</button>
                 </div>
             </div>
         </section>
@@ -144,10 +144,10 @@ Answer: B</pre>
             <label class="lqz-pub">
                 <input type="checkbox" name="is_published" value="1" id="pub" @checked(old('is_published', $quiz->is_published ?? true))>
                 <span class="lqz-switch" aria-hidden="true"></span>
-                <span><b>Show to students</b><small id="pubHint">{{ old('is_published', $quiz->is_published ?? true) ? 'Visible as soon as you save' : 'Saved as a draft' }}</small></span>
+                <span><b>{{ __('Show to students') }}</b><small id="pubHint">{{ old('is_published', $quiz->is_published ?? true) ? __('Visible as soon as you save') : __('Saved as a draft') }}</small></span>
             </label>
-            <a href="{{ route('quiz.index') }}" class="lp-btn lp-btn--ghost lqz-cancel">Cancel</a>
-            <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />Save quiz</button>
+            <a href="{{ route('quiz.index') }}" class="lp-btn lp-btn--ghost lqz-cancel">{{ __('Cancel') }}</a>
+            <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />{{ __('Save quiz') }}</button>
         </div>
     </form>
 </div>
@@ -156,26 +156,26 @@ Answer: B</pre>
     <article class="lqz-q">
         <div class="lqz-q-h">
             <b class="lqz-q-no"></b>
-            <label class="lqz-q-subj"><x-lb-icon name="book-open" /><select class="q-subject" aria-label="Subject"></select></label>
+            <label class="lqz-q-subj"><x-lb-icon name="book-open" /><select class="q-subject" aria-label="{{ __('Subject') }}"></select></label>
             <span class="lqz-q-tools">
-                <button type="button" class="lqz-ibtn q-dup" title="Copy question" aria-label="Copy question"><x-lb-icon name="copy" /></button>
-                <button type="button" class="lqz-ibtn is-danger q-del" title="Remove question" aria-label="Remove question"><x-lb-icon name="trash" /></button>
+                <button type="button" class="lqz-ibtn q-dup" title="{{ __('Copy question') }}" aria-label="{{ __('Copy question') }}"><x-lb-icon name="copy" /></button>
+                <button type="button" class="lqz-ibtn is-danger q-del" title="{{ __('Remove question') }}" aria-label="{{ __('Remove question') }}"><x-lb-icon name="trash" /></button>
             </span>
         </div>
-        <textarea class="lqz-q-text q-text" rows="2" placeholder="Type the question" maxlength="1000"></textarea>
+        <textarea class="lqz-q-text q-text" rows="2" placeholder="{{ __('Type the question') }}" maxlength="1000"></textarea>
         <div class="lqz-opts" role="radiogroup">
             @foreach (['a', 'b', 'c', 'd'] as $o)
                 <label class="lqz-opt">
                     <input type="radio" class="q-correct" value="{{ $o }}">
-                    <span class="lqz-opt-l" title="Mark as the right answer">{{ strtoupper($o) }}<x-lb-icon name="check" /></span>
-                    <input type="text" class="q-opt" data-o="{{ $o }}" maxlength="255" placeholder="Option {{ strtoupper($o) }}{{ in_array($o, ['c', 'd']) ? ' (optional)' : '' }}">
+                    <span class="lqz-opt-l" title="{{ __('Mark as the right answer') }}">{{ strtoupper($o) }}<x-lb-icon name="check" /></span>
+                    <input type="text" class="q-opt" data-o="{{ $o }}" maxlength="255" placeholder="{{ in_array($o, ['c', 'd']) ? __('Option :letter (optional)', ['letter' => strtoupper($o)]) : __('Option :letter', ['letter' => strtoupper($o)]) }}">
                 </label>
             @endforeach
         </div>
         <p class="lqz-q-err" hidden></p>
-        <button type="button" class="lqz-why-t"><x-lb-icon name="plus" />Add explanation</button>
+        <button type="button" class="lqz-why-t"><x-lb-icon name="plus" />{{ __('Add explanation') }}</button>
         <div class="lqz-why" hidden>
-            <input type="text" class="q-why" maxlength="1000" placeholder="Why is this the right answer? Students see it after the quiz">
+            <input type="text" class="q-why" maxlength="1000" placeholder="{{ __('Why is this the right answer? Students see it after the quiz') }}">
         </div>
     </article>
 </template>
@@ -323,19 +323,19 @@ Answer: B</pre>
     }
     document.getElementById('pasteAdd').addEventListener('click', function () {
         var found = parse(document.getElementById('pasteText').value);
-        if (!found.length) { pasteMsg.textContent = 'No question found. Check the format above.'; pasteMsg.className = 'lqz-paste-msg is-bad'; return; }
+        if (!found.length) { pasteMsg.textContent = lpT('No question found. Check the format above.'); pasteMsg.className = 'lqz-paste-msg is-bad'; return; }
         // replace a single empty starter question
         var all = items();
         if (all.length === 1 && isBlank(read(all[0]))) all[0].remove();
         var room = MAX - items().length, added = 0, noAns = 0, first = null;
         found.slice(0, room).forEach(function (v) {
             var el = add(v); if (!first) first = el; added++;
-            if (!v.correct) { noAns++; showErr(el, 'Tap the letter of the right answer.'); }
+            if (!v.correct) { noAns++; showErr(el, lpT('Tap the letter of the right answer.')); }
         });
         renumber();
-        var msg = added + (added === 1 ? ' question' : ' questions') + ' added.';
-        if (found.length > room) msg += ' ' + (found.length - room) + ' left out: a quiz can have ' + MAX + '.';
-        if (noAns) msg += ' Mark the right answer on ' + noAns + ' of them.';
+        var msg = lpT(added === 1 ? ':count question added.' : ':count questions added.', {count: added});
+        if (found.length > room) msg += ' ' + lpT(':count left out: a quiz can have :max.', {count: found.length - room, max: MAX});
+        if (noAns) msg += ' ' + lpT('Mark the right answer on :count of them.', {count: noAns});
         pasteMsg.textContent = msg; pasteMsg.className = 'lqz-paste-msg ' + (noAns ? 'is-warn' : 'is-ok');
         document.getElementById('pasteText').value = '';
         if (first) first.scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -343,7 +343,7 @@ Answer: B</pre>
 
     /* ---------- publish switch + save ---------- */
     var pub = document.getElementById('pub');
-    pub.addEventListener('change', function () { document.getElementById('pubHint').textContent = pub.checked ? 'Visible as soon as you save' : 'Saved as a draft'; });
+    pub.addEventListener('change', function () { document.getElementById('pubHint').textContent = pub.checked ? lpT('Visible as soon as you save') : lpT('Saved as a draft'); });
 
     form.addEventListener('submit', function (e) {
         var title = document.getElementById('qz_title'), firstBad = null;
@@ -353,10 +353,10 @@ Answer: B</pre>
         if (!title.value.trim()) { firstBad = title; title.closest('.lef-f').classList.add('is-bad'); }
         items().forEach(function (el) {
             var v = read(el), msg = '';
-            if (!v.question.trim()) msg = 'Type the question.';
-            else if (!v.a.trim() || !v.b.trim()) msg = 'Fill at least options A and B.';
-            else if (!v.correct) msg = 'Tap the letter of the right answer.';
-            else if (!(v[v.correct] || '').trim()) msg = 'The right answer is an empty option.';
+            if (!v.question.trim()) msg = lpT('Type the question.');
+            else if (!v.a.trim() || !v.b.trim()) msg = lpT('Fill at least options A and B.');
+            else if (!v.correct) msg = lpT('Tap the letter of the right answer.');
+            else if (!(v[v.correct] || '').trim()) msg = lpT('The right answer is an empty option.');
             if (msg) { showErr(el, msg); firstBad = firstBad || el; }
         });
         if (firstBad) {

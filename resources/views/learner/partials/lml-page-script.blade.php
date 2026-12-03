@@ -6,7 +6,7 @@ $(function () {
         e.preventDefault();
         var val = $(this).data('copy');
         if (!val || !navigator.clipboard) return;
-        navigator.clipboard.writeText(String(val)).then(function () { if (window.lpToast) window.lpToast('Copied ' + val); });
+        navigator.clipboard.writeText(String(val)).then(function () { if (window.lpToast) window.lpToast(lpT('Copied :value', {value: val})); });
     });
 
     var $modal = $('#imageViewModal'), $img = $('#modalImage');

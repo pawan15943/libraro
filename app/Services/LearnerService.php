@@ -425,14 +425,14 @@ class LearnerService
              if (!$customer) {
                 return [
                     'success' => false,
-                    'message' => 'Learner not found.'
+                    'message' => __('Learner not found.')
                 ];
             }
 
             if (alreadyRenewed($customer->id)) {
                 return [
                     'success' => false,
-                    'message' => 'Already have plan in queue'
+                    'message' => __('Already have plan in queue')
                 ];
             }
 
@@ -444,7 +444,7 @@ class LearnerService
                 ->first();
 
             if (!$lastDetail) {
-                throw new \Exception('Learner detail not found.');
+                throw new \Exception(__('Learner detail not found.'));
             }
 
             /* ---------------------------------------------------------
@@ -547,14 +547,14 @@ class LearnerService
              if ( ($paid_amount > (($planPrice + $locker) + $oldTotalPending)) || ($paid_amount == 0 && $payment_mode != 3)) {
                  return [
                         'success' => false,
-                        'message' => 'Paid amount is not valid',
+                        'message' => __('Paid amount is not valid'),
                     ];
             
             }
             if (($pending_amount > 0) &&  empty($due_date)  && $payment_mode != 3) {
                     return [
                         'success' => false,
-                        'message' => 'Due date is required',
+                        'message' => __('Due date is required'),
                     ];
             }
             
@@ -698,7 +698,7 @@ class LearnerService
 
             return [
                 'success' => true,
-                'message' => 'Plan processed successfully',
+                'message' => __('Plan processed successfully'),
                 // 'learner_detail_id' => $learner_detail->id
             ];
         } catch (\Exception $e) {
@@ -771,7 +771,7 @@ class LearnerService
             $paid_amount = (float) ($data['paid_amount'] ?? 0);
 
             if (BillingAmountService::discountExceedsPayable($planPrice, $locker, $data['discount_type'] ?? null, (float) ($data['discount_amount'] ?? 0))) {
-                throw new \Exception('Discount cannot be more than the total payable amount.');
+                throw new \Exception(__('Discount cannot be more than the total payable amount.'));
             }
 
             // the library's running global offer (docs/GLOBAL_DISCOUNT.md)
@@ -836,18 +836,18 @@ class LearnerService
           
 
             if($start_date->lt($today) && ($detailstatus == 0 || $status == 0) && $data['learner_data']['no_expiry']==1){
-                throw new \Exception('You can only select a back date within your plan duration.');
+                throw new \Exception(__('You can only select a back date within your plan duration.'));
             }
            
 
              // paying more than the bill is allowed: the extra is the learner's advance, used on the next
              // renewal or refunded when they leave (docs/LEARNER_ADVANCE.md). Pay later takes nothing now.
              if ($payment_mode == 3 && ($paid_amount > ($planPrice + $locker)) ) {
-                 throw new \Exception('Paid amount is not valid');
+                 throw new \Exception(__('Paid amount is not valid'));
             
             }
             if (($pending_amount > 0) &&  empty($due_date)  && $payment_mode != 3) {
-                    throw new \Exception('Due date is required');
+                    throw new \Exception(__('Due date is required'));
             }
             
            if ($data['payment_type']) {
@@ -862,7 +862,7 @@ class LearnerService
              if (!$customer) {
                 return [
                     'success' => false,
-                    'message' => 'Learner not found.'
+                    'message' => __('Learner not found.')
                 ];
             }
 
@@ -977,7 +977,7 @@ class LearnerService
 
             return [
                 'success' => true,
-                'message' => 'Learner created successfully!',
+                'message' => __('Learner created successfully!'),
                 'learner_detail_id' => $learner_detail->id
             ];
         } catch (\Exception $e) {
@@ -1000,7 +1000,7 @@ class LearnerService
         $learner = Learner::withTrashed()->find($learnerId);
 
         if(!$learner){
-            throw new \Exception("Learner not found");
+            throw new \Exception(__('Learner not found'));
         }
 
         $detail = LearnerDetail::withTrashed()->with([
@@ -1012,7 +1012,7 @@ class LearnerService
         ->first();
 
         if (!$detail) {
-            throw new \Exception("Learner detail not found");
+            throw new \Exception(__('Learner detail not found'));
         }
 
         $transaction = LearnerTransaction::withTrashed()->where('learner_detail_id',$detail->id)
@@ -2053,7 +2053,7 @@ class LearnerService
                 ->get(['id', 'name', 'start_time', 'end_time']);
 
             if ($planTypes->isEmpty()) {
-                throw new \Exception('selected shift not avialable');
+                throw new \Exception(__('selected shift not avialable'));
             }
         } else {
             $planTypes = PlanType::withoutGlobalScopes()
@@ -2627,7 +2627,7 @@ class LearnerService
             'plan_end_date' => $detail->plan_end_date,
             'status' => $isFuture ? 'Upcoming' : strip_tags(getUserStatusWithSpan($detail->plan_end_date, $learner->id, $precomputed)),
             'mainstatus' => $isFuture ? 'Upcoming' : null,
-            'message' => $isFuture ? 'Plan start on ' . date('j M Y', strtotime($detail->plan_start_date)) : null,
+            'message' => $isFuture ? __('Plan start on :date', ['date' => date('j M Y', strtotime($detail->plan_start_date))]) : null,
             'frozen_status'=>$learner->frozen_status,
             'freeze_date'=>$detail->freeze_start_date ?? '',
             'pending_amount' => (string) ($transaction->pending_amount ?? 0),
@@ -2682,11 +2682,11 @@ class LearnerService
                 ->get();
 
             if ($transactions->isEmpty()) {
-                throw new \Exception('No transactions found.');
+                throw new \Exception(__('No transactions found.'));
             }
 
             if ($pendingPay > 0 && $refundPay > 0) {
-                throw new \Exception('Settle pending amount or refund amount one at a time.');
+                throw new \Exception(__('Settle pending amount or refund amount one at a time.'));
             }
 
             $summary = $this->amountSatelment($learnerId);
@@ -2696,7 +2696,7 @@ class LearnerService
             
             if ($pendingPay > 0) {
                 if ($pendingPay > $overallPending) {
-                    throw new \Exception('Pending pay amount exceeds total pending amount.');
+                    throw new \Exception(__('Pending pay amount exceeds total pending amount.'));
                 }
 
                 $this->adjustExtraAgainstPending($learnerId);
@@ -2726,7 +2726,7 @@ class LearnerService
 
             if ($refundPay > 0) {
                 if ($refundPay > $overallRefund) {
-                    throw new \Exception('Refund amount exceeds total extra/refund amount.');
+                    throw new \Exception(__('Refund amount exceeds total extra/refund amount.'));
                 }
 
                 $this->payRefundAmount($learnerId, $refundPay);
@@ -2749,7 +2749,7 @@ class LearnerService
 
             return [
                 'success' => true,
-                'message' => 'Settlement completed successfully.',
+                'message' => __('Settlement completed successfully.'),
                 'settlement' => $this->amountSatelment($learnerId),
             ];
         });

@@ -29,44 +29,44 @@
         <header class="lsw-head">
             <span class="lsw-head-ic lbd-head-ic"><x-lb-icon name="badge-check" /></span>
             <div class="lsw-head-t">
-                <span class="lsw-kicker lbd-kicker">New booking</span>
-                <h2>Booking confirmed</h2>
+                <span class="lsw-kicker lbd-kicker">{{ __('New booking') }}</span>
+                <h2>{{ __('Booking confirmed') }}</h2>
             </div>
-            <a href="{{ route('learners') }}" class="lsw-close" title="Close" aria-label="Close"><x-lb-icon name="x" /></a>
+            <a href="{{ route('learners') }}" class="lsw-close" title="{{ __('Close') }}" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></a>
         </header>
 
         <div class="lsw-body">
             {{-- Hero --}}
             <section class="lbd-hero">
                 <span class="lbd-tick"><x-lb-icon name="check" /></span>
-                <h3>{{ $r['name'] }} is all set</h3>
+                <h3>{{ __(':name is all set', ['name' => $r['name']]) }}</h3>
                 <p>{{ $r['seat'] }}@if($r['shift']) · {{ $r['shift'] }}@endif · {{ $r['plan'] }}</p>
                 @if($r['start'])<span class="lbd-hero-chip"><x-lb-icon name="calendar-check" />{{ $r['start'] }}@if($r['end']) – {{ $r['end'] }}@endif</span>@endif
             </section>
 
             {{-- Receipt --}}
-            <section class="lbd-rc" aria-label="Receipt">
+            <section class="lbd-rc" aria-label="{{ __('Receipt') }}">
                 <div class="lbd-rc-h">
-                    <span><small>Receipt</small><b>{{ $r['receipt_no'] ? '#' . $r['receipt_no'] : 'New booking' }}</b></span>
-                    <span class="lbd-pill {{ $isPartly ? 'is-due' : '' }}"><x-lb-icon name="{{ $isPartly ? 'clock-alert' : 'circle-check' }}" />{{ $isPartly ? 'Partly paid' : 'Paid' }}</span>
+                    <span><small>{{ __('Receipt') }}</small><b>{{ $r['receipt_no'] ? '#' . $r['receipt_no'] : __('New booking') }}</b></span>
+                    <span class="lbd-pill {{ $isPartly ? 'is-due' : '' }}"><x-lb-icon name="{{ $isPartly ? 'clock-alert' : 'circle-check' }}" />{{ $isPartly ? __('Partly paid') : __('Paid') }}</span>
                 </div>
                 <dl class="lbd-rows">
-                    <div><dt>Learner</dt><dd>{{ $r['name'] }}</dd></div>
-                    <div><dt>Learner ID</dt><dd>{{ $r['uid'] }}</dd></div>
-                    @if($r['mobile'])<div><dt>Mobile</dt><dd>+91 {{ $mobile }}</dd></div>@endif
-                    <div><dt>Seat</dt><dd>{{ $r['seat'] }}</dd></div>
-                    <div><dt>Plan</dt><dd>{{ $r['plan'] }}@if($r['shift']) · {{ $r['shift'] }}@endif</dd></div>
-                    @if($r['booked_at'])<div><dt>Booked on</dt><dd>{{ $r['booked_at'] }}</dd></div>@endif
+                    <div><dt>{{ __('Learner') }}</dt><dd>{{ $r['name'] }}</dd></div>
+                    <div><dt>{{ __('Learner ID') }}</dt><dd>{{ $r['uid'] }}</dd></div>
+                    @if($r['mobile'])<div><dt>{{ __('Mobile') }}</dt><dd>+91 {{ $mobile }}</dd></div>@endif
+                    <div><dt>{{ __('Seat') }}</dt><dd>{{ $r['seat'] }}</dd></div>
+                    <div><dt>{{ __('Plan') }}</dt><dd>{{ $r['plan'] }}@if($r['shift']) · {{ $r['shift'] }}@endif</dd></div>
+                    @if($r['booked_at'])<div><dt>{{ __('Booked on') }}</dt><dd>{{ $r['booked_at'] }}</dd></div>@endif
                 </dl>
                 <div class="lbd-cut" aria-hidden="true"></div>
                 <dl class="lbd-rows lbd-money">
-                    <div><dt>Total</dt><dd>{{ $inr($r['total']) }}</dd></div>
-                    <div class="is-ok"><dt>Paid now{{ $r['mode'] ? ' · ' . $r['mode'] : '' }}</dt><dd>{{ $inr($r['paid'] + ($r['advance'] ?? 0)) }}</dd></div>
+                    <div><dt>{{ __('Total') }}</dt><dd>{{ $inr($r['total']) }}</dd></div>
+                    <div class="is-ok"><dt>{{ __('Paid now') }}{{ $r['mode'] ? ' · ' . __($r['mode']) : '' }}</dt><dd>{{ $inr($r['paid'] + ($r['advance'] ?? 0)) }}</dd></div>
                     @if(($r['advance'] ?? 0) > 0)
-                    <div class="is-ok"><dt>Advance · used on the next renewal</dt><dd>{{ $inr($r['advance']) }}</dd></div>
+                    <div class="is-ok"><dt>{{ __('Advance · used on the next renewal') }}</dt><dd>{{ $inr($r['advance']) }}</dd></div>
                     @endif
                     @if($isPartly)
-                    <div class="is-due"><dt>Pay later{{ $r['due_date'] ? ' · by ' . $r['due_date'] : '' }}</dt><dd>{{ $inr($r['pending']) }}</dd></div>
+                    <div class="is-due"><dt>{{ __('Pay later') }}{{ $r['due_date'] ? ' · ' . __('by :date', ['date' => $r['due_date']]) : '' }}</dt><dd>{{ $inr($r['pending']) }}</dd></div>
                     @endif
                 </dl>
             </section>
@@ -75,25 +75,25 @@
             <section class="lef-sec lbd-share">
                 <div class="lbd-share-h">
                     <span class="lbd-share-ic"><x-lb-icon name="send" /></span>
-                    <div><h4>Share with {{ $first }}</h4><p>Edit the message if you like, then pick how to send it.</p></div>
+                    <div><h4>{{ __('Share with :name', ['name' => $first]) }}</h4><p>{{ __('Edit the message if you like, then pick how to send it.') }}</p></div>
                 </div>
-                <textarea class="lbd-msg" id="lbdMsg" rows="7" aria-label="Message to the learner">{{ $message }}</textarea>
+                <textarea class="lbd-msg" id="lbdMsg" rows="7" aria-label="{{ __('Message to the learner') }}">{{ $message }}</textarea>
                 <div class="lbd-acts">
-                    <a href="#" class="lbd-act is-wa" data-share="wa"><span><x-lb-brand name="whatsapp" /></span><b>WhatsApp</b><small>{{ $mobile ? '+91 ' . $mobile : 'Choose a chat' }}</small></a>
-                    <a href="#" class="lbd-act" data-share="sms"><span><x-lb-icon name="message-square-text" /></span><b>Text message</b><small>{{ $mobile ? 'SMS to ' . $mobile : 'Open messages' }}</small></a>
-                    <button type="button" class="lbd-act" data-share="copy"><span><x-lb-icon name="copy" /></span><b data-copy-label>Copy message</b><small>Paste it anywhere</small></button>
+                    <a href="#" class="lbd-act is-wa" data-share="wa"><span><x-lb-brand name="whatsapp" /></span><b>{{ __('WhatsApp') }}</b><small>{{ $mobile ? '+91 ' . $mobile : __('Choose a chat') }}</small></a>
+                    <a href="#" class="lbd-act" data-share="sms"><span><x-lb-icon name="message-square-text" /></span><b>{{ __('Text message') }}</b><small>{{ $mobile ? __('SMS to :number', ['number' => $mobile]) : __('Open messages') }}</small></a>
+                    <button type="button" class="lbd-act" data-share="copy"><span><x-lb-icon name="copy" /></span><b data-copy-label>{{ __('Copy message') }}</b><small>{{ __('Paste it anywhere') }}</small></button>
                     @if($r['receipt_url'])
-                    <a href="{{ $r['receipt_url'] }}" target="_blank" rel="noopener" class="lbd-act"><span><x-lb-icon name="receipt-text" /></span><b>Open receipt</b><small>View, print or save PDF</small></a>
+                    <a href="{{ $r['receipt_url'] }}" target="_blank" rel="noopener" class="lbd-act"><span><x-lb-icon name="receipt-text" /></span><b>{{ __('Open receipt') }}</b><small>{{ __('View, print or save PDF') }}</small></a>
                     @endif
                 </div>
             </section>
         </div>
 
         <footer class="lsw-foot lbd-foot">
-            <a href="{{ route('learners.show', $learnerId) }}" class="lsw-btn-ghost"><x-lb-icon name="user-round" />&nbsp;Learner profile</a>
+            <a href="{{ route('learners.show', $learnerId) }}" class="lsw-btn-ghost"><x-lb-icon name="user-round" />&nbsp;{{ __('Learner profile') }}</a>
             <span class="lbd-grow"></span>
-            <a href="{{ route('seats') }}" class="lsw-btn-ghost">Book another</a>
-            <a href="{{ route('learners') }}" class="lsw-btn-primary"><x-lb-icon name="check" /><span>Done</span></a>
+            <a href="{{ route('seats') }}" class="lsw-btn-ghost">{{ __('Book another') }}</a>
+            <a href="{{ route('learners') }}" class="lsw-btn-primary"><x-lb-icon name="check" /><span>{{ __('Done') }}</span></a>
         </footer>
     </div>
 </div>
@@ -116,9 +116,9 @@ document.addEventListener('DOMContentLoaded', function () {
         } else if (b.dataset.share === 'copy') {
             var done = function () {
                 var l = b.querySelector('[data-copy-label]');
-                l.textContent = 'Copied';
+                l.textContent = lpT('Copied');
                 b.classList.add('is-done');
-                setTimeout(function () { l.textContent = 'Copy message'; b.classList.remove('is-done'); }, 1800);
+                setTimeout(function () { l.textContent = lpT('Copy message'); b.classList.remove('is-done'); }, 1800);
             };
             if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { msg.select(); document.execCommand('copy'); done(); });
             else { msg.select(); document.execCommand('copy'); done(); }

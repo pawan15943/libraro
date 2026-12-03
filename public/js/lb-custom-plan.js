@@ -9,6 +9,7 @@
    Markup: learner/partials/custom-plan-options + learner/partials/custom-plan-dates. */
 (function () {
     'use strict';
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     function q(sel) { return sel ? document.querySelector(sel) : null; }
     function parse(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; }
@@ -55,7 +56,7 @@
         function say(text, bad) { if (note) { note.textContent = text || ''; note.classList.toggle('is-bad', !!bad); } }
         function sayPlan() {
             var n = daysOf(sel.value);
-            say(n && startVal() && endEl && endEl.value ? 'Custom plan · ' + n + (n === 1 ? ' day' : ' days') + ' · ' + nice(startVal()) + ' – ' + nice(endEl.value) : '');
+            say(n && startVal() && endEl && endEl.value ? T(n === 1 ? 'Custom plan · :num day · :start – :end' : 'Custom plan · :num days · :start – :end', { num: n, start: nice(startVal()), end: nice(endEl.value) }) : '');
         }
 
         function paint() {
@@ -68,7 +69,7 @@
                 else { if (priceRO) priceEl.setAttribute('readonly', 'readonly'); priceEl.classList.remove('lcp-editable'); }
             }
             if (m === 'plan') sayPlan();
-            else if (m === 'pick') say(endEl && endEl.value ? '' : 'Pick the end date');
+            else if (m === 'pick') say(endEl && endEl.value ? '' : T('Pick the end date'));
             else say('');
         }
 
@@ -99,7 +100,7 @@
             var start = startVal(), end = endEl ? endEl.value : '';
             if (!start || !end) { paint(); return; }
             if (req) req.abort();
-            say('Working out the plan…');
+            say(T('Working out the plan…'));
             req = window.jQuery.ajax({
                 url: url, type: 'POST', dataType: 'json', global: false,
                 headers: { 'X-CSRF-TOKEN': token() },
@@ -108,7 +109,7 @@
                 if (r && r.success) select(r.id, r.name, r.days);
             }).fail(function (x) {
                 if (x.statusText === 'abort') return;
-                var msg = (x.responseJSON && x.responseJSON.message) || 'Could not set the custom plan. Check the dates.';
+                var msg = (x.responseJSON && x.responseJSON.message) || T('Could not set the custom plan. Check the dates.');
                 if (isSelect && mode() === 'plan') { var t = trigger(); if (t) { t.selected = true; fire(sel); } }
                 say(msg, true);
             }).always(function () { req = null; });
@@ -144,7 +145,7 @@
         if (form && !isSelect) form.addEventListener('submit', function (e) {
             if (req) {
                 e.preventDefault(); e.stopImmediatePropagation();
-                say('Wait a moment, working out the plan…', true);
+                say(T('Wait a moment, working out the plan…'), true);
             }
         }, true);
 

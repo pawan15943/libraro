@@ -96,7 +96,9 @@
                 box.innerHTML = n.charAt(0) === '@' ? brand(n.slice(1)) : ic(n);
                 if (col && box.firstChild) box.firstChild.style.color = col;
             }
-            if (/delete|close seat|^close/i.test(t)) it.classList.add('is-danger');
+            // delete / close actions are red; labels may be translated, so their translations count too
+            var lpTr = window.lpT || function (s) { return s; };
+            if (/delete|close seat|^close/i.test(t) || ['Delete', 'Close seat', 'Close'].some(function (w) { var x = lpTr(w); return x !== w && t.toLowerCase().indexOf(x.toLowerCase()) !== -1; })) it.classList.add('is-danger');
             if (a && !a.getAttribute('aria-label')) a.setAttribute('aria-label', label.trim() || title);
         });
     };
@@ -181,7 +183,7 @@
         function isOpen() { return mq.matches ? body.classList.contains('lp-rail-open') : !body.classList.contains('lp-rail-closed'); }
         function sync() {
             var open = isOpen();
-            var label = open ? 'Hide quick actions' : 'Show quick actions';
+            var label = window.lpT ? lpT(open ? 'Hide quick actions' : 'Show quick actions') : (open ? 'Hide quick actions' : 'Show quick actions');
             btn.setAttribute('aria-expanded', String(open));
             btn.setAttribute('aria-label', label);
             btn.setAttribute('title', label);

@@ -11,10 +11,10 @@
 <div class="lpg lst">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library-users.index') }}">Staff</a><x-lb-icon name="chevron-right" /><span>Role</span></div>
-            <h1>Role</h1>
+            <div class="lpg-crumb"><a href="{{ route('library-users.index') }}">{{ __('Staff') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Role') }}</span></div>
+            <h1>{{ __('Role') }}</h1>
             {{-- kept visible (has an id): lb-clean.css hides plain page subtitles --}}
-            <p id="roleNote">Predefined · view only</p>
+            <p id="roleNote">{{ __('Predefined · view only') }}</p>
         </div>
     </header>
 
@@ -27,8 +27,8 @@
             <section class="lpg-card lst-ro">
                 <div class="lpg-card-h">
                     <span class="lpg-ic"><x-lb-icon :name="$icon" /></span>
-                    <div><h2>{{ $label }}</h2>@if($desc)<p>{{ $desc }}</p>@endif</div>
-                    <span class="lpg-tag">{{ $people->count() }} staff</span>
+                    <div><h2>{{ __($label) }}</h2>@if($desc)<p>{{ __($desc) }}</p>@endif</div>
+                    <span class="lpg-tag">{{ __(':count staff', ['count' => $people->count()]) }}</span>
                 </div>
                 @if($people->isNotEmpty())
                     <div class="lst-ro-people">
@@ -37,7 +37,7 @@
                         @endforeach
                     </div>
                 @else
-                    <p class="lst-ro-empty">No staff with this role yet.</p>
+                    <p class="lst-ro-empty">{{ __('No staff with this role yet.') }}</p>
                 @endif
             </section>
         @endforeach

@@ -11,7 +11,7 @@
     so all cards are the same size; a field that doesn't apply is read-only.
 --}}
 
-@section('title', 'Add your shifts')
+@section('title', __('Add your shifts'))
 @section('ob_step', 'shifts')
 @section('ob_contact', '0')
 
@@ -21,16 +21,16 @@
     $can = fn ($p) => $user && $user->can('has-permission', $p);
     // Basic shift types
     $types = [];
-    if ($can('Full Day'))   $types[] = [1, 'Full Day'];
-    if ($can('First Half')) $types[] = [2, 'First Half'];
-    if ($can('Second Half'))$types[] = [3, 'Second Half'];
+    if ($can('Full Day'))   $types[] = [1, __('Full Day')];
+    if ($can('First Half')) $types[] = [2, __('First Half')];
+    if ($can('Second Half'))$types[] = [3, __('Second Half')];
     if ((string) $openHours === '24') {
-        if ($can('All Day'))    $types[] = [8, 'All Day'];
-        if ($can('Full Night')) $types[] = [9, 'Full Night'];
+        if ($can('All Day'))    $types[] = [8, __('All Day')];
+        if ($can('Full Night')) $types[] = [9, __('Full Night')];
     }
-    if ($can('Custom Plan')) $types[] = [0, 'Custom (your own time)'];
-    $types[] = [10, 'Reserved'];
-    $types[] = [11, 'VIP'];
+    if ($can('Custom Plan')) $types[] = [0, __('Custom (your own time)')];
+    $types[] = [10, __('Reserved')];
+    $types[] = [11, __('VIP')];
 
     $rows = $shiftRows->isNotEmpty() ? $shiftRows : collect([(object) ['id' => null, 'day_type_id' => null, 'name' => null, 'booking_mode' => null, 'start_time' => null, 'end_time' => null, 'slot_hours' => null, 'price' => null]]);
     $hm = fn ($t) => $t ? substr($t, 0, 5) : '';
@@ -68,22 +68,22 @@
     <div class="lp-headcard lp-ophours">
         <i><x-lb-icon name="clock-3" /></i>
         <div>
-            <small>Operating hours · {{ $libAllDay ? '24' : $openHours }} hrs</small>
+            <small>{{ __('Operating hours · :n hrs', ['n' => $libAllDay ? '24' : $openHours]) }}</small>
             @if($libAllDay)
-                <b>Open 24 hours</b>
+                <b>{{ __('Open 24 hours') }}</b>
             @elseif($ohTimes)
                 <span class="lp-oh-times">
-                    <span><em>Open</em><b>{{ $ohLabel($ohTimes[0]) }}</b></span>
+                    <span><em>{{ __('Open') }}</em><b>{{ $ohLabel($ohTimes[0]) }}</b></span>
                     <span class="lp-oh-sep" aria-hidden="true">–</span>
-                    <span><em>Close</em><b>{{ $ohLabel($ohTimes[1]) }}</b></span>
+                    <span><em>{{ __('Close') }}</em><b>{{ $ohLabel($ohTimes[1]) }}</b></span>
                 </span>
-                @unless($libTimes)<span class="lp-oh-note">From your shifts · tap ✎ to save</span>@endunless
+                @unless($libTimes)<span class="lp-oh-note">{{ __('From your shifts · tap ✎ to save') }}</span>@endunless
             @else
-                <b>Set open &amp; close time</b>
+                <b>{{ __('Set open & close time') }}</b>
             @endif
         </div>
         @if(getCurrentBranch())
-            <a href="{{ route('hour.create', getCurrentBranch()) }}" class="lp-headcard-edit" title="Change operating hours" aria-label="Change operating hours"><x-lb-icon name="pencil" /></a>
+            <a href="{{ route('hour.create', getCurrentBranch()) }}" class="lp-headcard-edit" title="{{ __('Change operating hours') }}" aria-label="{{ __('Change operating hours') }}"><x-lb-icon name="pencil" /></a>
         @endif
     </div>
 @endpush
@@ -95,17 +95,17 @@
     {{-- first-time setup: title on the left, operating hours on the right --}}
     <header class="ob-head ob-head--left ob-head--shifts">
         <div class="ob-head-t">
-            <h1>Add your shifts &amp; fees</h1>
+            <h1>{{ __('Add your shifts & fees') }}</h1>
         </div>
         @if($openHours)
             <div class="ob-hourcard {{ $libNotSet ? 'is-warn' : '' }}">
                 <i><x-lb-icon name="clock-3" /></i>
                 @if($libTimes)
-                    <div><small>Library hours</small><b>{{ $libLabel }} <em>· {{ $openHours }} hrs</em></b></div>
+                    <div><small>{{ __('Library hours') }}</small><b>{{ $libLabel }} <em>· {{ __(':n hrs', ['n' => $openHours]) }}</em></b></div>
                 @elseif($libAllDay)
-                    <div><small>Library hours</small><b>Open 24 hours</b></div>
+                    <div><small>{{ __('Library hours') }}</small><b>{{ __('Open 24 hours') }}</b></div>
                 @else
-                    <div><small>Library hours · {{ $openHours }} hrs</small><b class="ob-hourcard-set">Set open &amp; close time</b></div>
+                    <div><small>{{ __('Library hours · :n hrs', ['n' => $openHours]) }}</small><b class="ob-hourcard-set">{{ __('Set open & close time') }}</b></div>
                 @endif
             </div>
         @endif
@@ -119,67 +119,67 @@
         @if($libNotSet)
             <div class="ob-libwarn" role="note">
                 <x-lb-icon name="clock-alert" />
-                <p><b>Set when the library opens and closes.</b> Shifts must fit inside these hours, and advanced shifts can only be added once they are set.
-                    @if($inPanel && getCurrentBranch())<a href="{{ route('hour.create', getCurrentBranch()) }}">Set library hours</a>@endif</p>
+                <p><b>{{ __('Set when the library opens and closes.') }}</b> {{ __('Shifts must fit inside these hours, and advanced shifts can only be added once they are set.') }}
+                    @if($inPanel && getCurrentBranch())<a href="{{ route('hour.create', getCurrentBranch()) }}">{{ __('Set library hours') }}</a>@endif</p>
             </div>
         @endif
 
         <div class="ob-barwrap">
         <div class="ob-shifts-bar">
             <div class="ob-shifts-bar-t">
-                <b>Your shifts</b>
-                <button type="button" class="ob-help" id="obHelpBtn" aria-expanded="false" aria-controls="obHelp"><x-lb-icon name="info" /><span>How shifts work</span></button>
+                <b>{{ __('Your shifts') }}</b>
+                <button type="button" class="ob-help" id="obHelpBtn" aria-expanded="false" aria-controls="obHelp"><x-lb-icon name="info" /><span>{{ __('How shifts work') }}</span></button>
             </div>
-            <button type="button" class="ob-addbtn add-plan-row"><x-lb-icon name="plus" />Add shift</button>
+            <button type="button" class="ob-addbtn add-plan-row"><x-lb-icon name="plus" />{{ __('Add shift') }}</button>
         </div>
 
         {{-- How each kind of shift works (Basic / Advanced) --}}
         <div class="ob-helppop" id="obHelp" role="dialog" aria-modal="false" aria-labelledby="obHelpTitle" hidden>
             <div class="ob-helppop-head">
-                <b id="obHelpTitle">How shifts work</b>
-                <button type="button" class="ob-helppop-x" data-help-close aria-label="Close"><x-lb-icon name="x" /></button>
+                <b id="obHelpTitle">{{ __('How shifts work') }}</b>
+                <button type="button" class="ob-helppop-x" data-help-close aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
             </div>
-            <div class="ob-helptabs" role="tablist" aria-label="Kinds of shifts">
-                <button type="button" role="tab" id="obHelpTabB" aria-controls="obHelpB" aria-selected="true">Basic shifts</button>
-                <button type="button" role="tab" id="obHelpTabA" aria-controls="obHelpA" aria-selected="false" tabindex="-1">Advanced shifts</button>
+            <div class="ob-helptabs" role="tablist" aria-label="{{ __('Kinds of shifts') }}">
+                <button type="button" role="tab" id="obHelpTabB" aria-controls="obHelpB" aria-selected="true">{{ __('Basic shifts') }}</button>
+                <button type="button" role="tab" id="obHelpTabA" aria-controls="obHelpA" aria-selected="false" tabindex="-1">{{ __('Advanced shifts') }}</button>
             </div>
             <div class="ob-helppane" role="tabpanel" id="obHelpB" aria-labelledby="obHelpTabB">
                 <div class="ob-helpitem">
                     <i><x-lb-icon name="sun" /></i>
                     <div>
-                        <b>Same time for everyone</b>
-                        <p>Full Day, First Half, Second Half or your own Custom time. You set the start and end time here once, and every learner on it comes at that time.</p>
-                        <p class="ob-helpeg">e.g. First Half · 8 AM – 2 PM · ₹600 a month</p>
+                        <b>{{ __('Same time for everyone') }}</b>
+                        <p>{{ __('Full Day, First Half, Second Half or your own Custom time. You set the start and end time here once, and every learner on it comes at that time.') }}</p>
+                        <p class="ob-helpeg">{{ __('e.g. First Half · 8 AM – 2 PM · ₹600 a month') }}</p>
                     </div>
                 </div>
-                <p class="ob-helpnote"><x-lb-icon name="clock-3" />Each shift has to be inside library hours{{ $libLabel ? ' (' . $libLabel . ')' : ($libAllDay ? ' (open 24 hours)' : '') }}.</p>
+                <p class="ob-helpnote"><x-lb-icon name="clock-3" />{{ __('Each shift has to be inside library hours:when.', ['when' => $libLabel ? ' (' . $libLabel . ')' : ($libAllDay ? ' (' . __('open 24 hours') . ')' : '')]) }}</p>
             </div>
             <div class="ob-helppane" role="tabpanel" id="obHelpA" aria-labelledby="obHelpTabA" hidden>
                 <div class="ob-helpitem">
                     <i><x-lb-icon name="timer" /></i>
                     <div>
-                        <b>Fixed hours</b>
-                        <p>The learner gets a set number of hours a day. You pick the start time on the booking form, and the end time is worked out.</p>
-                        <p class="ob-helpeg">e.g. 4 hrs · booked 7 AM – 11 AM, or 2 PM – 6 PM</p>
+                        <b>{{ __('Fixed hours') }}</b>
+                        <p>{{ __('The learner gets a set number of hours a day. You pick the start time on the booking form, and the end time is worked out.') }}</p>
+                        <p class="ob-helpeg">{{ __('e.g. 4 hrs · booked 7 AM – 11 AM, or 2 PM – 6 PM') }}</p>
                     </div>
                 </div>
                 <div class="ob-helpitem">
                     <i><x-lb-icon name="hourglass" /></i>
                     <div>
-                        <b>Flexible hours</b>
-                        <p>The learner comes any time the library is open and stays the set hours. No time is picked at booking. It is booked on a general seat (no seat number).</p>
-                        <p class="ob-helpeg">e.g. 6 hrs · comes at 9 AM one day, 3 PM the next</p>
+                        <b>{{ __('Flexible hours') }}</b>
+                        <p>{{ __('The learner comes any time the library is open and stays the set hours. No time is picked at booking. It is booked on a general seat (no seat number).') }}</p>
+                        <p class="ob-helpeg">{{ __('e.g. 6 hrs · comes at 9 AM one day, 3 PM the next') }}</p>
                     </div>
                 </div>
                 <div class="ob-helpitem">
                     <i><x-lb-icon name="zap" /></i>
                     <div>
-                        <b>Direct booking</b>
-                        <p>Everything is put in on the booking form: start time, end time and the fee. Good for one-off timings that don't match any shift.</p>
-                        <p class="ob-helpeg">e.g. 5:30 PM – 9 PM · ₹450 for the month</p>
+                        <b>{{ __('Direct booking') }}</b>
+                        <p>{{ __('Everything is put in on the booking form: start time, end time and the fee. Good for one-off timings that don\'t match any shift.') }}</p>
+                        <p class="ob-helpeg">{{ __('e.g. 5:30 PM – 9 PM · ₹450 for the month') }}</p>
                     </div>
                 </div>
-                <p class="ob-helpnote"><x-lb-icon name="lock" />Advanced shifts use library hours{{ $libLabel ? ' (' . $libLabel . ')' : ($libAllDay ? ' (open 24 hours)' : '') }} as their time, so these fields are locked here. The booking form only allows a time inside them.</p>
+                <p class="ob-helpnote"><x-lb-icon name="lock" />{{ __('Advanced shifts use library hours:when as their time, so these fields are locked here. The booking form only allows a time inside them.', ['when' => $libLabel ? ' (' . $libLabel . ')' : ($libAllDay ? ' (' . __('open 24 hours') . ')' : '')]) }}</p>
             </div>
         </div>
         </div>
@@ -201,11 +201,11 @@
                 <section class="ob-card ob-shift plan-row-wrapper" data-row @if($inUse) data-inuse @endif @if($ownWindow) data-ownwin @endif>
                     <div class="ob-shift-head">
                         <span class="ob-shift-no"><i>{{ $index + 1 }}</i></span>
-                        <span class="ob-shift-name"><b class="shift-title">Shift {{ $index + 1 }}</b><span class="ob-shift-sum" data-summary></span></span>
+                        <span class="ob-shift-name"><b class="shift-title">{{ __('Shift :n', ['n' => $index + 1]) }}</b><span class="ob-shift-sum" data-summary></span></span>
                         {{-- learners are on this shift: it can't be removed (the save refuses it too) --}}
-                        <span class="ob-inuse" title="Learners are on this shift, so it can't be removed" @unless($inUse) hidden @endunless>In use</span>
-                        <button type="button" class="ob-iconbtn ob-iconbtn--add add-after-row" aria-label="Add a shift below this one" title="Add a shift below" @if(!$loop->last) hidden @endif><x-lb-icon name="plus" /></button>
-                        <button type="button" class="ob-iconbtn ob-iconbtn--del remove-plan-row" aria-label="Remove this shift" title="Remove this shift" data-id="{{ $row->id ?? '' }}" @if($inUse || ($index === 0 && $rows->count() === 1)) hidden @endif><x-lb-icon name="trash" /></button>
+                        <span class="ob-inuse" title="{{ __('Learners are on this shift, so it can\'t be removed') }}" @unless($inUse) hidden @endunless>{{ __('In use') }}</span>
+                        <button type="button" class="ob-iconbtn ob-iconbtn--add add-after-row" aria-label="{{ __('Add a shift below this one') }}" title="{{ __('Add a shift below') }}" @if(!$loop->last) hidden @endif><x-lb-icon name="plus" /></button>
+                        <button type="button" class="ob-iconbtn ob-iconbtn--del remove-plan-row" aria-label="{{ __('Remove this shift') }}" title="{{ __('Remove this shift') }}" data-id="{{ $row->id ?? '' }}" @if($inUse || ($index === 0 && $rows->count() === 1)) hidden @endif><x-lb-icon name="trash" /></button>
                     </div>
 
                     <input type="hidden" name="plan_types[{{ $index }}][plan_type_id]" value="{{ $row->id ?? '' }}">
@@ -215,26 +215,27 @@
 
                     <div class="ob-form2">
                         <div class="ob-field">
-                            <label>Shift <em>*</em></label>
+                            <label>{{ __('Shift') }} <em>*</em></label>
                             <select class="shift-select ob-select">
-                                <option value="">Select shift</option>
-                                <optgroup label="Basic · fixed time">
+                                <option value="">{{ __('Select shift') }}</option>
+                                <optgroup label="{{ __('Basic · fixed time') }}">
                                     @foreach($types as [$id, $label])
                                         <option value="b:{{ $id }}" @selected($pick === 'b:' . $id)>{{ $label }}</option>
                                     @endforeach
                                     @if(!$can('Custom Plan') && planLocked('Custom Plan'))
-                                        <option value="" data-pro-lock="Custom shift time">Custom (your own time) · Pro</option>
+                                        <option value="" data-pro-lock="{{ __('Custom shift time') }}">{{ __('Custom (your own time)') }} · Pro</option>
                                     @endif
                                 </optgroup>
                                 {{-- advanced shift systems: Pro plan (a row already on one keeps its option);
                                      on Basic they show with "· Pro" and open the upgrade modal --}}
-                                @if($canAdvanced || $lockAdvanced || str_starts_with((string) $pick, 'a:'))
-                                <optgroup label="Advanced{{ $canAdvanced ? '' : ' · Pro plan' }}">
+                                {{-- Simple start: Advanced shifts are off until switched on in More features --}}
+                                @if((($canAdvanced || $lockAdvanced) && !\App\Support\FeatureToggles::hidden('adv_shifts')) || str_starts_with((string) $pick, 'a:'))
+                                <optgroup label="{{ __('Advanced') }}{{ $canAdvanced ? '' : ' · ' . __('Pro plan') }}">
                                     @foreach($advModes as $mv => $mlabel)
                                         @if($canAdvanced || $pick === 'a:' . $mv)
-                                        <option value="a:{{ $mv }}" @selected($pick === 'a:' . $mv)>{{ $mlabel }}</option>
+                                        <option value="a:{{ $mv }}" @selected($pick === 'a:' . $mv)>{{ __($mlabel) }}</option>
                                         @elseif($lockAdvanced)
-                                        <option value="" data-pro-lock="Advanced shifts ({{ $mlabel }})">{{ $mlabel }} · Pro</option>
+                                        <option value="" data-pro-lock="{{ __('Advanced shifts') }} ({{ __($mlabel) }})">{{ __($mlabel) }} · Pro</option>
                                         @endif
                                     @endforeach
                                 </optgroup>
@@ -243,27 +244,27 @@
                         </div>
                         {{-- read-only (not disabled) while off, so it is still posted, empty --}}
                         <div class="ob-field ob-custom {{ $isCustom ? '' : 'is-off' }}">
-                            <label>Shift name <em>*</em></label>
-                            <input type="text" name="plan_types[{{ $index }}][custom_plan_type]" value="{{ $isCustom ? $row->name : '' }}" class="custom-plan" maxlength="100" placeholder="e.g. Morning Batch" @if(!$isCustom) readonly tabindex="-1" aria-disabled="true" @endif>
+                            <label>{{ __('Shift name') }} <em>*</em></label>
+                            <input type="text" name="plan_types[{{ $index }}][custom_plan_type]" value="{{ $isCustom ? $row->name : '' }}" class="custom-plan" maxlength="100" placeholder="{{ __('e.g. Morning Batch') }}" @if(!$isCustom) readonly tabindex="-1" aria-disabled="true" @endif>
                         </div>
                         {{-- an advanced shift shows the library hours here, locked: the time is picked on the booking form --}}
                         <div class="ob-field ob-tfield">
-                            <label><span class="lbl-start">Start time</span> <em class="time-req">*</em></label>
-                            <input type="text" name="plan_types[{{ $index }}][start_time]" value="{{ $anyTime ? '' : $hm($row->start_time) }}" class="start_time" data-lb-time data-lb-time-class="ob-select" placeholder="Select time">
-                            <div class="ob-libtime" data-libtime="start" title="Library hours: booked inside them on the booking form"><x-lb-icon name="lock" /><span></span></div>
+                            <label><span class="lbl-start">{{ __('Start time') }}</span> <em class="time-req">*</em></label>
+                            <input type="text" name="plan_types[{{ $index }}][start_time]" value="{{ $anyTime ? '' : $hm($row->start_time) }}" class="start_time" data-lb-time data-lb-time-class="ob-select" placeholder="{{ __('Select time') }}">
+                            <div class="ob-libtime" data-libtime="start" title="{{ __('Library hours: booked inside them on the booking form') }}"><x-lb-icon name="lock" /><span></span></div>
                         </div>
                         <div class="ob-field ob-tfield">
-                            <label><span class="lbl-end">End time</span> <em class="time-req">*</em></label>
-                            <input type="text" name="plan_types[{{ $index }}][end_time]" value="{{ $anyTime ? '' : $hm($row->end_time) }}" class="end_time" data-lb-time data-lb-time-class="ob-select" placeholder="Select time">
-                            <div class="ob-libtime" data-libtime="end" title="Library hours: booked inside them on the booking form"><x-lb-icon name="lock" /><span></span></div>
+                            <label><span class="lbl-end">{{ __('End time') }}</span> <em class="time-req">*</em></label>
+                            <input type="text" name="plan_types[{{ $index }}][end_time]" value="{{ $anyTime ? '' : $hm($row->end_time) }}" class="end_time" data-lb-time data-lb-time-class="ob-select" placeholder="{{ __('Select time') }}">
+                            <div class="ob-libtime" data-libtime="end" title="{{ __('Library hours: booked inside them on the booking form') }}"><x-lb-icon name="lock" /><span></span></div>
                         </div>
                         <div class="ob-field">
-                            <label><span class="lbl-hours">Duration</span><em class="hours-req" hidden> *</em></label>
-                            <div class="ob-affix ob-affix--end ob-readonly"><input type="text" inputmode="decimal" maxlength="4" name="plan_types[{{ $index }}][slot_hours]" value="{{ $row->slot_hours ?? '' }}" class="slot_hours" readonly tabindex="-1"><span>hours</span></div>
+                            <label><span class="lbl-hours">{{ __('Duration') }}</span><em class="hours-req" hidden> *</em></label>
+                            <div class="ob-affix ob-affix--end ob-readonly"><input type="text" inputmode="decimal" maxlength="4" name="plan_types[{{ $index }}][slot_hours]" value="{{ $row->slot_hours ?? '' }}" class="slot_hours" readonly tabindex="-1"><span>{{ __('hours') }}</span></div>
                         </div>
                         <div class="ob-field">
-                            <label><span class="lbl-price">Monthly fee</span> <em>*</em></label>
-                            <div class="ob-affix"><span>₹</span><input type="text" inputmode="numeric" maxlength="5" name="plan_types[{{ $index }}][price]" value="{{ $row->price->price ?? '' }}" class="price-input digit-only" placeholder="e.g. 800"></div>
+                            <label><span class="lbl-price">{{ __('Monthly fee') }}</span> <em>*</em></label>
+                            <div class="ob-affix"><span>₹</span><input type="text" inputmode="numeric" maxlength="5" name="plan_types[{{ $index }}][price]" value="{{ $row->price->price ?? '' }}" class="price-input digit-only" placeholder="{{ __('e.g. 800') }}"></div>
                         </div>
                     </div>
                 </section>
@@ -271,8 +272,8 @@
         </div>
 
         <div class="ob-finish ob-finish--sticky">
-            <div><b>All set?</b></div>
-            <button class="lb-btn lb-btn--lg ob-submit" type="submit"><span class="lb-btn-label">Save &amp; go to dashboard</span><x-lb-icon name="arrow-right" size="18" /></button>
+            <div><b>{{ __('All set?') }}</b></div>
+            <button class="lb-btn lb-btn--lg ob-submit" type="submit"><span class="lb-btn-label">{{ __('Save & go to dashboard') }}</span><x-lb-icon name="arrow-right" size="18" /></button>
         </div>
     </form>
 </div>
@@ -293,13 +294,13 @@
     } catch (x) {}
     // library open – close time: shifts fit inside it, advanced shifts are booked inside it
     var LIB = @json($libJs);
-    var LABEL = { day_type_id: 'Shift type', custom_plan_type: 'Shift name', booking_mode: 'Shift system', start_time: 'Start time', end_time: 'End time', slot_hours: 'Hours', price: 'Monthly fee' };
+    var LABEL = { day_type_id: lpT('Shift type'), custom_plan_type: lpT('Shift name'), booking_mode: lpT('Shift system'), start_time: lpT('Start time'), end_time: lpT('End time'), slot_hours: lpT('Hours'), price: lpT('Monthly fee') };
     // Field labels per booking mode (docs/ADVANCED_SHIFTS.md)
     var MODE = {
-        fixed:    { start: 'Start time', end: 'End time', hours: 'Duration', price: 'Monthly fee' },
-        duration: { start: 'Available from', end: 'Available till', hours: 'Hours per day', price: 'Monthly fee' },
-        free:     { start: 'Available from', end: 'Available till', hours: 'Range', price: 'Default monthly fee' },
-        flexible: { start: 'Available from', end: 'Available till', hours: 'Hours per day', price: 'Monthly fee' }
+        fixed:    { start: lpT('Start time'), end: lpT('End time'), hours: lpT('Duration'), price: lpT('Monthly fee') },
+        duration: { start: lpT('Available from'), end: lpT('Available till'), hours: lpT('Hours per day'), price: lpT('Monthly fee') },
+        free:     { start: lpT('Available from'), end: lpT('Available till'), hours: lpT('Range'), price: lpT('Default monthly fee') },
+        flexible: { start: lpT('Available from'), end: lpT('Available till'), hours: lpT('Hours per day'), price: lpT('Monthly fee') }
     };
 
     function minutes(row) {
@@ -329,7 +330,7 @@
         out.value = d ? Math.round(d / 60 * 100) / 100 : (libTime(row) ? libHours() : '');
     }
     function fmt(t) { if (!t) return ''; var p = t.split(':'), h = +p[0], m = p[1]; return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? ' AM' : ' PM'); }
-    function libText(which) { return LIB.open ? fmt(which === 'start' ? LIB.open : LIB.close) : (LIB.allDay ? 'Open 24 hrs' : 'Library hours'); }
+    function libText(which) { return LIB.open ? fmt(which === 'start' ? LIB.open : LIB.close) : (LIB.allDay ? lpT('Open 24 hrs') : lpT('Library hours')); }
     function shiftName(row) {
         if ($('.plan-type', row).value === '0') return $('.custom-plan', row).value.trim();
         var o = $('.shift-select', row).selectedOptions[0];
@@ -339,13 +340,13 @@
     function sum(row) {
         var s = $('.start_time', row).value, e = $('.end_time', row).value, p = $('.price-input', row).value, m = mode(row), h = $('.slot_hours', row).value;
         var parts = [shiftName(row)];
-        if (m === 'duration' || m === 'flexible') { if (h) parts.push(h + ' hr ' + (m === 'flexible' ? 'flexible' : 'fixed')); }
-        else if (m === 'free') parts.push('Direct booking');
-        if (s && e) parts.push(fmt(s) + ' to ' + fmt(e));
-        else if (libTime(row)) parts.push(LIB.label ? 'within ' + LIB.label : (LIB.allDay ? 'any time' : 'library hours'));
-        if (p !== '') parts.push('₹' + Number(p).toLocaleString('en-IN') + ' a month');
+        if (m === 'duration' || m === 'flexible') { if (h) parts.push(m === 'flexible' ? lpT(':n hr flexible', { n: h }) : lpT(':n hr fixed', { n: h })); }
+        else if (m === 'free') parts.push(lpT('Direct booking'));
+        if (s && e) parts.push(lpT(':start to :end', { start: fmt(s), end: fmt(e) }));
+        else if (libTime(row)) parts.push(LIB.label ? lpT('within :span', { span: LIB.label }) : (LIB.allDay ? lpT('any time') : lpT('library hours')));
+        if (p !== '') parts.push(lpT(':amount a month', { amount: '₹' + Number(p).toLocaleString('en-IN') }));
         $('[data-summary]', row).textContent = parts.filter(Boolean).join(' · ');
-        $('.shift-title', row).textContent = 'Shift ' + ($$('[data-row]', box).indexOf(row) + 1);
+        $('.shift-title', row).textContent = lpT('Shift :n', { n: $$('[data-row]', box).indexOf(row) + 1 });
     }
     function applyMode(row) {
         var cfg = MODE[mode(row)], hrs = $('.slot_hours', row), typed = hoursTyped(row);
@@ -365,7 +366,7 @@
         $('.hours-req', row).hidden = !typed;
         hrs.readOnly = !typed;
         hrs.tabIndex = typed ? 0 : -1;
-        hrs.placeholder = typed ? 'e.g. 4' : '';
+        hrs.placeholder = typed ? lpT('e.g. 4') : '';
         hrs.closest('.ob-affix').classList.toggle('ob-readonly', !typed);
         slot(row);
         sum(row);
@@ -379,7 +380,7 @@
         name.closest('.ob-field').classList.toggle('is-off', off);
         if (off) { name.value = ''; $('.booking-mode', row).value = 'fixed'; }
         var o = $('.shift-select', row).selectedOptions[0];
-        name.placeholder = off ? (o && o.value ? o.textContent : 'Select a shift first') : 'e.g. Morning Batch';
+        name.placeholder = off ? (o && o.value ? o.textContent : lpT('Select a shift first')) : lpT('e.g. Morning Batch');
         var vip = v === '11';
         if (vip) price.value = 0;
         price.readOnly = vip;
@@ -425,9 +426,9 @@
             if (!filled || !window.lbConfirm) { drop(); return; }
             var name = shiftName(r) || $('.shift-title', r).textContent;
             lbConfirm({
-                title: 'Remove ' + name + '?',
-                text: saved ? 'This shift and its fee will be deleted when you save this page.' : 'What you filled in for this shift will be cleared.',
-                confirm: 'Remove shift'
+                title: lpT('Remove :name?', { name: name }),
+                text: saved ? lpT('This shift and its fee will be deleted when you save this page.') : lpT('What you filled in for this shift will be cleared.'),
+                confirm: lpT('Remove shift')
             }).then(function (ok) { if (ok) drop(); });
         }
     });
@@ -481,38 +482,38 @@
         var first = null;
         $$('[data-row]', box).forEach(function (row) {
             var dt = $('.plan-type', row).value, s = $('.start_time', row).value, en = $('.end_time', row).value, p = $('.price-input', row).value;
-            if (dt === '') first = first || showErr(row, 'day_type_id', 'Choose a shift.');
-            if (dt === '0' && !$('.custom-plan', row).value.trim()) first = first || showErr(row, 'custom_plan_type', 'Give this shift a name.');
+            if (dt === '') first = first || showErr(row, 'day_type_id', lpT('Choose a shift.'));
+            if (dt === '0' && !$('.custom-plan', row).value.trim()) first = first || showErr(row, 'custom_plan_type', lpT('Give this shift a name.'));
             if (libTime(row)) {
                 // advanced shifts are booked inside library hours: they need to be set
-                if (!LIB.open && !LIB.allDay && LIB.hours) first = first || showErr(row, 'day_type_id', 'Set the library open & close time first: advanced shifts are booked inside it.');
+                if (!LIB.open && !LIB.allDay && LIB.hours) first = first || showErr(row, 'day_type_id', lpT('Set the library open & close time first: advanced shifts are booked inside it.'));
             } else {
-                if (!s) first = first || showErr(row, 'start_time', 'Choose a start time.');
-                if (!en) first = first || showErr(row, 'end_time', 'Choose an end time.');
-                if (s && en && !fitsLib(s, en)) first = first || showErr(row, 'start_time', 'Outside library hours (' + LIB.label + '). Pick a time inside them.');
-                else if (s && en && !LIB.allDay && LIB.hours && minutes(row) > LIB.hours * 60) first = first || showErr(row, 'end_time', 'Longer than the ' + LIB.hours + ' hrs the library is open.');
+                if (!s) first = first || showErr(row, 'start_time', lpT('Choose a start time.'));
+                if (!en) first = first || showErr(row, 'end_time', lpT('Choose an end time.'));
+                if (s && en && !fitsLib(s, en)) first = first || showErr(row, 'start_time', lpT('Outside library hours (:span). Pick a time inside them.', { span: LIB.label }));
+                else if (s && en && !LIB.allDay && LIB.hours && minutes(row) > LIB.hours * 60) first = first || showErr(row, 'end_time', lpT('Longer than the :n hrs the library is open.', { n: LIB.hours }));
             }
             if (hoursTyped(row)) {
                 var hrs = parseFloat($('.slot_hours', row).value), range = minutes(row) / 60, cap = libHours() || 24;
-                if (!(hrs > 0)) first = first || showErr(row, 'slot_hours', 'Add the hours per day.');
-                else if (hrs > cap) first = first || showErr(row, 'slot_hours', cap >= 24 ? 'A day has 24 hours at most.' : 'The library is open only ' + cap + ' hrs a day.');
-                else if (range && hrs > range) first = first || showErr(row, 'slot_hours', 'Must fit in the ' + range + ' hr range.');
+                if (!(hrs > 0)) first = first || showErr(row, 'slot_hours', lpT('Add the hours per day.'));
+                else if (hrs > cap) first = first || showErr(row, 'slot_hours', cap >= 24 ? lpT('A day has 24 hours at most.') : lpT('The library is open only :n hrs a day.', { n: cap }));
+                else if (range && hrs > range) first = first || showErr(row, 'slot_hours', lpT('Must fit in the :n hr range.', { n: range }));
             }
-            if (p === '') first = first || showErr(row, 'price', 'Add the monthly fee.');
+            if (p === '') first = first || showErr(row, 'price', lpT('Add the monthly fee.'));
         });
         if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
 
         var label = $('.lb-btn-label', btn), orig = label.textContent;
-        btn.disabled = true; btn.classList.add('is-loading'); label.textContent = 'Saving…';
+        btn.disabled = true; btn.classList.add('is-loading'); label.textContent = lpT('Saving…');
         var body = new URLSearchParams(new FormData(form));
         fetch(form.action, { method: 'POST', body: body, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j }; }); })
             .then(function (res) {
                 if (res.j && res.j.status === true) {
-                    window.obToast(res.j.message || 'Shifts saved', 'ok');
-                    label.textContent = 'Saved';
+                    window.obToast(res.j.message || lpT('Shifts saved'), 'ok');
+                    label.textContent = lpT('Saved');
                     // a later save stays on this page: the message is shown again after the reload
-                    if (!res.j.redirect) { try { sessionStorage.setItem('ob_shifts_saved', res.j.message || 'Shifts saved'); } catch (x) {} }
+                    if (!res.j.redirect) { try { sessionStorage.setItem('ob_shifts_saved', res.j.message || lpT('Shifts saved')); } catch (x) {} }
                     setTimeout(function () { if (res.j.redirect) window.location.href = res.j.redirect; else window.location.reload(); }, 500);
                     return;
                 }
@@ -521,14 +522,14 @@
                 if (res.s === 422 && res.j.errors) {
                     Object.keys(res.j.errors).forEach(function (k) {
                         var m = k.match(/plan_types\.(\d+)\.(.+)/); if (!m || !rows[+m[1]]) return;
-                        var h = showErr(rows[+m[1]], m[2], 'Shift ' + (+m[1] + 1) + ': ' + (res.j.errors[k][0] || ((LABEL[m[2]] || m[2]) + ' is required')));
+                        var h = showErr(rows[+m[1]], m[2], lpT('Shift :n', { n: +m[1] + 1 }) + ': ' + (res.j.errors[k][0] || lpT(':field is required', { field: LABEL[m[2]] || m[2] })));
                         firstHost = firstHost || h;
                     });
                 }
-                if (!firstHost) { alertBox.textContent = (res.j && (res.j.message || res.j.error)) || 'Unable to save shifts. Please try again.'; alertBox.hidden = false; firstHost = alertBox; }
+                if (!firstHost) { alertBox.textContent = (res.j && (res.j.message || res.j.error)) || lpT('Unable to save shifts. Please try again.'); alertBox.hidden = false; firstHost = alertBox; }
                 firstHost.scrollIntoView({ behavior: 'smooth', block: 'center' });
             })
-            .catch(function () { btn.disabled = false; btn.classList.remove('is-loading'); label.textContent = orig; alertBox.textContent = 'No internet connection. Please try again.'; alertBox.hidden = false; });
+            .catch(function () { btn.disabled = false; btn.classList.remove('is-loading'); label.textContent = orig; alertBox.textContent = lpT('No internet connection. Please try again.'); alertBox.hidden = false; });
     });
 
     /* "How shifts work": Basic / Advanced tabs; Esc or a click outside closes it */

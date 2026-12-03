@@ -8,44 +8,44 @@
 <div class="rpt-kpis">
     <div class="rpt-kpi is-bad">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="user-x" /></span></div>
-        <span>Members who left</span>
+        <span>{{ __('Members who left') }}</span>
         <b>{{ $m['lost'] }}</b>
-        <small>{{ $window === 'all' ? 'all time' : 'in this window' }}</small>
+        <small>{{ $window === 'all' ? __('all time') : __('in this window') }}</small>
     </div>
     <div class="rpt-kpi is-warn">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="calendar-x" /></span></div>
-        <span>Left in last 30 days</span>
+        <span>{{ __('Left in last 30 days') }}</span>
         <b>{{ $m['last30'] }}</b>
-        <small>warmest win-back leads</small>
+        <small>{{ __('warmest win-back leads') }}</small>
     </div>
     <div class="rpt-kpi is-violet">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="star" /></span></div>
-        <span>Loyal leavers</span>
+        <span>{{ __('Loyal leavers') }}</span>
         <b>{{ $m['loyal'] }}</b>
-        <small>renewed at least once before</small>
+        <small>{{ __('renewed at least once before') }}</small>
     </div>
     <div class="rpt-kpi">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="indian-rupee" /></span></div>
-        <span>Revenue walked out</span>
+        <span>{{ __('Revenue walked out') }}</span>
         <b>{{ rptInr($m['monthly_value']) }}</b>
-        <small>value of their last plans</small>
+        <small>{{ __('value of their last plans') }}</small>
     </div>
 </div>
 
 @if($m['lost'])
     <p class="rpt-insight">
         <x-lb-icon name="sparkles" />
-        <span>Winning back even <b>{{ max(1, (int) round($m['lost'] * 0.2)) }}</b> of these {{ $m['lost'] }} members brings in about <b>{{ rptInr($m['lost'] ? $m['monthly_value'] / $m['lost'] * max(1, round($m['lost'] * 0.2)) : 0) }}</b>. Start with recent and loyal leavers — a personal WhatsApp works better than a discount.</span>
+        <span>{!! __('Winning back even :few of these :total members brings in about :amount. Start with recent and loyal leavers — a personal WhatsApp works better than a discount.', ['few' => '<b>' . e(max(1, (int) round($m['lost'] * 0.2))) . '</b>', 'total' => e($m['lost']), 'amount' => '<b>' . e(rptInr($m['lost'] ? $m['monthly_value'] / $m['lost'] * max(1, round($m['lost'] * 0.2)) : 0)) . '</b>']) !!}</span>
     </p>
 @endif
 
-<div class="rpt-sec">Most recent first <span class="lpg-n">{{ $learners->count() }}</span></div>
+<div class="rpt-sec">{{ __('Most recent first') }} <span class="lpg-n">{{ $learners->count() }}</span></div>
 
 @if($learners->isEmpty())
     <div class="lpg-empty">
         <span><x-lb-icon name="party-popper" /></span>
-        <b>Nobody left in this period</b>
-        <p>Great retention! Try a longer window to see older leavers.</p>
+        <b>{{ __('Nobody left in this period') }}</b>
+        <p>{{ __('Great retention! Try a longer window to see older leavers.') }}</p>
     </div>
 @else
     <div class="rpt-list">
@@ -69,24 +69,24 @@
                 <div class="rpt-who">
                     <div class="rpt-who-t">
                         <a href="{{ route('learners.show', $v->learner_id) }}">{{ $name }}</a>
-                        @if($plans >= 2)<span class="lpg-tag is-violet"><x-lb-icon name="star" />{{ $plans }} plans</span>@endif
-                        <span class="lpg-tag {{ $ago <= 30 ? 'is-warn' : '' }}">{{ $ago === 0 ? 'Left today' : 'Left ' . $ago . 'd ago' }}</span>
+                        @if($plans >= 2)<span class="lpg-tag is-violet"><x-lb-icon name="star" />{{ __(':num plans', ['num' => $plans]) }}</span>@endif
+                        <span class="lpg-tag {{ $ago <= 30 ? 'is-warn' : '' }}">{{ $ago === 0 ? __('Left today') : __('Left :days ago', ['days' => $ago . 'd']) }}</span>
                     </div>
                     <small>
                         @if($plan)<span>{{ $plan }}@if($shift) · {{ $shift }}@endif</span>@endif
-                        @if($stayedMonths)<span>With you {{ $stayedMonths }} {{ \Illuminate\Support\Str::plural('month', $stayedMonths) }}</span>@endif
+                        @if($stayedMonths)<span>{{ trans_choice('With you :count month|With you :count months', $stayedMonths, ['count' => $stayedMonths]) }}</span>@endif
                         @if($phone)<span class="is-ph">+91 {{ $phone }}</span>@endif
                     </small>
                 </div>
                 <div class="rpt-amt">
-                    <b>{{ rptInr($v->plan_price_id) }}</b><small>last plan</small>
+                    <b>{{ rptInr($v->plan_price_id) }}</b><small>{{ __('last plan') }}</small>
                 </div>
                 <div class="rpt-acts">
                     @if($phone)
-                        <a href="tel:+91{{ $phone }}" class="lpg-round" title="Call" aria-label="Call {{ $name }}"><x-lb-icon name="phone" /></a>
-                        <a href="https://wa.me/91{{ $phone }}?text={{ rawurlencode($msg) }}" target="_blank" rel="noopener" class="lpg-round is-wa noLoader" title="Send win-back message" aria-label="Message {{ $name }} on WhatsApp"><x-lb-icon name="message-circle" /></a>
+                        <a href="tel:+91{{ $phone }}" class="lpg-round" title="{{ __('Call') }}" aria-label="{{ __('Call :name', ['name' => $name]) }}"><x-lb-icon name="phone" /></a>
+                        <a href="https://wa.me/91{{ $phone }}?text={{ rawurlencode($msg) }}" target="_blank" rel="noopener" class="lpg-round is-wa noLoader" title="{{ __('Send win-back message') }}" aria-label="{{ __('Message :name on WhatsApp', ['name' => $name]) }}"><x-lb-icon name="message-circle" /></a>
                     @endif
-                    <a href="{{ route('learners.edit', $v->learner_id) }}" class="lpg-round is-pri" title="Re-join / edit" aria-label="Re-join {{ $name }}"><x-lb-icon name="user-plus" /></a>
+                    <a href="{{ route('learners.edit', $v->learner_id) }}" class="lpg-round is-pri" title="{{ __('Re-join / edit') }}" aria-label="{{ __('Re-join :name', ['name' => $name]) }}"><x-lb-icon name="user-plus" /></a>
                 </div>
             </article>
         @endforeach

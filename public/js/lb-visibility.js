@@ -3,6 +3,7 @@
 (function () {
     var root = document.getElementById('vzRoot');
     if (!root) return;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     var sws = [].slice.call(root.querySelectorAll('.vz-sw'));
     var saveEl = root.querySelector('[data-vz-save]');
@@ -17,7 +18,7 @@
 
     function setSave(mode, text) {
         saveEl.setAttribute('data-state', mode);
-        saveT.textContent = text;
+        saveT.textContent = T(text);
     }
 
     function paint() {
@@ -25,14 +26,18 @@
         sws.forEach(function (s) {
             var item = s.closest('[data-vz-item]');
             item.classList.toggle('is-off', !s.checked);
-            item.querySelector('[data-vz-state]').textContent = s.checked ? 'Shown' : 'Hidden';
+            item.querySelector('[data-vz-state]').textContent = T(s.checked ? 'Shown' : 'Hidden');
             if (s.checked) shown++;
+            // "works inside X, which is hidden" note while a needed option is off
+            var needs = item.querySelector('[data-vz-needs]');
+            if (needs) needs.hidden = !reqKeys(item).some(function (k) { var r = byKey[k]; return r && !r.checked; });
         });
+        paintMode();
         root.querySelector('[data-vz-shown]').textContent = shown;
         root.querySelector('[data-vz-hidden]').textContent = sws.length - shown;
         [].forEach.call(root.querySelectorAll('[data-vz-group]'), function (g) {
             var all = g.querySelectorAll('.vz-sw'), on = g.querySelectorAll('.vz-sw:checked').length;
-            g.querySelector('[data-vz-group-count]').textContent = on + ' of ' + all.length + ' shown';
+            g.querySelector('[data-vz-group-count]').textContent = T(':visible of :total shown', { visible: on, total: all.length });
             g.querySelector('[data-vz-all="1"]').disabled = on === all.length;
             g.querySelector('[data-vz-all="0"]').disabled = on === 0;
             var chip = root.querySelector('[data-vz-cat="' + g.getAttribute('data-vz-group') + '"] [data-vz-cat-count]');
@@ -67,11 +72,74 @@
         });
     }
 
+    // ---- options that work inside another one (data-requires="7"): switching one on switches that on too
+    var byKey = {};
+    sws.forEach(function (s) { byKey[s.value] = s; });
+    function reqKeys(item) { var r = item.getAttribute('data-requires'); return r ? r.split(',') : []; }
+    function itemOf(s) { return s.closest('[data-vz-item]'); }
+    function labelOf(s) { var b = itemOf(s).querySelector('.vz-item-t b'); return b ? (b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.nodeValue : b.textContent).trim() : s.value; }
+    function pullRequired(list) {
+        var turned = [];
+        list.forEach(function (s) {
+            if (!s.checked) return;
+            reqKeys(itemOf(s)).forEach(function (k) {
+                var r = byKey[k];
+                if (r && !r.checked) { r.checked = true; turned.push(labelOf(r)); }
+            });
+        });
+        return turned;
+    }
+
     root.addEventListener('change', function (e) {
         if (!e.target.classList.contains('vz-sw')) return;
+        var turned = pullRequired([e.target]);
         paint();
         save();
+        if (turned.length && window.lpToast) window.lpToast(T(':option is switched on too.', { option: turned.join(', ') }), 'info');
     });
+
+    // ---- Simple start / Show everything (data-basic="1" = hidden in Simple start; data-keep = left as it is)
+    var modeBtns = [].slice.call(root.querySelectorAll('[data-vz-preset]'));
+    var ask = root.querySelector('[data-vz-ask]'), askT = root.querySelector('[data-vz-ask-t]'), pending = null;
+    function presetState(name) {
+        return sws.map(function (s) {
+            var it = itemOf(s);
+            if (it.hasAttribute('data-keep')) return s.checked;
+            return name === 'all' ? true : it.getAttribute('data-basic') !== '1';
+        });
+    }
+    function sameAs(st) { return sws.every(function (s, i) { return s.checked === st[i]; }); }
+    function paintMode() {
+        modeBtns.forEach(function (b) {
+            var on = sameAs(presetState(b.getAttribute('data-vz-preset')));
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+    function closeAsk() { pending = null; if (ask) ask.hidden = true; }
+    root.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-vz-preset]');
+        if (!b) return;
+        var st = presetState(b.getAttribute('data-vz-preset'));
+        var n = sws.filter(function (s, i) { return s.checked !== st[i]; }).length;
+        if (!n) { closeAsk(); return; }
+        pending = st;
+        askT.textContent = n === 1 ? T('1 option will change.') : T(':count options will change.', { count: n });
+        ask.hidden = false;
+        root.querySelector('[data-vz-ask-yes]').focus();
+    });
+    if (ask) {
+        root.querySelector('[data-vz-ask-yes]').addEventListener('click', function () {
+            if (!pending) return;
+            var st = pending;
+            closeAsk();
+            sws.forEach(function (s, i) { s.checked = st[i]; });
+            pullRequired(sws);
+            paint();
+            save();
+        });
+        root.querySelector('[data-vz-ask-no]').addEventListener('click', closeAsk);
+    }
 
     root.addEventListener('click', function (e) {
         var b = e.target.closest('[data-vz-all]');
@@ -83,7 +151,7 @@
             if (s.closest('[data-vz-item]').hidden) return;       // only what the search / filter shows
             if (s.checked !== on) { s.checked = on; changed = true; }
         });
-        if (changed) { paint(); save(); }
+        if (changed) { if (on) pullRequired(sws); paint(); save(); }
     });
 
     function applyFilter() {
@@ -113,7 +181,7 @@
         filter = b.getAttribute('data-vz-filter');
         [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('is-on', x === b); });
         var p = root.querySelector('[data-vz-empty] p');
-        if (p) p.textContent = filter === 'hidden' && !search.value ? 'Nothing is hidden. Every option is shown.' : 'Try another word, or clear the search.';
+        if (p) p.textContent = T(filter === 'hidden' && !search.value ? 'Nothing is hidden. Every option is shown.' : 'Try another word, or clear the search.');
         applyFilter();
     });
 

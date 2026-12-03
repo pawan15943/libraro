@@ -30,20 +30,20 @@
         <div class="lcp-row">
             @if($cpOwnEnd && !empty($startValue))
             <div>
-                <label class="form-label" for="{{ $cpEndId }}s">Plan Starts On</label>
+                <label class="form-label" for="{{ $cpEndId }}s">{{ __('Plan Starts On') }}</label>
                 <input type="date" class="form-control" id="{{ $cpEndId }}s" value="{{ $startValue }}" readonly tabindex="-1">
             </div>
             @endif
             @if($cpOwnEnd)
             <div>
-                <label class="form-label" for="{{ $cpEndId }}">Plan Ends On <span class="required-star">*</span></label>
+                <label class="form-label" for="{{ $cpEndId }}">{{ __('Plan Ends On') }} <span class="required-star">*</span></label>
                 <input type="date" class="form-control" id="{{ $cpEndId }}" value="{{ $endValue ?? '' }}" data-custom-end @readonly(!empty($locked))>
             </div>
             @endif
             @if(!empty($priceInputId))
             <div>
-                <label class="form-label" for="{{ $priceInputId }}">Total price (₹) <span class="required-star">*</span></label>
-                <input type="text" inputmode="decimal" class="form-control" id="{{ $priceInputId }}" maxlength="10" placeholder="All shifts, from 1 Month price">
+                <label class="form-label" for="{{ $priceInputId }}">{{ __('Total price (₹)') }} <span class="required-star">*</span></label>
+                <input type="text" inputmode="decimal" class="form-control" id="{{ $priceInputId }}" maxlength="10" placeholder="{{ __('All shifts, from 1 Month price') }}">
             </div>
             @endif
         </div>

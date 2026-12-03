@@ -17,50 +17,50 @@
                 <div class="modal-header">
                     <span class="lpg-ic is-bad"><x-lb-icon name="receipt" /></span>
                     <div>
-                        <h2 id="modalExpenseTitle">Add expense</h2>
-                        <small>Recorded for the current branch</small>
+                        <h2 id="modalExpenseTitle">{{ __('Add expense') }}</h2>
+                        <small>{{ __('Recorded for the current branch') }}</small>
                     </div>
-                    <button type="button" class="lpg-close" data-bs-dismiss="modal" aria-label="Close"><x-lb-icon name="x" /></button>
+                    <button type="button" class="lpg-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
                 </div>
                 <div class="modal-body">
                     <div class="lef-f">
-                        <label for="expenseAmount">Amount <i>*</i></label>
+                        <label for="expenseAmount">{{ __('Amount') }} <i>*</i></label>
                         <div class="lef-in"><span class="lef-pre">₹</span><input type="number" id="expenseAmount" name="amount" min="1" step="any" inputmode="decimal" placeholder="0" required></div>
                     </div>
                     <div class="lef-grid" style="margin-top:14px">
                         <div class="lef-f">
-                            <label for="expenseNameSelect">Category <i>*</i></label>
+                            <label for="expenseNameSelect">{{ __('Category') }} <i>*</i></label>
                             <div class="lef-in is-select"><x-lb-icon name="tag" />
                                 <select name="expense_id" id="expenseNameSelect" required>
-                                    <option value="">Choose…</option>
+                                    <option value="">{{ __('Choose…') }}</option>
                                     @foreach($data as $value)
                                         <option value="{{ $value->id }}">{{ $value->name }}</option>
                                     @endforeach
-                                    <option value="other">Other</option>
+                                    <option value="other">{{ __('Other') }}</option>
                                 </select>
                             </div>
                         </div>
                         <div class="lef-f">
-                            <label for="dateInput">Date <i>*</i></label>
+                            <label for="dateInput">{{ __('Date') }} <i>*</i></label>
                             <div class="lef-in"><x-lb-icon name="calendar-days" /><input type="date" name="date" id="dateInput" required></div>
                         </div>
                     </div>
                     <div class="lef-f" style="margin-top:14px">
-                        <label>Paid by <i>*</i></label>
-                        <div class="lpg-radio is-seg" role="radiogroup" aria-label="Payment mode">
-                            <label><input type="radio" name="payment_mode" value="1" checked><span><x-lb-icon name="smartphone" />Online</span></label>
-                            <label><input type="radio" name="payment_mode" value="2"><span><x-lb-icon name="banknote" />Cash</span></label>
-                            <label><input type="radio" name="payment_mode" value="3"><span><x-lb-icon name="clock" />Pay later</span></label>
+                        <label>{{ __('Paid by') }} <i>*</i></label>
+                        <div class="lpg-radio is-seg" role="radiogroup" aria-label="{{ __('Payment mode') }}">
+                            <label><input type="radio" name="payment_mode" value="1" checked><span><x-lb-icon name="smartphone" />{{ __('Online') }}</span></label>
+                            <label><input type="radio" name="payment_mode" value="2"><span><x-lb-icon name="banknote" />{{ __('Cash') }}</span></label>
+                            <label><input type="radio" name="payment_mode" value="3"><span><x-lb-icon name="clock" />{{ __('Pay later') }}</span></label>
                         </div>
                     </div>
                     <div class="lef-f" id="remarkGroup" style="display:none; margin-top:14px">
-                        <label for="expenseRemark">What was it for? <i>*</i></label>
-                        <div class="lef-in is-area"><textarea name="remark" id="expenseRemark" rows="2" placeholder="e.g. Plumber visit for washroom"></textarea></div>
+                        <label for="expenseRemark">{{ __('What was it for?') }} <i>*</i></label>
+                        <div class="lef-in is-area"><textarea name="remark" id="expenseRemark" rows="2" placeholder="{{ __('e.g. Plumber visit for washroom') }}"></textarea></div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="lp-btn noLoader"><x-lb-icon name="check" />Save expense</button>
+                    <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                    <button type="submit" class="lp-btn noLoader"><x-lb-icon name="check" />{{ __('Save expense') }}</button>
                 </div>
             </form>
         </div>
@@ -71,17 +71,17 @@
     @php $vtActive = collect(request()->except(['page', 'search', 'view']))->filter(fn ($v) => $v !== null && $v !== '')->count(); @endphp
 <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Expenses</span></div>
-            <h1>Expenses</h1>
-            <p>Everything you spend on running the library — rent, bills, upkeep and more.</p>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Expenses') }}</span></div>
+            <h1>{{ __('Expenses') }}</h1>
+            <p>{{ __('Everything you spend on running the library — rent, bills, upkeep and more.') }}</p>
         </div>
         @if(getCurrentBranch() != 0)
             <div class="lpg-head-r">
                 @include('partials.view-toggles', ['vt' => ['counts', 'filters'], 'vtActive' => $vtActive])
                 @unless($showEmptyState)
-                    <button type="button" class="lp-btn lp-btn--ghost" id="btnExportExpenseCsv"><x-lb-icon name="download" />Export</button>
+                    <button type="button" class="lp-btn lp-btn--ghost" id="btnExportExpenseCsv"><x-lb-icon name="download" />{{ __('Export') }}</button>
                 @endunless
-                <a href="javascript:;" class="lp-btn" data-bs-toggle="modal" data-bs-target="#expenseModal"><x-lb-icon name="plus" />Add expense</a>
+                <a href="javascript:;" class="lp-btn" data-bs-toggle="modal" data-bs-target="#expenseModal"><x-lb-icon name="plus" />{{ __('Add expense') }}</a>
             </div>
         @endif
     </header>
@@ -219,12 +219,12 @@
                     activeTab = 'all';
                     applyClientFilters();
                     if (!$('#btnExportExpenseCsv').length && $('#expenseCardsContainer .collection-record-card').length) {
-                        $('.lpg-head-r').prepend('<button type="button" class="lp-btn lp-btn--ghost" id="btnExportExpenseCsv">Export</button>');
+                        $('.lpg-head-r').prepend('<button type="button" class="lp-btn lp-btn--ghost" id="btnExportExpenseCsv">' + lpT('Export') + '</button>');
                     }
                 }
             })
             .fail(function () {
-                toastr.error('Could not load expenses.');
+                toastr.error(lpT('Could not load expenses.'));
             })
             .always(function () {
                 $('#expenseListAjaxWrapper').css('opacity', '1');
@@ -284,7 +284,7 @@
     // Fresh form each time "Add expense" opens
     $(document).on('click', '[data-bs-target="#expenseModal"]', function () {
         if ($(this).hasClass('editExpense')) return;
-        $('#modalExpenseTitle').text('Add expense');
+        $('#modalExpenseTitle').text(lpT('Add expense'));
         $('#expenseForm')[0].reset();
         $('#expense_id').val('');
         document.getElementById('dateInput').value = expenseToday();
@@ -327,7 +327,7 @@
                         expenseShowError(key, Array.isArray(value) ? value[0] : value);
                     });
                 } else {
-                    toastr.error(response.message || 'Could not save expense.');
+                    toastr.error(response.message || lpT('Could not save expense.'));
                 }
             },
             error: function (xhr) {
@@ -336,7 +336,7 @@
                         expenseShowError(key.split('.')[0], value[0]);
                     });
                 } else {
-                    toastr.error('An unexpected error occurred.');
+                    toastr.error(lpT('An unexpected error occurred.'));
                 }
             }
         });
@@ -344,14 +344,14 @@
 
     function confirmDelete(id) {
         Swal.fire({
-            title: 'Delete this expense?',
-            text: 'It will be removed from your records permanently.',
+            title: lpT('Delete this expense?'),
+            text: lpT('It will be removed from your records permanently.'),
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#de3b3d',
             cancelButtonColor: '#7b7c83',
-            confirmButtonText: 'Delete',
-            cancelButtonText: 'Cancel'
+            confirmButtonText: lpT('Delete'),
+            cancelButtonText: lpT('Cancel')
         }).then(function (result) {
             if (!result.isConfirmed) return;
             $.ajax({
@@ -360,11 +360,11 @@
                 data: { _token: '{{ csrf_token() }}', _method: 'DELETE' },
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 success: function () {
-                    toastr.success('Expense deleted');
+                    toastr.success(lpT('Expense deleted'));
                     refreshExpensePage(expenseGetFilterParams());
                 },
                 error: function () {
-                    toastr.error('Could not delete expense.');
+                    toastr.error(lpT('Could not delete expense.'));
                 }
             });
         });

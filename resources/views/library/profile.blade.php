@@ -10,27 +10,27 @@
 @section('content')
 
 @php
-    $libName = $library->library_name ?? 'Your library';
+    $libName = $library->library_name ?? __('Your library');
     $libInitials = collect(explode(' ', trim((string) $libName)))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'L';
     $onboarding = $iscomp == false && !$is_expire;
 @endphp
 
 <div class="lpg lpg--narrow lpf">
     @if($onboarding)
-        <ol class="lpg-steps" aria-label="Setup steps">
-            <li class="is-done"><a href="{{ $checkSub ? '#' : route('subscriptions.choosePlan') }}"><i>1</i>Plan</a></li>
-            <li class="is-on"><a href="{{ $ispaid ? route('branch.create') : '#' }}"><i>2</i>Profile &amp; branch</a></li>
-            <li><a href="{{ ($checkSub && $ispaid && $isProfile) ? route('library.master') : '#' }}"><i>3</i>Configure library</a></li>
+        <ol class="lpg-steps" aria-label="{{ __('Setup steps') }}">
+            <li class="is-done"><a href="{{ $checkSub ? '#' : route('subscriptions.choosePlan') }}"><i>1</i>{{ __('Plan') }}</a></li>
+            <li class="is-on"><a href="{{ $ispaid ? route('branch.create') : '#' }}"><i>2</i>{{ __('Profile & branch') }}</a></li>
+            <li><a href="{{ ($checkSub && $ispaid && $isProfile) ? route('library.master') : '#' }}"><i>3</i>{{ __('Configure library') }}</a></li>
         </ol>
     @endif
 
     <header class="lpg-head">
         <div class="lpg-head-t">
             @unless($onboarding)
-                <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Profile</span></div>
+                <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Profile') }}</span></div>
             @endunless
-            <h1>{{ $onboarding ? 'A few details to make it yours' : 'Library profile' }}</h1>
-            <p>Your registered library details and the owner name that appears on receipts and invoices.</p>
+            <h1>{{ $onboarding ? __('A few details to make it yours') : __('Library profile') }}</h1>
+            <p>{{ __('Your registered library details and the owner name that appears on receipts and invoices.') }}</p>
         </div>
     </header>
 
@@ -44,14 +44,14 @@
                     @if(!empty($library->library_no))
                         <span class="lpg-tag is-acc"><x-lb-icon name="hash" />{{ $library->library_no }}</span>
                     @endif
-                    <span class="lpg-tag is-ok"><x-lb-icon name="circle-check" />Verified</span>
+                    <span class="lpg-tag is-ok"><x-lb-icon name="circle-check" />{{ __('Verified') }}</span>
                 </div>
             </div>
         </div>
 
         <dl class="lpf-facts">
             <div>
-                <dt><x-lb-icon name="mail" />Email</dt>
+                <dt><x-lb-icon name="mail" />{{ __('Email') }}</dt>
                 <dd>{{ $library->email ?: '—' }}</dd>
             </div>
             <div>
@@ -59,12 +59,12 @@
                 <dd>{{ $library->library_mobile ? '+91 ' . $library->library_mobile : '—' }}</dd>
             </div>
             <div>
-                <dt><x-lb-icon name="user-round" />Owner</dt>
-                <dd>{{ $library->library_owner ?: 'Not set yet' }}</dd>
+                <dt><x-lb-icon name="user-round" />{{ __('Owner') }}</dt>
+                <dd>{{ $library->library_owner ?: __('Not set yet') }}</dd>
             </div>
         </dl>
 
-        <p class="lpf-lock"><x-lb-icon name="lock" />Name, email and WhatsApp number are verified and locked. To change them, contact Libraro support.</p>
+        <p class="lpf-lock"><x-lb-icon name="lock" />{{ __('Name, email and WhatsApp number are verified and locked. To change them, contact Libraro support.') }}</p>
     </section>
 
     {{-- editable --}}
@@ -78,32 +78,32 @@
             <div class="lef-sec-h">
                 <span class="lef-sec-ic is-violet"><x-lb-icon name="user-cog" /></span>
                 <div>
-                    <h4>Owner details</h4>
-                    <p>The primary contact person for this library.</p>
+                    <h4>{{ __('Owner details') }}</h4>
+                    <p>{{ __('The primary contact person for this library.') }}</p>
                 </div>
             </div>
 
             <div class="lef-f @error('library_owner') is-bad @enderror">
-                <label for="library_owner">Owner full name <i>*</i></label>
+                <label for="library_owner">{{ __('Owner full name') }} <i>*</i></label>
                 <div class="lef-in">
                     <x-lb-icon name="user-round" />
                     <input type="text" class="char-only @error('library_owner') is-invalid @enderror" name="library_owner" id="library_owner"
-                        value="{{ old('library_owner', $library->library_owner ?? '') }}" placeholder="e.g. Rahul Sharma" autocomplete="name" required maxlength="255">
+                        value="{{ old('library_owner', $library->library_owner ?? '') }}" placeholder="{{ __('e.g. Rahul Sharma') }}" autocomplete="name" required maxlength="255">
                 </div>
                 @error('library_owner')
                     <p class="lef-err">{{ $message }}</p>
                 @else
-                    <p class="lef-hint">Printed on receipts, invoices and messages sent to learners.</p>
+                    <p class="lef-hint">{{ __('Printed on receipts, invoices and messages sent to learners.') }}</p>
                 @enderror
             </div>
         </section>
 
         <div class="lpg-save">
-            <p>{{ $onboarding ? 'Next: configure seats, shifts and fees.' : 'Only the owner name can be changed here.' }}</p>
+            <p>{{ $onboarding ? __('Next: configure seats, shifts and fees.') : __('Only the owner name can be changed here.') }}</p>
             @unless($onboarding)
-                <a href="{{ route('library.master') }}" class="lp-btn lp-btn--ghost">Cancel</a>
+                <a href="{{ route('library.master') }}" class="lp-btn lp-btn--ghost">{{ __('Cancel') }}</a>
             @endunless
-            <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />{{ $onboarding ? 'Save & continue' : 'Save' }}</button>
+            <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />{{ $onboarding ? __('Save & continue') : __('Save') }}</button>
         </div>
     </form>
 </div>

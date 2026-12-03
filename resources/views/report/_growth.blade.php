@@ -8,47 +8,47 @@
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="users" /></span>
             <span class="lpg-tag {{ $tot['net'] >= 0 ? 'is-ok' : 'is-bad' }}"><x-lb-icon name="{{ $tot['net'] >= 0 ? 'trending-up' : 'trending-down' }}" />{{ $tot['net'] >= 0 ? '+' : '' }}{{ $tot['net'] }}</span>
         </div>
-        <span>Active members now</span>
+        <span>{{ __('Active members now') }}</span>
         <b>{{ $last['active'] }}</b>
-        <small>net change since {{ $months->first()['date']->format('M Y') }}</small>
+        <small>{{ __('net change since :date', ['date' => $months->first()['date']->format('M Y')]) }}</small>
     </div>
     <div class="rpt-kpi is-ok">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="user-plus" /></span></div>
-        <span>New members</span>
+        <span>{{ __('New members') }}</span>
         <b>{{ $tot['new'] }}</b>
-        <small>{{ round($tot['new'] / max(1, $months->count()), 1) }} per month</small>
+        <small>{{ __(':num per month', ['num' => round($tot['new'] / max(1, $months->count()), 1)]) }}</small>
     </div>
     <div class="rpt-kpi is-violet">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="refresh-cw" /></span></div>
-        <span>Renewal rate</span>
+        <span>{{ __('Renewal rate') }}</span>
         <b>{{ is_null($tot['rate']) ? '—' : $tot['rate'] . '%' }}</b>
-        <small>{{ $tot['ended'] - $tot['lost'] }} of {{ $tot['ended'] }} plans renewed</small>
+        <small>{{ __(':done of :total plans renewed', ['done' => $tot['ended'] - $tot['lost'], 'total' => $tot['ended']]) }}</small>
     </div>
     <div class="rpt-kpi is-bad">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="user-x" /></span></div>
-        <span>Left</span>
+        <span>{{ __('Left') }}</span>
         <b>{{ $tot['lost'] }}</b>
-        <small>did not renew</small>
+        <small>{{ __('did not renew') }}</small>
     </div>
     <div class="rpt-kpi is-warn">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="hourglass" /></span></div>
-        <span>Average stay</span>
-        <b>{{ $tot['avg_months'] }} <small>mo</small></b>
-        <small>worth {{ rptInr($tot['ltv']) }} per member</small>
+        <span>{{ __('Average stay') }}</span>
+        <b>{{ $tot['avg_months'] }} <small>{{ __('mo') }}</small></b>
+        <small>{{ __('worth :amount per member', ['amount' => rptInr($tot['ltv'])]) }}</small>
     </div>
 </div>
 
 <section class="rpt-chart">
     <div class="rpt-chart-h">
         <div>
-            <h2>Joins vs leavers</h2>
-            <p>Blue and green add members, red is members you lost.</p>
+            <h2>{{ __('Joins vs leavers') }}</h2>
+            <p>{{ __('Blue and green add members, red is members you lost.') }}</p>
         </div>
-        <div class="rpt-legend"><span><i class="c-new"></i>New</span><span><i class="c-ren"></i>Renewed</span><span><i class="c-lost"></i>Left</span></div>
+        <div class="rpt-legend"><span><i class="c-new"></i>{{ __('New') }}</span><span><i class="c-ren"></i>{{ __('Renewed') }}</span><span><i class="c-lost"></i>{{ __('Left') }}</span></div>
     </div>
     <div class="rpt-cols">
         @foreach($months as $m)
-            <div class="rpt-col {{ $m['date']->isSameMonth(now()) ? 'is-now' : '' }}" title="{{ $m['date']->format('M Y') }} · New {{ $m['new'] }} · Renewed {{ $m['renew'] }} · Left {{ $m['lost'] }}">
+            <div class="rpt-col {{ $m['date']->isSameMonth(now()) ? 'is-now' : '' }}" title="{{ $m['date']->format('M Y') }} · {{ __('New') }} {{ $m['new'] }} · {{ __('Renewed') }} {{ $m['renew'] }} · {{ __('Left') }} {{ $m['lost'] }}">
                 <i class="c-new" style="height: {{ round($m['new'] / $max * 100, 1) }}%"></i>
                 <i class="c-ren" style="height: {{ round($m['renew'] / $max * 100, 1) }}%"></i>
                 <i class="c-lost" style="height: {{ round($m['lost'] / $max * 100, 1) }}%"></i>
@@ -62,21 +62,21 @@
     <p class="rpt-insight {{ $tot['rate'] < 60 ? 'is-warn' : 'is-ok' }}">
         <x-lb-icon name="sparkles" />
         <span>
-            <b>{{ $tot['rate'] }}%</b> of members renew when their plan ends.
+            {!! __(':rate of members renew when their plan ends.', ['rate' => '<b>' . e($tot['rate']) . '%</b>']) !!}
             @if($tot['rate'] < 60)
-                Lifting this by 10 points keeps about <b>{{ max(1, (int) round($tot['ended'] * 0.1)) }}</b> more members — reminders from the Renewals report are the fastest way.
+                {!! __('Lifting this by 10 points keeps about :num more members — reminders from the Renewals report are the fastest way.', ['num' => '<b>' . e(max(1, (int) round($tot['ended'] * 0.1))) . '</b>']) !!}
             @else
-                That’s healthy — keep reminding members 2–3 days before expiry.
+                {{ __('That’s healthy — keep reminding members 2–3 days before expiry.') }}
             @endif
-            A member stays {{ $tot['avg_months'] }} months on average.
+            {{ __('A member stays :num months on average.', ['num' => $tot['avg_months']]) }}
         </span>
     </p>
 @endif
 
-<div class="rpt-sec">Month by month</div>
+<div class="rpt-sec">{{ __('Month by month') }}</div>
 <div class="rpt-tbl-wrap">
     <table class="rpt-tbl">
-        <thead><tr><th>Month</th><th>New</th><th>Renewed</th><th>Plans ended</th><th>Left</th><th>Renewal rate</th><th>Active at month end</th></tr></thead>
+        <thead><tr><th>{{ __('Month') }}</th><th>{{ __('New') }}</th><th>{{ __('Renewed') }}</th><th>{{ __('Plans ended') }}</th><th>{{ __('Left') }}</th><th>{{ __('Renewal rate') }}</th><th>{{ __('Active at month end') }}</th></tr></thead>
         <tbody>
             @foreach($months->reverse() as $m)
                 <tr class="{{ $m['date']->isSameMonth(now()) ? 'is-now' : '' }}" data-csv="{{ json_encode(['Month' => $m['date']->format('M Y'), 'New' => $m['new'], 'Renewed' => $m['renew'], 'Plans ended' => $m['ended'], 'Left' => $m['lost'], 'Renewal rate %' => $m['rate'], 'Active' => $m['active']]) }}">

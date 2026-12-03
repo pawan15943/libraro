@@ -39,7 +39,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    <link rel="stylesheet" href="{{ asset('public/css/home-style.css')}}">
+    <link rel="stylesheet" href="{{ asset('public/css/home-style.css') }}?v={{ @filemtime(public_path('css/home-style.css')) }}">
 </head>
 
 

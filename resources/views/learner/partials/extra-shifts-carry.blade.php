@@ -23,14 +23,14 @@
 @if($carrySlots->isNotEmpty())
     <div class="lp-carry" data-carry-shifts data-main-seat="{{ $carryDetail->seat_no }}" data-times='@json($carryTimes)'>
         <div class="lp-carry-h">
-            <b>Shifts in this booking</b>
-            <small>{{ $carrySlots->count() + 1 }} shifts · one plan and payment</small>
+            <b>{{ __('Shifts in this booking') }}</b>
+            <small>{{ __(':n shifts · one plan and payment', ['n' => $carrySlots->count() + 1]) }}</small>
         </div>
         <div class="lp-carry-row is-main">
             <span class="lp-carry-no">1</span>
             <span class="lp-carry-t">
                 <b data-carry-main-name>{{ optional($carryMainType)->name }}</b>
-                <small>Seat {{ $carrySeat($carryDetail->seat_no) }} · <span data-carry-main-time>{{ $carryMainType ? $carryTime($carryMainType->start_time) . ' – ' . $carryTime($carryMainType->end_time) : '' }}</span> · main shift, chosen above</small>
+                <small>{{ __('Seat :no', ['no' => $carrySeat($carryDetail->seat_no)]) }} · <span data-carry-main-time>{{ $carryMainType ? $carryTime($carryMainType->start_time) . ' – ' . $carryTime($carryMainType->end_time) : '' }}</span> · {{ __('main shift, chosen above') }}</small>
             </span>
         </div>
         @foreach($carrySlots as $i => $slot)
@@ -38,11 +38,11 @@
                 <span class="lp-carry-no">{{ $i + 2 }}</span>
                 <span class="lp-carry-t">
                     <b>{{ optional($slot->planType)->name }}</b>
-                    <small>Seat {{ $carrySeat($slot->seat_no) }} · {{ $slot->planType ? $carryTime($slot->planType->start_time) . ' – ' . $carryTime($slot->planType->end_time) : '' }} · ₹{{ rtrim(rtrim(number_format((float) $slot->price, 2, '.', ','), '0'), '.') }} now</small>
+                    <small>{{ __('Seat :no', ['no' => $carrySeat($slot->seat_no)]) }} · {{ $slot->planType ? $carryTime($slot->planType->start_time) . ' – ' . $carryTime($slot->planType->end_time) : '' }} · {{ __('₹:amount now', ['amount' => rtrim(rtrim(number_format((float) $slot->price, 2, '.', ','), '0'), '.')]) }}</small>
                 </span>
-                <span class="lp-carry-x"><input type="checkbox" name="drop_slot_ids[]" value="{{ $slot->id }}"><em>Remove</em></span>
+                <span class="lp-carry-x"><input type="checkbox" name="drop_slot_ids[]" value="{{ $slot->id }}"><em>{{ __('Remove') }}</em></span>
             </label>
         @endforeach
-        <p class="lp-carry-note">The plan price above covers every kept shift for the selected plan. A main shift that overlaps a kept shift on the same seat can't be chosen; remove that shift first.</p>
+        <p class="lp-carry-note">{{ __("The plan price above covers every kept shift for the selected plan. A main shift that overlaps a kept shift on the same seat can't be chosen; remove that shift first.") }}</p>
     </div>
 @endif

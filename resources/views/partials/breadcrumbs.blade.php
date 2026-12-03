@@ -20,9 +20,9 @@
             }
         @endphp
         <div class="lp-title-row">
-            <h4>{{ $lpTitle }}@if($lpTitleNote)<small class="lp-title-note">{{ $lpTitleNote }}</small>@endif</h4>
+            <h4>{{ __($lpTitle) }}@if($lpTitleNote)<small class="lp-title-note">{{ __($lpTitleNote) }}</small>@endif</h4>
             @if($lpShowBack)
-            <a href="{{ $lpBackUrl }}" class="lp-back" title="Back" aria-label="Back"><x-lb-icon name="arrow-left" /><span>Back</span></a>
+            <a href="{{ $lpBackUrl }}" class="lp-back" title="{{ __('Back') }}" aria-label="{{ __('Back') }}"><x-lb-icon name="arrow-left" /><span>{{ __('Back') }}</span></a>
             @endif
         </div>
         <nav aria-label="breadcrumb">
@@ -31,9 +31,9 @@
              
                 @foreach($breadcrumb as $name => $link)
                 @if($loop->last)
-                <li class="breadcrumb-item active" aria-current="page">{{ $name }}</li>
+                <li class="breadcrumb-item active" aria-current="page">{{ __($name) }}</li>
                 @else
-                <li class="breadcrumb-item"><a href="{{ $link }}">{{ $name }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ $link }}">{{ __($name) }}</a></li>
                 @endif
                 @endforeach
                    

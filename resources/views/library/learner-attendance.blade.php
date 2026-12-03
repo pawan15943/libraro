@@ -27,9 +27,9 @@
     $asPrev = $asDay->copy()->subDay()->format('d/m/Y');
     $asNext = $asDay->copy()->addDay()->format('d/m/Y');
     $asStates = [
-        'in' => ['tag' => $asToday ? 'INSIDE' : 'PRESENT', 'icon' => 'log-in', 'cls' => 'in'],
-        'out' => ['tag' => 'LEFT', 'icon' => 'log-out', 'cls' => 'out'],
-        'late' => ['tag' => 'ABSENT', 'icon' => 'clock-alert', 'cls' => 'late'],
+        'in' => ['tag' => $asToday ? __('INSIDE') : __('PRESENT'), 'icon' => 'log-in', 'cls' => 'in'],
+        'out' => ['tag' => __('LEFT'), 'icon' => 'log-out', 'cls' => 'out'],
+        'late' => ['tag' => __('ABSENT'), 'icon' => 'clock-alert', 'cls' => 'late'],
     ];
     $asTone = fn ($n) => ['is-blue', 'is-green', 'is-amber', 'is-violet', 'is-rose'][abs(crc32((string) $n)) % 5];
 @endphp
@@ -39,46 +39,46 @@
     {{-- day + search --}}
     <form action="{{ route('get.learner.attendance') }}" method="GET" id="attendanceFilterForm" class="lam-bar" role="search">
         <div class="lam-day">
-            <a href="{{ route('get.learner.attendance', array_filter(['date' => $asPrev, 'search' => request('search')])) }}" class="lam-daybtn" aria-label="Previous day"><x-lb-icon name="chevron-left" /></a>
+            <a href="{{ route('get.learner.attendance', array_filter(['date' => $asPrev, 'search' => request('search')])) }}" class="lam-daybtn" aria-label="{{ __('Previous day') }}"><x-lb-icon name="chevron-left" /></a>
             <label class="lam-date">
                 <x-lb-icon name="calendar-days" />
-                <span class="lam-date-t"><small>{{ $asToday ? 'Today' : $asDay->format('l') }}</small><b>{{ $asDay->format('j M Y') }}</b></span>
-                <input type="text" name="date" id="attendance_date" value="{{ $selectedDateFormatted }}" readonly aria-label="Choose date">
+                <span class="lam-date-t"><small>{{ $asToday ? __('Today') : $asDay->translatedFormat('l') }}</small><b>{{ $asDay->format('j M Y') }}</b></span>
+                <input type="text" name="date" id="attendance_date" value="{{ $selectedDateFormatted }}" readonly aria-label="{{ __('Choose date') }}">
             </label>
-            <a href="{{ route('get.learner.attendance', array_filter(['date' => $asNext, 'search' => request('search')])) }}" class="lam-daybtn" aria-label="Next day"><x-lb-icon name="chevron-right" /></a>
-            @unless($asToday)<a href="{{ route('get.learner.attendance', array_filter(['search' => request('search')])) }}" class="lam-todaybtn">Today</a>@endunless
+            <a href="{{ route('get.learner.attendance', array_filter(['date' => $asNext, 'search' => request('search')])) }}" class="lam-daybtn" aria-label="{{ __('Next day') }}"><x-lb-icon name="chevron-right" /></a>
+            @unless($asToday)<a href="{{ route('get.learner.attendance', array_filter(['search' => request('search')])) }}" class="lam-todaybtn">{{ __('Today') }}</a>@endunless
         </div>
         <label class="lam-search">
             <x-lb-icon name="search" />
-            <input type="search" name="search" id="attendance_search" placeholder="Search name or seat" value="{{ request('search') }}" autocomplete="off">
+            <input type="search" name="search" id="attendance_search" placeholder="{{ __('Search name or seat') }}" value="{{ request('search') }}" autocomplete="off">
         </label>
     </form>
 
     @if($asPeople->isNotEmpty())
     {{-- counts: tap to filter --}}
-    <div class="lpd-pv-tabs" role="tablist" aria-label="Filter by status">
-        <button type="button" class="lpd-pv-tab {{ $asFilter === 'all' ? 'is-on' : '' }}" data-f="all" role="tab"><b>{{ $asCounts['all'] }}</b><span><i></i>All</span></button>
-        <button type="button" class="lpd-pv-tab lpd-pv-tab--in {{ $asFilter === 'in' ? 'is-on' : '' }}" data-f="in" role="tab"><b>{{ $asCounts['in'] }}</b><span><i></i>{{ $asToday ? 'Inside' : 'No out' }}</span></button>
-        <button type="button" class="lpd-pv-tab lpd-pv-tab--out {{ $asFilter === 'out' ? 'is-on' : '' }}" data-f="out" role="tab"><b>{{ $asCounts['out'] }}</b><span><i></i>Left</span></button>
-        <button type="button" class="lpd-pv-tab lpd-pv-tab--late {{ $asFilter === 'late' ? 'is-on' : '' }}" data-f="late" role="tab"><b>{{ $asCounts['late'] }}</b><span><i></i>Absent</span></button>
+    <div class="lpd-pv-tabs" role="tablist" aria-label="{{ __('Filter by status') }}">
+        <button type="button" class="lpd-pv-tab {{ $asFilter === 'all' ? 'is-on' : '' }}" data-f="all" role="tab"><b>{{ $asCounts['all'] }}</b><span><i></i>{{ __('All') }}</span></button>
+        <button type="button" class="lpd-pv-tab lpd-pv-tab--in {{ $asFilter === 'in' ? 'is-on' : '' }}" data-f="in" role="tab"><b>{{ $asCounts['in'] }}</b><span><i></i>{{ $asToday ? __('Inside') : __('No out') }}</span></button>
+        <button type="button" class="lpd-pv-tab lpd-pv-tab--out {{ $asFilter === 'out' ? 'is-on' : '' }}" data-f="out" role="tab"><b>{{ $asCounts['out'] }}</b><span><i></i>{{ __('Left') }}</span></button>
+        <button type="button" class="lpd-pv-tab lpd-pv-tab--late {{ $asFilter === 'late' ? 'is-on' : '' }}" data-f="late" role="tab"><b>{{ $asCounts['late'] }}</b><span><i></i>{{ __('Absent') }}</span></button>
     </div>
 
     <div class="lpd-att-list" id="lasList">
         @foreach($asPeople->groupBy('shift') as $shiftKey => $group)
         @php
-            $sh = $asShifts->get($shiftKey, ['name' => 'General', 'time' => '']);
+            $sh = $asShifts->get($shiftKey, ['name' => __('General'), 'time' => '']);
             $gc = ['in' => $group->where('state', 'in')->count(), 'out' => $group->where('state', 'out')->count(), 'late' => $group->where('state', 'late')->count()];
         @endphp
         <div class="lpd-pv-g" data-group>
             <div class="lpd-pv-gh"><x-lb-icon name="clock-3" /><b>{{ $sh['name'] }}</b><small>{{ $sh['time'] }}</small>
-                <span><em class="lpd-att-in">{{ $gc['in'] }} in</em><em class="lpd-att-out">{{ $gc['out'] }} left</em><em class="lpd-att-late">{{ $gc['late'] }} absent</em></span></div>
+                <span><em class="lpd-att-in">{{ __(':count in', ['count' => $gc['in']]) }}</em><em class="lpd-att-out">{{ __(':count left', ['count' => $gc['out']]) }}</em><em class="lpd-att-late">{{ __(':count absent', ['count' => $gc['late']]) }}</em></span></div>
             @foreach($group as $p)
             @php
                 $st = $asStates[$p['state']];
                 $n = count($p['punches']);
                 $isLive = $p['state'] === 'in' && $asToday;
-                $time = $p['state'] === 'late' ? 'Absent' : $asDur($asInside($p), $isLive);
-                $sub = $p['state'] === 'in' ? ($asToday ? 'inside now · live' : 'no out punch') : ($p['state'] === 'out' ? 'total time inside' : 'no punch');
+                $time = $p['state'] === 'late' ? __('Absent') : $asDur($asInside($p), $isLive);
+                $sub = $p['state'] === 'in' ? ($asToday ? __('inside now · live') : __('no out punch')) : ($p['state'] === 'out' ? __('total time inside') : __('no punch'));
                 $q = strtolower($p['name'] . ' ' . $p['seat']);
             @endphp
             <article class="lpd-pc lpd-pc--{{ $st['cls'] }}" data-st="{{ $p['state'] }}" data-q="{{ $q }}" @if($isLive) data-live="{{ $p['punches'][$n - 1] }}" data-base="{{ $asInside($p) - ($asNow - $p['punches'][$n - 1]) }}" @endif>
@@ -87,7 +87,7 @@
                     <div class="lpd-pc-top">
                         <span class="lpd-pc-avw">
                             <span class="lp-face {{ $asTone($p['name']) }} lpd-pc-av">@if($p['img'])<img src="{{ $p['img'] }}" alt="" loading="lazy">@else{{ $p['initials'] }}@endif</span>
-                            @if(!empty($p['alert']))<i class="lpd-pc-blink is-{{ $p['alert'] }}" title="{{ $p['alert'] === 'due' ? 'Fee overdue' : 'Plan expired · in extension' }}"></i>@endif
+                            @if(!empty($p['alert']))<i class="lpd-pc-blink is-{{ $p['alert'] }}" title="{{ $p['alert'] === 'due' ? __('Fee overdue') : __('Plan expired · in extension') }}"></i>@endif
                         </span>
                         <a href="{{ $p['url'] }}" class="lpd-pc-n"><b>{{ $p['name'] }}@if(!empty($p['plan'])) <em class="lpd-pc-plan is-{{ $p['plan']['tone'] }}">{{ $p['plan']['label'] }}</em>@endif</b><small><strong>{{ $p['seat'] }}</strong> · {{ $sh['name'] }} <strong>{{ $sh['time'] }}</strong></small></a>
                         <span class="lpd-pc-d"><b data-time>{{ $time }}</b><small>{{ $sub }}</small></span>
@@ -95,17 +95,17 @@
                     <div class="lpd-pc-f">
                         <div class="lpd-pc-chips">
                             @if(!$n)
-                                <span class="lpd-pn lpd-pn--late"><x-lb-icon name="clock" />Booked · {{ $sh['time'] ?: 'no punch yet' }}</span>
+                                <span class="lpd-pn lpd-pn--late"><x-lb-icon name="clock" />{{ __('Booked') }} · {{ $sh['time'] ?: __('no punch yet') }}</span>
                             @else
-                                <span class="lpd-pn lpd-pn--in {{ $n === 1 ? 'is-last' : '' }}"><x-lb-icon name="log-in" /><small>FIRST</small>IN <b>{{ $asTm($p['punches'][0]) }}</b></span>
+                                <span class="lpd-pn lpd-pn--in {{ $n === 1 ? 'is-last' : '' }}"><x-lb-icon name="log-in" /><small>{{ __('FIRST') }}</small>{{ __('IN') }} <b>{{ $asTm($p['punches'][0]) }}</b></span>
                                 @if($n > 1)
                                     @php $lastIn = ($n - 1) % 2 === 0; @endphp
                                     <span class="lpd-pn-sep">@if($n > 2)<em>+{{ $n - 2 }}</em>@endif</span>
-                                    <span class="lpd-pn {{ $lastIn ? 'lpd-pn--in' : 'lpd-pn--out' }} is-last"><x-lb-icon :name="$lastIn ? 'log-in' : 'log-out'" /><small>LAST</small>{{ $lastIn ? 'IN' : 'OUT' }} <b>{{ $asTm($p['punches'][$n - 1]) }}</b></span>
+                                    <span class="lpd-pn {{ $lastIn ? 'lpd-pn--in' : 'lpd-pn--out' }} is-last"><x-lb-icon :name="$lastIn ? 'log-in' : 'log-out'" /><small>{{ __('LAST') }}</small>{{ $lastIn ? __('IN') : __('OUT') }} <b>{{ $asTm($p['punches'][$n - 1]) }}</b></span>
                                 @endif
                             @endif
                         </div>
-                        <a href="{{ $p['url'] }}" class="lpd-pc-all" title="All punches" aria-label="All punches of {{ $p['name'] }}"><x-lb-icon name="list-tree" />@if($n)<i>{{ $n }}</i>@endif</a>
+                        <a href="{{ $p['url'] }}" class="lpd-pc-all" title="{{ __('All punches') }}" aria-label="{{ __('All punches of :name', ['name' => $p['name']]) }}"><x-lb-icon name="list-tree" />@if($n)<i>{{ $n }}</i>@endif</a>
                     </div>
                 </div>
             </article>
@@ -113,13 +113,13 @@
         </div>
         @endforeach
     </div>
-    <div class="lam-none" id="lasNone" hidden><x-lb-icon name="search" /><b>No learner matches</b><span>Try another name, seat or status.</span></div>
+    <div class="lam-none" id="lasNone" hidden><x-lb-icon name="search" /><b>{{ __('No learner matches') }}</b><span>{{ __('Try another name, seat or status.') }}</span></div>
     @else
     <div class="lam-none">
         <x-lb-icon name="users-round" />
-        <b>No learners on this day</b>
-        <span>No member held a plan on {{ $asDay->format('j M Y') }}.</span>
-        <a href="{{ route('get.learner.attendance') }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="rotate-ccw" />Back to today</a>
+        <b>{{ __('No learners on this day') }}</b>
+        <span>{{ __('No member held a plan on :date.', ['date' => $asDay->format('j M Y')]) }}</span>
+        <a href="{{ route('get.learner.attendance') }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="rotate-ccw" />{{ __('Back to today') }}</a>
     </div>
     @endif
 </div>

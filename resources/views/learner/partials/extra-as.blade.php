@@ -4,10 +4,10 @@
      $exId: unique suffix for the ids --}}
 @if(extraAsPriceAllowed())
 <div class="lb-extra" data-extra-as hidden>
-    <span class="lb-extra-k">Extra <b data-extra-amt>₹0</b> is</span>
+    <span class="lb-extra-k">{{ __('Extra') }} <b data-extra-amt>₹0</b> {{ __('is') }}</span>
     <div class="lb-extra-opts" role="radiogroup">
-        <label><input type="radio" name="extra_as" value="advance" checked><span><b>Advance</b><small>used on the next renewal</small></span></label>
-        <label><input type="radio" name="extra_as" value="price"><span><b>Higher price</b><small>this plan costs <em data-extra-total>₹0</em></small></span></label>
+        <label><input type="radio" name="extra_as" value="advance" checked><span><b>{{ __('Advance') }}</b><small>{{ __('used on the next renewal') }}</small></span></label>
+        <label><input type="radio" name="extra_as" value="price"><span><b>{{ __('Higher price') }}</b><small>{{ __('this plan costs') }} <em data-extra-total>₹0</em></small></span></label>
     </div>
 </div>
 @endif

@@ -23,9 +23,9 @@
     @php $vtActive = 0; @endphp
 <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Enquiries</span></div>
-            <h1>Website enquiries</h1>
-            <p>People who asked about a seat from your public library page. Reply quickly — the first library to call usually wins.</p>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Enquiries') }}</span></div>
+            <h1>{{ __('Website enquiries') }}</h1>
+            <p>{{ __('People who asked about a seat from your public library page. Reply quickly — the first library to call usually wins.') }}</p>
         </div>
         <div class="lpg-head-r">@include('partials.view-toggles', ['vt' => ['counts', 'filters'], 'vtActive' => $vtActive])</div>
     </header>
@@ -33,36 +33,36 @@
     <div class="lpg-stats" data-vt="counts">
         <div class="lpg-stat">
             <span class="lpg-stat-ic"><x-lb-icon name="inbox" /></span>
-            <span>All enquiries</span>
+            <span>{{ __('All enquiries') }}</span>
             <b>{{ $total }}</b>
         </div>
         <div class="lpg-stat is-ok">
             <span class="lpg-stat-ic"><x-lb-icon name="bell-ring" /></span>
-            <span>Today</span>
+            <span>{{ __('Today') }}</span>
             <b>{{ $today }}</b>
         </div>
         <div class="lpg-stat is-violet">
             <span class="lpg-stat-ic"><x-lb-icon name="calendar-range" /></span>
-            <span>This month</span>
+            <span>{{ __('This month') }}</span>
             <b>{{ $month }}</b>
         </div>
         <div class="lpg-stat is-warn">
             <span class="lpg-stat-ic"><x-lb-icon name="clock" /></span>
-            <span>Most asked shift</span>
+            <span>{{ __('Most asked shift') }}</span>
             <b title="{{ $topShift }}">{{ $topShift ?: '—' }}</b>
         </div>
     </div>
 
     @if($total)
         <div class="lpg-tools lenq-tools">
-            <div class="lpg-seg" role="group" aria-label="When" data-vt="filters">
-                <button type="button" class="lpg-seg-b is-on" data-when="all">All<span class="lpg-n">{{ $total }}</span></button>
-                <button type="button" class="lpg-seg-b" data-when="today">Today<span class="lpg-n">{{ $today }}</span></button>
-                <button type="button" class="lpg-seg-b" data-when="month">This month<span class="lpg-n">{{ $month }}</span></button>
+            <div class="lpg-seg" role="group" aria-label="{{ __('When') }}" data-vt="filters">
+                <button type="button" class="lpg-seg-b is-on" data-when="all">{{ __('All') }}<span class="lpg-n">{{ $total }}</span></button>
+                <button type="button" class="lpg-seg-b" data-when="today">{{ __('Today') }}<span class="lpg-n">{{ $today }}</span></button>
+                <button type="button" class="lpg-seg-b" data-when="month">{{ __('This month') }}<span class="lpg-n">{{ $month }}</span></button>
             </div>
             <label class="lpg-search">
                 <x-lb-icon name="search" />
-                <input type="search" id="enqSearch" placeholder="Search name, mobile or message" autocomplete="off">
+                <input type="search" id="enqSearch" placeholder="{{ __('Search name, mobile or message') }}" autocomplete="off">
             </label>
         </div>
 
@@ -84,7 +84,7 @@
                     <div class="lpg-row-t">
                         <div class="lenq-top">
                             <b>{{ ucwords(strtolower($e->name)) }}</b>
-                            @if($at && $at->isToday())<span class="lpg-tag is-ok">New</span>@endif
+                            @if($at && $at->isToday())<span class="lpg-tag is-ok">{{ __('New') }}</span>@endif
                         </div>
                         <small>
                             @if($e->mobile)<span><a href="tel:+91{{ $phone }}" class="lenq-tel">+91 {{ $e->mobile }}</a></span>@endif
@@ -97,13 +97,13 @@
                     </div>
                     <div class="lenq-act">
                         @if($phone)
-                            <a href="https://wa.me/91{{ $phone }}?text={{ $wa }}" target="_blank" rel="noopener" class="lpg-round lenq-wa noLoader" title="Reply on WhatsApp" aria-label="Reply to {{ $e->name }} on WhatsApp"><x-lb-icon name="message-circle" /></a>
-                            <a href="tel:+91{{ $phone }}" class="lpg-round" title="Call" aria-label="Call {{ $e->name }}"><x-lb-icon name="phone" /></a>
+                            <a href="https://wa.me/91{{ $phone }}?text={{ $wa }}" target="_blank" rel="noopener" class="lpg-round lenq-wa noLoader" title="{{ __('Reply on WhatsApp') }}" aria-label="{{ __('Reply to :name on WhatsApp', ['name' => $e->name]) }}"><x-lb-icon name="message-circle" /></a>
+                            <a href="tel:+91{{ $phone }}" class="lpg-round" title="{{ __('Call') }}" aria-label="{{ __('Call :name', ['name' => $e->name]) }}"><x-lb-icon name="phone" /></a>
                         @endif
                         <form action="{{ route('library.enquiry.destroy', $e->id) }}" method="POST" class="lenq-del" data-name="{{ ucwords(strtolower($e->name)) }}">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="lpg-round is-bad" title="Delete" aria-label="Delete enquiry from {{ $e->name }}"><x-lb-icon name="trash" /></button>
+                            <button type="submit" class="lpg-round is-bad" title="{{ __('Delete') }}" aria-label="{{ __('Delete enquiry from :name', ['name' => $e->name]) }}"><x-lb-icon name="trash" /></button>
                         </form>
                     </div>
                 </article>
@@ -112,14 +112,14 @@
 
         <div class="lpg-empty" id="enqNone" hidden style="margin-top:12px">
             <span><x-lb-icon name="search" /></span>
-            <b>No enquiries match</b>
-            <p>Try another name or switch to “All”.</p>
+            <b>{{ __('No enquiries match') }}</b>
+            <p>{{ __('Try another name or switch to “All”.') }}</p>
         </div>
     @else
         <div class="lpg-empty" style="margin-top:14px">
             <span><x-lb-icon name="inbox" /></span>
-            <b>No enquiries yet</b>
-            <p>When someone asks about a seat from your public library page, it shows up here.</p>
+            <b>{{ __('No enquiries yet') }}</b>
+            <p>{{ __('When someone asks about a seat from your public library page, it shows up here.') }}</p>
         </div>
     @endif
 </div>
@@ -156,9 +156,9 @@
             e.preventDefault();
             var go = function () { f.dataset.ok = '1'; f.submit(); };
             if (window.Swal) {
-                Swal.fire({ title: 'Delete this enquiry?', text: 'From ' + f.dataset.name + '. This can’t be undone.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete', confirmButtonColor: '#de3b3d' })
+                Swal.fire({ title: lpT('Delete this enquiry?'), text: lpT('From :name. This can’t be undone.', {name: f.dataset.name}), icon: 'warning', showCancelButton: true, confirmButtonText: lpT('Delete'), cancelButtonText: lpT('Cancel'), confirmButtonColor: '#de3b3d' })
                     .then(function (r) { if (r.isConfirmed) go(); });
-            } else if (confirm('Delete the enquiry from ' + f.dataset.name + '?')) {
+            } else if (confirm(lpT('Delete the enquiry from :name?', {name: f.dataset.name}))) {
                 go();
             }
         });

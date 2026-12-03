@@ -1,6 +1,6 @@
 @extends('layouts.library')
 
-@section('title', 'Menu & Items')
+@section('title', __('Menu & Items'))
 
 @push('lp-styles')
 <link rel="stylesheet" href="{{ asset('public/css/lb-opform.css') }}?v={{ @filemtime(public_path('css/lb-opform.css')) }}">
@@ -12,7 +12,7 @@
 @include('ordering.partials.dialog')
 @php
     $inr = fn ($n) => '₹' . number_format((float) $n, (float) $n == floor((float) $n) ? 0 : 2);
-    $payShort = ['online' => 'Online', 'offline' => 'Counter', 'pay_later' => 'Pay later'];
+    $payShort = ['online' => __('Online'), 'offline' => __('Counter'), 'pay_later' => __('Pay later')];
     $reopen = $errors->any() ? (string) old('form_kind', '') : '';
 @endphp
 
@@ -27,54 +27,54 @@
                 <div class="modal-header">
                     <span class="lpg-ic is-ok"><x-lb-icon name="shapes" /></span>
                     <div>
-                        <h2 id="odCatTitle">New category</h2>
-                        <small>Learners browse the menu by category / श्रेणी</small>
+                        <h2 id="odCatTitle">{{ __('New category') }}</h2>
+                        <small>{{ __('Learners browse the menu by category / श्रेणी') }}</small>
                     </div>
-                    <button type="button" class="lpg-close" data-bs-dismiss="modal" aria-label="Close"><x-lb-icon name="x" /></button>
+                    <button type="button" class="lpg-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
                 </div>
                 <div class="modal-body">
                     @if ($errors->any() && $reopen === 'category')
                         <div class="lef-alert od-alert" role="alert">{{ $errors->first() }}</div>
                     @endif
                     <div class="lef-f">
-                        <label for="odCatName">Category name <i>*</i></label>
-                        <div class="lef-in"><x-lb-icon name="tag" /><input type="text" id="odCatName" name="name" maxlength="80" placeholder="e.g. Beverages" value="{{ $reopen === 'category' ? old('name') : '' }}" required></div>
+                        <label for="odCatName">{{ __('Category name') }} <i>*</i></label>
+                        <div class="lef-in"><x-lb-icon name="tag" /><input type="text" id="odCatName" name="name" maxlength="80" placeholder="{{ __('e.g. Beverages') }}" value="{{ $reopen === 'category' ? old('name') : '' }}" required></div>
                     </div>
                     <div class="lef-f od-mt">
-                        <label>Icon</label>
-                        <div class="od-icons" role="radiogroup" aria-label="Icon">
+                        <label>{{ __('Icon') }}</label>
+                        <div class="od-icons" role="radiogroup" aria-label="{{ __('Icon') }}">
                             @foreach ($icons as $ic)
                                 <label title="{{ $ic }}"><input type="radio" name="icon" value="{{ $ic }}" @checked(($reopen === 'category' ? old('icon') : 'shapes') === $ic)><span><x-lb-icon :name="$ic" /></span></label>
                             @endforeach
                         </div>
                     </div>
                     <div class="lef-f od-mt">
-                        <label>Payment methods allowed</label>
+                        <label>{{ __('Payment methods allowed') }}</label>
                         <div class="od-checks">
-                            <label><input type="checkbox" name="allow_online" value="1" checked><span>Online (UPI QR)</span></label>
-                            <label><input type="checkbox" name="allow_offline" value="1" checked><span>Pay at counter</span></label>
-                            <label><input type="checkbox" name="allow_pay_later" value="1" checked><span>Pay later</span></label>
+                            <label><input type="checkbox" name="allow_online" value="1" checked><span>{{ __('Online (UPI QR)') }}</span></label>
+                            <label><input type="checkbox" name="allow_offline" value="1" checked><span>{{ __('Pay at counter') }}</span></label>
+                            <label><input type="checkbox" name="allow_pay_later" value="1" checked><span>{{ __('Pay later') }}</span></label>
                         </div>
-                        <p class="lef-hint">A cart with items from many categories only shows the methods every category allows.</p>
+                        <p class="lef-hint">{{ __('A cart with items from many categories only shows the methods every category allows.') }}</p>
                     </div>
                     <div class="lef-grid od-mt">
                         <div class="lef-f">
-                            <label for="odCatSort">Position</label>
+                            <label for="odCatSort">{{ __('Position') }}</label>
                             <div class="lef-in"><x-lb-icon name="list" /><input type="number" id="odCatSort" name="sort_order" min="0" max="999" placeholder="1"></div>
                         </div>
                     </div>
                     <label class="od-switch">
                         <input type="checkbox" class="od-sw" role="switch" name="is_service" value="1">
-                        <span><b>Service request</b><small>Charging, locker, first-aid help… Learners send a request instead of buying a product.</small></span>
+                        <span><b>{{ __('Service request') }}</b><small>{{ __('Charging, locker, first-aid help… Learners send a request instead of buying a product.') }}</small></span>
                     </label>
                     <label class="od-switch">
                         <input type="checkbox" class="od-sw" role="switch" name="is_enabled" value="1" checked>
-                        <span><b>Show to learners</b><small>Turn off to hide the whole category for a while.</small></span>
+                        <span><b>{{ __('Show to learners') }}</b><small>{{ __('Turn off to hide the whole category for a while.') }}</small></span>
                     </label>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="lp-btn"><x-lb-icon name="check" />Save category</button>
+                    <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                    <button type="submit" class="lp-btn"><x-lb-icon name="check" />{{ __('Save category') }}</button>
                 </div>
         </form>
     </div>
@@ -91,54 +91,54 @@
                 <div class="modal-header">
                     <span class="lpg-ic is-ok"><x-lb-icon name="coffee" /></span>
                     <div>
-                        <h2 id="odItemTitle">New item</h2>
-                        <small>A product or service learners can order / ऑर्डर आइटम</small>
+                        <h2 id="odItemTitle">{{ __('New item') }}</h2>
+                        <small>{{ __('A product or service learners can order / ऑर्डर आइटम') }}</small>
                     </div>
-                    <button type="button" class="lpg-close" data-bs-dismiss="modal" aria-label="Close"><x-lb-icon name="x" /></button>
+                    <button type="button" class="lpg-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
                 </div>
                 <div class="modal-body">
                     @if ($errors->any() && $reopen === 'item')
                         <div class="lef-alert od-alert" role="alert">{{ $errors->first() }}</div>
                     @endif
                     <div class="lef-f">
-                        <label for="odItemCat">Category <i>*</i></label>
+                        <label for="odItemCat">{{ __('Category') }} <i>*</i></label>
                         <div class="lef-in"><x-lb-icon name="shapes" />
                             <select id="odItemCat" name="order_category_id" required>
                                 @foreach ($categories as $c)
-                                    <option value="{{ $c->id }}">{{ $c->name }}{{ $c->is_enabled ? '' : ' (hidden)' }}</option>
+                                    <option value="{{ $c->id }}">{{ $c->name }}{{ $c->is_enabled ? '' : ' (' . __('hidden') . ')' }}</option>
                                 @endforeach
                             </select>
                         </div>
                     </div>
                     <div class="lef-f od-mt">
-                        <label for="odItemName">Item name <i>*</i></label>
-                        <div class="lef-in"><x-lb-icon name="tag" /><input type="text" id="odItemName" name="name" maxlength="120" placeholder="e.g. Veg Sandwich" required></div>
+                        <label for="odItemName">{{ __('Item name') }} <i>*</i></label>
+                        <div class="lef-in"><x-lb-icon name="tag" /><input type="text" id="odItemName" name="name" maxlength="120" placeholder="{{ __('e.g. Veg Sandwich') }}" required></div>
                     </div>
                     <div class="lef-grid od-mt">
                         <div class="lef-f">
-                            <label for="odItemPrice">Price <i>*</i></label>
+                            <label for="odItemPrice">{{ __('Price') }} <i>*</i></label>
                             <div class="lef-in"><span class="lef-pre">₹</span><input type="number" id="odItemPrice" name="price" min="0" step="any" inputmode="decimal" placeholder="60" required></div>
                         </div>
                         <div class="lef-f">
-                            <label for="odItemUnit">Price per</label>
-                            <div class="lef-in"><x-lb-icon name="hash" /><input type="text" id="odItemUnit" name="price_unit" maxlength="30" placeholder="e.g. page, plate"></div>
+                            <label for="odItemUnit">{{ __('Price per') }}</label>
+                            <div class="lef-in"><x-lb-icon name="hash" /><input type="text" id="odItemUnit" name="price_unit" maxlength="30" placeholder="{{ __('e.g. page, plate') }}"></div>
                         </div>
                     </div>
                     <div class="lef-f od-mt">
-                        <label for="odItemDesc">Description</label>
-                        <div class="lef-in od-ta"><textarea id="odItemDesc" name="description" maxlength="500" rows="2" placeholder="Short line learners see under the name"></textarea></div>
+                        <label for="odItemDesc">{{ __('Description') }}</label>
+                        <div class="lef-in od-ta"><textarea id="odItemDesc" name="description" maxlength="500" rows="2" placeholder="{{ __('Short line learners see under the name') }}"></textarea></div>
                     </div>
                     <div class="lef-f od-mt">
-                        <label for="odItemImg">Photo</label>
+                        <label for="odItemImg">{{ __('Photo') }}</label>
                         <div class="od-img">
                             <span class="od-img-th" data-od-thumb><x-lb-icon name="image" /></span>
                             <input type="file" id="odItemImg" name="image" accept="image/jpeg,image/png,image/webp">
-                            <label class="od-img-rm" hidden><input type="checkbox" name="remove_image" value="1"> Remove photo</label>
+                            <label class="od-img-rm" hidden><input type="checkbox" name="remove_image" value="1"> {{ __('Remove photo') }}</label>
                         </div>
-                        <p class="lef-hint">JPG, PNG or WebP, up to 2 MB.</p>
+                        <p class="lef-hint">{{ __('JPG, PNG or WebP, up to 2 MB.') }}</p>
                     </div>
                     <div class="lef-f od-mt">
-                        <label>Can be ordered for</label>
+                        <label>{{ __('Can be ordered for') }}</label>
                         <div class="od-checks">
                             @foreach ($modes as $k => $label)
                                 <label><input type="checkbox" name="modes[]" value="{{ $k }}" checked><span>{{ $label }}</span></label>
@@ -147,25 +147,25 @@
                     </div>
                     <label class="od-switch">
                         <input type="checkbox" class="od-sw" role="switch" name="is_available" value="1" checked>
-                        <span><b>Available now</b><small>Out of stock? Turn off — learners see it greyed out and cannot add it.</small></span>
+                        <span><b>{{ __('Available now') }}</b><small>{{ __('Out of stock? Turn off — learners see it greyed out and cannot add it.') }}</small></span>
                     </label>
                     <label class="od-switch">
                         <input type="checkbox" class="od-sw" role="switch" name="is_featured" value="1">
-                        <span><b>Featured</b><small>Shown first on the learner's ordering page.</small></span>
+                        <span><b>{{ __('Featured') }}</b><small>{{ __("Shown first on the learner's ordering page.") }}</small></span>
                     </label>
                     <label class="od-switch">
                         <input type="checkbox" class="od-sw" role="switch" name="needs_upload" value="1">
-                        <span><b>Learner uploads a file</b><small>For printouts / photocopy: the learner attaches the document and picks copies, colour and sides.</small></span>
+                        <span><b>{{ __('Learner uploads a file') }}</b><small>{{ __('For printouts / photocopy: the learner attaches the document and picks copies, colour and sides.') }}</small></span>
                     </label>
                     <label class="od-switch">
                         <input type="checkbox" class="od-sw" role="switch" name="is_enabled" value="1" checked>
-                        <span><b>Show in menu</b><small>Turn off to hide the item without deleting it.</small></span>
+                        <span><b>{{ __('Show in menu') }}</b><small>{{ __('Turn off to hide the item without deleting it.') }}</small></span>
                     </label>
                     <input type="hidden" name="sort_order" value="0">
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="lp-btn"><x-lb-icon name="check" />Save item</button>
+                    <button type="button" class="lp-btn lp-btn--ghost" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                    <button type="submit" class="lp-btn"><x-lb-icon name="check" />{{ __('Save item') }}</button>
                 </div>
         </form>
     </div>
@@ -174,12 +174,12 @@
 <div class="lpg od">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <p>Everything learners can order from their seat, a cafeteria table or the counter — food, stationery, printing and services. Mark an item unavailable in one tap when it runs out.</p>
+            <p>{{ __('Everything learners can order from their seat, a cafeteria table or the counter — food, stationery, printing and services. Mark an item unavailable in one tap when it runs out.') }}</p>
         </div>
         <div class="lpg-head-r">
-            <button type="button" class="lp-btn lp-btn--ghost" data-od-cat-new><x-lb-icon name="shapes" />New category</button>
+            <button type="button" class="lp-btn lp-btn--ghost" data-od-cat-new><x-lb-icon name="shapes" />{{ __('New category') }}</button>
             @if ($categories->isNotEmpty())
-                <button type="button" class="lp-btn" data-od-item-new><x-lb-icon name="plus" />New item</button>
+                <button type="button" class="lp-btn" data-od-item-new><x-lb-icon name="plus" />{{ __('New item') }}</button>
             @endif
         </div>
     </header>
@@ -187,33 +187,33 @@
     @unless ($settings->is_enabled)
         <a class="od-note" href="{{ route('ordering.settings') }}">
             <x-lb-icon name="info" />
-            <span><b>Ordering is off for learners.</b> Add your items, then switch it on in Order Settings.</span>
+            <span><b>{{ __('Ordering is off for learners.') }}</b> {{ __('Add your items, then switch it on in Order Settings.') }}</span>
             <x-lb-icon name="chevron-right" />
         </a>
     @endunless
 
     <div class="lpg-stats">
-        <div class="lpg-stat"><span class="lpg-stat-ic"><x-lb-icon name="list" /></span><span>Items</span><b>{{ $stats['items'] }}</b><small>in {{ $stats['categories'] }} visible {{ \Illuminate\Support\Str::plural('category', $stats['categories']) }}</small></div>
-        <div class="lpg-stat is-ok"><span class="lpg-stat-ic"><x-lb-icon name="circle-check" /></span><span>Available</span><b>{{ $stats['available'] }}</b><small>learners can order these</small></div>
-        <div class="lpg-stat {{ $stats['off'] ? 'is-bad' : '' }}"><span class="lpg-stat-ic"><x-lb-icon name="ban" /></span><span>Unavailable</span><b>{{ $stats['off'] }}</b><small>out of stock right now</small></div>
+        <div class="lpg-stat"><span class="lpg-stat-ic"><x-lb-icon name="list" /></span><span>{{ __('Items') }}</span><b>{{ $stats['items'] }}</b><small>{{ trans_choice('in :count visible category|in :count visible categories', $stats['categories'], ['count' => $stats['categories']]) }}</small></div>
+        <div class="lpg-stat is-ok"><span class="lpg-stat-ic"><x-lb-icon name="circle-check" /></span><span>{{ __('Available') }}</span><b>{{ $stats['available'] }}</b><small>{{ __('learners can order these') }}</small></div>
+        <div class="lpg-stat {{ $stats['off'] ? 'is-bad' : '' }}"><span class="lpg-stat-ic"><x-lb-icon name="ban" /></span><span>{{ __('Unavailable') }}</span><b>{{ $stats['off'] }}</b><small>{{ __('out of stock right now') }}</small></div>
     </div>
 
     @if ($categories->isEmpty())
         <section class="lpg-empty">
             <span><x-lb-icon name="coffee" /></span>
-            <b>No category yet</b>
-            <p>Start with a category like Food or Stationery, then add its items.</p>
-            <button type="button" class="lp-btn" data-od-cat-new><x-lb-icon name="plus" />Create a category</button>
+            <b>{{ __('No category yet') }}</b>
+            <p>{{ __('Start with a category like Food or Stationery, then add its items.') }}</p>
+            <button type="button" class="lp-btn" data-od-cat-new><x-lb-icon name="plus" />{{ __('Create a category') }}</button>
         </section>
     @else
         <div class="od-bar">
-            <div class="od-chips" role="tablist" aria-label="Categories">
-                <button type="button" class="od-chip is-on" data-od-filter="all">All <em>{{ $stats['items'] }}</em></button>
+            <div class="od-chips" role="tablist" aria-label="{{ __('Categories') }}">
+                <button type="button" class="od-chip is-on" data-od-filter="all">{{ __('All') }} <em>{{ $stats['items'] }}</em></button>
                 @foreach ($categories as $c)
                     <button type="button" class="od-chip {{ $c->is_enabled ? '' : 'is-off' }}" data-od-filter="{{ $c->id }}"><x-lb-icon :name="$c->icon ?: 'shapes'" />{{ $c->name }} <em>{{ $c->items->count() }}</em></button>
                 @endforeach
             </div>
-            <label class="od-search"><x-lb-icon name="search" /><input type="search" placeholder="Search items" data-od-search aria-label="Search items"></label>
+            <label class="od-search"><x-lb-icon name="search" /><input type="search" placeholder="{{ __('Search items') }}" data-od-search aria-label="{{ __('Search items') }}"></label>
         </div>
 
         @foreach ($categories as $c)
@@ -231,25 +231,25 @@
                     <div class="od-cat-t">
                         <h3>{{ $c->name }}</h3>
                         <div class="od-tags">
-                            @unless ($c->is_enabled)<span class="lpg-tag is-bad">Hidden</span>@endunless
-                            @if ($c->is_service)<span class="lpg-tag is-acc">Service</span>@endif
+                            @unless ($c->is_enabled)<span class="lpg-tag is-bad">{{ __('Hidden') }}</span>@endunless
+                            @if ($c->is_service)<span class="lpg-tag is-acc">{{ __('Service') }}</span>@endif
                             <span class="lpg-tag">{{ collect($c->allowedPayments())->map(fn ($p) => $payShort[$p])->implode(' · ') }}</span>
                         </div>
                     </div>
                     <div class="od-cat-a">
-                        <button type="button" class="od-ibtn" data-od-item-new="{{ $c->id }}" title="Add item to {{ $c->name }}" aria-label="Add item to {{ $c->name }}"><x-lb-icon name="plus" /></button>
-                        <button type="button" class="od-ibtn" data-od-cat-edit="{{ json_encode($catData) }}" title="Edit category" aria-label="Edit {{ $c->name }}"><x-lb-icon name="pencil" /></button>
+                        <button type="button" class="od-ibtn" data-od-item-new="{{ $c->id }}" title="{{ __('Add item to :name', ['name' => $c->name]) }}" aria-label="{{ __('Add item to :name', ['name' => $c->name]) }}"><x-lb-icon name="plus" /></button>
+                        <button type="button" class="od-ibtn" data-od-cat-edit="{{ json_encode($catData) }}" title="{{ __('Edit category') }}" aria-label="{{ __('Edit :name', ['name' => $c->name]) }}"><x-lb-icon name="pencil" /></button>
                         <form method="POST" action="{{ route('ordering.category.toggle', $c->id) }}">@csrf
-                            <button class="od-ibtn" title="{{ $c->is_enabled ? 'Hide' : 'Show' }}" aria-label="{{ $c->is_enabled ? 'Hide' : 'Show' }} {{ $c->name }}"><x-lb-icon :name="$c->is_enabled ? 'eye-off' : 'eye'" /></button>
+                            <button class="od-ibtn" title="{{ $c->is_enabled ? __('Hide') : __('Show') }}" aria-label="{{ $c->is_enabled ? __('Hide') : __('Show') }} {{ $c->name }}"><x-lb-icon :name="$c->is_enabled ? 'eye-off' : 'eye'" /></button>
                         </form>
-                        <form method="POST" action="{{ route('ordering.category.destroy', $c->id) }}" data-od-delete="{{ $c->name }} and its {{ $c->items->count() }} {{ \Illuminate\Support\Str::plural('item', $c->items->count()) }}">@csrf @method('DELETE')
-                            <button class="od-ibtn is-bad" title="Delete" aria-label="Delete {{ $c->name }}"><x-lb-icon name="trash" /></button>
+                        <form method="POST" action="{{ route('ordering.category.destroy', $c->id) }}" data-od-delete="{{ trans_choice(':name and its :count item|:name and its :count items', $c->items->count(), ['name' => $c->name, 'count' => $c->items->count()]) }}">@csrf @method('DELETE')
+                            <button class="od-ibtn is-bad" title="{{ __('Delete') }}" aria-label="{{ __('Delete :name', ['name' => $c->name]) }}"><x-lb-icon name="trash" /></button>
                         </form>
                     </div>
                 </header>
 
                 @if ($c->items->isEmpty())
-                    <p class="od-none">No items yet. <button type="button" class="od-link" data-od-item-new="{{ $c->id }}">Add the first one</button></p>
+                    <p class="od-none">{{ __('No items yet.') }} <button type="button" class="od-link" data-od-item-new="{{ $c->id }}">{{ __('Add the first one') }}</button></p>
                 @else
                     <ul class="od-items">
                         @foreach ($c->items as $it)
@@ -269,21 +269,21 @@
                                     <b>{{ $it->name }}</b>
                                     @if ($it->description)<small>{{ $it->description }}</small>@endif
                                     <div class="od-tags">
-                                        @if ($it->is_featured)<span class="lpg-tag is-acc">Featured</span>@endif
-                                        @if ($it->needs_upload)<span class="lpg-tag">File upload</span>@endif
-                                        @if (! empty($it->modes))<span class="lpg-tag">{{ collect($it->modes)->map(fn ($m) => \Illuminate\Support\Str::before($modes[$m] ?? $m, ' '))->implode(' · ') }} only</span>@endif
-                                        @unless ($it->is_enabled)<span class="lpg-tag is-bad">Hidden</span>@endunless
+                                        @if ($it->is_featured)<span class="lpg-tag is-acc">{{ __('Featured') }}</span>@endif
+                                        @if ($it->needs_upload)<span class="lpg-tag">{{ __('File upload') }}</span>@endif
+                                        @if (! empty($it->modes))<span class="lpg-tag">{{ __(':modes only', ['modes' => collect($it->modes)->map(fn ($m) => \Illuminate\Support\Str::before($modes[$m] ?? $m, ' '))->implode(' · ')]) }}</span>@endif
+                                        @unless ($it->is_enabled)<span class="lpg-tag is-bad">{{ __('Hidden') }}</span>@endunless
                                     </div>
                                 </div>
                                 <span class="od-price">{{ $inr($it->price) }}@if ($it->price_unit)<small>/{{ $it->price_unit }}</small>@endif</span>
-                                <label class="od-avail" title="Available now">
-                                    <input type="checkbox" class="od-sw" role="switch" @checked($it->is_available) data-od-avail="{{ route('ordering.item.availability', $it->id) }}" aria-label="{{ $it->name }} available">
-                                    <span>{{ $it->is_available ? 'In stock' : 'Out' }}</span>
+                                <label class="od-avail" title="{{ __('Available now') }}">
+                                    <input type="checkbox" class="od-sw" role="switch" @checked($it->is_available) data-od-avail="{{ route('ordering.item.availability', $it->id) }}" aria-label="{{ __(':name available', ['name' => $it->name]) }}">
+                                    <span>{{ $it->is_available ? __('In stock') : __('Out') }}</span>
                                 </label>
                                 <div class="od-it-a">
-                                    <button type="button" class="od-ibtn" data-od-item-edit="{{ json_encode($itemData) }}" title="Edit" aria-label="Edit {{ $it->name }}"><x-lb-icon name="pencil" /></button>
+                                    <button type="button" class="od-ibtn" data-od-item-edit="{{ json_encode($itemData) }}" title="{{ __('Edit') }}" aria-label="{{ __('Edit :name', ['name' => $it->name]) }}"><x-lb-icon name="pencil" /></button>
                                     <form method="POST" action="{{ route('ordering.item.destroy', $it->id) }}" data-od-delete="{{ $it->name }}">@csrf @method('DELETE')
-                                        <button class="od-ibtn is-bad" title="Delete" aria-label="Delete {{ $it->name }}"><x-lb-icon name="trash" /></button>
+                                        <button class="od-ibtn is-bad" title="{{ __('Delete') }}" aria-label="{{ __('Delete :name', ['name' => $it->name]) }}"><x-lb-icon name="trash" /></button>
                                     </form>
                                 </div>
                             </li>
@@ -292,7 +292,7 @@
                 @endif
             </section>
         @endforeach
-        <p class="od-none od-noresult" hidden>No item matches your search.</p>
+        <p class="od-none od-noresult" hidden>{{ __('No item matches your search.') }}</p>
     @endif
 </div>
 
@@ -314,7 +314,7 @@
         catForm.action = d ? d.url : urls.catStore;
         $('[data-od-method]', catForm).value = d ? 'PUT' : 'POST';
         $('[data-od-id]', catForm).value = d ? d.id : 'new';
-        $('#odCatTitle').textContent = d ? 'Edit category' : 'New category';
+        $('#odCatTitle').textContent = d ? lpT('Edit category') : lpT('New category');
         catForm.name.value = d ? d.name : '';
         catForm.sort_order.value = d ? d.sort_order : '';
         $$('input[name="icon"]', catForm).forEach(function (r) { r.checked = r.value === (d ? d.icon : 'shapes'); });
@@ -337,7 +337,7 @@
         itemForm.action = d ? d.url : urls.itemStore;
         $('[data-od-method]', itemForm).value = d ? 'PUT' : 'POST';
         $('[data-od-id]', itemForm).value = d ? d.id : 'new';
-        $('#odItemTitle').textContent = d ? 'Edit item' : 'New item';
+        $('#odItemTitle').textContent = d ? lpT('Edit item') : lpT('New item');
         if (d) itemForm.order_category_id.value = d.order_category_id; else if (catId) itemForm.order_category_id.value = catId;
         itemForm.name.value = d ? d.name : '';
         itemForm.price.value = d ? d.price : '';
@@ -369,8 +369,8 @@
             sw.disabled = true;
             fetch(sw.getAttribute('data-od-avail'), { method: 'POST', body: body, headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
                 .then(function (r) { if (!r.ok) throw r; return r.json(); })
-                .then(function (j) { row.classList.toggle('is-na', !j.is_available); txt.textContent = j.is_available ? 'In stock' : 'Out'; })
-                .catch(function () { sw.checked = !on; if (window.toastr) toastr.error('Could not save. Please try again.'); })
+                .then(function (j) { row.classList.toggle('is-na', !j.is_available); txt.textContent = j.is_available ? lpT('In stock') : lpT('Out'); })
+                .catch(function () { sw.checked = !on; if (window.toastr) toastr.error(lpT('Could not save. Please try again.')); })
                 .finally(function () { sw.disabled = false; });
         });
     });
@@ -403,7 +403,7 @@
         fm.addEventListener('submit', function (e) {
             e.preventDefault();
             var what = fm.getAttribute('data-od-delete');
-            OdDialog.open({ title: 'Delete ' + what + '?', text: 'Past orders keep their details.', tone: 'bad', icon: 'trash', ok: 'Delete', cancel: 'Keep it' })
+            OdDialog.open({ title: lpT('Delete :what?', {what: what}), text: lpT('Past orders keep their details.'), tone: 'bad', icon: 'trash', ok: lpT('Delete'), cancel: lpT('Keep it') })
                 .then(function (yes) { if (yes) fm.submit(); });
         });
     });

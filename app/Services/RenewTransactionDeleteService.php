@@ -65,17 +65,17 @@ class RenewTransactionDeleteService
     public function validateDeletable(LearnerTransaction $tx): array
     {
         if (!$this->transactionIsRenew($tx)) {
-            return ['ok' => false, 'message' => self::VALIDATION_MESSAGE];
+            return ['ok' => false, 'message' => __(self::VALIDATION_MESSAGE)];
         }
 
         $cutoff = Carbon::now()->subDays(self::DELETE_WINDOW_DAYS);
         if ($tx->created_at->lt($cutoff)) {
-            return ['ok' => false, 'message' => self::VALIDATION_MESSAGE];
+            return ['ok' => false, 'message' => __(self::VALIDATION_MESSAGE)];
         }
 
         $detail = LearnerDetail::find($tx->learner_detail_id);
         if (!$detail) {
-            return ['ok' => false, 'message' => 'Linked learner detail was not found.'];
+            return ['ok' => false, 'message' => __('Linked learner detail was not found.')];
         }
 
         $latestDetailId = LearnerDetail::where('learner_id', $tx->learner_id)
@@ -85,7 +85,7 @@ class RenewTransactionDeleteService
         if ((int) $latestDetailId !== (int) $detail->id) {
             return [
                 'ok' => false,
-                'message' => 'This renew cannot be deleted because a newer plan or seat change exists.',
+                'message' => __('This renew cannot be deleted because a newer plan or seat change exists.'),
             ];
         }
 
@@ -96,23 +96,23 @@ class RenewTransactionDeleteService
     {
         $validation = $this->validateDeletable($tx);
         if (!$validation['ok']) {
-            throw new \RuntimeException($validation['message'] ?? 'Cannot delete this transaction.');
+            throw new \RuntimeException($validation['message'] ?? __('Cannot delete this transaction.'));
         }
 
         DB::transaction(function () use ($tx) {
             $tx = LearnerTransaction::withoutGlobalScopes()->lockForUpdate()->find($tx->id);
             if (!$tx) {
-                throw new \RuntimeException('Transaction not found.');
+                throw new \RuntimeException(__('Transaction not found.'));
             }
 
             $validation = $this->validateDeletable($tx);
             if (!$validation['ok']) {
-                throw new \RuntimeException($validation['message'] ?? 'Cannot delete this transaction.');
+                throw new \RuntimeException($validation['message'] ?? __('Cannot delete this transaction.'));
             }
 
             $renewDetail = LearnerDetail::find($tx->learner_detail_id);
             if (!$renewDetail) {
-                throw new \RuntimeException('Learner detail not found.');
+                throw new \RuntimeException(__('Learner detail not found.'));
             }
 
             $previousDetail = LearnerDetail::where('learner_id', $tx->learner_id)
@@ -121,7 +121,7 @@ class RenewTransactionDeleteService
                 ->first();
 
             if (!$previousDetail) {
-                throw new \RuntimeException('Previous learner detail not found; cannot roll back this renew.');
+                throw new \RuntimeException(__('Previous learner detail not found; cannot roll back this renew.'));
             }
 
             LearnerTransactionActivity::withoutGlobalScopes()
@@ -147,7 +147,7 @@ class RenewTransactionDeleteService
 
             $learner = Learner::withTrashed()->lockForUpdate()->find($tx->learner_id);
             if (!$learner) {
-                throw new \RuntimeException('Learner not found.');
+                throw new \RuntimeException(__('Learner not found.'));
             }
 
             if ($learner->trashed()) {

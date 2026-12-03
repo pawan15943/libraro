@@ -14,7 +14,7 @@
         <b>{{ $activity['title'] ?? otherPaymentTitle($activity['payment_type'] ?? '', $activity['particular'] ?? '') }}</b>
         <small>
             <span>{{ $dateFmt($activity['paid_date'] ?? '') }}</span>
-            <span>{{ $activity['added_by_name'] ?? 'Admin' }}</span>
+            <span>{{ $activity['added_by_name'] ?? __('Admin') }}</span>
         </small>
     </div>
     <div class="ltx-item-r">
@@ -24,7 +24,7 @@
         @endif
     </div>
     @if(!empty($activity['download_receipt_url']))
-        <a href="{{ $activity['download_receipt_url'] }}" target="_blank" class="ltx-icbtn" title="Download receipt" aria-label="Download receipt"><x-lb-icon name="download" /></a>
+        <a href="{{ $activity['download_receipt_url'] }}" target="_blank" class="ltx-icbtn" title="{{ __('Download receipt') }}" aria-label="{{ __('Download receipt') }}"><x-lb-icon name="download" /></a>
     @else
         <span class="ltx-icbtn is-off" aria-hidden="true"><x-lb-icon name="download" /></span>
     @endif

@@ -8,6 +8,7 @@
  */
 (function () {
     'use strict';
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
     var hiddenTick = 0, cfg, timer = null, seenKey, first = true, baseTitle = document.title, last = { unread: 0, chats: 0, latest: 0 };
 
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -47,7 +48,7 @@
         var t = document.createElement('span'); t.className = 'lcn-t';
         var b1 = document.createElement('b'); b1.textContent = title; var s1 = document.createElement('small'); s1.textContent = body;
         t.appendChild(b1); t.appendChild(s1);
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'lcn-x'; x.setAttribute('aria-label', 'Dismiss'); x.textContent = '×';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'lcn-x'; x.setAttribute('aria-label', T('Dismiss')); x.textContent = '×';
         x.onclick = function (e) { e.preventDefault(); e.stopPropagation(); gone(); };
         a.appendChild(ic); a.appendChild(t); a.appendChild(x); host.appendChild(a);
         while (host.children.length > 3) host.firstChild.remove();
@@ -66,8 +67,8 @@
     function describe(d) {
         if (cfg.who === 'library') {
             var r = (d.recent && d.recent[0]) || null;
-            var title = r ? 'New message from ' + r.name : 'New student message';
-            var more = d.chats > 1 ? d.chats + ' chats have unread messages' : (r && r.count > 1 ? r.count + ' new messages' : 'Tap to reply');
+            var title = r ? T('New message from :name', { name: r.name }) : T('New student message');
+            var more = d.chats > 1 ? T(':num chats have unread messages', { num: d.chats }) : (r && r.count > 1 ? T(':num new messages', { num: r.count }) : T('Tap to reply'));
             return [title, more];
         }
         return ['New message from ' + (cfg.name || 'your library'), d.unread > 1 ? d.unread + ' new messages' : 'Tap to read and reply'];

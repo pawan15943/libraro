@@ -43,7 +43,7 @@ class NotificationController extends Controller
     {
         $notificat = DB::table('notifications')->where('batch_id', $id)->first();
         if (!$notificat) {
-            return redirect()->route('admin.notifications.index')->with('error', 'Notification not found.');
+            return redirect()->route('admin.notifications.index')->with('error', __('Notification not found.'));
         }
 
         return view('notification.form', compact('notificat'));
@@ -100,7 +100,7 @@ class NotificationController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.notifications.index')->with('success', 'Notification sent successfully!');
+        return redirect()->route('admin.notifications.index')->with('success', __('Notification sent successfully!'));
     }
 
     public function update(Request $request)
@@ -146,13 +146,13 @@ class NotificationController extends Controller
                 'updated_at' => now(),
             ]);
 
-        return redirect()->route('admin.notifications.index')->with('success', 'Notification updated successfully!');
+        return redirect()->route('admin.notifications.index')->with('success', __('Notification updated successfully!'));
     }
 
     public function destroy($batchId)
     {
         DB::table('notifications')->where('batch_id', $batchId)->delete();
-        return redirect()->route('admin.notifications.index')->with('success', 'Notification deleted successfully!');
+        return redirect()->route('admin.notifications.index')->with('success', __('Notification deleted successfully!'));
     }
 
     public function show(Request $request)
@@ -232,7 +232,7 @@ class NotificationController extends Controller
                 ->update(['read_at' => now(), 'updated_at' => now()]);
         }
 
-        return redirect()->back()->with('success', 'All notifications marked as read!');
+        return redirect()->back()->with('success', __('All notifications marked as read!'));
     }
 
 }

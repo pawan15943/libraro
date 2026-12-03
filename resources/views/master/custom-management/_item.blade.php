@@ -14,7 +14,7 @@
                 <p class="cm-item-sub">{{ $subheading }}</p>
             @endif
         </div>
-        <span class="cm-status {{ $inactive ? 'is-off' : 'is-on' }}">{{ $inactive ? 'Inactive' : 'Active' }}</span>
+        <span class="cm-status {{ $inactive ? 'is-off' : 'is-on' }}">{{ $inactive ? __('Inactive') : __('Active') }}</span>
     </div>
 
     {{-- Always rendered (even empty) so list-view columns line up for every master. --}}

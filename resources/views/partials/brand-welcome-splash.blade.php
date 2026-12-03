@@ -11,17 +11,17 @@
             <img src="{{ asset('public/img/libraro-white.svg') }}" alt="" aria-hidden="true" class="splash-logo-img splash-logo-dark">
         </div>
 
-        <h1 class="splash-title">Welcome back{{ $splashName !== '' ? ', ' . $splashName : '' }}</h1>
+        <h1 class="splash-title">{{ $splashName !== '' ? __('Welcome back, :name', ['name' => $splashName]) : __('Welcome back') }}</h1>
         @if($splashLibName)
             <p class="splash-desc">{{ $splashLibName }}</p>
         @endif
 
         <div class="splash-progress" aria-hidden="true"><span class="splash-progress-bar"></span></div>
-        <div class="splash-loader-status" id="splashStatusText">Preparing your dashboard…</div>
+        <div class="splash-loader-status" id="splashStatusText">{{ __('Preparing your dashboard…') }}</div>
     </div>
 
-    <button type="button" class="splash-skip-btn" id="splashSkipBtn" title="Press Esc to skip">
-        Skip <kbd>Esc</kbd>
+    <button type="button" class="splash-skip-btn" id="splashSkipBtn" title="{{ __('Press Esc to skip') }}">
+        {{ __('Skip') }} <kbd>Esc</kbd>
     </button>
 </div>
 
@@ -42,9 +42,9 @@
     var duration = reduceMotion ? 900 : 2200;
 
     var stages = [
-        { time: 0, status: 'Preparing your dashboard…' },
-        { time: 800, status: 'Syncing seats, learners and collections…' },
-        { time: 1600, status: 'Almost ready…' }
+        { time: 0, status: lpT('Preparing your dashboard…') },
+        { time: 800, status: lpT('Syncing seats, learners and collections…') },
+        { time: 1600, status: lpT('Almost ready…') }
     ];
 
     var dismissed = false;

@@ -69,18 +69,18 @@ class GlobalDiscountController extends Controller
     {
         $discount = $this->mine($id);
         if (! $discount->is_enabled && ($clash = $this->offers->overlapping($discount->library_id, $discount->start_date, $discount->end_date, $discount->id))) {
-            return back()->with('error', 'Turn off "'.$clash->name.'" first. Its dates overlap with this discount, and only one discount can run at a time.');
+            return back()->with('error', __('Turn off ":name" first. Its dates overlap with this discount, and only one discount can run at a time.', ['name' => $clash->name]));
         }
         $discount->update(['is_enabled' => ! $discount->is_enabled]);
 
-        return back()->with('success', $discount->is_enabled ? 'Discount turned on.' : 'Discount turned off. Booking forms no longer apply it.');
+        return back()->with('success', $discount->is_enabled ? __('Discount turned on.') : __('Discount turned off. Booking forms no longer apply it.'));
     }
 
     public function destroy(int $id)
     {
         $this->mine($id)->delete();
 
-        return redirect()->route('global-discount.index')->with('success', 'Discount deleted. Bookings that already got it keep their price.');
+        return redirect()->route('global-discount.index')->with('success', __('Discount deleted. Bookings that already got it keep their price.'));
     }
 
     private function validated(Request $request, ?int $ignoreId = null): array
@@ -93,10 +93,10 @@ class GlobalDiscountController extends Controller
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
         ], [
-            'name.required' => 'Give the discount a name, e.g. Diwali Offer.',
-            'discount_value.gt' => 'The discount must be more than 0.',
+            'name.required' => __('Give the discount a name, e.g. Diwali Offer.'),
+            'discount_value.gt' => __('The discount must be more than 0.'),
             'discount_value.max' => $request->input('discount_type') === 'percentage' ? 'A percent discount can be at most 100%.' : 'This amount is too large.',
-            'end_date.after_or_equal' => 'The end date cannot be before the start date.',
+            'end_date.after_or_equal' => __('The end date cannot be before the start date.'),
         ]);
         $data['name'] = trim($data['name']);
         $data['is_enabled'] = $request->boolean('is_enabled', true);

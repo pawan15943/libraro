@@ -16,36 +16,36 @@ if ($planEndDate) {
     $diffExtendDay = $today->diffInDays($inextendDate, false);
 
     if ($diffInDays < 0 && $diffExtendDay < 0) {
-        $statusText = 'Expired ' . abs($diffInDays) . ' days ago';
+        $statusText = __('Expired :count days ago', ['count' => abs($diffInDays)]);
         $statusClass = 'status-expired';
         $statusIcon = 'fa-solid fa-circle-xmark';
     } elseif ($diffInDays < 0 && $diffExtendDay > 0) {
-        $statusText = 'Extension: ' . abs($diffExtendDay) . ' days left';
+        $statusText = __('Extension: :count days left', ['count' => abs($diffExtendDay)]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock-rotate-left';
     } elseif ($diffInDays < 0 && $diffExtendDay == 0) {
-        $statusText = 'Extension ends today';
+        $statusText = __('Extension ends today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 0) {
-        $statusText = 'Expires today';
+        $statusText = __('Expires today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 1) {
-        $statusText = 'Expires in 1 day';
+        $statusText = __('Expires in 1 day');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } elseif ($diffInDays <= 5) {
-        $statusText = 'Expires in ' . $diffInDays . ' days';
+        $statusText = __('Expires in :count days', ['count' => $diffInDays]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } else {
-        $statusText = 'Active (Expires in ' . $diffInDays . ' days)';
+        $statusText = __('Active (Expires in :count days)', ['count' => $diffInDays]);
         $statusClass = 'status-active';
         $statusIcon = 'fa-solid fa-circle-check';
     }
 } else {
-    $statusText = 'Active';
+    $statusText = __('Active');
     $statusClass = 'status-active';
     $statusIcon = 'fa-solid fa-circle-check';
 }
@@ -67,11 +67,11 @@ $route = route('learner.upgrade.renew.store');
 $ids = Route::currentRouteName() == 'learner.renew.plan' ? 'renewSeat' : 'learnerUpgrade';
 $paymentType = Route::currentRouteName() == 'learner.renew.plan' ? 'RENEW' : 'UPGRADE';
 $start_date = \Carbon\Carbon::parse($customer->plan_end_date)->addDay()->format('Y-m-d');
-$pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 'Upgrade Plan';
+$pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan') : __('Upgrade Plan');
 @endphp
 
 {{-- Scoped CSS for Learner Upgrade Plan Module --}}
-@php $opIcon = Route::currentRouteName() == 'learner.renew.plan' ? 'refresh-cw' : 'circle-arrow-up'; $opKicker = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew plan' : 'Upgrade plan'; $opTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew :name’s seat for the next term' : 'Move :name to a new plan or shift'; @endphp
+@php $opIcon = Route::currentRouteName() == 'learner.renew.plan' ? 'refresh-cw' : 'circle-arrow-up'; $opKicker = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew plan') : __('Upgrade plan'); $opTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew :name’s seat for the next term') : __('Move :name to a new plan or shift'); @endphp
 <link rel="stylesheet" href="{{ asset('public/css/lb-swap.css') }}?v={{ @filemtime(public_path('css/lb-swap.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opform.css') }}?v={{ @filemtime(public_path('css/lb-opform.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opplan.css') }}?v={{ @filemtime(public_path('css/lb-opplan.css')) }}" />
@@ -108,16 +108,16 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                                 <i class="fa-solid fa-circle-up"></i>
                             </div>
                             <div>
-                                <h4 class="plan-header-title">Plan &amp; shift</h4>
+                                <h4 class="plan-header-title">{{ __('Plan & shift') }}</h4>
                             </div>
                         </div>
                     </div>
                     <div class="plan-card-body">
                         <div class="row g-2">
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="plan_id10">Plan <span class="required-star">*</span></label>
+                                <label class="form-label" for="plan_id10">{{ __('Plan') }} <span class="required-star">*</span></label>
                                 <select id="plan_id10" class="form-select @error('plan_id') is-invalid @enderror" name="plan_id" {{ (Route::currentRouteName() == 'learner.renew.plan') ? 'readonly' : '' }}>
-                                    <option value="">Select Plan</option>
+                                    <option value="">{{ __('Select Plan') }}</option>
                                     @foreach($plans as $key => $value)
                                     <option value="{{ $value->id }}" {{ old('plan_id', $customer->plan_id) == $value->id ? 'selected' : '' }}>{{ $value->name }}</option>
                                     @endforeach
@@ -129,7 +129,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="plan_type_id10">Shift <span class="required-star">*</span></label>
+                                <label class="form-label" for="plan_type_id10">{{ __('Shift') }} <span class="required-star">*</span></label>
                                 <select id="plan_type_id10" class="form-select @error('plan_type_id') is-invalid @enderror" name="plan_type_id" {{ Route::currentRouteName() == 'learner.renew.plan' ? 'readonly' : '' }}>
                                     @include('learner.partials.plan-shift-options', ['available' => $filteredPlanTypes, 'selected' => $customer->plan_type_id, 'seatNo' => $customer->seat_no])
                                 </select>
@@ -139,7 +139,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="plan_price10">Price <span class="required-star">*</span></label>
+                                <label class="form-label" for="plan_price10">{{ __('Price') }} <span class="required-star">*</span></label>
                                 <input id="plan_price10" class="form-control price-highlight-input @error('plan_price_id') is-invalid @enderror" value="{{ old('plan_price_id') !== null ? (int) round((float) old('plan_price_id')) : ((float)$customer->plan_price_id ? (int) round((float)$customer->plan_price_id) : '') }}" name="plan_price_id" readonly>
                                 @error('plan_price_id')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -165,7 +165,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                                 <i class="fa-solid fa-cube"></i>
                             </div>
                             <div>
-                                <h4 class="plan-header-title">Locker &amp; discount</h4>
+                                <h4 class="plan-header-title">{{ __('Locker & discount') }}</h4>
                             </div>
                         </div>
                         <div class="plan-header-toggle">
@@ -177,15 +177,15 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                             <div class="row g-2">
                                 @if(!in_array('3', toggleHideField()) || (in_array('3', toggleHideField()) && ($hasLocker == 'yes')))
                                 <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
-                                    <label class="form-label" for="toggleFieldCheckbox10">Locker?</label>
+                                    <label class="form-label" for="toggleFieldCheckbox10">{{ __('Locker?') }}</label>
                                     <select name="locker" id="toggleFieldCheckbox10" class="form-select">
-                                        <option value="no" {{ old('locker', $hasLocker) === 'no' ? 'selected' : '' }}>No</option>
-                                        <option value="yes" {{ old('locker', $hasLocker) === 'yes' ? 'selected' : '' }}>Yes, I Need a Locker</option>
+                                        <option value="no" {{ old('locker', $hasLocker) === 'no' ? 'selected' : '' }}>{{ __('No') }}</option>
+                                        <option value="yes" {{ old('locker', $hasLocker) === 'yes' ? 'selected' : '' }}>{{ __('Yes, I Need a Locker') }}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
-                                    <label class="form-label" for="locker_amount10">Locker Amount <span class="required-star">*</span></label>
+                                    <label class="form-label" for="locker_amount10">{{ __('Locker Amount') }} <span class="required-star">*</span></label>
                                     <input type="text" id="locker_amount10" class="form-control @error('locker_amount') is-invalid @enderror" name="locker_amount" placeholder="0" value="{{ old('locker_amount') !== null ? (int) round((float) old('locker_amount')) : ((float)$locker_amt ? (int) round((float)$locker_amt) : '0') }}" readonly>
                                     @error('locker_amount')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -193,8 +193,8 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                                 </div>
 
                                 <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
-                                    <label class="form-label" for="locker_no10">Locker No.</label>
-                                    <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="Enter Locker No." value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read}}>
+                                    <label class="form-label" for="locker_no10">{{ __('Locker No.') }}</label>
+                                    <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read}}>
                                     @error('locker_no')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror
@@ -203,16 +203,16 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
 
                                 @if(!in_array('6', toggleHideField()) || (in_array('6', toggleHideField()) && $discountAmount))
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="discountType10">Discount Type</label>
+                                    <label class="form-label" for="discountType10">{{ __('Discount Type') }}</label>
                                     <select id="discountType10" class="form-select" name="discountType">
-                                        <option value="">Select Discount Type</option>
-                                        <option value="amount" {{ old('discountType', $selectedDiscountType) == 'amount' ? 'selected' : '' }}>Amount</option>
-                                        <option value="percentage" {{ old('discountType', $selectedDiscountType) == 'percentage' ? 'selected' : '' }}>Percentage</option>
+                                        <option value="">{{ __('Select Discount Type') }}</option>
+                                        <option value="amount" {{ old('discountType', $selectedDiscountType) == 'amount' ? 'selected' : '' }}>{{ __('Amount') }}</option>
+                                        <option value="percentage" {{ old('discountType', $selectedDiscountType) == 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="discount_amount10">Discount Amount (<span id="typeVal10">INR / %</span>)</label>
+                                    <label class="form-label" for="discount_amount10">{{ __('Discount Amount') }} (<span id="typeVal10">INR / %</span>)</label>
                                     <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="0" name="discount_amount"
                                     value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : (int) round((float) ($discountAmount ?? 0)) }}" readonly>
                                     @error('discount_amount')
@@ -233,7 +233,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                                 <i class="fa-solid fa-calculator"></i>
                             </div>
                             <div>
-                                <h4 class="plan-header-title">Payment</h4>
+                                <h4 class="plan-header-title">{{ __('Payment') }}</h4>
                             </div>
                         </div>
                     </div>
@@ -243,12 +243,12 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                             <div class="col-12">@include('learner.partials.extra-as')</div>
                             {{-- ROW 1: Previous Pending Amount & Total Amount --}}
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="previous_pending10">Previous Pending Amount <span class="required-star">*</span></label>
+                                <label class="form-label" for="previous_pending10">{{ __('Previous Pending Amount') }} <span class="required-star">*</span></label>
                                 <input type="text" class="form-control @error('previous_pending') is-invalid @enderror" name="previous_pending" id="previous_pending10" value="{{ old('previous_pending') !== null ? (int) round((float) old('previous_pending')) : (int) round((float) totalPending($customer->id)) }}" readonly>
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="total_amount10">Total Amount <span class="required-star">*</span></label>
+                                <label class="form-label" for="total_amount10">{{ __('Total Amount') }} <span class="required-star">*</span></label>
                                 <input type="text" id="total_amount10" class="form-control price-highlight-input @error('paid_amount') is-invalid @enderror" name="paid_amount" value="{{ old('paid_amount') !== null ? (int) round((float) old('paid_amount')) : (optional(currentTransaction($customer->learner_detail_id))->total_amount ? (int) round((float) optional(currentTransaction($customer->learner_detail_id))->total_amount) : 0) }}">
                                 @error('paid_amount')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -260,13 +260,13 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                         {{-- ROW 2: Symmetrical Shift-Proof Architecture (Pending, Due Date, Payment Mode & Notice) --}}
                         <div class="row g-2 action-settlement-row">
                             <div class="col-md-4 form-group" id="pendingAmtCol10">
-                                <label class="form-label" for="pending_amt10">Pending Amount <span class="required-star">*</span></label>
+                                <label class="form-label" for="pending_amt10">{{ __('Pending Amount') }} <span class="required-star">*</span></label>
                                 <input type="text" id="pending_amt10" class="form-control highlight-pending-input" name="pending_amount" placeholder="0" value="{{ old('pending_amount') !== null ? (int) round((float) old('pending_amount')) : 0 }}" readonly>
                                 <span id="pending_amt_error" class="text-danger small mt-1 d-block"></span>
                             </div>
 
                             <div class="col-md-4 form-group" id="dueDateCol10">
-                                <label class="form-label" for="due_date10">Choose Due Date <span class="required-star" id="due_date_star" style="{{ (old('payment_mode') == '3' || (float)old('pending_amount', 0) > 0) ? '' : 'display: none;' }}">*</span></label>
+                                <label class="form-label" for="due_date10">{{ __('Choose Due Date') }} <span class="required-star" id="due_date_star" style="{{ (old('payment_mode') == '3' || (float)old('pending_amount', 0) > 0) ? '' : 'display: none;' }}">*</span></label>
                                 <div class="date-picker-input-wrap position-relative">
                                     <input type="text" id="due_date10" class="form-control duedate @error('due_date') is-invalid @enderror" placeholder="YYYY-MM-DD" name="due_date" value="{{ old('due_date', $customer->due_date ?? '') }}" readonly autocomplete="off">
                                     <i class="fa-regular fa-calendar-days date-input-calendar-icon"></i>
@@ -277,12 +277,12 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                             </div>
 
                             <div class="col-md-4 form-group" id="paymentModeCol10">
-                                <label class="form-label" for="payment_mode10">Payment Mode <span class="required-star">*</span></label>
+                                <label class="form-label" for="payment_mode10">{{ __('Payment Mode') }} <span class="required-star">*</span></label>
                                 <select name="payment_mode" id="payment_mode10" class="form-select @error('payment_mode') is-invalid @enderror">
-                                    <option value="">Select Payment Mode</option>
-                                    <option value="1" {{ old('payment_mode', $customer->payment_mode) == 1 ? 'selected' : '' }}>Online</option>
-                                    <option value="2" {{ old('payment_mode', $customer->payment_mode) == 2 ? 'selected' : '' }}>Offline</option>
-                                    <option value="3" {{ old('payment_mode', $customer->payment_mode) == 3 ? 'selected' : '' }}>Pay Later</option>
+                                    <option value="">{{ __('Select Payment Mode') }}</option>
+                                    <option value="1" {{ old('payment_mode', $customer->payment_mode) == 1 ? 'selected' : '' }}>{{ __('Online') }}</option>
+                                    <option value="2" {{ old('payment_mode', $customer->payment_mode) == 2 ? 'selected' : '' }}>{{ __('Offline') }}</option>
+                                    <option value="3" {{ old('payment_mode', $customer->payment_mode) == 3 ? 'selected' : '' }}>{{ __('Pay Later') }}</option>
                                 </select>
                                 @error('payment_mode')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -296,7 +296,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                                 <div class="pay-later-status-pill">
                                     <i class="fa-solid fa-clock-rotate-left"></i>
                                     <div class="pay-later-status-text">
-                                        <strong>Pay Later Selected</strong> — Full amount is added to Pending Due. Please specify an agreed Due Date above.
+                                        <strong>{{ __('Pay Later Selected') }}</strong> — {{ __('Full amount is added to Pending Due. Please specify an agreed Due Date above.') }}
                                     </div>
                                 </div>
                             </div>
@@ -313,7 +313,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                         </button>
                     @else
                         <div class="text-danger fw-semibold">
-                            <i class="fa-solid fa-triangle-exclamation"></i> {{ ($is_renew ?? false) || ($isalreadyRenew ?? false) ? 'Next term is already booked for this learner.' : (Route::currentRouteName() == 'learner.renew.plan' ? 'Renewal' : 'Upgrade') . ' opens 5 days before the plan ends, or during the extension days.' }}
+                            <i class="fa-solid fa-triangle-exclamation"></i> {{ ($is_renew ?? false) || ($isalreadyRenew ?? false) ? __('Next term is already booked for this learner.') : (Route::currentRouteName() == 'learner.renew.plan' ? __('Renewal opens 5 days before the plan ends, or during the extension days.') : __('Upgrade opens 5 days before the plan ends, or during the extension days.')) }}
                         </div>
                     @endif
                 </div>
@@ -325,7 +325,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
     
             </div>
         </div>
-        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="Summary"></aside>
+        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="{{ __('Summary') }}"></aside>
     </div>
 </div>
 <script src="{{ asset('public/js/lb-opplan.js') }}?v={{ @filemtime(public_path('js/lb-opplan.js')) }}" defer></script>
@@ -404,7 +404,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? 'Renew Plan' : 
                 if (isDueDateRequired && !dueDate) {
                     e.preventDefault();
                     $('#due_date10').addClass('is-invalid');
-                    $('#due_date_client_error').show().find('strong').text('Due date is required when payment mode is Pay Later or pending amount exists.');
+                    $('#due_date_client_error').show().find('strong').text(lpT('Due date is required when payment mode is Pay Later or pending amount exists.'));
                     const dueDateEl = document.getElementById('due_date10');
                     if (dueDateEl) {
                         dueDateEl.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -42,6 +42,6 @@ class LearnerRequestController extends Controller
         ]);
         $this->requests->decide($id, $data['decision'] === 'done', $data['reply'] ?? null);
 
-        return back()->with('success', $data['decision'] === 'done' ? 'Marked as done. The learner can see it.' : 'The learner is told it is not possible.');
+        return back()->with('success', $data['decision'] === 'done' ? __('Marked as done. The learner can see it.') : __('The learner is told it is not possible.'));
     }
 }

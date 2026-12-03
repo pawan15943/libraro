@@ -1,6 +1,6 @@
 @extends('layouts.library')
 
-@section('title', $bulk ? 'Print ID cards' : 'ID Card')
+@section('title', $bulk ? __('Print ID cards') : __('ID Card'))
 
 @push('lp-styles')
 <link rel="stylesheet" href="{{ asset('public/css/lb-idcard.css') }}?v={{ @filemtime(public_path('css/lb-idcard.css')) }}">
@@ -10,11 +10,11 @@
 @php
     $bulk = $bulk ?? false;
     $designs = [
-        'classic' => ['Classic', 'Wide card, colour band on top', 'land'],
-        'modern' => ['Modern', 'Tall card, round photo', 'port'],
-        'minimal' => ['Minimal', 'Wide, white with a side stripe', 'land'],
+        'classic' => [__('Classic'), __('Wide card, colour band on top'), 'land'],
+        'modern' => [__('Modern'), __('Tall card, round photo'), 'port'],
+        'minimal' => [__('Minimal'), __('Wide, white with a side stripe'), 'land'],
     ];
-    $colours = ['#0f766e' => 'Teal', '#1d4ed8' => 'Blue', '#1e293b' => 'Charcoal', '#9f1239' => 'Maroon', '#15803d' => 'Green', '#6d28d9' => 'Purple'];
+    $colours = ['#0f766e' => __('Teal'), '#1d4ed8' => __('Blue'), '#1e293b' => __('Charcoal'), '#9f1239' => __('Maroon'), '#15803d' => __('Green'), '#6d28d9' => __('Purple')];
     $photo = fn ($c, $cls) => $c['photo']
         ? '<img class="' . $cls . '" src="' . e($c['photo']) . '" alt="">'
         : '<span class="' . $cls . ' is-initials">' . e($c['initials']) . '</span>';
@@ -27,10 +27,10 @@
 
 <div class="idp" id="idp">
     {{-- ===== controls ===== --}}
-    <aside class="idp-panel" aria-label="Card options">
+    <aside class="idp-panel" aria-label="{{ __('Card options') }}">
         <section class="idp-box">
-            <h3>Design</h3>
-            <div class="idp-designs" role="radiogroup" aria-label="Design">
+            <h3>{{ __('Design') }}</h3>
+            <div class="idp-designs" role="radiogroup" aria-label="{{ __('Design') }}">
                 @foreach($designs as $key => [$label, $hint, $shape])
                 <button type="button" class="idp-design" data-design="{{ $key }}" role="radio" aria-checked="false">
                     <span class="idp-thumb is-{{ $key }} is-{{ $shape }}"><i></i><i></i><i></i></span>
@@ -41,8 +41,8 @@
         </section>
 
         <section class="idp-box">
-            <h3>Colour</h3>
-            <div class="idp-swatches" role="radiogroup" aria-label="Colour">
+            <h3>{{ __('Colour') }}</h3>
+            <div class="idp-swatches" role="radiogroup" aria-label="{{ __('Colour') }}">
                 @foreach($colours as $hex => $name)
                 <button type="button" class="idp-swatch" data-colour="{{ $hex }}" style="--sw: {{ $hex }}" role="radio" aria-checked="false" title="{{ $name }}" aria-label="{{ $name }}"></button>
                 @endforeach
@@ -50,28 +50,28 @@
         </section>
 
         <section class="idp-box">
-            <h3>On the A4 sheet</h3>
+            <h3>{{ __('On the A4 sheet') }}</h3>
             @if($bulk)
-            <div class="idp-row"><span>Members</span><b class="idp-count">{{ count($cards) }}</b></div>
-            <div class="idp-row"><span>A4 sheets</span><b class="idp-count" id="idpSheets">1</b></div>
+            <div class="idp-row"><span>{{ __('Members') }}</span><b class="idp-count">{{ count($cards) }}</b></div>
+            <div class="idp-row"><span>{{ __('A4 sheets') }}</span><b class="idp-count" id="idpSheets">1</b></div>
             @else
             <div class="idp-row">
-                <span>Copies</span>
-                <div class="idp-seg" role="radiogroup" aria-label="Copies">
+                <span>{{ __('Copies') }}</span>
+                <div class="idp-seg" role="radiogroup" aria-label="{{ __('Copies') }}">
                     @foreach([1, 2, 3] as $n)<button type="button" data-copies="{{ $n }}" role="radio" aria-checked="false">{{ $n }}</button>@endforeach
                 </div>
             </div>
             @endif
-            <label class="idp-switch"><input type="checkbox" id="idpBack" checked><span></span>Back side</label>
-            <label class="idp-switch"><input type="checkbox" id="idpCut" checked><span></span>Cut lines</label>
-            <p class="idp-note">Cards print at real ID-card size (85.6 × 54 mm). In the print window choose <span class="idp-k">A4</span>, scale <span class="idp-k">100%</span> and turn on <span class="idp-k">Background graphics</span>.</p>
+            <label class="idp-switch"><input type="checkbox" id="idpBack" checked><span></span>{{ __('Back side') }}</label>
+            <label class="idp-switch"><input type="checkbox" id="idpCut" checked><span></span>{{ __('Cut lines') }}</label>
+            <p class="idp-note">{!! __('Cards print at real ID-card size (85.6 × 54 mm). In the print window choose :a4, scale :scale and turn on :bg.', ['a4' => '<span class="idp-k">A4</span>', 'scale' => '<span class="idp-k">100%</span>', 'bg' => '<span class="idp-k">' . e(__('Background graphics')) . '</span>']) !!}</p>
         </section>
 
-        <button type="button" class="lp-btn idp-print" id="idpPrint"><x-lb-icon name="printer" />Print / Save as PDF</button>
+        <button type="button" class="lp-btn idp-print" id="idpPrint"><x-lb-icon name="printer" />{{ __('Print / Save as PDF') }}</button>
     </aside>
 
     {{-- ===== A4 preview ===== --}}
-    <section class="idp-stage" aria-label="A4 preview">
+    <section class="idp-stage" aria-label="{{ __('A4 preview') }}">
         <div class="idp-fit" id="idpFit">
             {{-- the sheet lives in a shadow root, so page styles can't change the cards --}}
             <div id="idpSheetHost"></div>

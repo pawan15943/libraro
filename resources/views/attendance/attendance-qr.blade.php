@@ -1,10 +1,10 @@
 @extends('layouts.library')
 
-@section('title', 'Student Attendance Kiosk')
+@section('title', __('Student Attendance Kiosk'))
 
 @section('content')
 <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.8.11/dist/dotlottie-wc.js" type="module"></script>
-<link rel="stylesheet" href="{{ asset('public/css/attendance-kiosk.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ asset('public/css/attendance-kiosk.css') }}?v={{ @filemtime(public_path('css/attendance-kiosk.css')) }}">
 
 <div class="attendance-kiosk-module" id="kioskRoot">
 
@@ -17,10 +17,10 @@
                 <i class="fa-solid fa-qrcode"></i>
             </div>
             <div class="kiosk-title-area">
-                <h4>Desk Attendance Kiosk</h4>
+                <h4>{{ __('Desk Attendance Kiosk') }}</h4>
                 <p>
                     <i class="fa-solid fa-building-columns text-teal me-1"></i>
-                    <strong>{{ getCurrentBranchName() ?? 'Main Branch' }}</strong> &bull; Live Punch &amp; Verification Terminal
+                    <strong>{{ getCurrentBranchName() ?? __('Main Branch') }}</strong> &bull; {{ __('Live Punch & Verification Terminal') }}
                 </p>
             </div>
         </div>
@@ -33,9 +33,9 @@
             </div>
 
             <!-- Fullscreen Kiosk Toggle -->
-            <button type="button" class="btn-fullscreen-toggle" id="toggleFullscreen" title="Toggle Fullscreen Mode for Reception Desks / Tablets">
+            <button type="button" class="btn-fullscreen-toggle" id="toggleFullscreen" title="{{ __('Toggle Fullscreen Mode for Reception Desks / Tablets') }}">
                 <i class="fa-solid fa-expand" id="fsIcon"></i>
-                <span id="fsText">Fullscreen Kiosk</span>
+                <span id="fsText">{{ __('Fullscreen Kiosk') }}</span>
             </button>
         </div>
     </div>
@@ -47,12 +47,12 @@
         <div class="kiosk-tab-nav" role="tablist">
             <button class="kiosk-tab-btn active" data-bs-toggle="pill" data-bs-target="#qrTab" id="stopScanner" type="button" role="tab">
                 <i class="fa-solid fa-mobile-screen-button"></i>
-                <span>Student Phone QR Mode</span>
+                <span>{{ __('Student Phone QR Mode') }}</span>
             </button>
 
             <button class="kiosk-tab-btn" data-bs-toggle="pill" data-bs-target="#scannerTab" id="startScanner" type="button" role="tab">
                 <i class="fa-solid fa-id-card-clip"></i>
-                <span>ID Card Camera Scanner</span>
+                <span>{{ __('ID Card Camera Scanner') }}</span>
             </button>
         </div>
     </div>
@@ -71,10 +71,10 @@
 
                     <!-- Title & Subtitle -->
                     <h5 class="kiosk-card-title">
-                        Scan QR Code to Mark Attendance
+                        {{ __('Scan QR Code to Mark Attendance') }}
                     </h5>
                     <p class="kiosk-card-sub">
-                        Point your mobile camera or open the Libraro Learner portal to punch your entry / exit in real time.
+                        {{ __('Point your mobile camera or open the Libraro Learner portal to punch your entry / exit in real time.') }}
                     </p>
 
                     <!-- Frame with Accents -->
@@ -84,15 +84,15 @@
                         <span class="qr-corner-accent qr-corner-bl"></span>
                         <span class="qr-corner-accent qr-corner-br"></span>
 
-                        <img id="qrImg" class="qr-img-tag" alt="Loading Attendance QR Code...">
+                        <img id="qrImg" class="qr-img-tag" alt="{{ __('Loading Attendance QR Code...') }}">
                     </div>
 
                     <!-- 30-Second Refresh Countdown Pill -->
                     <div class="qr-timer-pill">
                         <span class="progress-dot"></span>
-                        <span>Next QR refresh in: <strong id="qrCountdown">30s</strong></span>
-                        <button type="button" class="btn-refresh-manual" id="btnManualRefresh" title="Fetch a new dynamic QR token immediately">
-                            <i class="fa-solid fa-arrows-rotate"></i> Refresh Now
+                        <span>{{ __('Next QR refresh in:') }} <strong id="qrCountdown">30s</strong></span>
+                        <button type="button" class="btn-refresh-manual" id="btnManualRefresh" title="{{ __('Fetch a new dynamic QR token immediately') }}">
+                            <i class="fa-solid fa-arrows-rotate"></i> {{ __('Refresh Now') }}
                         </button>
                     </div>
 
@@ -100,7 +100,7 @@
                     <div class="qr-security-banner">
                         <i class="fa-solid fa-shield-halved"></i>
                         <p>
-                            <strong>Anti-Proxy Rolling Security:</strong> This QR code automatically refreshes every 30 seconds. Screenshots and forwarded photos are automatically invalidated to prevent false proxy attendance.
+                            <strong>{{ __('Anti-Proxy Rolling Security:') }}</strong> {{ __('This QR code automatically refreshes every 30 seconds. Screenshots and forwarded photos are automatically invalidated to prevent false proxy attendance.') }}
                         </p>
                     </div>
 
@@ -108,14 +108,14 @@
                     <div class="kq-fixed">
                         <div class="kq-fixed-qr">{!! $staticQr !!}</div>
                         <div class="kq-fixed-t">
-                            <span class="kq-fixed-tag"><i class="fa-solid fa-thumbtack"></i> Fixed QR &middot; never expires</span>
-                            <h6>Print &amp; stick this QR in your library</h6>
-                            <p>Members scan it from the Attendance App to mark IN / OUT any time — no screen needed at the desk. The live QR above keeps working as it is.</p>
+                            <span class="kq-fixed-tag"><i class="fa-solid fa-thumbtack"></i> {{ __('Fixed QR') }} &middot; {{ __('never expires') }}</span>
+                            <h6>{{ __('Print & stick this QR in your library') }}</h6>
+                            <p>{{ __('Members scan it from the Attendance App to mark IN / OUT any time — no screen needed at the desk. The live QR above keeps working as it is.') }}</p>
                             <div class="kq-fixed-acts">
-                                <a href="{{ route('attendance.qrcode.poster', ['download' => 1]) }}" class="kq-btn is-primary noLoader"><i class="fa-solid fa-download"></i> Download poster</a>
-                                <a href="{{ route('attendance.qrcode.poster') }}" target="_blank" class="kq-btn noLoader"><i class="fa-solid fa-print"></i> Print</a>
+                                <a href="{{ route('attendance.qrcode.poster', ['download' => 1]) }}" class="kq-btn is-primary noLoader"><i class="fa-solid fa-download"></i> {{ __('Download poster') }}</a>
+                                <a href="{{ route('attendance.qrcode.poster') }}" target="_blank" class="kq-btn noLoader"><i class="fa-solid fa-print"></i> {{ __('Print') }}</a>
                             </div>
-                            <small><i class="fa-solid fa-circle-info"></i> Unlike the live QR, a photo of this one also works — place it where only members can reach it.</small>
+                            <small><i class="fa-solid fa-circle-info"></i> {{ __('Unlike the live QR, a photo of this one also works — place it where only members can reach it.') }}</small>
                         </div>
                     </div>
 
@@ -124,24 +124,24 @@
                         <div class="kiosk-step-card">
                             <div class="step-number-badge">1</div>
                             <div class="step-content">
-                                <h6>Open Phone Camera / Portal</h6>
-                                <p>Open your smartphone camera or log into the Libraro Learner dashboard on your mobile device.</p>
+                                <h6>{{ __('Open Phone Camera / Portal') }}</h6>
+                                <p>{{ __('Open your smartphone camera or log into the Libraro Learner dashboard on your mobile device.') }}</p>
                             </div>
                         </div>
 
                         <div class="kiosk-step-card">
                             <div class="step-number-badge">2</div>
                             <div class="step-content">
-                                <h6>Scan the Screen QR</h6>
-                                <p>Frame the live QR code inside your phone screen. Keep your phone steady within 1 to 2 feet.</p>
+                                <h6>{{ __('Scan the Screen QR') }}</h6>
+                                <p>{{ __('Frame the live QR code inside your phone screen. Keep your phone steady within 1 to 2 feet.') }}</p>
                             </div>
                         </div>
 
                         <div class="kiosk-step-card">
                             <div class="step-number-badge">3</div>
                             <div class="step-content">
-                                <h6>Instant Punch Recorded</h6>
-                                <p>Your IN / OUT timestamp is logged immediately. Your seat status and validity are displayed on your phone.</p>
+                                <h6>{{ __('Instant Punch Recorded') }}</h6>
+                                <p>{{ __('Your IN / OUT timestamp is logged immediately. Your seat status and validity are displayed on your phone.') }}</p>
                             </div>
                         </div>
                     </div>
@@ -158,10 +158,10 @@
                 <div class="kiosk-card-body scanner-kiosk-container">
 
                     <h5 class="kiosk-card-title">
-                        Libraro ID Card Barcode / QR Scanner
+                        {{ __('Libraro ID Card Barcode / QR Scanner') }}
                     </h5>
                     <p class="kiosk-card-sub">
-                        Hold the physical student ID card steady in front of the camera. The system will automatically detect the learner code, verify validity, and announce confirmation.
+                        {{ __('Hold the physical student ID card steady in front of the camera. The system will automatically detect the learner code, verify validity, and announce confirmation.') }}
                     </p>
 
                     <!-- Camera Viewport Box -->
@@ -191,31 +191,31 @@
 
                     <!-- Real-time Scan Result Message -->
                     <div id="scanMsg" class="scan-feedback-banner waiting">
-                        <i class="fa-solid fa-camera me-1"></i> Waiting for ID Card scan...
+                        <i class="fa-solid fa-camera me-1"></i> {{ __('Waiting for ID Card scan...') }}
                     </div>
 
                     <!-- Audio Status Legend for Reception Staff -->
                     <div class="audio-legend-card">
                         <div class="audio-legend-title">
                             <i class="fa-solid fa-volume-high text-teal"></i>
-                            <span>Audio Confirmation Indicators</span>
+                            <span>{{ __('Audio Confirmation Indicators') }}</span>
                         </div>
                         <div class="audio-legend-grid">
                             <div class="audio-legend-item">
                                 <span class="audio-dot green"></span>
-                                <span><strong>Success Chime:</strong> Valid Entry/Exit</span>
+                                <span><strong>{{ __('Success Chime:') }}</strong> {{ __('Valid Entry/Exit') }}</span>
                             </div>
                             <div class="audio-legend-item">
                                 <span class="audio-dot amber"></span>
-                                <span><strong>Extension Tone:</strong> Grace Period Active</span>
+                                <span><strong>{{ __('Extension Tone:') }}</strong> {{ __('Grace Period Active') }}</span>
                             </div>
                             <div class="audio-legend-item">
                                 <span class="audio-dot red"></span>
-                                <span><strong>Warning Buzz:</strong> Plan Expired / Dues</span>
+                                <span><strong>{{ __('Warning Buzz:') }}</strong> {{ __('Plan Expired / Dues') }}</span>
                             </div>
                             <div class="audio-legend-item">
                                 <span class="audio-dot gray"></span>
-                                <span><strong>Error Alert:</strong> Unregistered Card</span>
+                                <span><strong>{{ __('Error Alert:') }}</strong> {{ __('Unregistered Card') }}</span>
                             </div>
                         </div>
                     </div>
@@ -225,24 +225,24 @@
                         <div class="kiosk-step-card">
                             <div class="step-number-badge">1</div>
                             <div class="step-content">
-                                <h6>Allow Camera Access</h6>
-                                <p>Ensure the browser has permission to use your web camera or tablet back-facing camera.</p>
+                                <h6>{{ __('Allow Camera Access') }}</h6>
+                                <p>{{ __('Ensure the browser has permission to use your web camera or tablet back-facing camera.') }}</p>
                             </div>
                         </div>
 
                         <div class="kiosk-step-card">
                             <div class="step-number-badge">2</div>
                             <div class="step-content">
-                                <h6>Align Card in Target Box</h6>
-                                <p>Hold the ID card barcode or QR code approximately 15–20 cm away from the camera lens inside the box.</p>
+                                <h6>{{ __('Align Card in Target Box') }}</h6>
+                                <p>{{ __('Hold the ID card barcode or QR code approximately 15–20 cm away from the camera lens inside the box.') }}</p>
                             </div>
                         </div>
 
                         <div class="kiosk-step-card">
                             <div class="step-number-badge">3</div>
                             <div class="step-content">
-                                <h6>Listen for Audio Chime</h6>
-                                <p>The system auto-submits, records punch times, and resumes scanning after a 5-second confirmation.</p>
+                                <h6>{{ __('Listen for Audio Chime') }}</h6>
+                                <p>{{ __('The system auto-submits, records punch times, and resumes scanning after a 5-second confirmation.') }}</p>
                             </div>
                         </div>
                     </div>
@@ -260,19 +260,19 @@
         <div class="d-flex align-items-center gap-3 flex-wrap">
             <a href="{{ route('attendance.instructions.pdf') }}" class="kiosk-dock-link" target="_blank">
                 <i class="fa-solid fa-file-pdf text-danger"></i>
-                <span>Download Student Attendance Guidelines (PDF)</span>
+                <span>{{ __('Download Student Attendance Guidelines (PDF)') }}</span>
             </a>
             <span class="text-muted d-none d-md-inline">&bull;</span>
             <a href="{{ route('attendance.report') }}" class="kiosk-dock-link">
                 <i class="fa-solid fa-chart-line text-primary"></i>
-                <span>View Attendance Logs &amp; Reports</span>
+                <span>{{ __('View Attendance Logs & Reports') }}</span>
             </a>
         </div>
 
         <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="toggleSoundBtn" title="Toggle audio feedback">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="toggleSoundBtn" title="{{ __('Toggle audio feedback') }}">
                 <i class="fa-solid fa-volume-high me-1" id="soundIcon"></i>
-                <span id="soundText">Sound: ON</span>
+                <span id="soundText">{{ __('Sound: ON') }}</span>
             </button>
         </div>
     </div>
@@ -312,7 +312,7 @@
                 kioskRoot.webkitRequestFullscreen();
             }
             fsIcon.className = 'fa-solid fa-compress';
-            fsText.textContent = 'Exit Fullscreen';
+            fsText.textContent = lpT('Exit Fullscreen');
         } else {
             if (document.exitFullscreen) {
                 document.exitFullscreen();
@@ -320,14 +320,14 @@
                 document.webkitExitFullscreen();
             }
             fsIcon.className = 'fa-solid fa-expand';
-            fsText.textContent = 'Fullscreen Kiosk';
+            fsText.textContent = lpT('Fullscreen Kiosk');
         }
     });
 
     document.addEventListener('fullscreenchange', function() {
         if (!document.fullscreenElement) {
             fsIcon.className = 'fa-solid fa-expand';
-            fsText.textContent = 'Fullscreen Kiosk';
+            fsText.textContent = lpT('Fullscreen Kiosk');
         }
     });
 
@@ -358,11 +358,11 @@
         const sText = document.getElementById('soundText');
         if (isSoundMuted) {
             sIcon.className = 'fa-solid fa-volume-xmark me-1';
-            sText.textContent = 'Sound: OFF';
+            sText.textContent = lpT('Sound: OFF');
             this.classList.replace('btn-outline-secondary', 'btn-outline-danger');
         } else {
             sIcon.className = 'fa-solid fa-volume-high me-1';
-            sText.textContent = 'Sound: ON';
+            sText.textContent = lpT('Sound: ON');
             this.classList.replace('btn-outline-danger', 'btn-outline-secondary');
         }
     });
@@ -421,10 +421,10 @@
 
     document.getElementById('btnManualRefresh').addEventListener('click', function() {
         const btn = $(this);
-        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> Refreshing...');
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> ' + lpT('Refreshing...'));
         loadQR();
         setTimeout(() => {
-            btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate"></i> Refresh Now');
+            btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate"></i> ' + lpT('Refresh Now'));
         }, 1200);
     });
 
@@ -451,7 +451,7 @@
 
     function startScanner() {
         scanDone = false;
-        setScanFeedback('Waiting for ID Card scan...', 'waiting');
+        setScanFeedback(lpT('Waiting for ID Card scan...'), 'waiting');
         document.getElementById('scannerReticle').style.display = 'block';
 
         scanner = new Html5Qrcode("reader");
@@ -462,12 +462,12 @@
             (decodedText) => {
                 if (scanDone) return;
                 scanDone = true;
-                setScanFeedback('ID detected! Verifying attendance...', 'waiting');
+                setScanFeedback(lpT('ID detected! Verifying attendance...'), 'waiting');
                 submitScan(decodedText);
             }
         ).catch(err => {
             console.error('Camera error:', err);
-            setScanFeedback('Camera access failed. Please enable camera permissions.', 'error');
+            setScanFeedback(lpT('Camera access failed. Please enable camera permissions.'), 'error');
             scanner = null;
         });
     }
@@ -502,9 +502,9 @@
                 const isSuccess = res.status === true || statusType === 'success' || statusType === 'extension';
 
                 if (isSuccess) {
-                    setScanFeedback(res.message || 'Attendance punched successfully!', 'success');
+                    setScanFeedback(res.message || lpT('Attendance punched successfully!'), 'success');
                 } else {
-                    setScanFeedback(res.message || 'Attendance validation failed.', 'error');
+                    setScanFeedback(res.message || lpT('Attendance validation failed.'), 'error');
                 }
 
                 // Hide all animations first
@@ -552,7 +552,7 @@
             .catch(() => {
                 scanDone = false;
                 playAudio(audioError);
-                setScanFeedback('Network error while processing scan. Please try again.', 'error');
+                setScanFeedback(lpT('Network error while processing scan. Please try again.'), 'error');
                 startScanner();
             });
         });

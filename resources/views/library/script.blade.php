@@ -21,19 +21,19 @@
                     success: function(html) {
                         if(html){
                             $("#cityid").empty();
-                            $("#cityid").append('<option value="">Select City</option>');
+                            $("#cityid").append('<option value="">' + @json(__('Select City')) + '</option>');
                             $.each(html, function(key, value){
                                 var selected = (key == "{{ old('city_id', isset($student) ? $student->city_id : '') }}") ? 'selected' : '';
                                 $("#cityid").append('<option value="'+key+'" '+selected+'>'+value+'</option>');
                             });
                         }else{
-                            $("#cityid").append('<option value="">Select City</option>');
+                            $("#cityid").append('<option value="">' + @json(__('Select City')) + '</option>');
                         }
                     }
                 });
             } else {
                 $("#cityid").empty();
-                $("#cityid").append('<option value="">Select City</option>');
+                $("#cityid").append('<option value="">' + @json(__('Select City')) + '</option>');
             }
     });
 
@@ -53,13 +53,14 @@
         url = url.replace(':id', id);  
        
         Swal.fire({
-            title: 'Are you sure?',
-            text: "You won't be able to revert this!",
+            title: @json(__('Are you sure?')),
+            text: @json(__("You won't be able to revert this!")),
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#3085d6',
             cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes, delete it!'
+            confirmButtonText: @json(__('Yes, delete it!')),
+            cancelButtonText: @json(__('Cancel'))
         }).then((result) => {
             if (result.isConfirmed) {
                 $.ajax({
@@ -70,7 +71,7 @@
                     },
                     success: function(response) {
                         Swal.fire(
-                            'Deleted!',
+                            @json(__('Deleted!')),
                             response.message, // Show the message from the server response
                             'success'
                         ).then(() => {
@@ -78,7 +79,7 @@
                         });
                     },
                     error: function(xhr, status, error) {
-                        let errorMessage = 'An error occurred while deleting the learners.';
+                        let errorMessage = @json(__('An error occurred while deleting the learners.'));
 
                         // Optionally, you can parse the response for a more specific error message
                         if (xhr.responseJSON && xhr.responseJSON.message) {
@@ -86,7 +87,7 @@
                         }
 
                         Swal.fire(
-                            'Error!',
+                            @json(__('Error!')),
                             errorMessage,
                             'error'
                         );
@@ -138,7 +139,7 @@
             var remark = $('#remarkText').val();
             
             if (status == '3' && remark.trim() === "") {
-                alert('Please provide remarks for clarification.');
+                alert(@json(__('Please provide remarks for clarification.')));
                 return;
             }
 
@@ -162,14 +163,14 @@
                     $('#remarkText').val(''); 
                     $('#clarificationModal').modal('hide');
                     if (response.success) {
-                        toastr.success('Status updated successfully!');
+                        toastr.success(@json(__('Status updated successfully!')));
                         $('#datatable').DataTable().ajax.reload(null, false);
                     } else {
-                        toastr.error('Failed to update status.');
+                        toastr.error(@json(__('Failed to update status.')));
                     }
                 },
                 error: function () {
-                    alert('An error occurred. Please try again.');
+                    alert(@json(__('An error occurred. Please try again.')));
                 }
             });
         }

@@ -8,7 +8,7 @@
     <label class="lb-adv" id="pageAdvance">
         <input type="hidden" name="use_advance" value="0">
         <input type="checkbox" name="use_advance" value="1" id="use_advance10" @checked(old('use_advance', '1') !== '0')>
-        <span class="lb-adv-t"><b>Use advance</b><small>₹{{ number_format($advBal) }} paid earlier by this learner</small></span>
+        <span class="lb-adv-t"><b>{{ __('Use advance') }}</b><small>₹{{ number_format($advBal) }} {{ __('paid earlier by this learner') }}</small></span>
         <em data-adv="use">− ₹0</em>
     </label>
 </div>

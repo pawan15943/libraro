@@ -97,27 +97,27 @@ class LearnerPayLinkController extends Controller
             ->findOrFail($id);
 
         if ((int) $booking->branch_id !== (int) getCurrentBranch()) {
-            return redirect()->back()->with('error', 'Switch to the branch of this payment first.');
+            return redirect()->back()->with('error', __('Switch to the branch of this payment first.'));
         }
 
         $request->validate(['amount' => 'nullable|numeric|min:1']);
 
         $learnerId = LearnerTransaction::withoutGlobalScopes()->where('id', $booking->transaction_id)->value('learner_id');
         if (! $learnerId) {
-            return redirect()->back()->with('error', 'The learner of this payment was not found.');
+            return redirect()->back()->with('error', __('The learner of this payment was not found.'));
         }
 
         $pending = (float) LearnerTransaction::where('learner_id', $learnerId)->where('pending_amount', '>', 0)->sum('pending_amount');
         if ($pending <= 0) {
-            return redirect()->back()->with('error', 'This learner has no pending amount any more. Delete this request if it is not needed.');
+            return redirect()->back()->with('error', __('This learner has no pending amount any more. Delete this request if it is not needed.'));
         }
 
         $amount = round((float) ($request->input('amount') ?: $booking->total_amount), 2);
         if ($amount <= 0) {
-            return redirect()->back()->with('error', 'Enter the amount you received.');
+            return redirect()->back()->with('error', __('Enter the amount you received.'));
         }
         if ($amount > $pending) {
-            return redirect()->back()->with('error', 'Amount is more than the pending amount (₹' . rtrim(rtrim(number_format($pending, 2, '.', ''), '0'), '.') . ').');
+            return redirect()->back()->with('error', __('Amount is more than the pending amount (₹:amount).', ['amount' => rtrim(rtrim(number_format($pending, 2, '.', ''), '0'), '.')]));
         }
 
         DB::beginTransaction();
@@ -130,10 +130,10 @@ class LearnerPayLinkController extends Controller
             DB::rollBack();
             Log::error('Due payment approve failed', ['booking' => $booking->id, 'error' => $e->getMessage()]);
 
-            return redirect()->back()->with('error', 'Could not record the payment. Please try again.');
+            return redirect()->back()->with('error', __('Could not record the payment. Please try again.'));
         }
 
-        return redirect()->back()->with('success', 'Payment of ₹' . rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.') . ' recorded for ' . $booking->name . '.');
+        return redirect()->back()->with('success', __('Payment of ₹:amount recorded for :name.', ['amount' => rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.'), 'name' => $booking->name]));
     }
 
     private function learnerOr404($learnerId, $for): Learner

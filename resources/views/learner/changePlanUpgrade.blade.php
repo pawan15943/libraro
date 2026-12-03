@@ -13,36 +13,36 @@ if ($planEndDate) {
     $diffExtendDay = $today->diffInDays($inextendDate, false);
 
     if ($diffInDays < 0 && $diffExtendDay < 0) {
-        $statusText = 'Expired ' . abs($diffInDays) . ' days ago';
+        $statusText = __('Expired :count days ago', ['count' => abs($diffInDays)]);
         $statusClass = 'status-expired';
         $statusIcon = 'fa-solid fa-circle-xmark';
     } elseif ($diffInDays < 0 && $diffExtendDay > 0) {
-        $statusText = 'Extension: ' . abs($diffExtendDay) . ' days left';
+        $statusText = __('Extension: :count days left', ['count' => abs($diffExtendDay)]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock-rotate-left';
     } elseif ($diffInDays < 0 && $diffExtendDay == 0) {
-        $statusText = 'Extension ends today';
+        $statusText = __('Extension ends today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 0) {
-        $statusText = 'Expires today';
+        $statusText = __('Expires today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 1) {
-        $statusText = 'Expires in 1 day';
+        $statusText = __('Expires in 1 day');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } elseif ($diffInDays <= 5) {
-        $statusText = 'Expires in ' . $diffInDays . ' days';
+        $statusText = __('Expires in :count days', ['count' => $diffInDays]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } else {
-        $statusText = 'Active (Expires in ' . $diffInDays . ' days)';
+        $statusText = __('Active (Expires in :count days)', ['count' => $diffInDays]);
         $statusClass = 'status-active';
         $statusIcon = 'fa-solid fa-circle-check';
     }
 } else {
-    $statusText = 'Active';
+    $statusText = __('Active');
     $statusClass = 'status-active';
     $statusIcon = 'fa-solid fa-circle-check';
 }
@@ -67,17 +67,17 @@ $start_date = \Carbon\Carbon::parse($customer->plan_start_date)->format('Y-m-d')
 $oldDiff = old('diffrence_amount');
 $diffSign = ($oldDiff !== null && $oldDiff !== '' && (float) $oldDiff < 0) ? -1 : 1;
 $diffAbs = ($oldDiff !== null && $oldDiff !== '') ? (int) round(abs((float) $oldDiff)) : '';
-$diffLabel = $diffSign < 0 ? 'Amount to Refund' : 'Amount to pay';
+$diffLabel = $diffSign < 0 ? __('Amount to Refund') : __('Amount to pay');
 
 $oldPending = old('pending_amount');
 $pendingSign = ($oldPending !== null && $oldPending !== '' && (float) $oldPending < 0) ? -1 : 1;
 $pendingAbs = ($oldPending !== null && $oldPending !== '') ? (int) round(abs((float) $oldPending)) : '';
-$pendingLabel = $pendingSign < 0 ? 'Pending Refund Amount' : 'Pending Amount';
-$whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When do you want to pay this amount';
+$pendingLabel = $pendingSign < 0 ? __('Pending Refund Amount') : __('Pending Amount');
+$whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : __('When do you want to pay this amount');
 @endphp
 
 {{-- Scoped CSS for Learner Change Plan Module --}}
-@php $opIcon = 'repeat'; $opKicker = 'Change plan'; $opTitle = 'Change :name’s current plan'; @endphp
+@php $opIcon = 'repeat'; $opKicker = __('Change plan'); $opTitle = __('Change :name’s current plan'); @endphp
 <link rel="stylesheet" href="{{ asset('public/css/lb-swap.css') }}?v={{ @filemtime(public_path('css/lb-swap.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opform.css') }}?v={{ @filemtime(public_path('css/lb-opform.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opplan.css') }}?v={{ @filemtime(public_path('css/lb-opplan.css')) }}" />
@@ -125,16 +125,16 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 <i class="fa-solid fa-arrows-rotate"></i>
                             </div>
                             <div>
-                                <h4 class="plan-header-title">Plan &amp; shift</h4>
+                                <h4 class="plan-header-title">{{ __('Plan & shift') }}</h4>
                             </div>
                         </div>
                     </div>
                         <div class="plan-card-body">
                             <div class="row g-2">
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="plan_id10">Plan <span class="required-star">*</span></label>
+                                    <label class="form-label" for="plan_id10">{{ __('Plan') }} <span class="required-star">*</span></label>
                                     <select id="plan_id10" class="form-select @error('plan_id') is-invalid @enderror" name="plan_id">
-                                        <option value="">Select Plan</option>
+                                        <option value="">{{ __('Select Plan') }}</option>
                                         @foreach($plans as $key => $value)
                                         <option value="{{ $value->id }}" {{ old('plan_id', $customer->plan_id) == $value->id ? 'selected' : '' }}>{{ $value->name }}</option>
                                         @endforeach
@@ -146,7 +146,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 </div>
 
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="plan_type_id10">Shift <span class="required-star">*</span></label>
+                                    <label class="form-label" for="plan_type_id10">{{ __('Shift') }} <span class="required-star">*</span></label>
                                     <select id="plan_type_id10" class="form-select @error('plan_type_id') is-invalid @enderror" name="plan_type_id">
                                         @include('learner.partials.plan-shift-options', ['available' => $filteredPlanTypes, 'selected' => $customer->plan_type_id, 'seatNo' => $customer->seat_no])
                                     </select>
@@ -156,7 +156,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 </div>
 
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="plan_price10">Price <span class="required-star">*</span></label>
+                                    <label class="form-label" for="plan_price10">{{ __('Price') }} <span class="required-star">*</span></label>
                                     <input id="plan_price10" class="form-control price-highlight-input @error('plan_price_id') is-invalid @enderror" value="{{ old('plan_price_id') !== null ? (int) round((float) old('plan_price_id')) : ((float)$customer->plan_price_id ? (int) round((float)$customer->plan_price_id) : '') }}" name="plan_price_id" readonly>
                                     @error('plan_price_id')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -180,7 +180,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                     <i class="fa-solid fa-cube"></i>
                                 </div>
                                 <div>
-                                    <h4 class="plan-header-title">Locker &amp; discount</h4>
+                                    <h4 class="plan-header-title">{{ __('Locker & discount') }}</h4>
                                 </div>
                             </div>
                             <div class="plan-header-toggle">
@@ -192,15 +192,15 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 <div class="row g-2">
                                     @if(!in_array('3', toggleHideField()) || (in_array('3', toggleHideField()) && ($hasLocker == 'yes')))
                                     <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
-                                        <label class="form-label" for="toggleFieldCheckbox10">Locker?</label>
+                                        <label class="form-label" for="toggleFieldCheckbox10">{{ __('Locker?') }}</label>
                                         <select name="locker" id="toggleFieldCheckbox10" class="form-select">
-                                            <option value="no" {{ old('locker', $hasLocker) === 'no' ? 'selected' : '' }}>No</option>
-                                            <option value="yes" {{ old('locker', $hasLocker) === 'yes' ? 'selected' : '' }}>Yes, I Need a Locker</option>
+                                            <option value="no" {{ old('locker', $hasLocker) === 'no' ? 'selected' : '' }}>{{ __('No') }}</option>
+                                            <option value="yes" {{ old('locker', $hasLocker) === 'yes' ? 'selected' : '' }}>{{ __('Yes, I Need a Locker') }}</option>
                                         </select>
                                     </div>
 
                                     <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
-                                        <label class="form-label" for="locker_amount10">Locker Amount <span class="required-star">*</span></label>
+                                        <label class="form-label" for="locker_amount10">{{ __('Locker Amount') }} <span class="required-star">*</span></label>
                                         <input type="text" id="locker_amount10" class="form-control @error('locker_amount') is-invalid @enderror" name="locker_amount" placeholder="0" value="{{ old('locker_amount') !== null ? (int) round((float) old('locker_amount')) : ((float)$locker_amt ? (int) round((float)$locker_amt) : '0') }}" readonly>
                                         @error('locker_amount')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -208,8 +208,8 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                     </div>
 
                                     <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
-                                        <label class="form-label" for="locker_no10">Locker No.</label>
-                                        <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="Enter Locker No." value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read}}>
+                                        <label class="form-label" for="locker_no10">{{ __('Locker No.') }}</label>
+                                        <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read}}>
                                         @error('locker_no')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                         @enderror
@@ -218,16 +218,16 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
 
                                     @if(!in_array('6', toggleHideField()) || (in_array('6', toggleHideField()) && $discountAmount))
                                     <div class="col-md-6 form-group">
-                                        <label class="form-label" for="discountType10">Discount Type</label>
+                                        <label class="form-label" for="discountType10">{{ __('Discount Type') }}</label>
                                         <select id="discountType10" class="form-select" name="discountType">
-                                            <option value="">Select Discount Type</option>
-                                            <option value="amount" {{ old('discountType', $selectedDiscountType) == 'amount' ? 'selected' : '' }}>Amount</option>
-                                            <option value="percentage" {{ old('discountType', $selectedDiscountType) == 'percentage' ? 'selected' : '' }}>Percentage</option>
+                                            <option value="">{{ __('Select Discount Type') }}</option>
+                                            <option value="amount" {{ old('discountType', $selectedDiscountType) == 'amount' ? 'selected' : '' }}>{{ __('Amount') }}</option>
+                                            <option value="percentage" {{ old('discountType', $selectedDiscountType) == 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
                                         </select>
                                     </div>
 
                                     <div class="col-md-6 form-group">
-                                        <label class="form-label" for="discount_amount10">Discount Amount (<span id="typeVal10">INR / %</span>)</label>
+                                        <label class="form-label" for="discount_amount10">{{ __('Discount Amount') }} (<span id="typeVal10">INR / %</span>)</label>
                                         <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="0" name="discount_amount"
                                         value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : ((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0) ? (int) round((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0)) : '0') }}" readonly>
                                         @error('discount_amount')
@@ -248,7 +248,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                     <i class="fa-solid fa-calculator"></i>
                                 </div>
                                 <div>
-                                    <h4 class="plan-header-title">Payment</h4>
+                                    <h4 class="plan-header-title">{{ __('Payment') }}</h4>
                                 </div>
                             </div>
                         </div>
@@ -256,14 +256,14 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                             {{-- LIVE PRICE CHANGE SUMMARY BANNER --}}
                             <div class="live-price-summary-banner" id="livePriceSummaryBanner">
                                 <div class="summary-box">
-                                    <span class="summary-sublabel">Previous Paid</span>
+                                    <span class="summary-sublabel">{{ __('Previous Paid') }}</span>
                                     <span class="summary-amount" id="summaryPrevPaid">₹{{ (int) round((float) currentTransaction($customer->learner_detail_id)->paid_amount) }}</span>
                                 </div>
                                 <div class="summary-arrow-circle">
                                     <i class="fa-solid fa-arrow-right"></i>
                                 </div>
                                 <div class="summary-box">
-                                    <span class="summary-sublabel">New Total</span>
+                                    <span class="summary-sublabel">{{ __('New Total') }}</span>
                                     <span class="summary-amount new-total" id="summaryNewTotal">₹{{ (int) round((float) optional(currentTransaction($customer->learner_detail_id))->total_amount) }}</span>
                                 </div>
                                 <div class="summary-badge-box">
@@ -274,7 +274,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
 
                             <div class="row g-2">
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="previous_amount10">Previous Paid Amount <span class="required-star">*</span></label>
+                                    <label class="form-label" for="previous_amount10">{{ __('Previous Paid Amount') }} <span class="required-star">*</span></label>
                                     <input type="text" class="form-control @error('previous_amount') is-invalid @enderror"
                                         name="previous_amount" id="previous_amount10"
                                         value="{{ (int) round((float) currentTransaction($customer->learner_detail_id)->paid_amount) }}" readonly>
@@ -286,7 +286,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 </div>
 
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="total_amount10">Total Amount <span class="required-star">*</span></label>
+                                    <label class="form-label" for="total_amount10">{{ __('Total Amount') }} <span class="required-star">*</span></label>
                                     <input type="text" id="total_amount10" class="form-control price-highlight-input @error('paid_amount') is-invalid @enderror" name="paid_amount" value="{{ old('paid_amount') !== null ? (int) round((float) old('paid_amount')) : (optional(currentTransaction($customer->learner_detail_id))->total_amount ? (int) round((float) optional(currentTransaction($customer->learner_detail_id))->total_amount) : 0) }}" readonly>
                                     @error('paid_amount')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -306,7 +306,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                     <i class="fa-solid fa-bolt"></i>
                                 </div>
                                 <div>
-                                    <h4 class="plan-header-title">Settle the difference</h4>
+                                    <h4 class="plan-header-title">{{ __('Settle the difference') }}</h4>
                                 </div>
                             </div>
                         </div>
@@ -317,8 +317,8 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 <div class="col-md-6 form-group timing-col" id="timingCol10">
                                     <label class="form-label" id="refund_pay_timing_label10" for="refund_pay_timing10">{{ $whenLabel }} <span class="required-star">*</span></label>
                                     <select id="refund_pay_timing10" name="refund_pay_timing" class="form-select @error('refund_pay_timing') is-invalid @enderror">
-                                        <option value="now" {{ old('refund_pay_timing', 'now') == 'now' ? 'selected' : '' }}>{{ $pendingSign < 0 ? 'Refund now' : 'Pay now' }}</option>
-                                        <option value="later" {{ old('refund_pay_timing') == 'later' ? 'selected' : '' }}>{{ $pendingSign < 0 ? 'Refund later' : 'Pay later' }}</option>
+                                        <option value="now" {{ old('refund_pay_timing', 'now') == 'now' ? 'selected' : '' }}>{{ $pendingSign < 0 ? __('Refund now') : __('Pay now') }}</option>
+                                        <option value="later" {{ old('refund_pay_timing') == 'later' ? 'selected' : '' }}>{{ $pendingSign < 0 ? __('Refund later') : __('Pay later') }}</option>
                                     </select>
                                     @error('refund_pay_timing')
                                     <span class="invalid-feedback d-block" role="alert">
@@ -341,11 +341,11 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
 
                                 {{-- When Timing is Later: Symmetrical Pay Later Notice Tile (Prevents Grid Shift) --}}
                                 <div class="col-md-6 form-group pay-later-info-col" id="payLaterInfoCol10" style="{{ (old('refund_pay_timing') == 'later') ? '' : 'display: none;' }}">
-                                    <label class="form-label text-muted">Settlement Notice</label>
+                                    <label class="form-label text-muted">{{ __('Settlement Notice') }}</label>
                                     <div class="pay-later-status-pill">
                                         <i class="fa-solid fa-clock-rotate-left"></i>
                                         <div class="pay-later-status-text">
-                                            <strong>Pay later</strong> — the full amount is added to pending dues
+                                            <strong>{{ __('Pay later') }}</strong> — {{ __('the full amount is added to pending dues') }}
                                         </div>
                                     </div>
                                 </div>
@@ -360,7 +360,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 </div>
 
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="due_date10">Choose Due Date <span class="required-star" id="due_date_star" style="{{ (old('refund_pay_timing') == 'later' || old('payment_mode') == '3' || (float)$pendingAbs > 0) ? '' : 'display: none;' }}">*</span></label>
+                                    <label class="form-label" for="due_date10">{{ __('Choose Due Date') }} <span class="required-star" id="due_date_star" style="{{ (old('refund_pay_timing') == 'later' || old('payment_mode') == '3' || (float)$pendingAbs > 0) ? '' : 'display: none;' }}">*</span></label>
                                     <div class="date-picker-input-wrap position-relative">
                                         <input type="text" id="due_date10" class="form-control duedate @error('due_date') is-invalid @enderror" placeholder="YYYY-MM-DD" name="due_date" value="{{ old('due_date', $customer->due_date ?? '') }}" readonly autocomplete="off">
                                         <i class="fa-regular fa-calendar-days date-input-calendar-icon"></i>
@@ -371,12 +371,12 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 </div>
 
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="payment_mode10">Payment Mode <span class="required-star">*</span></label>
+                                    <label class="form-label" for="payment_mode10">{{ __('Payment Mode') }} <span class="required-star">*</span></label>
                                     <select name="payment_mode" id="payment_mode10" class="form-select @error('payment_mode') is-invalid @enderror">
-                                        <option value="">Select Payment Mode</option>
-                                        <option value="1" {{ $customer->payment_mode == 1 ? 'selected' : '' }}>Online</option>
-                                        <option value="2" {{ $customer->payment_mode == 2 ? 'selected' : '' }}>Offline</option>
-                                        <option value="3" {{ $customer->payment_mode == 3 ? 'selected' : '' }}>Pay Later</option>
+                                        <option value="">{{ __('Select Payment Mode') }}</option>
+                                        <option value="1" {{ $customer->payment_mode == 1 ? 'selected' : '' }}>{{ __('Online') }}</option>
+                                        <option value="2" {{ $customer->payment_mode == 2 ? 'selected' : '' }}>{{ __('Offline') }}</option>
+                                        <option value="3" {{ $customer->payment_mode == 3 ? 'selected' : '' }}>{{ __('Pay Later') }}</option>
                                     </select>
                                     @error('payment_mode')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -391,11 +391,11 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                     <div class="form-action-bar">
                         @if(!$today->greaterThanOrEqualTo($oneWeekLater))
                             <button type="submit" class="btn-submit-operation" id="changePlanSubmit">
-                                <i class="fa-solid fa-arrows-rotate"></i> Change Plan
+                                <i class="fa-solid fa-arrows-rotate"></i> {{ __('Change Plan') }}
                             </button>
                         @else
                             <div class="text-danger fw-semibold">
-                                <i class="fa-solid fa-triangle-exclamation"></i> Change Plan is only available within 7 days of seat booking.
+                                <i class="fa-solid fa-triangle-exclamation"></i> {{ __('Change Plan is only available within 7 days of seat booking.') }}
                             </div>
                         @endif
                     </div>
@@ -407,7 +407,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
     
             </div>
         </div>
-        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="Summary"></aside>
+        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="{{ __('Summary') }}"></aside>
     </div>
 </div>
 <script src="{{ asset('public/js/lb-opplan.js') }}?v={{ @filemtime(public_path('js/lb-opplan.js')) }}" defer></script>
@@ -492,7 +492,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                 if (isDueDateRequired && !dueDate) {
                     e.preventDefault();
                     $('#due_date10').addClass('is-invalid');
-                    $('#due_date_client_error').show().find('strong').text('Due date is required when payment mode is Pay Later or pending amount exists.');
+                    $('#due_date_client_error').show().find('strong').text(lpT('Due date is required when payment mode is Pay Later or pending amount exists.'));
                     const dueDateEl = document.getElementById('due_date10');
                     if (dueDateEl) {
                         dueDateEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -536,9 +536,9 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                 $diffCol.hide();
                 $payLaterCol.show();
                 if (isRefund) {
-                    $payLaterCol.find('.pay-later-status-text').html('<strong>Refund later</strong> — the full amount is kept as a pending refund');
+                    $payLaterCol.find('.pay-later-status-text').html('<strong>' + lpT('Refund later') + '</strong> — ' + lpT('the full amount is kept as a pending refund'));
                 } else {
-                    $payLaterCol.find('.pay-later-status-text').html('<strong>Pay later</strong> — the full amount is added to pending dues');
+                    $payLaterCol.find('.pay-later-status-text').html('<strong>' + lpT('Pay later') + '</strong> — ' + lpT('the full amount is added to pending dues'));
                 }
             } else {
                 $payLaterCol.hide();
@@ -562,10 +562,10 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
             $('#summaryPrevPaid').text('₹' + prevAmount);
             $('#summaryNewTotal').text('₹' + totalAmount);
             if (isLater) {
-                $('#summaryDiffLabel').text(isRefund ? 'Refund later' : 'Pay later');
+                $('#summaryDiffLabel').text(isRefund ? lpT('Refund later') : lpT('Pay later'));
                 $('#summaryDiffBadge').text('₹' + pendingVal);
             } else {
-                $('#summaryDiffLabel').text(isRefund ? 'Amount to Refund' : 'Amount to pay');
+                $('#summaryDiffLabel').text(isRefund ? lpT('Amount to Refund') : lpT('Amount to pay'));
                 $('#summaryDiffBadge').text('₹' + diffVal);
             }
 

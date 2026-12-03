@@ -61,21 +61,21 @@ class BookingEnquiryService
     public function validationMessages(): array
     {
         return [
-            'name.required' => 'Name is required.',
-            'name.max' => 'Name must not exceed 191 characters.',
-            'seat_no.required_if' => 'Seat number is required',
-            'mobile.required' => 'Mobile number is required.',
-            'mobile.integer' => 'Mobile number must contain only digits.',
-            'mobile.digits_between' => 'Mobile number must be between 8 and 15 digits.',
-            'plan_id.required' => 'Please select a plan.',
-            'plan_id.exists' => 'Selected plan is invalid.',
-            'plan_type_id.required' => 'Please select a plan type.',
-            'plan_type_id.exists' => 'Selected plan type is invalid.',
-            'plan_price_id.required' => 'Plan price is required.',
-            'plan_start_date.required' => 'Plan start date is required.',
-            'plan_start_date.date' => 'Please enter a valid start date.',
-            'payment_mode.required' => 'Please select a payment mode.',
-            'payment_mode.in' => 'Invalid payment mode selected.',
+            'name.required' => __('Name is required.'),
+            'name.max' => __('Name must not exceed 191 characters.'),
+            'seat_no.required_if' => __('Seat number is required'),
+            'mobile.required' => __('Mobile number is required.'),
+            'mobile.integer' => __('Mobile number must contain only digits.'),
+            'mobile.digits_between' => __('Mobile number must be between 8 and 15 digits.'),
+            'plan_id.required' => __('Please select a plan.'),
+            'plan_id.exists' => __('Selected plan is invalid.'),
+            'plan_type_id.required' => __('Please select a plan type.'),
+            'plan_type_id.exists' => __('Selected plan type is invalid.'),
+            'plan_price_id.required' => __('Plan price is required.'),
+            'plan_start_date.required' => __('Plan start date is required.'),
+            'plan_start_date.date' => __('Please enter a valid start date.'),
+            'payment_mode.required' => __('Please select a payment mode.'),
+            'payment_mode.in' => __('Invalid payment mode selected.'),
         ];
     }
 
@@ -151,7 +151,7 @@ class BookingEnquiryService
         $normalized = self::PAYMENT_MODE_MAP[$paymentMode] ?? $paymentMode;
 
         if (!in_array($normalized, ['online', 'offline', 'paylater'], true)) {
-            abort(422, 'Invalid payment mode selected.');
+            abort(422, __('Invalid payment mode selected.'));
         }
 
         return $normalized;

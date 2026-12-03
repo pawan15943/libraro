@@ -33,7 +33,7 @@ class LearnerRequestService
     public function create(Learner $learner, string $type, string $description): int
     {
         if (! isset(self::TYPES[$type])) {
-            throw ValidationException::withMessages(['request_name' => 'Please choose what you need.']);
+            throw ValidationException::withMessages(['request_name' => __('Please choose what you need.')]);
         }
         $open = DB::table('learner_request')->where('learner_id', $learner->id)->where('request_name', $type)
             ->where('request_status', self::PENDING)->whereNull('deleted_at')->orderByDesc('id')->first();
@@ -71,10 +71,10 @@ class LearnerRequestService
             abort(404);
         }
         if ((int) $row->request_status !== self::PENDING) {
-            throw ValidationException::withMessages(['reply' => 'This request was already answered.']);
+            throw ValidationException::withMessages(['reply' => __('This request was already answered.')]);
         }
         if (! $done && trim((string) $reply) === '') {
-            throw ValidationException::withMessages(['reply' => 'Tell the learner why it is not possible.']);
+            throw ValidationException::withMessages(['reply' => __('Tell the learner why it is not possible.')]);
         }
 
         [$type, $by] = Auth::guard('library_user')->check()

@@ -2326,13 +2326,15 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 
 ## Toggle Features
 
-Middleware: `auth:library_api`, `api_key`, `throttle:library_api`. All three endpoints additionally require the `Manage Feature Toggles` app permission (checked via `denyWithoutAppPermission`, HTTP 403 if missing).
+Middleware: `auth:library_api`, `api_key`, `throttle:library_api`. All three endpoints additionally require the `Manage Feature Toggles` app permission (checked via `denyWithoutAppPermission`, HTTP 403 if missing) — except for the owner of a **Simple start** library (`libraries.simple_start = 1`, registered after 2026-12-03), who may use them on every plan (`App\Support\FeatureToggles::simpleStartOwner`), so options Simple start hid can always be switched back on.
+
+**Simple start:** a library's first branch starts with the basic options only (`FeatureToggles::basicHidden()` is written to `branches.hide_field`; a later branch of such a library copies its first branch). Libraries registered before that are unchanged. `hidden_ids` in these responses only lists the integer ids; string keys hidden by Simple start (e.g. `chat`, `quiz`, `adv_shifts`, `custom_plan`) are kept on update as described below.
 
 API equivalent of the web "Toggle feature" page (`master.hide_field` view / `MasterController@toggleFeature` + `@updateHidefield`). `toggle_features` is a static lookup table (id, name, category, description) seeding every hideable option across the app (booking form fields, menu items, buttons, dashboard widgets, learner-contact privacy masking, etc). The actual on/off state is per-branch: `branches.hide_field` stores a JSON array of the `toggle_features.id` values currently hidden for the active branch (resolved via `getCurrentBranch()`). Both endpoints share one private builder, `MasterController::buildToggleFeatureData()`, so the shape returned by the list (show) endpoint and the shape returned after an update are identical.
 
 ### `GET /api/v1/library/toggle-features/list`
 **Controller:** `MasterController@toggleFeatureList`
-**Auth:** `auth:library_api`, `api_key`, `throttle:library_api`, permission `Manage Feature Toggles`
+**Auth:** `auth:library_api`, `api_key`, `throttle:library_api`, permission `Manage Feature Toggles` (or Simple start owner)
 
 **Request payload**
 | Field | Type | Required | Notes |
@@ -2358,9 +2360,9 @@ API equivalent of the web "Toggle feature" page (`master.hide_field` view / `Mas
 
 ### `POST /api/v1/library/toggle-features/update`
 **Controller:** `MasterController@updateToggleFeature`
-**Auth:** `auth:library_api`, `api_key`, `throttle:library_api`, permission `Manage Feature Toggles`
+**Auth:** `auth:library_api`, `api_key`, `throttle:library_api`, permission `Manage Feature Toggles` (or Simple start owner)
 
-Bulk replace, same as the web switches: send the complete set of `toggle_features.id` that should be hidden — this overwrites the app's options in `branches.hide_field`, it is not a single-key delta. Web-only options (string keys such as `chat`, `quiz`, `lp_study` from `App\Support\FeatureToggles`) that are already hidden are kept as they are; they never appear in `hidden_ids`.
+Bulk replace, same as the web switches: send the complete set of `toggle_features.id` that should be hidden — this overwrites the app's options in `branches.hide_field`, it is not a single-key delta. Web-only options (string keys such as `chat`, `quiz`, `lp_study`, `adv_shifts`, `custom_plan` from `App\Support\FeatureToggles`) that are already hidden are kept as they are; they never appear in `hidden_ids`.
 
 **Request payload**
 | Field | Type | Required | Notes |
@@ -2376,7 +2378,7 @@ Bulk replace, same as the web switches: send the complete set of `toggle_feature
 
 ### `GET /api/v1/library/toggle-features/check`
 **Controller:** `MasterController@checkToggleFeature`
-**Auth:** `auth:library_api`, `api_key`, `throttle:library_api`, permission `Manage Feature Toggles`
+**Auth:** `auth:library_api`, `api_key`, `throttle:library_api`, permission `Manage Feature Toggles` (or Simple start owner)
 
 Lookup: with `id`, returns whether that one `toggle_features.id` is currently shown or hidden for the active branch. Without `id`, returns the show/hide state for every feature (flat, not grouped by category like `/toggle-features/list`) — useful for a client that just wants a permission-style map of every field's visibility.
 

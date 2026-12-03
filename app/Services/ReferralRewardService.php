@@ -146,21 +146,21 @@ class ReferralRewardService
         return DB::transaction(function () use ($libraryId) {
             $library = Library::where('id', $libraryId)->first();
             if (! $library) {
-                return ['status' => false, 'message' => 'Library not found'];
+                return ['status' => false, 'message' => __('Library not found')];
             }
 
             $wallet = ReferralWallet::where('library_id', $libraryId)->lockForUpdate()->first();
             if (! $wallet) {
-                return ['status' => false, 'message' => 'Wallet not found'];
+                return ['status' => false, 'message' => __('Wallet not found')];
             }
 
             if ((int) $wallet->available_points < self::REDEEM_POINTS) {
-                return ['status' => false, 'message' => 'Minimum 30 reward points required'];
+                return ['status' => false, 'message' => __('Minimum 30 reward points required')];
             }
 
             $redeemedCount = (int) floor(((int) $wallet->redeemed_points) / self::REDEEM_POINTS);
             if ($redeemedCount >= self::MAX_REDEEM_COUNT) {
-                return ['status' => false, 'message' => 'Maximum redeem limit reached'];
+                return ['status' => false, 'message' => __('Maximum redeem limit reached')];
             }
 
             $redeemNo = $redeemedCount + 1;
@@ -187,7 +187,7 @@ class ReferralRewardService
 
             return [
                 'status' => true,
-                'message' => 'Reward redeemed successfully',
+                'message' => __('Reward redeemed successfully'),
                 'redeem_no' => $redeemNo,
             ];
         });

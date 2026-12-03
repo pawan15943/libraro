@@ -49,7 +49,7 @@ class Controller extends BaseController
         if (! app(SubscriptionPermissionService::class)->has($user, $permission)) {
             return response()->json([
                 'status' => false,
-                'message' => 'You do not have permission to perform this action.',
+                'message' => __('You do not have permission to perform this action.'),
             ], 403);
         }
 
@@ -223,7 +223,7 @@ class Controller extends BaseController
 
         // An Excel workbook can't be read as CSV (every row would fail): ask for a CSV instead.
         if (in_array(strtolower((string) $file->getClientOriginalExtension()), ['xlsx', 'xls'], true)) {
-            return redirect()->back()->withErrors('This is an Excel file. In Excel use File → Save As → "CSV (Comma delimited)" and upload that file.');
+            return redirect()->back()->withErrors(__('This is an Excel file. In Excel use File → Save As → "CSV (Comma delimited)" and upload that file.'));
         }
 
         // Big files: one row = a few queries, so don't let PHP stop half way.
@@ -259,14 +259,14 @@ class Controller extends BaseController
                 } else {
                     Log::error('CSV row does not match header format: ', $row);
                     fclose($handle);
-                    return redirect()->back()->withErrors('CSV data does not match header format. Row ' . $line . ' has ' . count($row) . ' columns but the header has ' . count($header) . '. Remove extra commas in that row and upload again.');
+                    return redirect()->back()->withErrors(__('CSV data does not match header format. Row :line has :found columns but the header has :expected. Remove extra commas in that row and upload again.', ['line' => $line, 'found' => count($row), 'expected' => count($header)]));
                 }
             }
             fclose($handle);
         }
 
         if (empty($csvData)) {
-            return redirect()->back()->withErrors('No learner rows found below the header row.');
+            return redirect()->back()->withErrors(__('No learner rows found below the header row.'));
         }
 
         // Invalid and success records
@@ -281,7 +281,7 @@ class Controller extends BaseController
         }
 
         if (getCurrentBranch() == 0 || getCurrentBranch() == null) {
-            return redirect()->back()->withErrors('Branch not selected');
+            return redirect()->back()->withErrors(__('Branch not selected'));
         }
 
 
@@ -404,18 +404,18 @@ class Controller extends BaseController
 
         if ($planType->isFlexible()) {
             if (!empty($seat)) {
-                return ['error' => 'Flexible Shift On Seat: ' . $name . ' can only be booked on a general seat. Leave seat_no empty for this row.'];
+                return ['error' => __('Flexible Shift On Seat: :shift can only be booked on a general seat. Leave seat_no empty for this row.', ['shift' => $name])];
             }
 
             return ['planType' => $planType];
         }
 
         if (!$planType->isTimedTemplate()) {
-            return ['error' => 'Shift Not Importable: ' . $name . ' cannot be imported. Book it from the booking form.'];
+            return ['error' => __('Shift Not Importable: :shift cannot be imported. Book it from the booking form.', ['shift' => $name])];
         }
 
         if (empty($seat)) {
-            return ['error' => 'Seat Required: ' . $name . ' can only be booked on a numbered seat. Fill seat_no for this row.'];
+            return ['error' => __('Seat Required: :shift can only be booked on a numbered seat. Fill seat_no for this row.', ['shift' => $name])];
         }
 
         $rawStart = trim((string) ($data['shift_start_time'] ?? ''));
@@ -424,26 +424,26 @@ class Controller extends BaseController
         $end = $this->importTime($rawEnd);
 
         if ($start === null) {
-            return ['error' => 'Shift Start Time ' . ($rawStart === '' ? 'Missing' : 'Invalid') . ': ' . $name . ' needs the learner\'s start time in shift_start_time (e.g. 06:00 or 6 AM).'];
+            return ['error' => ($rawStart === '' ? __('Shift Start Time Missing: :shift needs the learner\'s start time in shift_start_time (e.g. 06:00 or 6 AM).', ['shift' => $name]) : __('Shift Start Time Invalid: :shift needs the learner\'s start time in shift_start_time (e.g. 06:00 or 6 AM).', ['shift' => $name]))];
         }
 
         $price = null;
         if ($mode === PlanType::MODE_FREE) {
             if ($end === null) {
-                return ['error' => 'Shift End Time ' . ($rawEnd === '' ? 'Missing' : 'Invalid') . ': ' . $name . ' needs the learner\'s end time in shift_end_time (e.g. 10:00 or 10 AM).'];
+                return ['error' => ($rawEnd === '' ? __('Shift End Time Missing: :shift needs the learner\'s end time in shift_end_time (e.g. 10:00 or 10 AM).', ['shift' => $name]) : __('Shift End Time Invalid: :shift needs the learner\'s end time in shift_end_time (e.g. 10:00 or 10 AM).', ['shift' => $name]))];
             }
             $price = trim((string) ($data['shift_price'] ?? '')) !== ''
                 ? (float) $data['shift_price']
                 : (float) ($data['paid_amount'] ?? 0) + (float) ($data['pending_amount'] ?? 0);
             if ($price <= 0) {
-                return ['error' => 'Shift Price Missing: ' . $name . ' has no fixed price. Enter this learner\'s price in shift_price.'];
+                return ['error' => __('Shift Price Missing: :shift has no fixed price. Enter this learner\'s price in shift_price.', ['shift' => $name])];
             }
         }
 
         $service = app(\App\Services\ShiftTimingService::class);
         $timing = $service->validateTiming($planType, $start, $end);
         if ($timing['error']) {
-            return ['error' => 'Invalid Shift Timing: ' . $name . ' – ' . $timing['message']];
+            return ['error' => __('Invalid Shift Timing: :shift – :reason', ['shift' => $name, 'reason' => $timing['message']])];
         }
 
         return ['planType' => $service->resolveChild($planType, $start, $end, (int) $plan->id, $price)];
@@ -507,7 +507,7 @@ class Controller extends BaseController
                         $csvData[] = array_combine($header, $row);
                     } else {
                         Log::error('CSV row does not match header format: ', $row);
-                        return redirect()->back()->withErrors('CSV data does not match header format.');
+                        return redirect()->back()->withErrors(__('CSV data does not match header format.'));
                     }
                 }
             }
@@ -600,7 +600,7 @@ class Controller extends BaseController
 
 
         if (!$dob) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Invalid Date of Birth Format: The date of birth (DOB) format is incorrect. Please enter it in the correct format (e.g., YYYY-MM-DD or as required).']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Invalid Date of Birth Format: The date of birth (DOB) format is incorrect. Please enter it in the correct format (e.g., YYYY-MM-DD or as required).')]);
             return;
         }
 
@@ -620,17 +620,17 @@ class Controller extends BaseController
             ->first();
 
         if (!$planType) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Plan Type Not Found: The specified plan type is invalid or does not exist. Please check the plan type details and retry.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Plan Type Not Found: The specified plan type is invalid or does not exist. Please check the plan type details and retry.')]);
             return;
         }
 
         if (!$plan) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Plan Not Found: The specified plan does not exist in the system. Please verify the plan name or ID and try again.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Plan Not Found: The specified plan does not exist in the system. Please verify the plan name or ID and try again.')]);
             return;
         }
 
         if ((!$user->can('has-permission', 'Full Day') && $planType->day_type_id == 1) || (!$user->can('has-permission', 'First Half') && $planType->day_type_id == 2) || (!$user->can('has-permission', 'Second Half') && $planType->day_type_id == 3) || (!$user->can('has-permission', 'Hourly Slot 1') && $planType->day_type_id == 4) || (!$user->can('has-permission', 'Hourly Slot 2') && $planType->day_type_id == 5) || (!$user->can('has-permission', 'Hourly Slot 3') && $planType->day_type_id == 6) || (!$user->can('has-permission', 'Hourly Slot 4') && $planType->day_type_id == 7)) {
-            $invalidRecords[] = array_merge($data, ['error' => $planType->name . 'Plan Type Booking Restriction: The selected plan type does not have the necessary permissions for booking. Please check the plan type settings and try again.']);
+            $invalidRecords[] = array_merge($data, ['error' => $planType->name . __('Plan Type Booking Restriction: The selected plan type does not have the necessary permissions for booking. Please check the plan type settings and try again.')]);
             return;
         }
 
@@ -645,12 +645,12 @@ class Controller extends BaseController
         $planPrice = getPlanPrice($plan->id, $planType->id);
 
         if (!$plan) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Plan Not Found: The specified plan does not exist in the system. Please verify the plan name or ID and try again.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Plan Not Found: The specified plan does not exist in the system. Please verify the plan name or ID and try again.')]);
             return;
         }
 
         if (!$planPrice) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Plan Price Not Found: The price for the selected plan is missing or not defined. Please confirm the correct pricing and re-upload the data.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Plan Price Not Found: The price for the selected plan is missing or not defined. Please confirm the correct pricing and re-upload the data.')]);
             return;
         }
         $data['plan_price'] = $planPrice;
@@ -693,7 +693,7 @@ class Controller extends BaseController
 
 
         if (!$start_date) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Missing Start Date: Please ensure that the start date field is filled in before proceeding with the upload.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Missing Start Date: Please ensure that the start date field is filled in before proceeding with the upload.')]);
             return;
         }
         // join_date / paid_date are optional: an empty or unreadable value falls back to the start
@@ -734,7 +734,7 @@ class Controller extends BaseController
         $pending_amount = !empty($data['pending_amount']) ? trim($data['pending_amount']) : 0;
         if ($paid_amount < $pending_amount) {
             $invalidRecords[] = array_merge($data, [
-                'error' => 'Invalid Amounts: Pending amount cannot be greater than the paid amount. Please verify and enter the correct values.'
+                'error' => __('Invalid Amounts: Pending amount cannot be greater than the paid amount. Please verify and enter the correct values.')
             ]);
             return;
         }
@@ -789,7 +789,7 @@ class Controller extends BaseController
             \Log::info('Learner occupide and exists', ['alreadyLearner' => $alreadyLearner, 'exist_check' => $exist_check]);
             if ($alreadyLearner) {
 
-                $invalidRecords[] = array_merge($data, ['error' => 'Duplicate Entry: This data already exists in the system. Please avoid duplicate entries and check the existing records before re-uploading.']);
+                $invalidRecords[] = array_merge($data, ['error' => __('Duplicate Entry: This data already exists in the system. Please avoid duplicate entries and check the existing records before re-uploading.')]);
                 return;
             } else {
 
@@ -820,7 +820,7 @@ class Controller extends BaseController
                         ->where('learners.status', 1)
                         ->where('learner_detail.status', 1)->where('learner_detail.plan_type_id', $planType->id)->count();
                     if ($planTypeSame > 0) {
-                        $invalidRecords[] = array_merge($data, ['error' => 'Seat Already Booked: The selected seat (Seat No: ' . $data['seat_no'] . ') is already booked under another plan. Please verify the seat availability before proceeding.']);
+                        $invalidRecords[] = array_merge($data, ['error' => __('Seat Already Booked: The selected seat (Seat No: :num) is already booked under another plan. Please verify the seat availability before proceeding.', ['num' => $data['seat_no']])]);
                         return;
                     }
 
@@ -834,7 +834,7 @@ class Controller extends BaseController
                             || (($day_type_id == 6 || $day_type_id == 7) && ($data_get->planType->day_type_id == 3))
                             || (($day_type_id == 1) && ($data_get->planType->day_type_id == 1 || $data_get->planType->day_type_id == 2 || $data_get->planType->day_type_id == 3 || $data_get->planType->day_type_id == 4 || $data_get->planType->day_type_id == 5 || $data_get->planType->day_type_id == 6 || $data_get->planType->day_type_id == 7))
                         ) {
-                            $invalidRecords[] = array_merge($data, ['error' => 'Plan Type Already Booked: The selected plan type is already assigned to another booking. Please choose a different plan type or verify the existing booking details before proceeding.']);
+                            $invalidRecords[] = array_merge($data, ['error' => __('Plan Type Already Booked: The selected plan type is already assigned to another booking. Please choose a different plan type or verify the existing booking details before proceeding.')]);
                             return;
                         }
                     }
@@ -844,12 +844,12 @@ class Controller extends BaseController
                         ->where('learners.status', 1)
                         ->sum('hours') + $hours) > $total_hour) {
                         \Log::info('plan type exceed');
-                        $invalidRecords[] = array_merge($data, ['error' => 'Your plan type exceeds the library total hours']);
+                        $invalidRecords[] = array_merge($data, ['error' => __('Your plan type exceeds the library total hours')]);
                         return;
                     } else {
                         // Create new learner and associated records
                         if (empty($data['name']) || empty($data['mobile']) || empty($hours) ||  empty($start_date)) {
-                            $invalidRecords[] = array_merge($data, ['error' => 'Missing essential data for creating learner']);
+                            $invalidRecords[] = array_merge($data, ['error' => __('Missing essential data for creating learner')]);
                             return;
                         }
 
@@ -908,7 +908,7 @@ class Controller extends BaseController
                 ->exists()
             ) {
                 \Log::info('You are already active');
-                $invalidRecords[] = array_merge($data, ['error' => 'You are already active']);
+                $invalidRecords[] = array_merge($data, ['error' => __('You are already active')]);
                 return;
             } elseif ($exist_check) {
                 // Check if learner exists and update data
@@ -936,7 +936,7 @@ class Controller extends BaseController
                 }
             } else {
                 if (empty($data['name'])  || empty($data['mobile']) || empty($hours)  || empty($start_date) || empty($planPrice)) {
-                    $invalidRecords[] = array_merge($data, ['error' => 'Missing essential data for creating learner']);
+                    $invalidRecords[] = array_merge($data, ['error' => __('Missing essential data for creating learner')]);
                     return;
                 }
                 \Log::info('Insert New Learner Info if Learner is not exists in DB Previously');
@@ -962,7 +962,7 @@ class Controller extends BaseController
 
             // Check if there are invalid records
             if (empty($invalidRecords)) {
-                return redirect()->back()->with('error', 'No invalid records found for export.');
+                return redirect()->back()->with('error', __('No invalid records found for export.'));
             }
 
             // Set headers for CSV
@@ -995,7 +995,7 @@ class Controller extends BaseController
             return new StreamedResponse($callback, 200, $headers);
         } catch (\Exception $e) {
             // Catch and handle export-related errors
-            return redirect()->back()->with('error', 'Failed to export CSV: ' . $e->getMessage());
+            return redirect()->back()->with('error', __('Failed to export CSV: :reason', ['reason' => $e->getMessage()]));
         }
     }
 
@@ -1433,20 +1433,20 @@ class Controller extends BaseController
             return;
         }
         if (!trim($data['total_seat']) || trim($data['total_seat']) <= 0) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Invalid Seats']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Invalid Seats')]);
             return;
         }
 
         $libraryData = Library::where('id', $library_id)->first();
         if (!$libraryData) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Library not found']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Library not found')]);
         }
         $slug = Str::slug(trim($data['branch_name']));
         $exists = Branch::where('slug', $slug)
             ->exists();
 
         if ($exists) {
-            $invalidRecords[] = array_merge($data, ['error' => 'A branch with this name already exists.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('A branch with this name already exists.')]);
             return;
         }
         // if ($libraryData) {
@@ -1465,19 +1465,19 @@ class Controller extends BaseController
         $end_time = Carbon::createFromFormat('H:i', trim($data['end_time']));
 
         if ($end_time->lessThan($start_time)) {
-            $invalidRecords[] = array_merge($data, ['error' => 'End time must be later than start time.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('End time must be later than start time.')]);
             return;
         }
 
         $totalHours = $start_time->diffInHours($end_time);
         if (trim($data['Operating_hour']) > 16) {
 
-            $invalidRecords[] = array_merge($data, ['error' => 'Operating hour does not greater then fullday plan']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Operating hour does not greater then fullday plan')]);
             return;
         }
         if ($totalHours != trim($data['Operating_hour'])) {
 
-            $invalidRecords[] = array_merge($data, ['error' => 'Operating hour does not match the difference between start and end times.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Operating hour does not match the difference between start and end times.')]);
             return;
         }
         if (
@@ -1486,7 +1486,7 @@ class Controller extends BaseController
             is_numeric($data['halfday_price']) &&
             ($data['halfday_price'] >= $data['fullday_price'])
         ) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Half Day price must be less than Full Day price.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Half Day price must be less than Full Day price.')]);
             return;
         }
         if (
@@ -1495,7 +1495,7 @@ class Controller extends BaseController
             is_numeric($data['allday_price']) &&
             ($data['fullday_price'] >= $data['allday_price'])
         ) {
-            $invalidRecords[] = array_merge($data, ['error' => 'Full Day price must be less than All Day price.']);
+            $invalidRecords[] = array_merge($data, ['error' => __('Full Day price must be less than All Day price.')]);
             return;
         }
 
@@ -1721,7 +1721,7 @@ class Controller extends BaseController
 
                 $successRecords[] = array_merge($data, ['success' => 'Plan type updated or created']);
             } else {
-                $invalidRecords[] = array_merge($data, ['error' => 'Failed to update or create plan type']);
+                $invalidRecords[] = array_merge($data, ['error' => __('Failed to update or create plan type')]);
             }
 
             Log::info('Plan type updated or created', ['slot' => $slot]);
@@ -1750,7 +1750,7 @@ class Controller extends BaseController
                         'library_id' => $library_id,
                         'plan_id' => $plan['plan_id'],
                         'status' => 'success',
-                        'message' => 'Plan updated or created successfully'
+                        'message' => __('Plan updated or created successfully')
                     ];
                 } else {
                     // If something went wrong, track it as a failure
@@ -1758,7 +1758,7 @@ class Controller extends BaseController
                         'library_id' => $library_id,
                         'plan_id' => $plan['plan_id'],
                         'status' => 'error',
-                        'message' => 'Failed to update or create plan'
+                        'message' => __('Failed to update or create plan')
                     ];
                 }
             } catch (\Exception $e) {
@@ -2001,11 +2001,11 @@ class Controller extends BaseController
             }
 
             $this->statusUpdate();
-            return response()->json(['message' => 'Plan Configration successfully renewed!'], 200);
+            return response()->json(['message' => __('Plan Configration successfully renewed!')], 200);
         }
 
 
-        return response()->json(['error' => 'Plan not found!'], 404);
+        return response()->json(['error' => __('Plan not found!')], 404);
     }
 
     protected function statusUpdate()
@@ -2098,7 +2098,7 @@ class Controller extends BaseController
         } catch (\Exception $e) {
             // Catch any exception, log it, and throw an error
             Log::error("Error occurred in CSV export.", ['error' => $e->getMessage()]);
-            return response()->json(['error' => 'Failed to export CSV'], 500);
+            return response()->json(['error' => __('Failed to export CSV')], 500);
         }
     }
 

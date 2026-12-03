@@ -10,9 +10,11 @@
 @foreach($cpPlans as $cpPlan)
 <option value="{{ $cpPlan->id }}" data-custom-plan="1" data-days="{{ $cpPlan->plan_id }}" @selected((string) $cpSelected === (string) $cpPlan->id)>{{ $cpPlan->name }}</option>
 @endforeach
-{{-- picking new custom dates is a Pro plan feature; a booking already on a custom plan keeps its option above --}}
-@if(libraryPlanAllows('Custom Plan Dates'))
-<option value="" data-custom-trigger>Custom dates</option>
+{{-- picking new custom dates is a Pro plan feature; a booking already on a custom plan keeps its option above.
+     Switched off on More features (FeatureToggles 'custom_plan'): no new custom dates, nothing else changes. --}}
+@if(\App\Support\FeatureToggles::hidden('custom_plan'))
+@elseif(libraryPlanAllows('Custom Plan Dates'))
+<option value="" data-custom-trigger>{{ __('Custom dates') }}</option>
 @elseif(planLocked('Custom Plan Dates'))
-<option value="" data-pro-lock="Custom plan dates">Custom dates · Pro</option>
+<option value="" data-pro-lock="{{ __('Custom plan dates') }}">{{ __('Custom dates') }} · Pro</option>
 @endif

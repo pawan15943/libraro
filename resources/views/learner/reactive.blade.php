@@ -17,36 +17,36 @@ if ($planEndDate) {
     $diffExtendDay = $today->diffInDays($inextendDate, false);
 
     if ($diffInDays < 0 && $diffExtendDay < 0) {
-        $statusText = 'Expired ' . abs($diffInDays) . ' days ago';
+        $statusText = __('Expired :count days ago', ['count' => abs($diffInDays)]);
         $statusClass = 'status-expired';
         $statusIcon = 'fa-solid fa-circle-xmark';
     } elseif ($diffInDays < 0 && $diffExtendDay > 0) {
-        $statusText = 'Extension: ' . abs($diffExtendDay) . ' days left';
+        $statusText = __('Extension: :count days left', ['count' => abs($diffExtendDay)]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock-rotate-left';
     } elseif ($diffInDays < 0 && $diffExtendDay == 0) {
-        $statusText = 'Extension ends today';
+        $statusText = __('Extension ends today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 0) {
-        $statusText = 'Expires today';
+        $statusText = __('Expires today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 1) {
-        $statusText = 'Expires in 1 day';
+        $statusText = __('Expires in 1 day');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } elseif ($diffInDays <= 5) {
-        $statusText = 'Expires in ' . $diffInDays . ' days';
+        $statusText = __('Expires in :count days', ['count' => $diffInDays]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } else {
-        $statusText = 'Active (Expires in ' . $diffInDays . ' days)';
+        $statusText = __('Active (Expires in :count days)', ['count' => $diffInDays]);
         $statusClass = 'status-active';
         $statusIcon = 'fa-solid fa-circle-check';
     }
 } else {
-    $statusText = 'Inactive / Expired';
+    $statusText = __('Inactive / Expired');
     $statusClass = 'status-expired';
     $statusIcon = 'fa-solid fa-circle-xmark';
 }
@@ -59,7 +59,7 @@ if($customer->locker_no){
 @endphp
 
 {{-- Scoped CSS for Learner Reactive Plan Module --}}
-@php $opIcon = 'power'; $opKicker = 'Reactivate'; $opTitle = 'Bring :name back with a fresh plan'; @endphp
+@php $opIcon = 'power'; $opKicker = __('Reactivate'); $opTitle = __('Bring :name back with a fresh plan'); @endphp
 <link rel="stylesheet" href="{{ asset('public/css/lb-swap.css') }}?v={{ @filemtime(public_path('css/lb-swap.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opform.css') }}?v={{ @filemtime(public_path('css/lb-opform.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opplan.css') }}?v={{ @filemtime(public_path('css/lb-opplan.css')) }}" />
@@ -92,8 +92,8 @@ if($customer->locker_no){
                             <i class="fa-solid fa-bolt"></i>
                         </div>
                         <div>
-                            <h4 class="plan-header-title">Plan, shift &amp; seat</h4>
-                            <p class="plan-header-subtitle">Reactivate learner with a fresh plan, seat allotment, and fee collection.</p>
+                            <h4 class="plan-header-title">{{ __('Plan, shift & seat') }}</h4>
+                            <p class="plan-header-subtitle">{{ __('Reactivate learner with a fresh plan, seat allotment, and fee collection.') }}</p>
                         </div>
                     </div>
                 </div>
@@ -101,15 +101,15 @@ if($customer->locker_no){
                     <div class="plan-tip-box">
                         <i class="fa-solid fa-gem"></i>
                         <div>
-                            <strong>Note:</strong> Here you can activate an existing learner into an available seat with a new plan.
+                            <strong>{{ __('Note:') }}</strong> {{ __('Here you can activate an existing learner into an available seat with a new plan.') }}
                         </div>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="plan_id10">Plan <span class="required-star">*</span></label>
+                            <label class="form-label" for="plan_id10">{{ __('Plan') }} <span class="required-star">*</span></label>
                             <select id="plan_id10" class="form-select @error('plan_id') is-invalid @enderror" name="plan_id">
-                                <option value="">Select Plan</option>
+                                <option value="">{{ __('Select Plan') }}</option>
                                 @foreach($plans as $key => $value)
                                 <option value="{{ $value->id }}"
                                     {{ old('plan_id', $customer->plan_id) == $value->id ? 'selected' : '' }}>
@@ -126,12 +126,12 @@ if($customer->locker_no){
                         </div>
 
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="plan_type_id10">Shift <span class="required-star">*</span></label>
+                            <label class="form-label" for="plan_type_id10">{{ __('Shift') }} <span class="required-star">*</span></label>
                             @php
                                 $reAvailable = $customer->seat_no ? filterPlantypeFromseat($customer->seat_no, $customer->id) : \App\Models\PlanType::generalSeatModes()->get(['id', 'name']);
                             @endphp
                             <select id="plan_type_id10" class="form-select @error('plan_type_id') is-invalid @enderror" name="plan_type_id">
-                                <option value="">Select Shift</option>
+                                <option value="">{{ __('Select Shift') }}</option>
                                 @include('learner.partials.plan-shift-options', ['available' => $reAvailable, 'selected' => $customer->plan_type_id, 'seatNo' => $customer->seat_no])
                             </select>
                             @error('plan_type_id')
@@ -142,8 +142,8 @@ if($customer->locker_no){
                         </div>
 
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="plan_price10">Plan Price <span class="required-star">*</span></label>
-                            <input id="plan_price10" class="form-control price-highlight-input @error('plan_price_id') is-invalid @enderror" name="plan_price_id" value="{{ old('plan_price_id') }}" readonly placeholder="Plan Price">
+                            <label class="form-label" for="plan_price10">{{ __('Plan Price') }} <span class="required-star">*</span></label>
+                            <input id="plan_price10" class="form-control price-highlight-input @error('plan_price_id') is-invalid @enderror" name="plan_price_id" value="{{ old('plan_price_id') }}" readonly placeholder="{{ __('Plan Price') }}">
                             @error('plan_price_id')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -153,13 +153,13 @@ if($customer->locker_no){
 
                         <div class="col-md-6 form-group">
                             <label class="form-label" for="seat_search_input">
-                                <span>Select Seat <span class="required-star">*</span></span>
-                                <span class="form-label-badge" id="seatAvailableBadge">{{ count($newAvailableSeats) }} Available</span>
+                                <span>{{ __('Select Seat') }} <span class="required-star">*</span></span>
+                                <span class="form-label-badge" id="seatAvailableBadge">{{ __(':count Available', ['count' => count($newAvailableSeats)]) }}</span>
                             </label>
 
                             {{-- Native select kept in sync for form submission and validation --}}
                             <select name="seat_no" id="new_seat_id2" class="d-none @error('seat_no') is-invalid @enderror">
-                                <option value="">General</option>
+                                <option value="">{{ __('General') }}</option>
                                 @foreach($newAvailableSeats as $key => $value)
                                 <option value="{{ $value['main'] }}" {{ $customer->seat_no == $value['main'] ? 'selected' : '' }}>{{ $value['display'] }}</option>
                                 @endforeach
@@ -175,14 +175,14 @@ if($customer->locker_no){
                                         type="text" 
                                         id="seat_search_input" 
                                         class="seat-search-input" 
-                                        placeholder="Search seat (e.g. 12, Floor 1)..." 
+                                        placeholder="{{ __('Search seat (e.g. 12, Floor 1)...') }}" 
                                         autocomplete="off"
                                         spellcheck="false"
                                     >
-                                    <button type="button" class="seat-search-clear-btn" id="seatSearchClearBtn" title="Clear selection" style="display: none;">
+                                    <button type="button" class="seat-search-clear-btn" id="seatSearchClearBtn" title="{{ __('Clear selection') }}" style="display: none;">
                                         <i class="fa-solid fa-xmark"></i>
                                     </button>
-                                    <button type="button" class="seat-search-dropdown-arrow" id="seatSearchDropdownArrow" title="Show all seats" tabindex="-1">
+                                    <button type="button" class="seat-search-dropdown-arrow" id="seatSearchDropdownArrow" title="{{ __('Show all seats') }}" tabindex="-1">
                                         <i class="fa-solid fa-chevron-down"></i>
                                     </button>
                                 </div>
@@ -190,20 +190,20 @@ if($customer->locker_no){
                                 {{-- Dropdown List --}}
                                 <div class="seat-dropdown-menu" id="seatDropdownMenu" style="display: none;">
                                     <div class="seat-dropdown-meta">
-                                        <span id="seatDropdownCount">Available Seats ({{ count($newAvailableSeats) }})</span>
-                                        <span class="seat-dropdown-hint">Type to filter</span>
+                                        <span id="seatDropdownCount">{{ __('Available Seats (:count)', ['count' => count($newAvailableSeats)]) }}</span>
+                                        <span class="seat-dropdown-hint">{{ __('Type to filter') }}</span>
                                     </div>
                                     <div class="seat-dropdown-list" id="seatDropdownList" role="listbox">
                                         {{-- General Seat Option --}}
-                                        <div class="seat-dropdown-item {{ empty($customer->seat_no) ? 'is-selected' : '' }}" data-value="" data-text="general unreserved open seat" data-display="General">
+                                        <div class="seat-dropdown-item {{ empty($customer->seat_no) ? 'is-selected' : '' }}" data-value="" data-text="general unreserved open seat" data-display="{{ __('General') }}">
                                             <div class="seat-item-left">
                                                 <i class="fa-solid fa-chair seat-item-icon general-icon"></i>
                                                 <div class="seat-item-info">
-                                                    <span class="seat-item-title">General Seat</span>
-                                                    <span class="seat-item-subtitle">Unreserved / Open Seat</span>
+                                                    <span class="seat-item-title">{{ __('General Seat') }}</span>
+                                                    <span class="seat-item-subtitle">{{ __('Unreserved / Open Seat') }}</span>
                                                 </div>
                                             </div>
-                                            <span class="seat-item-tag general-tag">General</span>
+                                            <span class="seat-item-tag general-tag">{{ __('General') }}</span>
                                         </div>
 
                                         {{-- Available Seats List --}}
@@ -213,16 +213,16 @@ if($customer->locker_no){
                                                 <i class="fa-solid fa-chair seat-item-icon"></i>
                                                 <div class="seat-item-info">
                                                     <span class="seat-item-title">{{ $value['display'] }}</span>
-                                                    <span class="seat-item-subtitle">Seat #{{ $value['main'] }}</span>
+                                                    <span class="seat-item-subtitle">{{ __('Seat') }} #{{ $value['main'] }}</span>
                                                 </div>
                                             </div>
-                                            <span class="seat-item-tag">Available</span>
+                                            <span class="seat-item-tag">{{ __('Available') }}</span>
                                         </div>
                                         @endforeach
 
                                         {{-- No Results Match Found --}}
                                         <div class="seat-dropdown-empty" id="seatDropdownEmpty" style="display: none;">
-                                            <i class="fa-solid fa-ban me-2"></i> No seats match "<span id="seatEmptyQuery"></span>"
+                                            <i class="fa-solid fa-ban me-2"></i> {{ __('No seats match') }} "<span id="seatEmptyQuery"></span>"
                                         </div>
                                     </div>
                                 </div>
@@ -236,8 +236,8 @@ if($customer->locker_no){
                         </div>
 
                         <div class="col-md-6 form-group">
-                            <label class="form-label" for="start_date10">Plan Starts On <span class="required-star">*</span></label>
-                            <input type="date" class="form-control @error('plan_start_date') is-invalid @enderror" placeholder="Plan Starts On" name="plan_start_date" id="start_date10" min="{{ \Carbon\Carbon::parse($customer->plan_end_date)->format('Y-m-d') }}" value="{{ old('plan_start_date', now()->lt(\Carbon\Carbon::parse($customer->plan_end_date)) ? \Carbon\Carbon::parse($customer->plan_end_date)->format('Y-m-d') : now()->format('Y-m-d')) }}">
+                            <label class="form-label" for="start_date10">{{ __('Plan Starts On') }} <span class="required-star">*</span></label>
+                            <input type="date" class="form-control @error('plan_start_date') is-invalid @enderror" placeholder="{{ __('Plan Starts On') }}" name="plan_start_date" id="start_date10" min="{{ \Carbon\Carbon::parse($customer->plan_end_date)->format('Y-m-d') }}" value="{{ old('plan_start_date', now()->lt(\Carbon\Carbon::parse($customer->plan_end_date)) ? \Carbon\Carbon::parse($customer->plan_end_date)->format('Y-m-d') : now()->format('Y-m-d')) }}">
                             @error('plan_start_date')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -262,8 +262,8 @@ if($customer->locker_no){
                             <i class="fa-solid fa-cube"></i>
                         </div>
                         <div>
-                            <h4 class="plan-header-title">Locker &amp; discount</h4>
-                            <p class="plan-header-subtitle">Configure optional locker allotment and discount preferences.</p>
+                            <h4 class="plan-header-title">{{ __('Locker & discount') }}</h4>
+                            <p class="plan-header-subtitle">{{ __('Configure optional locker allotment and discount preferences.') }}</p>
                         </div>
                     </div>
                     <div class="plan-header-toggle">
@@ -275,15 +275,15 @@ if($customer->locker_no){
                         <div class="row g-3">
                             @if(!in_array('3', toggleHideField()) || (in_array('3', toggleHideField()) && ($hasLocker == 'yes')))
                             <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
-                                <label class="form-label" for="toggleFieldCheckbox10">Locker?</label>
+                                <label class="form-label" for="toggleFieldCheckbox10">{{ __('Locker?') }}</label>
                                 <select name="locker" id="toggleFieldCheckbox10" class="form-select">
-                                    <option value="no" {{ old('locker', $hasLocker) === 'no' ? 'selected' : '' }}>No</option>
-                                    <option value="yes" {{ old('locker', $hasLocker) === 'yes' ? 'selected' : '' }}>Yes, I Need a Locker</option>
+                                    <option value="no" {{ old('locker', $hasLocker) === 'no' ? 'selected' : '' }}>{{ __('No') }}</option>
+                                    <option value="yes" {{ old('locker', $hasLocker) === 'yes' ? 'selected' : '' }}>{{ __('Yes, I Need a Locker') }}</option>
                                 </select>
                             </div>
 
                             <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
-                                <label class="form-label" for="locker_amount10">Locker Amount <span class="required-star">*</span></label>
+                                <label class="form-label" for="locker_amount10">{{ __('Locker Amount') }} <span class="required-star">*</span></label>
                                 <input type="text" id="locker_amount10" class="form-control @error('locker_amount') is-invalid @enderror" name="locker_amount" placeholder="0" value="{{ old('locker_amount', (int) round($locker_amt)) }}" readonly>
                                 @error('locker_amount')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -291,8 +291,8 @@ if($customer->locker_no){
                             </div>
 
                             <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
-                                <label class="form-label" for="locker_no10">Locker No.</label>
-                                <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="Enter Locker No." value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read ?? ''}}>
+                                <label class="form-label" for="locker_no10">{{ __('Locker No.') }}</label>
+                                <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read ?? ''}}>
                                 @error('locker_no')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -301,16 +301,16 @@ if($customer->locker_no){
 
                             @if(!in_array('6', toggleHideField()) || (in_array('6', toggleHideField()) && $discountAmount))
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="discountType10">Discount Type</label>
+                                <label class="form-label" for="discountType10">{{ __('Discount Type') }}</label>
                                 <select id="discountType10" class="form-select" name="discountType">
-                                    <option value="">Select Discount Type</option>
-                                    <option value="amount" {{ old('discountType', $selectedDiscountType) === 'amount' ? 'selected' : '' }}>Amount</option>
-                                    <option value="percentage" {{ old('discountType', $selectedDiscountType) === 'percentage' ? 'selected' : '' }}>Percentage</option>
+                                    <option value="">{{ __('Select Discount Type') }}</option>
+                                    <option value="amount" {{ old('discountType', $selectedDiscountType) === 'amount' ? 'selected' : '' }}>{{ __('Amount') }}</option>
+                                    <option value="percentage" {{ old('discountType', $selectedDiscountType) === 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
                                 </select>
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="discount_amount10">Discount Amount (<span id="typeVal10">INR / %</span>)</label>
+                                <label class="form-label" for="discount_amount10">{{ __('Discount Amount') }} (<span id="typeVal10">INR / %</span>)</label>
                                 <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="0" name="discount_amount" value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : (int) round((float) ($discountAmount ?? 0)) }}" readonly>
                                 @error('discount_amount')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -330,8 +330,8 @@ if($customer->locker_no){
                             <i class="fa-solid fa-calculator"></i>
                         </div>
                         <div>
-                            <h4 class="plan-header-title">Payment</h4>
-                            <p class="plan-header-subtitle">Review total calculation, due dates, and pending balance.</p>
+                            <h4 class="plan-header-title">{{ __('Payment') }}</h4>
+                            <p class="plan-header-subtitle">{{ __('Review total calculation, due dates, and pending balance.') }}</p>
                         </div>
                     </div>
                 </div>
@@ -341,12 +341,12 @@ if($customer->locker_no){
                         <div class="col-12">@include('learner.partials.extra-as')</div>
                         {{-- ROW 1: Previous Pending Amount & Total Amount in Single Row --}}
                         <div class="col-md-6 form-group">
-                            <label class="form-label" for="previous_pending10">Previous Pending Amount <span class="required-star">*</span></label>
+                            <label class="form-label" for="previous_pending10">{{ __('Previous Pending Amount') }} <span class="required-star">*</span></label>
                             <input type="text" class="form-control @error('previous_pending') is-invalid @enderror" name="previous_pending" id="previous_pending10" value="{{ old('previous_pending', (int) round(totalPending($customer->id))) }}" readonly>
                         </div>
 
                         <div class="col-md-6 form-group">
-                            <label class="form-label" for="total_amount10">Total Amount <span class="required-star">*</span></label>
+                            <label class="form-label" for="total_amount10">{{ __('Total Amount') }} <span class="required-star">*</span></label>
                             <input type="text" id="total_amount10" class="form-control @error('paid_amount') is-invalid @enderror" name="paid_amount" placeholder="0" value="{{ old('paid_amount') }}" {{ (Route::currentRouteName() == 'learner.change.plan' ) ? 'readonly' : '' }}>
                             @error('paid_amount')
                             <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -356,15 +356,15 @@ if($customer->locker_no){
 
                         {{-- ROW 2: Pending Amount, Due Date & Payment Mode in Next Row --}}
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="pending_amt10">Pending Amount <span class="required-star">*</span></label>
+                            <label class="form-label" for="pending_amt10">{{ __('Pending Amount') }} <span class="required-star">*</span></label>
                             <input type="text" id="pending_amt10" class="form-control" placeholder="0" value="{{ old('pending_amount') }}" readonly>
                             <span id="pending_amt_error" class="text-danger small mt-1 d-block"></span>
                         </div>
 
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="due_date10">Choose Due Date <span class="required-star" id="due_date_star_reactive" style="display: none;">*</span></label>
+                            <label class="form-label" for="due_date10">{{ __('Choose Due Date') }} <span class="required-star" id="due_date_star_reactive" style="display: none;">*</span></label>
                             <div class="booking-date-group">
-                                <input type="date" id="due_date10" class="form-control duedate @error('due_date') is-invalid @enderror" placeholder="Enter Due Date" name="due_date" readonly value="{{ old('due_date') }}">
+                                <input type="date" id="due_date10" class="form-control duedate @error('due_date') is-invalid @enderror" placeholder="{{ __('Enter Due Date') }}" name="due_date" readonly value="{{ old('due_date') }}">
                                 <i class="fa-regular fa-calendar-days booking-date-icon"></i>
                             </div>
                             @error('due_date')
@@ -374,12 +374,12 @@ if($customer->locker_no){
                         </div>
 
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="payment_mode">Payment Mode <span class="required-star">*</span></label>
+                            <label class="form-label" for="payment_mode">{{ __('Payment Mode') }} <span class="required-star">*</span></label>
                             <select name="payment_mode" id="payment_mode" class="form-select @error('payment_mode') is-invalid @enderror">
-                                <option value="">Select Payment Mode</option>
-                                <option value="1" {{ old('payment_mode') == 1 ? 'selected' : '' }}>Online</option>
-                                <option value="2" {{ old('payment_mode') == 2 ? 'selected' : '' }}>Offline</option>
-                                <option value="3" {{ old('payment_mode') == 3 ? 'selected' : '' }}>Pay Later</option>
+                                <option value="">{{ __('Select Payment Mode') }}</option>
+                                <option value="1" {{ old('payment_mode') == 1 ? 'selected' : '' }}>{{ __('Online') }}</option>
+                                <option value="2" {{ old('payment_mode') == 2 ? 'selected' : '' }}>{{ __('Offline') }}</option>
+                                <option value="3" {{ old('payment_mode') == 3 ? 'selected' : '' }}>{{ __('Pay Later') }}</option>
                             </select>
                             @error('payment_mode')
                             <span class="invalid-feedback" role="alert">
@@ -394,7 +394,7 @@ if($customer->locker_no){
             {{-- 7. ACTION BUTTON BAR (CANCEL REMOVED, PRIMARY PILL BUTTON) --}}
             <div class="form-action-bar">
                 <button type="submit" class="btn-submit-operation" id="submit">
-                    <i class="fa-solid fa-bolt"></i> Reactivate Plan
+                    <i class="fa-solid fa-bolt"></i> {{ __('Reactivate Plan') }}
                 </button>
             </div>
 
@@ -403,7 +403,7 @@ if($customer->locker_no){
     
             </div>
         </div>
-        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="Summary"></aside>
+        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="{{ __('Summary') }}"></aside>
     </div>
 </div>
 <script src="{{ asset('public/js/lb-opplan.js') }}?v={{ @filemtime(public_path('js/lb-opplan.js')) }}" defer></script>
@@ -548,10 +548,10 @@ document.addEventListener('DOMContentLoaded', function() {
             if (visibleCount === 0) {
                 if (emptyState) emptyState.style.display = 'flex';
                 if (emptyQuery) emptyQuery.textContent = query;
-                if (countMeta) countMeta.textContent = 'No seats found';
+                if (countMeta) countMeta.textContent = lpT('No seats found');
             } else {
                 if (emptyState) emptyState.style.display = 'none';
-                if (countMeta) countMeta.textContent = cleanQuery ? `Matching Seats (${visibleCount})` : `Available Seats (${Math.max(0, items.length - 1)})`;
+                if (countMeta) countMeta.textContent = cleanQuery ? lpT('Matching Seats (:count)', {count: visibleCount}) : lpT('Available Seats (:count)', {count: Math.max(0, items.length - 1)});
             }
 
             highlightedIndex = -1;
@@ -660,7 +660,7 @@ document.addEventListener('DOMContentLoaded', function() {
             item.addEventListener('click', function(e) {
                 e.stopPropagation();
                 const val = this.getAttribute('data-value') || '';
-                const disp = this.getAttribute('data-display') || 'General';
+                const disp = this.getAttribute('data-display') || lpT('General');
                 selectSeat(val, disp);
             });
         });
@@ -779,7 +779,7 @@ $(document).ready(function () {
 
         if ((mode === '3' || pending > 0) && !dueDate) {
             $('#due_date10').addClass('is-invalid');
-            const msg = mode === '3' ? 'Due Date is required when Payment Mode is Pay Later.' : 'Due Date is required when there is a pending amount.';
+            const msg = mode === '3' ? lpT('Due Date is required when Payment Mode is Pay Later.') : lpT('Due Date is required when there is a pending amount.');
             $('#due_date_reactive_error').show().find('strong').text(msg);
             hasError = true;
         }

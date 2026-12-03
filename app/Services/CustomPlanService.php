@@ -26,24 +26,24 @@ class CustomPlanService
     public function validateDates($startDate, $endDate): array
     {
         if (empty($startDate) || empty($endDate)) {
-            return ['error' => true, 'message' => 'Pick the start and end date of the custom plan.'];
+            return ['error' => true, 'message' => __('Pick the start and end date of the custom plan.')];
         }
 
         try {
             $start = Carbon::parse($startDate)->startOfDay();
             $end = Carbon::parse($endDate)->startOfDay();
         } catch (\Throwable $e) {
-            return ['error' => true, 'message' => 'Enter a valid custom plan end date.'];
+            return ['error' => true, 'message' => __('Enter a valid custom plan end date.')];
         }
 
         if ($end->lt($start)) {
-            return ['error' => true, 'message' => 'Custom plan end date cannot be before the start date.'];
+            return ['error' => true, 'message' => __('Custom plan end date cannot be before the start date.')];
         }
 
         $days = $start->diffInDays($end) + 1;
 
         if ($days > self::MAX_DAYS) {
-            return ['error' => true, 'message' => 'A custom plan can be at most ' . self::MAX_DAYS . ' days long.'];
+            return ['error' => true, 'message' => __('A custom plan can be at most :max days long.', ['max' => self::MAX_DAYS])];
         }
 
         return ['error' => false, 'days' => $days];

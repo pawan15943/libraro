@@ -62,21 +62,21 @@ class OrderReplacementService
             $o = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
             $s = $this->settings($o);
             if (! in_array($o->status, self::EDITABLE, true)) {
-                throw ValidationException::withMessages(['line' => 'Items can no longer be changed: the order is "'.$o->statusLabel().'".']);
+                throw ValidationException::withMessages(['line' => __('Items can no longer be changed: the order is ":status".', ['status' => $o->statusLabel()])]);
             }
             $line = OrderLine::where('order_id', $o->id)->lockForUpdate()->findOrFail($lineId);
             if (! in_array($line->fulfilment_status, [OrderLine::PENDING, OrderLine::UNAVAILABLE], true)) {
                 throw ValidationException::withMessages(['line' => $line->item_name.' is already '.str_replace('_', ' ', $line->fulfilment_status).'.']);
             }
             if ($itemId && ! $s->replacement_enabled) {
-                throw ValidationException::withMessages(['item' => 'Replacement suggestions are switched off in Order Settings.']);
+                throw ValidationException::withMessages(['item' => __('Replacement suggestions are switched off in Order Settings.')]);
             }
 
             $item = null;
             if ($itemId) {
                 $item = $this->suggestions($o, $line)->firstWhere('id', $itemId);
                 if (! $item) {
-                    throw ValidationException::withMessages(['item' => 'Choose an available item to suggest.']);
+                    throw ValidationException::withMessages(['item' => __('Choose an available item to suggest.')]);
                 }
             }
             $qty = max(1, min(50, (int) ($qty ?: $line->quantity)));
@@ -131,12 +131,12 @@ class OrderReplacementService
             $s = $this->settings($o);
             $open = OrderReplacement::where('order_id', $o->id)->where('status', 'pending')->lockForUpdate()->get();
             if ($open->isEmpty()) {
-                throw ValidationException::withMessages(['choices' => 'Nothing to answer — the library already handled it.']);
+                throw ValidationException::withMessages(['choices' => __('Nothing to answer — the library already handled it.')]);
             }
             foreach ($open as $r) {
                 $c = $choices[$r->id] ?? null;
                 if (! in_array($c, ['accept', 'remove', 'other'], true) || ($c === 'accept' && ! $r->suggested_item_id) || ($c === 'other' && ! $s->replacement_multiple)) {
-                    throw ValidationException::withMessages(['choices' => 'Choose what to do for every item that ran out.']);
+                    throw ValidationException::withMessages(['choices' => __('Choose what to do for every item that ran out.')]);
                 }
             }
 
@@ -222,11 +222,11 @@ class OrderReplacementService
         return DB::transaction(function () use ($order, $lineId) {
             $o = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
             if (! in_array($o->status, self::EDITABLE, true)) {
-                throw ValidationException::withMessages(['line' => 'Items can no longer be changed: the order is "'.$o->statusLabel().'".']);
+                throw ValidationException::withMessages(['line' => __('Items can no longer be changed: the order is ":status".', ['status' => $o->statusLabel()])]);
             }
             $line = OrderLine::where('order_id', $o->id)->lockForUpdate()->findOrFail($lineId);
             if (! in_array($line->fulfilment_status, [OrderLine::UNAVAILABLE, OrderLine::PENDING, OrderLine::REPLACEMENT_PENDING], true)) {
-                throw ValidationException::withMessages(['line' => 'This item cannot be removed now.']);
+                throw ValidationException::withMessages(['line' => __('This item cannot be removed now.')]);
             }
             OrderReplacement::where('order_line_id', $line->id)->where('status', 'pending')->update(['status' => 'withdrawn', 'responded_at' => now()]);
             $line->update(['fulfilment_status' => OrderLine::REMOVED]);

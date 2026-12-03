@@ -519,7 +519,7 @@ private function processAttendance($learnerId, $branchId, $source)
         return [
             'status'  => false,
             'type'    => 'error',
-            'message' => 'QR expired or invalid',
+            'message' => __('QR expired or invalid'),
             'code'    => 403
         ];
     }
@@ -533,7 +533,7 @@ private function processAttendance($learnerId, $branchId, $source)
         return [
             'status'  => false,
             'type'    => 'error',
-            'message' => 'Your plan is currently frozen',
+            'message' => __('Your plan is currently frozen'),
             'code'    => 403
         ];
     }
@@ -559,7 +559,7 @@ private function processAttendance($learnerId, $branchId, $source)
                 return [
                     'status'  => false,
                     'type'    => 'error',
-                    'message' => 'Your plan has been deleted',
+                    'message' => __('Your plan has been deleted'),
                     'code'    => 403
                 ];
             }
@@ -568,7 +568,7 @@ private function processAttendance($learnerId, $branchId, $source)
                 return [
                     'status'  => false,
                     'type'    => 'error',
-                    'message' => 'Your plan has been closed',
+                    'message' => __('Your plan has been closed'),
                     'code'    => 403
                 ];
             }
@@ -577,7 +577,7 @@ private function processAttendance($learnerId, $branchId, $source)
         return [
             'status'  => false,
             'type'    => 'expired',
-            'message' => 'Plan expired',
+            'message' => __('Plan expired'),
             'code'    => 403
         ];
     }
@@ -586,7 +586,7 @@ private function processAttendance($learnerId, $branchId, $source)
         return [
             'status'  => false,
             'type'    => 'error',
-            'message' => 'Ohh, it seems like you scanned the wrong library QR code.',
+            'message' => __('Ohh, it seems like you scanned the wrong library QR code.'),
             'code'    => 403
         ];
     }
@@ -619,7 +619,7 @@ private function processAttendance($learnerId, $branchId, $source)
         return [
             'status'  => false,
             'type'    => 'expired',
-            'message' => 'Plan expired',
+            'message' => __('Plan expired'),
             'code'    => 403
         ];
     }
@@ -670,7 +670,7 @@ private function processAttendance($learnerId, $branchId, $source)
         return [
             'status'  => true,
             'type'    => $extension ? 'extension' : 'success',
-            'message' => 'Thank You! Attendance marked',
+            'message' => __('Thank You! Attendance marked'),
             'code'    => 200
         ];
 
@@ -685,7 +685,7 @@ private function processAttendance($learnerId, $branchId, $source)
         return [
             'status'  => false,
             'type'    => 'error',
-            'message' => 'Attendance not marked. Please try again.',
+            'message' => __('Attendance not marked. Please try again.'),
             'code'    => 500
         ];
     }
@@ -703,7 +703,7 @@ public function scan(Request $request)
         \Log::warning('learnerNo failed');
         return response()->json([
         'status'  => 'error',
-        'message' => 'Invalid QR'
+        'message' => __('Invalid QR')
     ], 403);
     }
 
@@ -722,13 +722,13 @@ public function scan(Request $request)
         \Log::warning('Learner not found');
         return response()->json([
             'status'  => 'error',
-            'message' => 'Learner not found'
+            'message' => __('Learner not found')
         ], 404);
     }
     if($learner->branch_id != getCurrentBranch()){
             return response()->json([
             'status'  => 'expired',
-                'message' => 'Ohh it seems like you scan wrong Library QR code.'
+                'message' => __('Ohh it seems like you scan wrong Library QR code.')
         ], 403);
     }
 

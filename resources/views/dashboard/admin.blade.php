@@ -1,6 +1,6 @@
 @extends('layouts.library')
 
-@section('title', 'Admin Dashboard')
+@section('title', __('Admin Dashboard'))
 
 @push('lp-styles')
 <link rel="stylesheet" href="{{ asset('public/css/lb-dash.css') }}?v={{ @filemtime(public_path('css/lb-dash.css')) }}">
@@ -79,9 +79,9 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         <div class="modal-content lpd-success">
             <div class="modal-body">
                 <span class="lpd-success-ic"><x-lb-icon name="party-popper" /></span>
-                <h4>Welcome to Libraro{{ optional(getLibrary())->library_name ? ', ' . getLibrary()->library_name : '' }}!</h4>
-                <p>Your library is set up and ready.<br>Book your first seat to get started.</p>
-                <button type="button" class="lp-btn" data-bs-dismiss="modal">Go to dashboard<x-lb-icon name="arrow-right" /></button>
+                <h4>{{ optional(getLibrary())->library_name ? __('Welcome to Libraro, :name!', ['name' => getLibrary()->library_name]) : __('Welcome to Libraro!') }}</h4>
+                <p>{{ __('Your library is set up and ready.') }}<br>{{ __('Book your first seat to get started.') }}</p>
+                <button type="button" class="lp-btn" data-bs-dismiss="modal">{{ __('Go to dashboard') }}<x-lb-icon name="arrow-right" /></button>
             </div>
         </div>
     </div>
@@ -94,10 +94,10 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         <div class="lpd-hi">
             <span class="lpd-hi-emoji" id="greetEmoji" aria-hidden="true">👋</span>
             <div class="lpd-hi-t">
-                <h1 class="lpd-title" id="greeting-message" data-name="{{ $lpFirstName }}">Hello, {{ $lpFirstName }}</h1>
+                <h1 class="lpd-title" id="greeting-message" data-name="{{ $lpFirstName }}">{{ __('Hello, :name', ['name' => $lpFirstName]) }}</h1>
                 {{-- one short line: the festival, else the branch --}}
                 @if($festival)
-                    <p class="lpd-mood is-festival"><span aria-hidden="true">🎉</span><b>Happy {{ $festival->festival_name }}!</b></p>
+                    <p class="lpd-mood is-festival"><span aria-hidden="true">🎉</span><b>{{ __('Happy :name!', ['name' => $festival->festival_name]) }}</b></p>
                 @elseif($lpBranchName)
                     <p class="lpd-mood">{{ $lpBranchName }}</p>
                 @endif
@@ -105,35 +105,48 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         </div>
         <div class="lpd-head-r">
             <span class="lpd-date"><x-lb-icon name="calendar" />{{ now()->format('D, j M') }}</span>
-            <a href="{{ route('library.how-to-use') }}" class="lp-btn lp-btn--ghost lp-hide-xs lpd-help" title="How Libraro works" aria-label="How Libraro works"><x-lb-icon name="book-open" /></a>
+            <a href="{{ route('library.how-to-use') }}" class="lp-btn lp-btn--ghost lp-hide-xs lpd-help" title="{{ __('How Libraro works') }}" aria-label="{{ __('How Libraro works') }}"><x-lb-icon name="book-open" /></a>
+            {{-- ===== Tabs ===== --}}
+            <nav class="lpd-tabs lpd-tabs--head" role="tablist" aria-label="{{ __('Dashboard sections') }}">
+                <button type="button" role="tab" class="lpd-tab is-on" id="lpdTab-desk" data-lpd-tab="desk" aria-controls="lpdPane-desk" aria-selected="true"><x-lb-icon name="layout-dashboard" /><span>{{ __('Command Center') }}</span></button>
+                <button type="button" role="tab" class="lpd-tab" id="lpdTab-reports" data-lpd-tab="reports" aria-controls="lpdPane-reports" aria-selected="false" tabindex="-1"><x-lb-icon name="chart-no-axes-combined" /><span>{{ __('Insights & Reports') }}</span></button>
+            </nav>
             @can('has-permission', 'Book Seat')
-            <a href="javascript:;" class="lp-btn lpd-cta noseat_popup"><x-lb-icon name="plus" />New booking</a>
+            <a href="javascript:;" class="lp-btn lpd-cta noseat_popup" title="{{ __('New booking') }}" aria-label="{{ __('New booking') }}"><x-lb-icon name="armchair" /></a>
             @endcan
         </div>
     </div>
 
     {{-- ===== Profile completion ===== --}}
     @if ($completion < 70)
-    <div class="lpd-setup alert-dismissible fade show" role="alert">
+    <div class="lpd-setup" id="lpdSetup" role="status" data-key="lpd-setup-hide-{{ getCurrentBranch() ?: getLibraryId() }}">
         <span class="lpd-setup-ring" style="--p: {{ (float) $completion }}"><b>{{ round($completion) }}%</b></span>
         <div class="lpd-setup-t">
-            <b>Finish your branch profile ({{ $completion }}% done)</b>
-            <span>Complete your profile to unlock all features and appear better on Find my library.</span>
+            <b>{{ __('Finish your branch profile (:p% done)', ['p' => $completion]) }}</b>
+            <span>{{ __('Complete your profile to unlock all features and appear better on Find my library.') }}</span>
         </div>
         @if(getCurrentBranch())
-        <a href="{{ route('branch.edit', getCurrentBranch()) }}" class="lp-btn lp-btn--sm">Update profile<x-lb-icon name="arrow-right" /></a>
+        <a href="{{ route('branch.edit', getCurrentBranch()) }}" class="lp-btn lp-btn--sm">{{ __('Update profile') }}<x-lb-icon name="arrow-right" /></a>
         @endif
-        <button type="button" class="lpd-x" data-bs-dismiss="alert" aria-label="Close"><x-lb-icon name="x" /></button>
+        <button type="button" class="lpd-x" id="lpdSetupClose" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
     </div>
     @endif
+    <script>
+    (function () {
+        var box = document.getElementById('lpdSetup');
+        if (!box) return;
+        var key = box.dataset.key, day = 864e5;
+        try { if (Date.now() - (+localStorage.getItem(key) || 0) < day) { box.remove(); return; } } catch (e) {}
+        document.getElementById('lpdSetupClose').addEventListener('click', function () {
+            try { localStorage.setItem(key, Date.now()); } catch (e) {}
+            box.classList.add('is-hiding');
+            setTimeout(function () { box.remove(); }, 200);
+        });
+    })();
+    </script>
 
     <div id="realDashboardContent" class="real-dashboard-content dashboard learner">
 
-    {{-- ===== Tabs ===== --}}
-    <nav class="lpd-tabs" role="tablist" aria-label="Dashboard sections">
-        <button type="button" role="tab" class="lpd-tab is-on" id="lpdTab-desk" data-lpd-tab="desk" aria-controls="lpdPane-desk" aria-selected="true"><x-lb-icon name="layout-dashboard" /><span>Command Center</span></button>
-        <button type="button" role="tab" class="lpd-tab" id="lpdTab-reports" data-lpd-tab="reports" aria-controls="lpdPane-reports" aria-selected="false" tabindex="-1"><x-lb-icon name="chart-no-axes-combined" /><span>Insights &amp; Reports</span></button>
-    </nav>
 
     <div class="lpd-pane is-on" id="lpdPane-desk" role="tabpanel" aria-labelledby="lpdTab-desk" data-lpd-pane="desk">
     {{-- ===== Highlights (festivals, birthdays, founder's day, QR) ===== --}}
@@ -141,38 +154,38 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         $lpBranchLabel = $lpBranchName ?: (getLibrary()->library_name ?? 'our library');
         $lpSlides = [];
         if ($festival) {
-            $lpSlides[] = ['tone' => 'fest', 'art' => 'sparkles', 'tag' => 'Today · ' . now()->format('D, j M'), 'tagIcon' => 'calendar-heart',
-                'title' => 'Happy ' . $festival->festival_name . '!', 'text' => ($festival->description ?? '') ?: 'Send a greeting to your members and make their day.',
-                'cta' => 'Send wishes', 'href' => 'https://wa.me/?text=' . rawurlencode('Happy ' . $festival->festival_name . '! Warm wishes from Team ' . $lpBranchLabel . '.')];
+            $lpSlides[] = ['tone' => 'fest', 'art' => 'sparkles', 'tag' => __('Today') . ' · ' . now()->format('D, j M'), 'tagIcon' => 'calendar-heart',
+                'title' => __('Happy :name!', ['name' => $festival->festival_name]), 'text' => ($festival->description ?? '') ?: __('Send a greeting to your members and make their day.'),
+                'cta' => __('Send wishes'), 'href' => 'https://wa.me/?text=' . rawurlencode('Happy ' . $festival->festival_name . '! Warm wishes from Team ' . $lpBranchLabel . '.')];
         }
         $lpBdays = $highlights['birthdays'] ?? [];
         if (count($lpBdays)) {
-            $names = collect($lpBdays)->take(4)->pluck('first')->implode(', ') . (count($lpBdays) > 4 ? ' and ' . (count($lpBdays) - 4) . ' more' : '');
-            $lpSlides[] = ['tone' => 'bday', 'art' => 'cake', 'tag' => 'Birthdays today', 'tagIcon' => 'cake',
-                'title' => count($lpBdays) == 1 ? $lpBdays[0]['first'] . ' turns a year older' : count($lpBdays) . ' members celebrate today', 'text' => $names,
-                'cta' => 'Wish them', 'href' => 'https://wa.me/?text=' . rawurlencode('Happy birthday! Wishing you a great year and success in your exams. — Team ' . $lpBranchLabel), 'faces' => array_slice($lpBdays, 0, 4)];
+            $names = collect($lpBdays)->take(4)->pluck('first')->implode(', ') . (count($lpBdays) > 4 ? ' ' . __('and :num more', ['num' => count($lpBdays) - 4]) : '');
+            $lpSlides[] = ['tone' => 'bday', 'art' => 'cake', 'tag' => __('Birthdays today'), 'tagIcon' => 'cake',
+                'title' => count($lpBdays) == 1 ? __(':name turns a year older', ['name' => $lpBdays[0]['first']]) : __(':num members celebrate today', ['num' => count($lpBdays)]), 'text' => $names,
+                'cta' => __('Wish them'), 'href' => 'https://wa.me/?text=' . rawurlencode('Happy birthday! Wishing you a great year and success in your exams. — Team ' . $lpBranchLabel), 'faces' => array_slice($lpBdays, 0, 4)];
         }
         if (!empty($highlights['founder'])) {
             $y = $highlights['founder']['years'];
-            $lpSlides[] = ['tone' => 'founder', 'art' => 'party-popper', 'tag' => "Founder's day", 'tagIcon' => 'party-popper',
-                'title' => $y . ' year' . ($y > 1 ? 's' : '') . ' of ' . $lpBranchLabel, 'text' => 'Thank your members for being part of the journey.',
-                'cta' => 'Share the news', 'href' => 'https://wa.me/?text=' . rawurlencode('Today ' . $lpBranchLabel . ' turns ' . $y . '! Thank you for studying with us.')];
+            $lpSlides[] = ['tone' => 'founder', 'art' => 'party-popper', 'tag' => __("Founder's day"), 'tagIcon' => 'party-popper',
+                'title' => trans_choice(':count year of :name|:count years of :name', $y, ['name' => $lpBranchLabel]), 'text' => __('Thank your members for being part of the journey.'),
+                'cta' => __('Share the news'), 'href' => 'https://wa.me/?text=' . rawurlencode('Today ' . $lpBranchLabel . ' turns ' . $y . '! Thank you for studying with us.')];
         }
         foreach (($highlights['festivals'] ?? []) as $f) {
             if ($f['in'] === 0 && $festival) continue;
             $lpSlides[] = ['tone' => 'soon', 'art' => 'flame', 'tag' => $f['when'], 'tagIcon' => 'calendar-heart',
-                'title' => $f['name'], 'text' => ($f['desc'] ? $f['desc'] . '. ' : '') . 'Plan a greeting or a renewal offer for your members.',
-                'cta' => 'Draft a greeting', 'href' => 'https://wa.me/?text=' . rawurlencode('Happy ' . $f['name'] . '! Warm wishes from Team ' . $lpBranchLabel . '.')];
+                'title' => $f['name'], 'text' => ($f['desc'] ? $f['desc'] . '. ' : '') . __('Plan a greeting or a renewal offer for your members.'),
+                'cta' => __('Draft a greeting'), 'href' => 'https://wa.me/?text=' . rawurlencode('Happy ' . $f['name'] . '! Warm wishes from Team ' . $lpBranchLabel . '.')];
         }
-        $lpSlides[] = ['tone' => 'qr', 'art' => 'qr-code', 'tag' => 'Grow your library', 'tagIcon' => 'sparkles',
-            'title' => 'Let members book online', 'text' => 'Share your seat-booking QR so new members can book and pay in a minute.',
-            'cta' => $lpQrReady ? 'Show QR code' : 'Set up QR', 'href' => $lpQrReady ? null : route('library.settings'), 'qr' => $lpQrReady];
+        $lpSlides[] = ['tone' => 'qr', 'art' => 'qr-code', 'tag' => __('Grow your library'), 'tagIcon' => 'sparkles',
+            'title' => __('Let members book online'), 'text' => __('Share your seat-booking QR so new members can book and pay in a minute.'),
+            'cta' => $lpQrReady ? __('Show QR code') : __('Set up QR'), 'href' => $lpQrReady ? null : route('library.settings'), 'qr' => $lpQrReady];
     @endphp
-    <div class="lp-sec"><x-lb-icon name="party-popper" class="lp-sec-ic" /><h2>Highlights</h2><p>Festivals, birthdays and banners</p></div>
+    <div class="lp-sec"><x-lb-icon name="party-popper" class="lp-sec-ic" /><h2>{{ __('Highlights') }}</h2><p>{{ __('Festivals, birthdays and banners') }}</p></div>
     <section class="lpd-hl" id="lpdHl" data-count="{{ count($lpSlides) }}">
         <div class="lpd-hl-track">
             @foreach($lpSlides as $i => $s)
-            <div class="lpd-hl-slide lpd-hl--{{ $s['tone'] }}" role="group" aria-roledescription="slide" aria-label="{{ $i + 1 }} of {{ count($lpSlides) }}">
+            <div class="lpd-hl-slide lpd-hl--{{ $s['tone'] }}" role="group" aria-roledescription="slide" aria-label="{{ __(':num of :total', ['num' => $i + 1, 'total' => count($lpSlides)]) }}">
                 <x-lb-icon :name="$s['art']" class="lpd-hl-art" />
                 <div class="lpd-hl-t">
                     <span class="lpd-hl-tag"><x-lb-icon :name="$s['tagIcon']" />{{ $s['tag'] }}</span>
@@ -199,56 +212,56 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         @if(count($lpSlides) > 1)
         <div class="lpd-hl-nav">
             <div class="lpd-hl-dots">
-                @foreach($lpSlides as $i => $s)<button type="button" data-go="{{ $i }}" aria-label="Slide {{ $i + 1 }}" class="{{ $i === 0 ? 'is-on' : '' }}"></button>@endforeach
+                @foreach($lpSlides as $i => $s)<button type="button" data-go="{{ $i }}" aria-label="{{ __('Slide :num', ['num' => $i + 1]) }}" class="{{ $i === 0 ? 'is-on' : '' }}"></button>@endforeach
             </div>
             <div class="lpd-hl-arrows">
-                <button type="button" data-step="-1" aria-label="Previous slide"><x-lb-icon name="chevron-left" /></button>
-                <button type="button" data-step="1" aria-label="Next slide"><x-lb-icon name="chevron-right" /></button>
+                <button type="button" data-step="-1" aria-label="{{ __('Previous slide') }}"><x-lb-icon name="chevron-left" /></button>
+                <button type="button" data-step="1" aria-label="{{ __('Next slide') }}"><x-lb-icon name="chevron-right" /></button>
             </div>
         </div>
         @endif
     </section>
 
     {{-- ===== Overview ===== --}}
-    <div class="lp-sec"><x-lb-icon name="layout-dashboard" class="lp-sec-ic" /><h2>Overview</h2><p>Members, seats, shifts and income</p></div>
+    <div class="lp-sec"><x-lb-icon name="layout-dashboard" class="lp-sec-ic" /><h2>{{ __('Overview') }}</h2><p>{{ __('Members, seats, shifts and income') }}</p></div>
     <div class="lpd-kgrid">
         <a href="{{ route('learners') }}" class="lpd-k">
-            <span class="lpd-k-top"><span class="lpd-k-ic"><x-lb-icon name="users-round" /></span><span class="lpd-delta {{ ($memberKpis['joined'] ?? 0) > 0 ? 'is-up' : 'is-flat' }}">+{{ $memberKpis['joined'] ?? 0 }} this month</span></span>
-            <span><b>{{ $memberKpis['active'] ?? 0 }}</b><small>Active members</small></span>
+            <span class="lpd-k-top"><span class="lpd-k-ic"><x-lb-icon name="users-round" /></span><span class="lpd-delta {{ ($memberKpis['joined'] ?? 0) > 0 ? 'is-up' : 'is-flat' }}">+{{ __(':num this month', ['num' => $memberKpis['joined'] ?? 0]) }}</span></span>
+            <span><b>{{ $memberKpis['active'] ?? 0 }}</b><small>{{ __('Active members') }}</small></span>
         </a>
         @can('has-permission', 'Booked Seats')
         <a href="{{ route('seats') }}" class="lpd-k">
             <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--ok"><x-lb-icon name="armchair" /></span><span class="lpd-delta {{ $lpPct >= 50 ? 'is-up' : 'is-flat' }}" id="lpdPct">{{ $lpPct }}%</span></span>
-            <span><b><span id="booked_seat">{{ $lpBooked }}</span> / <span id="total_seat">{{ $lpTotal }}</span></b><small>Seats filled today</small></span>
+            <span><b><span id="booked_seat">{{ $lpBooked }}</span> / <span id="total_seat">{{ $lpTotal }}</span></b><small>{{ __('Seats filled today') }}</small></span>
         </a>
         @endcan
         @can('has-permission', 'Available Seats')
         <a href="{{ route('seats') }}" class="lpd-k">
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--warn"><x-lb-icon name="circle-check" /></span><span class="lpd-delta is-flat">Free</span></span>
-            <span><b id="available_seat">{{ $lpFree }}</b><small>Seats free now</small></span>
+            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--warn"><x-lb-icon name="circle-check" /></span><span class="lpd-delta is-flat">{{ __('Free') }}</span></span>
+            <span><b id="available_seat">{{ $lpFree }}</b><small>{{ __('Seats free now') }}</small></span>
         </a>
         @endcan
         @can('has-permission', 'Expired Seats')
         <a href="{{ route('learners.list.view', ['type' => 'expired_seats']) }}" class="lpd-k">
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--bad"><x-lb-icon name="calendar-x" /></span><span class="lpd-delta is-down">Renew</span></span>
-            <span><b id="expired_seat">{{ (int) ($expired_seat ?? 0) }}</b><small>Expired seats</small></span>
+            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--bad"><x-lb-icon name="calendar-x" /></span><span class="lpd-delta is-down">{{ __('Renew') }}</span></span>
+            <span><b id="expired_seat">{{ (int) ($expired_seat ?? 0) }}</b><small>{{ __('Expired seats') }}</small></span>
         </a>
         @endcan
     </div>
 
     {{-- ===== General seats (seats without a number): right under the overview ===== --}}
     @can('has-permission', 'General Seat Counts')
-    <div class="lp-sec"><x-lb-icon name="sofa" class="lp-sec-ic" /><h2>General Seat Info</h2><p>Seats without a number</p></div>
+    <div class="lp-sec"><x-lb-icon name="sofa" class="lp-sec-ic" /><h2>{{ __('General Seat Info') }}</h2><p>{{ __('Seats without a number') }}</p></div>
     <section class="lrp lrp-card lrp-gen lpd-gen">
         <div class="lrp-card-h">
             <span class="lrp-ic t-violet"><x-lb-icon name="sofa" /></span>
-            <div><b>General seats <span class="lrp-beta">Beta</span></b><small>Seats without a number — extra income from spare space</small></div>
+            <div><b>{{ __('General seats') }} <span class="lrp-beta">{{ __('Beta') }}</span></b><small>{{ __('Seats without a number — extra income from spare space') }}</small></div>
         </div>
         <div class="lrp-gen-row">
-            <div><small>Total</small><b id="gen-totalBookings">0</b></div>
-            <div class="t-ok"><small>Active</small><b id="gen-active-seat">0</b></div>
-            <div class="t-warn"><small>Ending soon</small><b id="gen-aboutToExpire">0</b></div>
-            <div class="t-bad"><small>Ended</small><b id="gen-expired">0</b></div>
+            <div><small>{{ __('Total') }}</small><b id="gen-totalBookings">0</b></div>
+            <div class="t-ok"><small>{{ __('Active') }}</small><b id="gen-active-seat">0</b></div>
+            <div class="t-warn"><small>{{ __('Ending soon') }}</small><b id="gen-aboutToExpire">0</b></div>
+            <div class="t-bad"><small>{{ __('Ended') }}</small><b id="gen-expired">0</b></div>
         </div>
     </section>
     @endcan
@@ -256,15 +269,15 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     {{-- ===== Live in library: today's attendance at a glance, opens the attendance summary ===== --}}
     {{-- (not when Attendance is switched off on Show / Hide Options, App\Support\FeatureToggles) --}}
     @if($live && !\App\Support\FeatureToggles::hidden('10'))
-    <div class="lp-sec"><x-lb-icon name="fingerprint-pattern" class="lp-sec-ic" /><h2>Library Live Attendance</h2><p>Who is in the library right now</p></div>
-    <section class="lpd-live lp-rise is-link" id="lpdLive" aria-live="polite" data-href="{{ route('get.learner.attendance') }}" title="Open today's attendance">
+    <div class="lp-sec"><x-lb-icon name="fingerprint-pattern" class="lp-sec-ic" /><h2>{{ __('Library Live Attendance') }}</h2><p>{{ __('Who is in the library right now') }}</p></div>
+    <section class="lpd-live lp-rise is-link" id="lpdLive" aria-live="polite" data-href="{{ route('get.learner.attendance') }}" title="{{ __("Open today's attendance") }}">
         <x-lb-icon name="fingerprint-pattern" class="lpd-live-bg" />
         <div class="lpd-live-main">
-            <div class="lpd-ring" data-live="ring"><div><b data-live="pct">0%</b><small>present</small></div></div>
+            <div class="lpd-ring" data-live="ring"><div><b data-live="pct">0%</b><small>{{ __('present') }}</small></div></div>
             <div class="lpd-live-t">
-                <span class="lpd-live-tag"><i></i>LIVE IN LIBRARY</span>
-                <div class="lpd-live-big"><span data-live="in">0</span> <span data-live="noun">students</span> inside</div>
-                <div class="lpd-live-sub">of <b data-live="all">0</b> booked · <span data-live="shift">All shifts</span> · <b data-live="clock">Now</b></div>
+                <span class="lpd-live-tag"><i></i>{{ __('LIVE IN LIBRARY') }}</span>
+                <div class="lpd-live-big">{!! __(':num :noun inside', ['num' => '<span data-live="in">0</span>', 'noun' => '<span data-live="noun">' . e(__('students')) . '</span>']) !!}</div>
+                <div class="lpd-live-sub">{!! __('of :total booked', ['total' => '<b data-live="all">0</b>']) !!} · <span data-live="shift">{{ __('All shifts') }}</span> · <b data-live="clock">{{ __('Now') }}</b></div>
                 <div class="lpd-live-hint"><x-lb-icon name="trending-up" /><span data-live="hint"></span></div>
             </div>
         </div>
@@ -272,8 +285,8 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             <div class="lpd-live-chips" data-live="floors"></div>
             <div class="lpd-live-acts">
                 <div class="lpd-faces" data-live="faces"></div>
-                <a href="{{ route('attendance.qrcode') }}" class="lp-round lp-round--ghost" title="Attendance QR code" aria-label="Attendance QR code"><x-lb-icon name="qr-code" /></a>
-                <a href="{{ route('get.learner.attendance') }}" class="lp-btn lp-btn--ok"><x-lb-icon name="user-check" />View present</a>
+                <a href="{{ route('attendance.qrcode') }}" class="lp-round lp-round--ghost" title="{{ __('Attendance QR code') }}" aria-label="{{ __('Attendance QR code') }}"><x-lb-icon name="qr-code" /></a>
+                <a href="{{ route('get.learner.attendance') }}" class="lp-btn lp-btn--ok"><x-lb-icon name="user-check" />{{ __('View present') }}</a>
             </div>
         </div>
     </section>
@@ -282,36 +295,36 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 
     {{-- ===== Money: collection strip + today's and this month's books (was the Financial Summary tab) ===== --}}
     @if ($lpMoneyToday || $lpMoneyMonth)
-    <div class="lp-sec"><x-lb-icon name="wallet" class="lp-sec-ic" /><h2>Money</h2><p>Collection, dues and balance. Tap any figure to see its transactions</p></div>
+    <div class="lp-sec"><x-lb-icon name="wallet" class="lp-sec-ic" /><h2>{{ __('Money') }}</h2><p>{{ __('Collection, dues and balance. Tap any figure to see its transactions') }}</p></div>
     @php
         $lpColToday = $collections['today']['total'] ?? $todayCollection;
         $lpColTodayN = $collections['today']['count'] ?? 0;
         $lpColYest = $collections['yesterday']['total'] ?? 0;
         $lpColPeriod = $collections['period'] ?? null;
     @endphp
-    <button type="button" class="lpd-money lp-rise" data-bs-toggle="offcanvas" data-bs-target="#lpdCollect" aria-controls="lpdCollect" aria-label="Open collection summary">
+    <button type="button" class="lpd-money lp-rise" data-bs-toggle="offcanvas" data-bs-target="#lpdCollect" aria-controls="lpdCollect" aria-label="{{ __('Open collection summary') }}">
         @if($lpMoneyToday)
         <span class="lpd-money-col">
-            <span class="lpd-money-l"><x-lb-icon name="indian-rupee" />Collected today</span>
+            <span class="lpd-money-l"><x-lb-icon name="indian-rupee" />{{ __('Collected today') }}</span>
             <span class="lpd-money-v">{{ $lpInr($lpColToday) }}</span>
-            <span class="lpd-money-s">{{ $lpColTodayN }} payment{{ $lpColTodayN == 1 ? '' : 's' }} · yesterday {{ $lpInr($lpColYest) }}</span>
+            <span class="lpd-money-s">{{ trans_choice(':count payment|:count payments', $lpColTodayN) }} · {{ __('yesterday :amount', ['amount' => $lpInr($lpColYest)]) }}</span>
         </span>
         @endif
         @if($lpMoneyMonth && $lpColPeriod)
         <span class="lpd-money-col">
-            <span class="lpd-money-l">Last {{ $lpColPeriod['days'] }} days</span>
+            <span class="lpd-money-l">{{ __('Last :num days', ['num' => $lpColPeriod['days']]) }}</span>
             <span class="lpd-money-v lpd-money-v--md">{{ $lpInr($lpColPeriod['total']) }}</span>
-            <span class="lpd-money-s">{{ $lpColPeriod['count'] }} payment{{ $lpColPeriod['count'] == 1 ? '' : 's' }} · {{ $lpColPeriod['from'] }} – {{ $lpColPeriod['to'] }}</span>
+            <span class="lpd-money-s">{{ trans_choice(':count payment|:count payments', $lpColPeriod['count']) }} · {{ $lpColPeriod['from'] }} – {{ $lpColPeriod['to'] }}</span>
         </span>
         @endif
         @if($lpMoneyMonth || $lpMoneyToday)
         <span class="lpd-money-col">
-            <span class="lpd-money-l lpd-money-due"><x-lb-icon name="alarm-clock" />Pending dues</span>
+            <span class="lpd-money-l lpd-money-due"><x-lb-icon name="alarm-clock" />{{ __('Pending dues') }}</span>
             <span class="lpd-money-v lpd-money-v--md lpd-money-due">{{ $lpInr($pendingTotal ?? 0) }}</span>
-            <span class="lpd-money-s">@if($pendingDueCount > 0){{ $pendingDueCount }} member{{ $pendingDueCount == 1 ? '' : 's' }} to collect @else Nothing to collect @endif</span>
+            <span class="lpd-money-s">@if($pendingDueCount > 0){{ trans_choice(':count member to collect|:count members to collect', $pendingDueCount) }} @else {{ __('Nothing to collect') }} @endif</span>
         </span>
         @endif
-        <span class="lpd-money-btn">View summary<x-lb-icon name="arrow-right" /></span>
+        <span class="lpd-money-btn">{{ __('View summary') }}<x-lb-icon name="arrow-right" /></span>
     </button>
     @endif
 
@@ -328,23 +341,23 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         <section class="lpd-book">
             <header class="lpd-book-h">
                 <span class="lpd-book-ic"><x-lb-icon name="calendar-check" /></span>
-                <div><h3>Today</h3><small>{{ now()->format('l, j M Y') }}</small></div>
-                <a href="{{ $lpBook('today_collection') }}" class="lpd-book-all viewall">All transactions<x-lb-icon name="arrow-up-right" /></a>
+                <div><h3>{{ __('Today') }}</h3><small>{{ now()->format('l, j M Y') }}</small></div>
+                <a href="{{ $lpBook('today_collection') }}" class="lpd-book-all viewall">{{ __('All transactions') }}<x-lb-icon name="arrow-up-right" /></a>
             </header>
             <a href="{{ $lpBook('today_balance') }}" class="lpd-book-hero viewall">
-                <span><small>Balance today</small><b class="{{ $todayBalance < 0 ? 'lpd-bad' : '' }}">{{ $lpInr($todayBalance) }}</b></span>
+                <span><small>{{ __('Balance today') }}</small><b class="{{ $todayBalance < 0 ? 'lpd-bad' : '' }}">{{ $lpInr($todayBalance) }}</b></span>
                 <span class="lpd-book-flow" aria-hidden="true"><i class="is-in" style="width: {{ round($lpTodayIn / $lpTodayFlow * 100) }}%"></i><i class="is-out" style="width: {{ round($lpTodayOut / $lpTodayFlow * 100) }}%"></i></span>
-                <span class="lpd-book-legend"><em class="is-in">In {{ $lpInr($lpTodayIn) }}</em><em class="is-out">Out {{ $lpInr($lpTodayOut) }}</em></span>
+                <span class="lpd-book-legend"><em class="is-in">{{ __('In') }} {{ $lpInr($lpTodayIn) }}</em><em class="is-out">{{ __('Out') }} {{ $lpInr($lpTodayOut) }}</em></span>
                 <x-lb-icon name="arrow-up-right" class="lpd-book-go" />
             </a>
             <div class="lpd-book-grid">
-                <a href="{{ $lpBook('today_collection') }}" class="lpd-bt is-ok viewall"><span><x-lb-icon name="indian-rupee" /></span><small>Collection</small><b>{{ $lpInr($todayCollection) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('today_other_collection') }}" class="lpd-bt is-acc viewall"><span><x-lb-icon name="hand-coins" /></span><small>Other income</small><b>{{ $lpInr($today_other_amt) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('today_expense') }}" class="lpd-bt is-bad viewall"><span><x-lb-icon name="receipt" /></span><small>Expense</small><b>{{ $lpInr($todayExpense) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('today_refund') }}" class="lpd-bt is-warn viewall"><span><x-lb-icon name="rotate-ccw" /></span><small>Refund</small><b>{{ $lpInr($today_refund) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('today_pending') }}" class="lpd-bt is-due viewall"><span><x-lb-icon name="alarm-clock" /></span><small>Due amount</small><b>{{ $lpInr($today_pending) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('today_collection') }}" class="lpd-bt is-ok viewall"><span><x-lb-icon name="indian-rupee" /></span><small>{{ __('Collection') }}</small><b>{{ $lpInr($todayCollection) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('today_other_collection') }}" class="lpd-bt is-acc viewall"><span><x-lb-icon name="hand-coins" /></span><small>{{ __('Other income') }}</small><b>{{ $lpInr($today_other_amt) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('today_expense') }}" class="lpd-bt is-bad viewall"><span><x-lb-icon name="receipt" /></span><small>{{ __('Expense') }}</small><b>{{ $lpInr($todayExpense) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('today_refund') }}" class="lpd-bt is-warn viewall"><span><x-lb-icon name="rotate-ccw" /></span><small>{{ __('Refund') }}</small><b>{{ $lpInr($today_refund) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('today_pending') }}" class="lpd-bt is-due viewall"><span><x-lb-icon name="alarm-clock" /></span><small>{{ __('Due amount') }}</small><b>{{ $lpInr($today_pending) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
                 {{-- paid over the bill today: part of the collection, kept for the learner's next renewal (docs/LEARNER_ADVANCE.md) --}}
-                <a href="{{ $lpBook('today_advance') }}" class="lpd-bt is-adv viewall" title="Paid more than the bill — already inside Collection; used on the next renewal"><span><x-lb-icon name="wallet" /></span><small>Advance received</small><b>{{ $lpInr($todayAdvance['received'] ?? 0) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('today_advance') }}" class="lpd-bt is-adv viewall" title="{{ __('Paid more than the bill — already inside Collection; used on the next renewal') }}"><span><x-lb-icon name="wallet" /></span><small>{{ __('Advance received') }}</small><b>{{ $lpInr($todayAdvance['received'] ?? 0) }}</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
             </div>
         </section>
         @endif
@@ -352,22 +365,22 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         <section class="lpd-book lpd-book--month">
             <header class="lpd-book-h">
                 <span class="lpd-book-ic"><x-lb-icon name="calendar-days" /></span>
-                <div><h3 data-book-month>{{ now()->format('F Y') }}</h3><small>Follows the month picked in Insights &amp; Reports</small></div>
-                <a href="{{ $lpBook('monthly_collection') }}" class="lpd-book-all viewall">All transactions<x-lb-icon name="arrow-up-right" /></a>
+                <div><h3 data-book-month>{{ now()->format('F Y') }}</h3><small>{{ __('Follows the month picked in Insights & Reports') }}</small></div>
+                <a href="{{ $lpBook('monthly_collection') }}" class="lpd-book-all viewall">{{ __('All transactions') }}<x-lb-icon name="arrow-up-right" /></a>
             </header>
             <a href="{{ $lpBook('monthly_balance') }}" class="lpd-book-hero viewall">
-                <span><small>Final balance</small><b class="js-money" id="total_balance">₹0</b></span>
+                <span><small>{{ __('Final balance') }}</small><b class="js-money" id="total_balance">₹0</b></span>
                 <span class="lpd-book-flow" aria-hidden="true" data-book-flow><i class="is-in" style="width: 0%"></i><i class="is-out" style="width: 0%"></i></span>
-                <span class="lpd-book-legend"><em class="is-in" data-book-in>In ₹0</em><em class="is-out" data-book-out>Out ₹0</em></span>
+                <span class="lpd-book-legend"><em class="is-in" data-book-in>{{ __('In') }} ₹0</em><em class="is-out" data-book-out>{{ __('Out') }} ₹0</em></span>
                 <x-lb-icon name="arrow-up-right" class="lpd-book-go" />
             </a>
             <div class="lpd-book-grid">
-                <a href="{{ $lpBook('monthly_collection') }}" class="lpd-bt is-ok viewall"><span><x-lb-icon name="indian-rupee" /></span><small>Collection</small><b class="js-money" id="total_income">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('monthly_other_collection') }}" class="lpd-bt is-acc viewall"><span><x-lb-icon name="hand-coins" /></span><small>Other income</small><b class="js-money" id="other_total_income">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('monthly_expense') }}" class="lpd-bt is-bad viewall"><span><x-lb-icon name="receipt" /></span><small>Expense</small><b class="js-money" id="total_expense">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('monthly_refund') }}" class="lpd-bt is-warn viewall"><span><x-lb-icon name="rotate-ccw" /></span><small>Refund</small><b class="js-money" id="total_refund">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('monthly_pending') }}" class="lpd-bt is-due viewall"><span><x-lb-icon name="alarm-clock" /></span><small>Due amount</small><b class="js-money" id="total_pending">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
-                <a href="{{ $lpBook('monthly_advance') }}" class="lpd-bt is-adv viewall" title="Paid more than the bill — already inside Collection; used on the next renewal"><span><x-lb-icon name="wallet" /></span><small>Advance received</small><b class="js-money" id="total_advance">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('monthly_collection') }}" class="lpd-bt is-ok viewall"><span><x-lb-icon name="indian-rupee" /></span><small>{{ __('Collection') }}</small><b class="js-money" id="total_income">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('monthly_other_collection') }}" class="lpd-bt is-acc viewall"><span><x-lb-icon name="hand-coins" /></span><small>{{ __('Other income') }}</small><b class="js-money" id="other_total_income">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('monthly_expense') }}" class="lpd-bt is-bad viewall"><span><x-lb-icon name="receipt" /></span><small>{{ __('Expense') }}</small><b class="js-money" id="total_expense">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('monthly_refund') }}" class="lpd-bt is-warn viewall"><span><x-lb-icon name="rotate-ccw" /></span><small>{{ __('Refund') }}</small><b class="js-money" id="total_refund">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('monthly_pending') }}" class="lpd-bt is-due viewall"><span><x-lb-icon name="alarm-clock" /></span><small>{{ __('Due amount') }}</small><b class="js-money" id="total_pending">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
+                <a href="{{ $lpBook('monthly_advance') }}" class="lpd-bt is-adv viewall" title="{{ __('Paid more than the bill — already inside Collection; used on the next renewal') }}"><span><x-lb-icon name="wallet" /></span><small>{{ __('Advance received') }}</small><b class="js-money" id="total_advance">₹0</b><x-lb-icon name="arrow-up-right" class="lpd-bt-go" /></a>
             </div>
         </section>
         @endif
@@ -386,23 +399,23 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         $lpOcOpen = fn ($href) => $href ? '<a href="' . e($href) . '" class="lpd-k">' : '<div class="lpd-k">';
         $lpOcClose = fn ($href) => $href ? '</a>' : '</div>';
     @endphp
-    <div class="lp-sec"><x-lb-icon name="coffee" class="lp-sec-ic" /><h2>Orders</h2><p>@if ($lpOc['on'])Cafeteria orders and income @else Ordering is off for learners right now @endif</p></div>
+    <div class="lp-sec"><x-lb-icon name="coffee" class="lp-sec-ic" /><h2>{{ __('Orders') }}</h2><p>@if ($lpOc['on']){{ __('Cafeteria orders and income') }} @else {{ __('Ordering is off for learners right now') }} @endif</p></div>
     <div class="lpd-kgrid lpd-orders">
         {!! $lpOcOpen($lpOcBoard) !!}
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--warn"><x-lb-icon name="coffee" /></span><span class="lpd-delta {{ $lpOc['open'] > 0 ? 'is-up' : 'is-flat' }}">{{ $lpOc['open'] }} open now</span></span>
-            <span><b>{{ $lpOc['today']['orders'] }}</b><small>Orders today</small></span>
+            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--warn"><x-lb-icon name="coffee" /></span><span class="lpd-delta {{ $lpOc['open'] > 0 ? 'is-up' : 'is-flat' }}">{{ __(':num open now', ['num' => $lpOc['open']]) }}</span></span>
+            <span><b>{{ $lpOc['today']['orders'] }}</b><small>{{ __('Orders today') }}</small></span>
         {!! $lpOcClose($lpOcBoard) !!}
         {!! $lpOcOpen($lpOcLink('today')) !!}
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--ok"><x-lb-icon name="indian-rupee" /></span><span class="lpd-delta is-flat">Yesterday {{ $lpInr($lpOc['yesterday_income']) }}</span></span>
-            <span><b>{{ $lpInr($lpOc['today']['income']) }}</b><small>Income today</small></span>
+            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--ok"><x-lb-icon name="indian-rupee" /></span><span class="lpd-delta is-flat">{{ __('Yesterday :amount', ['amount' => $lpInr($lpOc['yesterday_income'])]) }}</span></span>
+            <span><b>{{ $lpInr($lpOc['today']['income']) }}</b><small>{{ __('Income today') }}</small></span>
         {!! $lpOcClose($lpOcLink('today')) !!}
         {!! $lpOcOpen($lpOcLink('month')) !!}
             <span class="lpd-k-top"><span class="lpd-k-ic"><x-lb-icon name="calendar-days" /></span><span class="lpd-delta is-flat">{{ $lpOc['month_label'] }}</span></span>
-            <span><b>{{ $lpOc['month']['orders'] }}</b><small>Orders this month</small></span>
+            <span><b>{{ $lpOc['month']['orders'] }}</b><small>{{ __('Orders this month') }}</small></span>
         {!! $lpOcClose($lpOcLink('month')) !!}
         {!! $lpOcOpen($lpOcLink('month')) !!}
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--ok"><x-lb-icon name="wallet" /></span><span class="lpd-delta {{ $lpOc['to_collect'] > 0 ? 'is-down' : 'is-flat' }}">{{ $lpOc['to_collect'] > 0 ? $lpInr($lpOc['to_collect']) . ' to collect' : 'All collected' }}</span></span>
-            <span><b>{{ $lpInr($lpOc['month']['income']) }}</b><small>Income this month</small></span>
+            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--ok"><x-lb-icon name="wallet" /></span><span class="lpd-delta {{ $lpOc['to_collect'] > 0 ? 'is-down' : 'is-flat' }}">{{ $lpOc['to_collect'] > 0 ? __(':amount to collect', ['amount' => $lpInr($lpOc['to_collect'])]) : __('All collected') }}</span></span>
+            <span><b>{{ $lpInr($lpOc['month']['income']) }}</b><small>{{ __('Income this month') }}</small></span>
         {!! $lpOcClose($lpOcLink('month')) !!}
     </div>
     @endif
@@ -413,18 +426,18 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         $lpShowExtend = $lpCan('Extend Seats list');
     @endphp
     @if($lpHasBranch)
-    <div class="lp-sec"><x-lb-icon name="list-checks" class="lp-sec-ic" /><h2>Needs action</h2><p>Collect, renew, remind</p></div>
+    <div class="lp-sec"><x-lb-icon name="list-checks" class="lp-sec-ic" /><h2>{{ __('Needs action') }}</h2><p>{{ __('Collect, renew, remind') }}</p></div>
 
     <section class="lpd-card lpd-due dashboard-payment-due-section">
         <div class="lpd-card-h">
-            <h3><x-lb-icon name="indian-rupee" class="lpd-h-ic lpd-h-ic--bad" />Payment due <span class="lp-count">{{ $pendingDueCount }}</span></h3>
+            <h3><x-lb-icon name="indian-rupee" class="lpd-h-ic lpd-h-ic--bad" />{{ __('Payment due') }} <span class="lp-count">{{ $pendingDueCount }}</span></h3>
             <div class="lpd-due-r">
                 @if($pendingDueCount > 0)
-                <span class="lpd-due-sum">{{ $lpInr($pendingTotal ?? 0) }} pending</span>
-                <button type="button" class="lp-round lp-round--ghost lpd-sc" data-sc="-1" aria-label="Scroll left"><x-lb-icon name="chevron-left" /></button>
-                <button type="button" class="lp-round lp-round--ghost lpd-sc" data-sc="1" aria-label="Scroll right"><x-lb-icon name="chevron-right" /></button>
+                <span class="lpd-due-sum">{{ __(':amount pending', ['amount' => $lpInr($pendingTotal ?? 0)]) }}</span>
+                <button type="button" class="lp-round lp-round--ghost lpd-sc" data-sc="-1" aria-label="{{ __('Scroll left') }}"><x-lb-icon name="chevron-left" /></button>
+                <button type="button" class="lp-round lp-round--ghost lpd-sc" data-sc="1" aria-label="{{ __('Scroll right') }}"><x-lb-icon name="chevron-right" /></button>
                 @endif
-                <a href="{{ route('learner.pending.payment.list', ['filter' => 'pending']) }}" class="lp-link">View all<x-lb-icon name="chevron-right" /></a>
+                <a href="{{ route('learner.pending.payment.list', ['filter' => 'pending']) }}" class="lp-link">{{ __('View all') }}<x-lb-icon name="chevron-right" /></a>
             </div>
         </div>
         @if($pendingDueCount > 0)
@@ -442,16 +455,16 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                     </span>
                     <span class="lpd-due-n">
                         <a href="{{ route('learners.show', $member['id']) }}">{{ $member['name'] }}</a>
-                        <small>Seat {{ $member['seat_no'] ?? 'GEN' }}</small>
+                        <small>{{ __('Seat :no', ['no' => $member['seat_no'] ?? 'GEN']) }}</small>
                     </span>
                 </div>
                 <div class="lpd-due-amt">
                     <b>{{ $lpInr($duePendingAmount) }}</b>
                     <small>
-                        @if($dueDays === null) Due
-                        @elseif($dueDays < 0) Overdue {{ abs($dueDays) }}d
-                        @elseif($dueDays == 0) Due today
-                        @else Due {{ date('d M', strtotime($dueDate)) }}
+                        @if($dueDays === null) {{ __('Due') }}
+                        @elseif($dueDays < 0) {{ __('Overdue :days', ['days' => abs($dueDays) . 'd']) }}
+                        @elseif($dueDays == 0) {{ __('Due today') }}
+                        @else {{ __('Due :date', ['date' => date('d M', strtotime($dueDate))]) }}
                         @endif
                     </small>
                 </div>
@@ -462,21 +475,21 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                         $dueLinks = pendingPaymentReminderLinks((string) $member['mobile'], (string) ($member['name'] ?? ''), $duePendingAmount, $dueDate, $member['sended_message_type'] ?? null, $member['id'] ?? null);
                     @endphp
                     @if($dueLinks['whatsapp'])
-                    <a href="{{ $dueLinks['whatsapp'] }}" target="_blank" rel="noopener" class="lp-btn lp-btn--wa lp-btn--sm" title="Send WhatsApp reminder"><x-lb-brand name="whatsapp" />Remind</a>
+                    <a href="{{ $dueLinks['whatsapp'] }}" target="_blank" rel="noopener" class="lp-btn lp-btn--wa lp-btn--sm" title="{{ __('Send WhatsApp reminder') }}"><x-lb-brand name="whatsapp" />{{ __('Remind') }}</a>
                     @endif
                     @if($dueLinks['sms'])
-                    <a href="{{ $dueLinks['sms'] }}" class="lp-btn lp-btn--sm" title="Send SMS reminder"><x-lb-icon name="message-square-text" />{{ $dueLinks['whatsapp'] ? 'SMS' : 'Remind' }}</a>
+                    <a href="{{ $dueLinks['sms'] }}" class="lp-btn lp-btn--sm" title="{{ __('Send SMS reminder') }}"><x-lb-icon name="message-square-text" />{{ $dueLinks['whatsapp'] ? 'SMS' : __('Remind') }}</a>
                     @endif
                     @endif
                     @if(!empty($member['transaction_id']))
-                    <a href="javascript:void(0)" data-id="{{ $member['id'] }}" class="lp-btn lp-btn--sm settlement-learner">Collect</a>
+                    <a href="javascript:void(0)" data-id="{{ $member['id'] }}" class="lp-btn lp-btn--sm settlement-learner">{{ __('Collect') }}</a>
                     @endif
                 </div>
             </article>
             @endforeach
         </div>
         @else
-        <div class="lp-empty lpd-empty-due"><span><x-lb-icon name="badge-check" /></span><b>No payment due</b>Every member is fully paid. Nice work!</div>
+        <div class="lp-empty lpd-empty-due"><span><x-lb-icon name="badge-check" /></span><b>{{ __('No payment due') }}</b>{{ __('Every member is fully paid. Nice work!') }}</div>
         @endif
     </section>
 
@@ -485,8 +498,8 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         @if($lpShowExpire)
         <section class="lpd-card lpd-list">
             <div class="lpd-card-h">
-                <h3><x-lb-icon name="alarm-clock" class="lpd-h-ic lpd-h-ic--warn" />Seats about to expire <span class="lp-count">{{ $renewSeats->count() }}</span></h3>
-                <a href="{{ route('learners', ['status' => 'about_to_expire']) }}" class="lp-link">View all<x-lb-icon name="chevron-right" /></a>
+                <h3><x-lb-icon name="alarm-clock" class="lpd-h-ic lpd-h-ic--warn" />{{ __('Seats about to expire') }} <span class="lp-count">{{ $renewSeats->count() }}</span></h3>
+                <a href="{{ route('learners', ['status' => 'about_to_expire']) }}" class="lp-link">{{ __('View all') }}<x-lb-icon name="chevron-right" /></a>
             </div>
             <ul class="lpd-rows">
                 @forelse($renewSeats as $value)
@@ -495,19 +508,19 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                     <span class="lp-face {{ $lpTone($value->name ?? '') }}">{{ $lpInitials($value->name ?? '') }}</span>
                     <span class="lpd-row-t">
                         <b>{{ $value->name ?? '' }}</b>
-                        <small>Seat {{ $value['seat_no'] ? $lpSeatLabel($value['seat_no']) : 'GEN' }} · {{ optional($value->planType)->name }}</small>
+                        <small>{{ __('Seat :no', ['no' => $value['seat_no'] ? $lpSeatLabel($value['seat_no']) : 'GEN']) }} · {{ optional($value->planType)->name }}</small>
                     </span>
-                    <span class="lpd-chip {{ $d <= 2 ? 'lpd-chip--bad' : 'lpd-chip--warn' }}">{{ $d <= 0 ? 'Today' : 'In ' . $d . ' day' . ($d > 1 ? 's' : '') }}</span>
+                    <span class="lpd-chip {{ $d <= 2 ? 'lpd-chip--bad' : 'lpd-chip--warn' }}">{{ $d <= 0 ? __('Today') : trans_choice('In :count day|In :count days', $d) }}</span>
                     <span class="lpd-row-acts">
-                        <a class="lp-round lp-round--wa" target="_blank" rel="noopener" title="Send reminder" aria-label="Send WhatsApp reminder"
+                        <a class="lp-round lp-round--wa" target="_blank" rel="noopener" title="{{ __('Send reminder') }}" aria-label="{{ __('Send WhatsApp reminder') }}"
                             href="https://wa.me/{{ $value->mobile }}?text={{ rawurlencode(appendPayLink("Dear {$value->name}(Seat No-{$value->seat_no}),\n\nYour plan expired on " . changeFormate($value['plan_end_date']) . ".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\n\nFor help, feel free to contact our support team.\n\n– Team " . getCurrentBranchName(), learnerPayLink($value->learner_id, 'renew'), 'renew')) }}"><x-lb-brand name="whatsapp" /></a>
                         @can('has-permission', 'Renew Seat')
-                        <a href="javascript:;" class="lp-round lp-round--acc renew_extend" title="Renew" aria-label="Renew seat" data-seat_no="{{$value->seat_no}}" data-seat_id="{{$value->seat_id}}" data-user="{{$value->learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$value->id}}"><x-lb-icon name="refresh-cw" /></a>
+                        <a href="javascript:;" class="lp-round lp-round--acc renew_extend" title="{{ __('Renew') }}" aria-label="{{ __('Renew seat') }}" data-seat_no="{{$value->seat_no}}" data-seat_id="{{$value->seat_id}}" data-user="{{$value->learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$value->id}}"><x-lb-icon name="refresh-cw" /></a>
                         @endcan
                     </span>
                 </li>
                 @empty
-                <li class="lp-empty"><span><x-lb-icon name="circle-check" /></span><b>All good</b>No seats expire in the next 5 days.</li>
+                <li class="lp-empty"><span><x-lb-icon name="circle-check" /></span><b>{{ __('All good') }}</b>{{ __('No seats expire in the next 5 days.') }}</li>
                 @endforelse
             </ul>
         </section>
@@ -516,8 +529,8 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         @if($lpShowExtend)
         <section class="lpd-card lpd-list">
             <div class="lpd-card-h">
-                <h3><x-lb-icon name="hourglass" class="lpd-h-ic lpd-h-ic--amber" />Seats in extension <span class="lp-count">{{ $extend_sets->count() }}</span></h3>
-                <a href="{{ route('learners', ['status' => 'extended']) }}" class="lp-link">View all<x-lb-icon name="chevron-right" /></a>
+                <h3><x-lb-icon name="hourglass" class="lpd-h-ic lpd-h-ic--amber" />{{ __('Seats in extension') }} <span class="lp-count">{{ $extend_sets->count() }}</span></h3>
+                <a href="{{ route('learners', ['status' => 'extended']) }}" class="lp-link">{{ __('View all') }}<x-lb-icon name="chevron-right" /></a>
             </div>
             <ul class="lpd-rows">
                 @forelse($extend_sets as $seat)
@@ -526,19 +539,19 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                     <span class="lp-face {{ $lpTone($seat->name ?? '') }}">{{ $lpInitials($seat->name ?? '') }}</span>
                     <span class="lpd-row-t">
                         <b>{{ $seat->name ?? '' }}</b>
-                        <small>Seat {{ $seat->seat_no ? $lpSeatLabel($seat->seat_no) : 'GEN' }} · {{ optional($seat->planType)->name ?? 'N/A' }}</small>
+                        <small>{{ __('Seat :no', ['no' => $seat->seat_no ? $lpSeatLabel($seat->seat_no) : 'GEN']) }} · {{ optional($seat->planType)->name ?? 'N/A' }}</small>
                     </span>
-                    <span class="lpd-chip lpd-chip--warn">@if($lpExtendDays > 0)Day {{ min($past, $lpExtendDays) }} of {{ $lpExtendDays }}@else Extension @endif</span>
+                    <span class="lpd-chip lpd-chip--warn">@if($lpExtendDays > 0){{ __('Day :done of :total', ['done' => min($past, $lpExtendDays), 'total' => $lpExtendDays]) }}@else {{ __('Extension') }} @endif</span>
                     <span class="lpd-row-acts">
-                        <a class="lp-round lp-round--wa" target="_blank" rel="noopener" title="Send reminder" aria-label="Send WhatsApp reminder"
+                        <a class="lp-round lp-round--wa" target="_blank" rel="noopener" title="{{ __('Send reminder') }}" aria-label="{{ __('Send WhatsApp reminder') }}"
                             href="https://wa.me/{{ $seat->mobile }}?text={{ rawurlencode(appendPayLink("{$seat->name}(Seat No-{$seat->seat_no}),\n\nYour plan expired on".changeFormate($seat->plan_end_date). ".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\nYou are currently in the extension period — after this, your seat may be allotted to another learner.\n\nFor help, feel free to contact our support team.\n\n– Team " . getCurrentBranchName(), learnerPayLink($seat->learner_id, 'renew'), 'renew')) }}"><x-lb-brand name="whatsapp" /></a>
                         @can('has-permission', 'Renew Seat')
-                        <a href="javascript:;" class="lp-round lp-round--acc renew_extend" title="Renew" aria-label="Renew seat" data-seat_no="{{$seat->seat_no}}" data-seat_id="{{$seat->seat_id}}" data-user="{{$seat->learner_id}}" data-end_date="{{$seat->plan_end_date}}" data-learner_detail="{{$seat->id}}"><x-lb-icon name="refresh-cw" /></a>
+                        <a href="javascript:;" class="lp-round lp-round--acc renew_extend" title="{{ __('Renew') }}" aria-label="{{ __('Renew seat') }}" data-seat_no="{{$seat->seat_no}}" data-seat_id="{{$seat->seat_id}}" data-user="{{$seat->learner_id}}" data-end_date="{{$seat->plan_end_date}}" data-learner_detail="{{$seat->id}}"><x-lb-icon name="refresh-cw" /></a>
                         @endcan
                     </span>
                 </li>
                 @empty
-                <li class="lp-empty"><span><x-lb-icon name="circle-check" /></span><b>No seats in extension</b>Everyone has renewed on time.</li>
+                <li class="lp-empty"><span><x-lb-icon name="circle-check" /></span><b>{{ __('No seats in extension') }}</b>{{ __('Everyone has renewed on time.') }}</li>
                 @endforelse
             </ul>
         </section>
@@ -549,22 +562,22 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 
     {{-- ===== Online / QR bookings + activity ===== --}}
     @if(!in_array('23', toggleHideField()))
-    <div class="lp-sec"><x-lb-icon name="qr-code" class="lp-sec-ic" /><h2>Bookings &amp; activity</h2><p>Requests from the QR code and the app</p></div>
+    <div class="lp-sec"><x-lb-icon name="qr-code" class="lp-sec-ic" /><h2>{{ __('Bookings & activity') }}</h2><p>{{ __('Requests from the QR code and the app') }}</p></div>
     <div class="lpd-split dashboard-activity-qr-section">
         <section class="lpd-card lpd-qr">
             @php
                 $bkList = $qrbookings ?? collect();
                 $bkPaid = $bkList->filter(fn ($b) => !empty($b->payment_screenshot))->count();
-                $bkTypes = ['qr_seat_book' => ['QR booking', 'qr-code'], 'learner_book' => ['App booking', 'smartphone'], 'qr_renew' => ['Renewal', 'refresh-cw'], 'qr_due_payment' => ['Dues', 'indian-rupee'], 'demo-bookings' => ['Demo', 'calendar-clock']];
+                $bkTypes = ['qr_seat_book' => [__('QR booking'), 'qr-code'], 'learner_book' => [__('App booking'), 'smartphone'], 'qr_renew' => [__('Renewal'), 'refresh-cw'], 'qr_due_payment' => [__('Dues'), 'indian-rupee'], 'demo-bookings' => [__('Demo'), 'calendar-clock']];
             @endphp
             <div class="lpd-card-h">
-                <h3><x-lb-icon name="smartphone" class="lpd-h-ic" />Online / QR bookings <span class="lp-count">{{ $bkList->count() }}</span></h3>
+                <h3><x-lb-icon name="smartphone" class="lpd-h-ic" />{{ __('Online / QR bookings') }} <span class="lp-count">{{ $bkList->count() }}</span></h3>
                 @can('has-permission', 'QR Seat Booking')
                 @if($bkList->count() > 0)
-                <div class="lpd-bk-seg" role="tablist" aria-label="Filter bookings">
-                    <button type="button" class="is-on" data-bk="all">All</button>
-                    <button type="button" data-bk="paid">Paid <i>{{ $bkPaid }}</i></button>
-                    <button type="button" data-bk="unpaid">Unpaid <i>{{ $bkList->count() - $bkPaid }}</i></button>
+                <div class="lpd-bk-seg" role="tablist" aria-label="{{ __('Filter bookings') }}">
+                    <button type="button" class="is-on" data-bk="all">{{ __('All') }}</button>
+                    <button type="button" data-bk="paid">{{ __('Paid') }} <i>{{ $bkPaid }}</i></button>
+                    <button type="button" data-bk="unpaid">{{ __('Unpaid') }} <i>{{ $bkList->count() - $bkPaid }}</i></button>
                 </div>
                 @endif
                 @endcan
@@ -577,10 +590,10 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                     @php
                         $bkHasShot = !empty($value->payment_screenshot);
                         $bkOnline = $value->payment_mode === 'online';
-                        [$bkTypeLabel, $bkTypeIcon] = $bkTypes[$value->type] ?? ['Booking', 'armchair'];
+                        [$bkTypeLabel, $bkTypeIcon] = $bkTypes[$value->type] ?? [__('Booking'), 'armchair'];
                         $bkPhone = preg_replace('/\D/', '', (string) $value->mobile);
-                        $bkPay = $bkHasShot ? ['ok', 'badge-check', 'Paid · see proof']
-                            : ($bkOnline ? ['bad', 'circle-alert', 'Payment not received'] : ['warn', 'banknote', 'Will pay at desk']);
+                        $bkPay = $bkHasShot ? ['ok', 'badge-check', __('Paid · see proof')]
+                            : ($bkOnline ? ['bad', 'circle-alert', __('Payment not received')] : ['warn', 'banknote', __('Will pay at desk')]);
                         $bkStart = $value->plan_start_date ? \Carbon\Carbon::parse($value->plan_start_date) : null;
                         // renewals and pending-fee payments (pay link, docs/QR_PAY_LINK.md) get their own look
                         $bkKind = $value->type === 'qr_renew' ? 'renew' : ($value->type === 'qr_due_payment' ? 'due' : null);
@@ -595,7 +608,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                                     <span class="lpd-bk-type{{ $bkKind ? ' is-' . $bkKind : '' }}"><x-lb-icon :name="$bkTypeIcon" />{{ $bkTypeLabel }}</span>
                                 </div>
                                 <small>
-                                    @if($bkPhone)<a href="tel:+91{{ $bkPhone }}" class="noLoader">+91 {{ $bkPhone }}</a>@else No number @endif
+                                    @if($bkPhone)<a href="tel:+91{{ $bkPhone }}" class="noLoader">+91 {{ $bkPhone }}</a>@else {{ __('No number') }} @endif
                                     @if($value->created_at)<span aria-hidden="true">·</span><span title="{{ $value->created_at->format('d M Y, h:i A') }}">{{ $value->created_at->diffForHumans() }}</span>@endif
                                 </small>
                             </div>
@@ -603,15 +616,15 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 
                         <ul class="lpd-bk-meta">
                             @if($bkKind === 'due')
-                            <li><x-lb-icon name="indian-rupee" /><b>{{ number_format((float) ($value->total_amount ?? 0)) }}</b>&nbsp;paid for dues</li>
-                            <li><x-lb-icon name="clock-3" />{{ $value->planType->name ?? 'Shift' }}</li>
+                            <li><x-lb-icon name="indian-rupee" /><b>{{ number_format((float) ($value->total_amount ?? 0)) }}</b>&nbsp;{{ __('paid for dues') }}</li>
+                            <li><x-lb-icon name="clock-3" />{{ $value->planType->name ?? __('Shift') }}</li>
                             @else
-                            <li><x-lb-icon name="armchair" />{{ $value->seat_no ? 'Seat ' . $lpSeatLabel($value->seat_no) : 'General' }}</li>
-                            <li><x-lb-icon name="clock-3" />{{ $value->planType->name ?? 'Shift' }}</li>
+                            <li><x-lb-icon name="armchair" />{{ $value->seat_no ? __('Seat :no', ['no' => $lpSeatLabel($value->seat_no)]) : __('General') }}</li>
+                            <li><x-lb-icon name="clock-3" />{{ $value->planType->name ?? __('Shift') }}</li>
                             <li><x-lb-icon name="indian-rupee" /><b>{{ number_format((float) ($value->total_amount ?? 0)) }}</b></li>
                             @if($bkKind === 'renew' && $bkStart && $bkEnd)
                             <li class="is-renew-span"><x-lb-icon name="refresh-cw" />{{ $bkStart->format('d M') }} – {{ $bkEnd->format('d M') }}</li>
-                            @elseif($bkStart)<li><x-lb-icon name="calendar" />{{ $bkStart->isToday() ? 'From today' : 'From ' . $bkStart->format('d M') }}</li>@endif
+                            @elseif($bkStart)<li><x-lb-icon name="calendar" />{{ $bkStart->isToday() ? __('From today') : __('From :date', ['date' => $bkStart->format('d M')]) }}</li>@endif
                             @endif
                         </ul>
 
@@ -627,35 +640,35 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                                 {{-- pending fee: check the screenshot, keep / correct the amount received, approve --}}
                                 <form action="{{ route('booking.due.approve', $value->id) }}" method="POST" class="approve-form lpd-bk-due" data-name="{{ $value->name }}">
                                     @csrf
-                                    <label class="lpd-bk-amt" title="Amount received"><span>₹</span><input type="number" name="amount" min="1" step="0.01" inputmode="decimal" value="{{ rtrim(rtrim(number_format((float) $value->total_amount, 2, '.', ''), '0'), '.') }}" aria-label="Amount received" required></label>
-                                    <button type="submit" class="lp-btn lp-btn--sm lpd-bk-go noLoader"><x-lb-icon name="check" />Approve</button>
+                                    <label class="lpd-bk-amt" title="{{ __('Amount received') }}"><span>₹</span><input type="number" name="amount" min="1" step="0.01" inputmode="decimal" value="{{ rtrim(rtrim(number_format((float) $value->total_amount, 2, '.', ''), '0'), '.') }}" aria-label="{{ __('Amount received') }}" required></label>
+                                    <button type="submit" class="lp-btn lp-btn--sm lpd-bk-go noLoader"><x-lb-icon name="check" />{{ __('Approve') }}</button>
                                 </form>
                                 @elseif($bkHasShot && $bkOnline)
                                 <form action="{{ route('booking.details.approve') }}" method="POST" class="approve-form">
                                     @csrf
                                     <input type="hidden" name="booking_id" value="{{ $value->id }}">
                                     <input type="hidden" name="direct_validate" value="1">
-                                    <button type="submit" class="lp-btn lp-btn--sm lpd-bk-go noLoader"><x-lb-icon name="check" />Approve</button>
+                                    <button type="submit" class="lp-btn lp-btn--sm lpd-bk-go noLoader"><x-lb-icon name="check" />{{ __('Approve') }}</button>
                                 </form>
-                                <a href="{{ route('booking.details', $value->id) }}" class="lp-round lp-round--ghost" title="View details" aria-label="View details"><x-lb-icon name="eye" /></a>
+                                <a href="{{ route('booking.details', $value->id) }}" class="lp-round lp-round--ghost" title="{{ __('View details') }}" aria-label="{{ __('View details') }}"><x-lb-icon name="eye" /></a>
                                 @else
-                                <a href="{{ route('booking.details', $value->id) }}" class="lp-btn lp-btn--sm lpd-bk-go"><x-lb-icon name="eye" />Review</a>
+                                <a href="{{ route('booking.details', $value->id) }}" class="lp-btn lp-btn--sm lpd-bk-go"><x-lb-icon name="eye" />{{ __('Review') }}</a>
                                 @endif
                                 @if($bkPhone)
-                                <a href="https://wa.me/91{{ $bkPhone }}" target="_blank" rel="noopener" class="lp-round lp-round--ghost lpd-bk-wa noLoader" title="WhatsApp {{ $value->name }}" aria-label="WhatsApp {{ $value->name }}"><x-lb-brand name="whatsapp" /></a>
+                                <a href="https://wa.me/91{{ $bkPhone }}" target="_blank" rel="noopener" class="lp-round lp-round--ghost lpd-bk-wa noLoader" title="{{ __('WhatsApp :name', ['name' => $value->name]) }}" aria-label="{{ __('WhatsApp :name', ['name' => $value->name]) }}"><x-lb-brand name="whatsapp" /></a>
                                 @endif
-                                <a href="javascript:void(0)" class="lp-round lp-round--ghost lpd-del delete-booking" data-id="{{ $value->id }}" title="Delete booking" aria-label="Delete booking"><x-lb-icon name="trash" /></a>
+                                <a href="javascript:void(0)" class="lp-round lp-round--ghost lpd-del delete-booking" data-id="{{ $value->id }}" title="{{ __('Delete booking') }}" aria-label="{{ __('Delete booking') }}"><x-lb-icon name="trash" /></a>
                             </div>
                         </div>
                     </li>
                     @endforeach
                 </ul>
-                <div class="lp-empty lpd-fill lpd-bk-none" hidden><span><x-lb-icon name="inbox" /></span><b>Nothing here</b>No booking matches this filter.</div>
+                <div class="lp-empty lpd-fill lpd-bk-none" hidden><span><x-lb-icon name="inbox" /></span><b>{{ __('Nothing here') }}</b>{{ __('No booking matches this filter.') }}</div>
                 @else
-                <div class="lp-empty lpd-fill"><span><x-lb-icon name="qr-code" /></span><b>No online bookings yet</b>Bookings from your QR code and the app will show up here.</div>
+                <div class="lp-empty lpd-fill"><span><x-lb-icon name="qr-code" /></span><b>{{ __('No online bookings yet') }}</b>{{ __('Bookings from your QR code and the app will show up here.') }}</div>
                 @endif
                 @else
-                <div class="lp-empty lpd-fill"><span><x-lb-icon name="lock" /></span><b>No access</b>You don't have permission to view this.</div>
+                <div class="lp-empty lpd-fill"><span><x-lb-icon name="lock" /></span><b>{{ __('No access') }}</b>{{ __("You don't have permission to view this.") }}</div>
                 @endcan
             </div>
         </section>
@@ -663,8 +676,8 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         @can('has-permission', 'Recent Activity')
         <section class="lpd-card lpd-act">
             <div class="lpd-card-h">
-                <h3><x-lb-icon name="activity" class="lpd-h-ic" />Recent activity</h3>
-                <a href="{{ route('activities.all') }}" class="lp-link viewall">View all<x-lb-icon name="chevron-right" /></a>
+                <h3><x-lb-icon name="activity" class="lpd-h-ic" />{{ __('Recent activity') }}</h3>
+                <a href="{{ route('activities.all') }}" class="lp-link viewall">{{ __('View all') }}<x-lb-icon name="chevron-right" /></a>
             </div>
             <div class="lpd-act-list" id="recentActivityBox">
                 @if($recent_activitys->count() > 0)
@@ -691,16 +704,16 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                             <span class="lpd-act-ic"><x-lb-icon :name="$actionIcon" /></span>
                             <div class="lpd-act-t">
                                 <div class="lpd-act-top">
-                                    <b>{{ $operationDetails['operation_type'] ?: $meta['label'] }}</b>
+                                    <b>{{ __($operationDetails['operation_type'] ?: $meta['label']) }}</b>
                                     <small title="{{ $createdAt->format('d M Y, h:i A') }}">{{ $createdAt->diffForHumans() }}</small>
                                 </div>
-                                <div class="lpd-act-who">{{ $activityLearnerName }} · Seat {{ $activitySeat }}</div>
+                                <div class="lpd-act-who">{{ $activityLearnerName }} · {{ __('Seat :no', ['no' => __($activitySeat)]) }}</div>
                                 <div class="lpd-act-msg">{!! $actionMessage !!}</div>
                             </div>
                         </div>
                     @endforeach
                 @else
-                    <div class="lp-empty lpd-fill"><span><x-lb-icon name="activity" /></span><b>No activity yet</b>Renewals, swaps and other changes will appear here.</div>
+                    <div class="lp-empty lpd-fill"><span><x-lb-icon name="activity" /></span><b>{{ __('No activity yet') }}</b>{{ __('Renewals, swaps and other changes will appear here.') }}</div>
                 @endif
             </div>
         </section>
@@ -708,7 +721,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     </div>
     @endif
     {{-- ===== Shifts, fees & plan ===== --}}
-    <div class="lp-sec"><x-lb-icon name="armchair" class="lp-sec-ic" /><h2>Seats, fees &amp; plan</h2><p>Free seats right now, fee trend and your Libraro plan</p></div>
+    <div class="lp-sec"><x-lb-icon name="armchair" class="lp-sec-ic" /><h2>{{ __('Seats, fees & plan') }}</h2><p>{{ __('Free seats right now, fee trend and your Libraro plan') }}</p></div>
     <div class="lpd-ogrid">
         @if($lpHasBranch)
         @can('has-permission', 'Avaialble Seats List')
@@ -724,13 +737,13 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                 };
             @endphp
             <div class="lpd-card-h">
-                <h3><x-lb-icon name="armchair" class="lpd-h-ic" />Available seats <span class="lp-count">{{ $lpFreeSeats->count() }}</span></h3>
-                <a href="{{ route('seats') }}" class="lp-link">Seat map<x-lb-icon name="chevron-right" /></a>
+                <h3><x-lb-icon name="armchair" class="lpd-h-ic" />{{ __('Available seats') }} <span class="lp-count">{{ $lpFreeSeats->count() }}</span></h3>
+                <a href="{{ route('seats') }}" class="lp-link">{{ __('Seat map') }}<x-lb-icon name="chevron-right" /></a>
             </div>
             @if(getAvailableHoursSum() >= 0 && $lpFreeSeats->count())
             @if($lpAllShifts > 1)
-            <div class="lpd-seat-f" role="tablist" aria-label="Filter seats by shift">
-                <button type="button" class="is-on" data-seat-f="">All<i>{{ $lpFreeSeats->count() }}</i></button>
+            <div class="lpd-seat-f" role="tablist" aria-label="{{ __('Filter seats by shift') }}">
+                <button type="button" class="is-on" data-seat-f="">{{ __('All') }}<i>{{ $lpFreeSeats->count() }}</i></button>
                 @foreach($lpShiftFree as $pid => $sh)
                 <button type="button" data-seat-f="{{ $pid }}" title="{{ $sh['name'] }}">{{ $sh['name'] }}<i>{{ $sh['free'] }}</i></button>
                 @endforeach
@@ -744,14 +757,14 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                 @endphp
                 <li data-seat-shifts=",{{ $stTypes->pluck('id')->implode(',') }},">
                     @php [$stNo, $stFloor] = $lpSeatParts($st['seat_no']); @endphp
-                    <span class="lpd-seat-no {{ $stFloor ? 'has-floor' : '' }}" title="Seat {{ $lpSeatLabel($st['seat_no']) }}">
+                    <span class="lpd-seat-no {{ $stFloor ? 'has-floor' : '' }}" title="{{ __('Seat :no', ['no' => $lpSeatLabel($st['seat_no'])]) }}">
                         <x-lb-icon name="armchair" class="lpd-seat-ic" />
                         <b>{{ $stNo }}</b>
                         @if($stFloor)<em>{{ $stFloor }}</em>@endif
                     </span>
                     <div class="lpd-seat-t">
                         @if($stAll)
-                        <span class="lpd-seat-all"><x-lb-icon name="circle-check" />All shifts free</span>
+                        <span class="lpd-seat-all"><x-lb-icon name="circle-check" />{{ __('All shifts free') }}</span>
                         @else
                         <div class="lpd-seat-chips">
                             @foreach($stTypes as $pt)
@@ -759,18 +772,18 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                             @endforeach
                         </div>
                         @endif
-                        <small>{{ $stTypes->count() }} of {{ max($lpAllShifts, $stTypes->count()) }} {{ \Illuminate\Support\Str::plural('shift', max($lpAllShifts, $stTypes->count())) }} free</small>
+                        <small>{{ trans_choice(':num of :count shift free|:num of :count shifts free', max($lpAllShifts, $stTypes->count()), ['num' => $stTypes->count()]) }}</small>
                     </div>
-                    <a href="javascript:;" class="lp-btn lp-btn--ghost lp-btn--xs first_popup" data-id="{{ $st['seat_id'] }}" data-seat_no="{{ $st['seat_no'] }}" @if($stTypes->count() === 1) data-plan_type_id="{{ $stTypes->first()['id'] }}" data-one="{{ $stTypes->first()['id'] }}" @endif @cannot('has-permission', 'Book Seat') disabled @endcannot>Book</a>
+                    <a href="javascript:;" class="lp-btn lp-btn--ghost lp-btn--xs first_popup" data-id="{{ $st['seat_id'] }}" data-seat_no="{{ $st['seat_no'] }}" @if($stTypes->count() === 1) data-plan_type_id="{{ $stTypes->first()['id'] }}" data-one="{{ $stTypes->first()['id'] }}" @endif @cannot('has-permission', 'Book Seat') disabled @endcannot>{{ __('Book') }}</a>
                 </li>
                 @endforeach
             </ul>
-            <div class="lp-empty lpd-fill lpd-seat-none" hidden><span><x-lb-icon name="armchair" /></span><b>No free seat</b>This shift is full on every seat.</div>
+            <div class="lp-empty lpd-fill lpd-seat-none" hidden><span><x-lb-icon name="armchair" /></span><b>{{ __('No free seat') }}</b>{{ __('This shift is full on every seat.') }}</div>
             @else
             <div class="lp-empty lpd-fill">
                 <span><x-lb-icon name="party-popper" /></span>
-                <b>All seats are booked</b>
-                Every premium seat is taken. You can still <a href="javascript:;" class="noseat_popup">book a general seat</a>.
+                <b>{{ __('All seats are booked') }}</b>
+                {{ __('Every premium seat is taken. You can still') }} <a href="javascript:;" class="noseat_popup">{{ __('book a general seat') }}</a>.
             </div>
             @endif
         </section>
@@ -780,11 +793,11 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         @if($feesSeries && ($lpMoneyToday || $lpMoneyMonth))
         <section class="lpd-card lpd-fees" id="lpdFees">
             <div class="lpd-card-h">
-                <h3><x-lb-icon name="chart-column" class="lpd-h-ic" />Fees collected</h3>
+                <h3><x-lb-icon name="chart-column" class="lpd-h-ic" />{{ __('Fees collected') }}</h3>
                 <div class="lp-seg lpd-seg-sm" role="tablist">
-                    <button type="button" data-fees="Daily" class="is-on">Daily</button>
-                    <button type="button" data-fees="Weekly">Weekly</button>
-                    <button type="button" data-fees="Monthly">Monthly</button>
+                    <button type="button" data-fees="Daily" class="is-on">{{ __('Daily') }}</button>
+                    <button type="button" data-fees="Weekly">{{ __('Weekly') }}</button>
+                    <button type="button" data-fees="Monthly">{{ __('Monthly') }}</button>
                 </div>
             </div>
             <div class="lpd-fees-sum"><b data-fees-total>₹0</b><span class="lpd-delta" data-fees-delta></span><small data-fees-sub></small></div>
@@ -803,22 +816,22 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         <section class="lpd-card lpd-plan">
             <div class="lpd-plan-glow"></div>
             <div class="lpd-plan-h">
-                <span class="lpd-plan-ring" style="--p: {{ $lpPlanPct }}"><span><b>{{ max(0, $lpDaysLeft) }}</b><small>days</small></span></span>
+                <span class="lpd-plan-ring" style="--p: {{ $lpPlanPct }}"><span><b>{{ max(0, $lpDaysLeft) }}</b><small>{{ __('days') }}</small></span></span>
                 <div>
-                    <span class="lpd-plan-k"><x-lb-icon name="crown" />YOUR PLAN</span>
-                    <h3>{{ $plan?->name ?? 'Basic Plan' }}@if(isset($check) && $check) · {{ $lpPlanSpan == 365 ? 'Yearly' : 'Monthly' }}@endif</h3>
-                    <small>@if(isset($check) && $check)Renews {{ \Carbon\Carbon::parse($check->end_date)->format('j M Y') }}@else Free / Trial @endif</small>
+                    <span class="lpd-plan-k"><x-lb-icon name="crown" />{{ __('YOUR PLAN') }}</span>
+                    <h3>{{ $plan?->name ?? __('Basic Plan') }}@if(isset($check) && $check) · {{ $lpPlanSpan == 365 ? __('Yearly') : __('Monthly') }}@endif</h3>
+                    <small>@if(isset($check) && $check){{ __('Renews :date', ['date' => \Carbon\Carbon::parse($check->end_date)->format('j M Y')]) }}@else {{ __('Free / Trial') }} @endif</small>
                 </div>
             </div>
             <div class="lpd-plan-meters">
-                <a href="{{ route('seats') }}"><span><span>Seats</span><b>{{ $lpBooked }} / {{ $lpTotal }}</b></span><i><em style="width: {{ $lpPct }}%"></em></i></a>
-                <a href="{{ route('library.myplan') }}"><span><span>Branches</span><b>{{ $lpBranchCount }}</b></span><i><em class="is-violet" style="width: {{ min(100, $lpBranchCount * 25) }}%"></em></i></a>
-                <a href="{{ route('library.myplan') }}"><span><span>Plan features</span><b>{{ $features_count ?? 0 }}</b></span><i><em class="is-ok" style="width: {{ min(100, ($features_count ?? 0) * 3) }}%"></em></i></a>
-                <a href="{{ route('library.transaction') }}"><span><span>Plan price</span><b>@if(isset($check) && $check)₹{{ (int)$check->amount == $check->amount ? number_format($check->amount) : number_format($check->amount, 2) }} / {{ $lpPlanSpan == 365 ? 'yr' : 'mo' }}@else Free @endif</b></span></a>
+                <a href="{{ route('seats') }}"><span><span>{{ __('Seats') }}</span><b>{{ $lpBooked }} / {{ $lpTotal }}</b></span><i><em style="width: {{ $lpPct }}%"></em></i></a>
+                <a href="{{ route('library.myplan') }}"><span><span>{{ __('Branches') }}</span><b>{{ $lpBranchCount }}</b></span><i><em class="is-violet" style="width: {{ min(100, $lpBranchCount * 25) }}%"></em></i></a>
+                <a href="{{ route('library.myplan') }}"><span><span>{{ __('Plan features') }}</span><b>{{ $features_count ?? 0 }}</b></span><i><em class="is-ok" style="width: {{ min(100, ($features_count ?? 0) * 3) }}%"></em></i></a>
+                <a href="{{ route('library.transaction') }}"><span><span>{{ __('Plan price') }}</span><b>@if(isset($check) && $check)₹{{ (int)$check->amount == $check->amount ? number_format($check->amount) : number_format($check->amount, 2) }} / {{ $lpPlanSpan == 365 ? __('yr') : __('mo') }}@else {{ __('Free') }} @endif</b></span></a>
             </div>
             <div class="lpd-plan-acts">
-                <a href="{{ $lpUseUpgrade ? route('subscriptions.choosePlan') : route('library.myplan') }}" class="lp-btn"><x-lb-icon name="refresh-cw" />{{ $lpUseUpgrade ? 'Renew' : 'Manage' }}</a>
-                <a href="{{ route('subscriptions.choosePlan', ['action' => 'upgrade']) }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="circle-arrow-up" />Upgrade</a>
+                <a href="{{ $lpUseUpgrade ? route('subscriptions.choosePlan') : route('library.myplan') }}" class="lp-btn"><x-lb-icon name="refresh-cw" />{{ $lpUseUpgrade ? __('Renew') : __('Manage') }}</a>
+                <a href="{{ route('subscriptions.choosePlan', ['action' => 'upgrade']) }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="circle-arrow-up" />{{ __('Upgrade') }}</a>
             </div>
         </section>
         @endcan
@@ -848,6 +861,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             ['Close Seat Count', 'Closed seats', 'close_seat', 'close_seat', 'door-closed', 'mut', 'Left before the plan ended'],
             ['Delete Seat Count', 'Deleted', 'delete_seat', 'delete_seat', 'trash', 'bad', 'Bookings removed'],
         ];
+        $lpOps = array_map(fn ($o) => [$o[0], __($o[1]), $o[2], $o[3], $o[4], $o[5], __($o[6])], $lpOps);
         $showOps = !in_array('18', toggleHideField());
         $opsByKey = collect($lpOps)->filter(fn ($o) => $showOps && $lpCan($o[0]))->keyBy(2);
         $rpAttention = $opsByKey->only(['expiredInFive', 'extended_seats']);
@@ -862,22 +876,22 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     <section class="lrp-head">
         <span class="lrp-head-ic"><x-lb-icon name="chart-no-axes-combined" /></span>
         <div class="lrp-head-t">
-            <h2>Monthly report · <span data-rp-month>{{ now()->format('F Y') }}</span></h2>
-            <p>Everything that happened in your library this month. Tap any number to see the members behind it.</p>
+            <h2>{{ __('Monthly report') }} · <span data-rp-month>{{ now()->format('F Y') }}</span></h2>
+            <p>{{ __('Everything that happened in your library this month. Tap any number to see the members behind it.') }}</p>
         </div>
         @can('has-permission', 'Year and Month Filter')
         <div class="lrp-pick" id="filter">
-            <label><span>Year</span>
-                <select id="datayaer" class="lp-sel" aria-label="Year">
-                    <option value="">Year</option>
+            <label><span>{{ __('Year') }}</span>
+                <select id="datayaer" class="lp-sel" aria-label="{{ __('Year') }}">
+                    <option value="">{{ __('Year') }}</option>
                     @foreach($months as $year => $monthData)
                     <option value="{{ $year }}" {{ $year == $currentYear ? 'selected' : '' }}>{{ $year }}</option>
                     @endforeach
                 </select>
             </label>
-            <label><span>Month</span>
-                <select id="dataFilter" class="lp-sel" aria-label="Month">
-                    <option value="">Month</option>
+            <label><span>{{ __('Month') }}</span>
+                <select id="dataFilter" class="lp-sel" aria-label="{{ __('Month') }}">
+                    <option value="">{{ __('Month') }}</option>
                     @if(isset($months[$currentYear]))
                     @foreach($months[$currentYear] as $monthNumber => $monthName)
                     <option value="{{ $monthNumber }}" {{ $monthNumber == $currentMonth ? 'selected' : '' }}>{{ $monthName }}</option>
@@ -890,35 +904,35 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     </section>
 
     {{-- ===== Month at a glance: four numbers that answer "how did the library do?" ===== --}}
-    <div class="lrp-kpis" aria-label="Month at a glance">
+    <div class="lrp-kpis" aria-label="{{ __('Month at a glance') }}">
         @if($lpMoneyMonth)
         <a href="{{ $rpBookUrl('monthly_collection') }}" class="lrp-kpi viewall">
             <span class="lrp-kpi-ic t-ok"><x-lb-icon name="indian-rupee" /></span>
-            <small>Collected</small><b data-kpi="collected">₹0</b>
+            <small>{{ __('Collected') }}</small><b data-kpi="collected">₹0</b>
             <em data-kpi="collected-s">—</em>
         </a>
         @endif
         <a href="{{ route('seats') }}" class="lrp-kpi">
             <span class="lrp-kpi-ic t-acc"><x-lb-icon name="armchair" /></span>
-            <small>Seats filled</small><b data-kpi="fill">0%</b>
+            <small>{{ __('Seats filled') }}</small><b data-kpi="fill">0%</b>
             <span class="lrp-kpi-bar"><i data-kpi="fill-bar"></i></span>
             <em data-kpi="fill-s">—</em>
         </a>
         <a href="{{ route('learners.list.view', ['type' => 'thisbooking_slot']) }}" class="lrp-kpi viewall">
             <span class="lrp-kpi-ic t-violet"><x-lb-icon name="trending-up" /></span>
-            <small>Net growth</small><b data-kpi="growth">0</b>
+            <small>{{ __('Net growth') }}</small><b data-kpi="growth">0</b>
             <em data-kpi="growth-s">—</em>
         </a>
         <a href="{{ route('learners.list.view', ['type' => 'renew_seat']) }}" class="lrp-kpi viewall">
             <span class="lrp-kpi-ic t-warn"><x-lb-icon name="refresh-cw" /></span>
-            <small>Renewal rate</small><b data-kpi="renew">—</b>
+            <small>{{ __('Renewal rate') }}</small><b data-kpi="renew">—</b>
             <em data-kpi="renew-s">—</em>
         </a>
     </div>
 
     {{-- ===== What this means: the few things worth doing, most important first ===== --}}
     <section class="lrp-card lrp-ins" aria-labelledby="lrpInsT">
-        <div class="lrp-card-h"><span class="lrp-ic t-acc"><x-lb-icon name="sparkles" /></span><div><b id="lrpInsT">What this means</b><small>Read from this month's numbers</small></div></div>
+        <div class="lrp-card-h"><span class="lrp-ic t-acc"><x-lb-icon name="sparkles" /></span><div><b id="lrpInsT">{{ __('What this means') }}</b><small>{{ __("Read from this month's numbers") }}</small></div></div>
         <ul class="lrp-ins-list" data-ins
             data-u-five="{{ route('learners.list.view', ['type' => 'expired_in_five']) }}"
             data-u-grace="{{ route('learners.list.view', ['type' => 'extended_seat']) }}"
@@ -930,29 +944,29 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     </section>
 
     @if($canBook_1 || $canBook_2)
-    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>Seats &amp; bookings<small>How full your library is</small></h3>
+    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>{{ __('Seats & bookings') }}<small>{{ __('How full your library is') }}</small></h3>
     <div class="lrp-two">
         @if($canBook_1)
         <section class="lrp-card">
-            <div class="lrp-card-h"><span class="lrp-ic t-acc"><x-lb-icon name="layers-2" /></span><div><b>All bookings so far</b><small>Since you started on Libraro</small></div></div>
-            <a href="{{ route('learners.list.view', ['type' => 'total_booking']) }}" class="lrp-big viewall"><b id="totalBookings">0</b><small>bookings</small><x-lb-icon name="arrow-up-right" /></a>
+            <div class="lrp-card-h"><span class="lrp-ic t-acc"><x-lb-icon name="layers-2" /></span><div><b>{{ __('All bookings so far') }}</b><small>{{ __('Since you started on Libraro') }}</small></div></div>
+            <a href="{{ route('learners.list.view', ['type' => 'total_booking']) }}" class="lrp-big viewall"><b id="totalBookings">0</b><small>{{ __('bookings') }}</small><x-lb-icon name="arrow-up-right" /></a>
             <div class="lrp-bar" data-rp-bar="life"><i class="t-ok"></i><i class="t-bad"></i></div>
             <div class="lrp-legend">
-                <a href="{{ route('learners.list.view', ['type' => 'active_booking']) }}" class="viewall"><i class="t-ok"></i>Still studying<b id="active_booking">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
-                <a href="{{ route('learners.list.view', ['type' => 'expired_seats']) }}" class="viewall"><i class="t-bad"></i>Plan ended<b id="expiredSeats">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
+                <a href="{{ route('learners.list.view', ['type' => 'active_booking']) }}" class="viewall"><i class="t-ok"></i>{{ __('Still studying') }}<b id="active_booking">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
+                <a href="{{ route('learners.list.view', ['type' => 'expired_seats']) }}" class="viewall"><i class="t-bad"></i>{{ __('Plan ended') }}<b id="expiredSeats">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
             </div>
             <p class="lrp-say" data-rp-say="life"></p>
         </section>
         @endif
         @if($canBook_2)
         <section class="lrp-card">
-            <div class="lrp-card-h"><span class="lrp-ic t-ok"><x-lb-icon name="calendar-days" /></span><div><b>Bookings in <span data-rp-month>{{ now()->format('F Y') }}</span></b><small>Started or ended this month</small></div></div>
-            <a href="{{ route('learners.list.view', ['type' => 'thisbooking_slot']) }}" class="lrp-big viewall"><b id="thismonth_total_book">0</b><small>bookings</small><x-lb-icon name="arrow-up-right" /></a>
+            <div class="lrp-card-h"><span class="lrp-ic t-ok"><x-lb-icon name="calendar-days" /></span><div><b>{{ __('Bookings in') }} <span data-rp-month>{{ now()->format('F Y') }}</span></b><small>{{ __('Started or ended this month') }}</small></div></div>
+            <a href="{{ route('learners.list.view', ['type' => 'thisbooking_slot']) }}" class="lrp-big viewall"><b id="thismonth_total_book">0</b><small>{{ __('bookings') }}</small><x-lb-icon name="arrow-up-right" /></a>
             <div class="lrp-bar" data-rp-bar="month"><i class="t-ok"></i><i class="t-bad"></i></div>
             <div class="lrp-legend">
-                <a href="{{ route('learners.list.view', ['type' => 'booing_slot']) }}" class="viewall"><i class="t-ok"></i>New / active<b id="month_total_active_book">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
+                <a href="{{ route('learners.list.view', ['type' => 'booing_slot']) }}" class="viewall"><i class="t-ok"></i>{{ __('New / active') }}<b id="month_total_active_book">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
                 @can('has-permission', 'Expired Seats')
-                <a href="{{ route('learners.list.view', ['type' => 'expire_booking_slot']) }}" class="viewall"><i class="t-bad"></i>Ended this month<b id="month_all_expired">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
+                <a href="{{ route('learners.list.view', ['type' => 'expire_booking_slot']) }}" class="viewall"><i class="t-bad"></i>{{ __('Ended this month') }}<b id="month_all_expired">0</b><x-lb-icon name="arrow-up-right" class="lrp-go" /></a>
                 @endcan
             </div>
             <p class="lrp-say" data-rp-say="month"></p>
@@ -962,21 +976,21 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     @endif
 
     @if($rpAttention->count())
-    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>Needs your attention<small>Act on these to keep seats filled</small></h3>
+    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>{{ __('Needs your attention') }}<small>{{ __('Act on these to keep seats filled') }}</small></h3>
     <div class="lrp-alerts">
         @foreach($rpAttention as $o)
         <a href="{{ route('learners.list.view', ['type' => $o[3]]) }}" class="lrp-alert t-{{ $o[5] }} viewall">
             <span class="lrp-ic"><x-lb-icon :name="$o[4]" /></span>
             <span class="lrp-alert-t"><small>{{ $o[1] }}</small><b id="{{ $o[2] }}">0</b><em>{{ $o[6] }}</em></span>
-            <span class="lrp-alert-go">See list<x-lb-icon name="arrow-right" /></span><x-lb-icon name="arrow-up-right" class="lrp-go" />
+            <span class="lrp-alert-go">{{ __('See list') }}<x-lb-icon name="arrow-right" /></span><x-lb-icon name="arrow-up-right" class="lrp-go" />
         </a>
         @endforeach
     </div>
-    <p class="lrp-note"><x-lb-icon name="info" />These two counts include members from earlier months too.</p>
+    <p class="lrp-note"><x-lb-icon name="info" />{{ __('These two counts include members from earlier months too.') }}</p>
     @endif
 
     @if($rpRetain->count())
-    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>Keeping members<small>Who stayed, came back or left this month</small></h3>
+    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>{{ __('Keeping members') }}<small>{{ __('Who stayed, came back or left this month') }}</small></h3>
     <div class="lrp-acts">
         @foreach($rpRetain as $o)
         <a href="{{ route('learners.list.view', ['type' => $o[3]]) }}" class="lrp-act t-{{ $o[5] }} viewall" title="{{ $o[6] }}">
@@ -989,7 +1003,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     @endif
 
     @if($rpPay->count())
-    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>How members paid<small>Bookings this month by payment mode</small></h3>
+    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>{{ __('How members paid') }}<small>{{ __('Bookings this month by payment mode') }}</small></h3>
     <section class="lrp-card lrp-pay">
         <div class="lrp-bar lrp-bar--lg" data-rp-bar="pay">
             @foreach($rpPay as $o)<i class="t-{{ $o[5] }}" data-k="{{ $o[2] }}"></i>@endforeach
@@ -1006,7 +1020,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     @endif
 
     @if($rpActivity->count())
-    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>Other changes<small>Plan, shift and seat changes this month</small></h3>
+    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>{{ __('Other changes') }}<small>{{ __('Plan, shift and seat changes this month') }}</small></h3>
     <div class="lrp-acts">
         @foreach($rpActivity as $o)
         <a href="{{ route('learners.list.view', ['type' => $o[3]]) }}" class="lrp-act t-{{ $o[5] }} viewall" title="{{ $o[6] }}">
@@ -1021,14 +1035,14 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 
     @php $canShift = \Illuminate\Support\Facades\Gate::allows('has-permission', 'Plan wise count'); $canCharts = \Illuminate\Support\Facades\Gate::allows('has-permission', 'Library Analytics'); @endphp
     @if($canShift || $canCharts)
-    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>Shifts<small>Which shifts are busiest and earn the most</small></h3>
+    <h3 class="lrp-sec"><i>{{ ++$rpStep }}</i>{{ __('Shifts') }}<small>{{ __('Which shifts are busiest and earn the most') }}</small></h3>
     @endif
 
     @if($canShift)
     <section class="lrp-card lpd-pw" id="planWiseHeading">
-        <div class="lrp-card-h"><span class="lrp-ic t-acc"><x-lb-icon name="clock-3" /></span><div><b>Bookings by shift</b><small>Longest bar = most popular shift</small></div></div>
+        <div class="lrp-card-h"><span class="lrp-ic t-acc"><x-lb-icon name="clock-3" /></span><div><b>{{ __('Bookings by shift') }}</b><small>{{ __('Longest bar = most popular shift') }}</small></div></div>
         <div class="lrp-shifts planwisecount"></div>
-        <div class="lp-empty lpd-pw-empty" style="display: none;"><span><x-lb-icon name="layers-2" /></span>No bookings in this month</div>
+        <div class="lp-empty lpd-pw-empty" style="display: none;"><span><x-lb-icon name="layers-2" /></span>{{ __('No bookings in this month') }}</div>
     </section>
     @endif
 
@@ -1036,22 +1050,22 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     <div class="lpd-charts">
         <section class="lpd-card lpd-chart">
             <div class="lpd-card-h">
-                <h3>Revenue by shift</h3>
+                <h3>{{ __('Revenue by shift') }}</h3>
                 <div id="revenueChartHeaderBadge" class="lpd-badges" style="display: none;"></div>
             </div>
             <div class="lpd-chart-box">
                 <canvas id="revenueChart" style="display: none;"></canvas>
-                <div class="lp-empty" style="display: none;" id="no-data2"><span><x-lb-icon name="chart-column" /></span><b>No revenue yet</b>No data for this month</div>
+                <div class="lp-empty" style="display: none;" id="no-data2"><span><x-lb-icon name="chart-column" /></span><b>{{ __('No revenue yet') }}</b>{{ __('No data for this month') }}</div>
             </div>
         </section>
         <section class="lpd-card lpd-chart">
             <div class="lpd-card-h">
-                <h3>Bookings by shift</h3>
+                <h3>{{ __('Bookings by shift') }}</h3>
                 <div id="bookingChartHeaderBadge" class="lpd-badges" style="display: none;"></div>
             </div>
             <div class="lpd-chart-box">
                 <canvas id="bookingCountChart" style="display: none;"></canvas>
-                <div class="lp-empty" style="display: none;" id="no-data3"><span><x-lb-icon name="chart-pie" /></span><b>No bookings yet</b>No data for this month</div>
+                <div class="lp-empty" style="display: none;" id="no-data3"><span><x-lb-icon name="chart-pie" /></span><b>{{ __('No bookings yet') }}</b>{{ __('No data for this month') }}</div>
             </div>
         </section>
     </div>
@@ -1074,27 +1088,27 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 @if(($lpMoneyToday || $lpMoneyMonth) && $collections)
 <div class="offcanvas offcanvas-end lpd-drawer" tabindex="-1" id="lpdCollect" aria-labelledby="lpdCollectTitle">
     <div class="lpd-drawer-top lpd-drawer-top--pad">
-        <div><h2 id="lpdCollectTitle">Collection summary</h2><small>{{ $lpBranchName }}</small></div>
-        <button type="button" class="lpd-x2" data-bs-dismiss="offcanvas" aria-label="Close"><x-lb-icon name="x" /></button>
+        <div><h2 id="lpdCollectTitle">{{ __('Collection summary') }}</h2><small>{{ $lpBranchName }}</small></div>
+        <button type="button" class="lpd-x2" data-bs-dismiss="offcanvas" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
     </div>
     <div class="lpd-drawer-b lpd-drawer-b--pad">
         <div class="lp-seg lpd-seg-full" data-fs="tabs">
-            <button type="button" data-fs-view="today" class="is-on">Today</button>
-            <button type="button" data-fs-view="period">Last {{ $collections['period']['days'] }} days</button>
+            <button type="button" data-fs-view="today" class="is-on">{{ __('Today') }}</button>
+            <button type="button" data-fs-view="period">{{ __('Last :num days', ['num' => $collections['period']['days']]) }}</button>
         </div>
         <div class="lpd-fs-hero">
             <small data-fs="range"></small>
             <b data-fs="total">₹0</b>
             <div class="lpd-fs-stats" data-fs="stats"></div>
         </div>
-        <label class="lpd-search"><x-lb-icon name="search" /><input type="search" data-fs="q" placeholder="Search name, seat or receipt" autocomplete="off"></label>
+        <label class="lpd-search"><x-lb-icon name="search" /><input type="search" data-fs="q" placeholder="{{ __('Search name, seat or receipt') }}" autocomplete="off"></label>
         <div class="lpd-chips" data-fs="modes"></div>
         <div data-fs="list"></div>
 
     </div>
     <div class="lpd-drawer-f">
-        <a href="https://wa.me/?text={{ rawurlencode('Collection today at ' . $lpBranchName . ': ' . $lpInr($collections['today']['total']) . ' (' . $collections['today']['count'] . ' payments). Last ' . $collections['period']['days'] . ' days: ' . $lpInr($collections['period']['total']) . '.') }}" target="_blank" rel="noopener" class="lp-btn lp-btn--ghost"><x-lb-brand name="whatsapp" />Share</a>
-        <a href="{{ route('library.transaction.view', ['type' => 'today_collection']) }}" class="lp-btn"><x-lb-icon name="receipt-text" />All transactions</a>
+        <a href="https://wa.me/?text={{ rawurlencode('Collection today at ' . $lpBranchName . ': ' . $lpInr($collections['today']['total']) . ' (' . $collections['today']['count'] . ' payments). Last ' . $collections['period']['days'] . ' days: ' . $lpInr($collections['period']['total']) . '.') }}" target="_blank" rel="noopener" class="lp-btn lp-btn--ghost"><x-lb-brand name="whatsapp" />{{ __('Share') }}</a>
+        <a href="{{ route('library.transaction.view', ['type' => 'today_collection']) }}" class="lp-btn"><x-lb-icon name="receipt-text" />{{ __('All transactions') }}</a>
     </div>
 </div>
 @endif
@@ -1119,7 +1133,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         yearSel.addEventListener('change', function () {
             const selectedYear = this.value;
             const monthsData = @json($months);
-            monthSel.innerHTML = '<option value="">Select month</option>';
+            monthSel.innerHTML = '<option value="">' + lpT('Select month') + '</option>';
             if (selectedYear && monthsData[selectedYear]) {
                 Object.entries(monthsData[selectedYear]).forEach(([monthNumber, monthName]) => {
                     const option = document.createElement('option');
@@ -1311,8 +1325,8 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             var mIn = (Number(money.total_income) || 0) + (Number(money.other_total_income) || 0), mOut = (Number(money.total_expense) || 0) + (Number(money.total_refund) || 0), mAll = Math.max(1, mIn + mOut);
             $('[data-book-flow] .is-in').css('width', Math.round(mIn / mAll * 100) + '%');
             $('[data-book-flow] .is-out').css('width', Math.round(mOut / mAll * 100) + '%');
-            $('[data-book-in]').text('In ' + inr(mIn));
-            $('[data-book-out]').text('Out ' + inr(mOut));
+            $('[data-book-in]').text(lpT('In') + ' ' + inr(mIn));
+            $('[data-book-out]').text(lpT('Out') + ' ' + inr(mOut));
             var ySel = $('#datayaer').val(), mSel = $('#dataFilter option:selected');
             if (ySel && mSel.val()) $('[data-book-month]').text(mSel.text() + ' ' + ySel);
             moneyIds.forEach(function (id) {
@@ -1333,11 +1347,11 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             };
             var act = n(h.active_booking), exp = n(h.expired_seats);
             var lifeTotal = bar('life', [act, exp]);
-            $('[data-rp-say="life"]').text(lifeTotal ? Math.round(act / lifeTotal * 100) + '% of everyone who ever booked is still studying with you.' : 'No bookings yet.');
+            $('[data-rp-say="life"]').text(lifeTotal ? lpT(':pct% of everyone who ever booked is still studying with you.', {pct: Math.round(act / lifeTotal * 100)}) : lpT('No bookings yet.'));
             var mNew = n(h.month_total_active_book), mEnd = n(h.month_all_expired);
             var mTotal = bar('month', [mNew, mEnd]);
             var diff = mNew - mEnd;
-            $('[data-rp-say="month"]').text(!mTotal ? 'No bookings started or ended this month.' : (diff > 0 ? diff + ' more joined than left — your library grew this month.' : diff < 0 ? Math.abs(diff) + ' more left than joined — follow up on renewals.' : 'As many joined as left this month.'));
+            $('[data-rp-say="month"]').text(!mTotal ? lpT('No bookings started or ended this month.') : (diff > 0 ? lpT(':num more joined than left — your library grew this month.', {num: diff}) : diff < 0 ? lpT(':num more left than joined — follow up on renewals.', {num: Math.abs(diff)}) : lpT('As many joined as left this month.')));
             var pay = { onlinePaid: n(h.online_paid), offlinePaid: n(h.offline_paid), otherPaid: n(h.other_paid) };
             var payTotal = 0;
             $('[data-rp-bar="pay"] > i').each(function () { payTotal += pay[this.getAttribute('data-k')] || 0; });
@@ -1359,24 +1373,24 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             var five = n(h.expired_in_five), grace = n(h.extended_seats);
             var payAll = n(h.online_paid) + n(h.offline_paid) + n(h.other_paid), later = n(h.other_paid), laterPct = payAll ? Math.round(later / payAll * 100) : 0;
             var k = function (key, v) { $('[data-kpi="' + key + '"]').text(v); };
-            k('collected', inr0(collected)); k('collected-s', pending > 0 ? inr0(pending) + ' still due' : 'Balance ' + inr0(balance));
-            k('fill', fill + '%'); $('[data-kpi="fill-bar"]').css('width', fill + '%'); k('fill-s', booked + ' of ' + total + ' seats · ' + Math.max(0, total - booked) + ' free');
-            k('growth', (growth > 0 ? '+' : '') + growth); k('growth-s', joined + ' joined · ' + ended + ' ended');
+            k('collected', inr0(collected)); k('collected-s', pending > 0 ? lpT(':amount still due', {amount: inr0(pending)}) : lpT('Balance :amount', {amount: inr0(balance)}));
+            k('fill', fill + '%'); $('[data-kpi="fill-bar"]').css('width', fill + '%'); k('fill-s', lpT(':done of :total seats · :open free', {done: booked, total: total, open: Math.max(0, total - booked)}));
+            k('growth', (growth > 0 ? '+' : '') + growth); k('growth-s', lpT(':new joined · :gone ended', {new: joined, gone: ended}));
             $('[data-kpi="growth"]').toggleClass('is-up', growth > 0).toggleClass('is-down', growth < 0);
-            k('renew', rate === null ? '—' : rate + '%'); k('renew-s', rate === null ? 'No plan ended yet' : renewed + ' of ' + renewBase + ' renewed');
+            k('renew', rate === null ? '—' : rate + '%'); k('renew-s', rate === null ? lpT('No plan ended yet') : lpT(':done of :total renewed', {done: renewed, total: renewBase}));
             $('[data-kpi="renew"]').toggleClass('is-up', rate !== null && rate >= 70).toggleClass('is-down', rate !== null && rate < 40);
 
             var $l = $('[data-ins]'), u = function (key) { return $l.attr('data-u-' + key); }, items = [];
             var add = function (tone, icon, text, href, cta) { items.push({ tone: tone, icon: icon, text: text, href: href, cta: cta }); };
-            if (five > 0) add('bad', 'calendar-x', '<b>' + five + '</b> plan' + (five > 1 ? 's end' : ' ends') + ' in the next 5 days. A reminder today keeps the seat' + (five > 1 ? 's' : '') + ' filled.', u('five'), 'Remind');
-            if (grace > 0) add('warn', 'clock-alert', '<b>' + grace + '</b> member' + (grace > 1 ? 's are' : ' is') + ' in the grace period: the plan ended but the seat is held. Collect the renewal fee.', u('grace'), 'Collect');
-            if ($l.attr('data-money') === '1' && pending > 0) add('warn', 'indian-rupee', '<b>' + inr0(pending) + '</b> of this month\'s fees is still due.', u('pending'), 'See dues');
-            if (rate !== null) add(rate >= 70 ? 'ok' : (rate >= 40 ? 'warn' : 'bad'), 'refresh-cw', rate >= 70 ? 'Strong retention: <b>' + rate + '%</b> of members whose plan ended renewed.' : '<b>' + rate + '%</b> renewal rate: ' + (renewBase - renewed) + ' member' + (renewBase - renewed > 1 ? 's' : '') + ' left without renewing. Call them and ask why.', u('ended'), 'See who');
-            if (laterPct >= 30) add('warn', 'timer', '<b>' + laterPct + '%</b> of this month\'s bookings are on pay later. Ask for part payment at booking.', u('later'), 'See list');
-            if (total && fill < 60) add('acc', 'armchair', '<b>' + (total - booked) + '</b> seats are empty (' + fill + '% filled). Share your booking QR or run a referral offer.', u('seats'), 'Seat map');
-            else if (total && fill >= 90) add('ok', 'armchair', 'Almost full: <b>' + fill + '%</b> of seats are taken. Add a waiting list or a new shift.', u('seats'), 'Seat map');
-            if (growth > 0 && items.length < 4) add('ok', 'trending-up', 'Your library grew by <b>' + growth + '</b> this month: more members joined than left.', null, null);
-            if (!items.length) add('ok', 'circle-check', 'All good: nothing needs your attention this month.', null, null);
+            if (five > 0) add('bad', 'calendar-x', lpT(five > 1 ? ':num plans end in the next 5 days. A reminder today keeps the seats filled.' : ':num plan ends in the next 5 days. A reminder today keeps the seat filled.', {num: '<b>' + five + '</b>'}), u('five'), lpT('Remind'));
+            if (grace > 0) add('warn', 'clock-alert', lpT(grace > 1 ? ':num members are in the grace period: the plan ended but the seat is held. Collect the renewal fee.' : ':num member is in the grace period: the plan ended but the seat is held. Collect the renewal fee.', {num: '<b>' + grace + '</b>'}), u('grace'), lpT('Collect'));
+            if ($l.attr('data-money') === '1' && pending > 0) add('warn', 'indian-rupee', lpT(':amount of this month\'s fees is still due.', {amount: '<b>' + inr0(pending) + '</b>'}), u('pending'), lpT('See dues'));
+            if (rate !== null) add(rate >= 70 ? 'ok' : (rate >= 40 ? 'warn' : 'bad'), 'refresh-cw', rate >= 70 ? lpT('Strong retention: :pct of members whose plan ended renewed.', {pct: '<b>' + rate + '%</b>'}) : lpT(renewBase - renewed > 1 ? ':pct renewal rate: :num members left without renewing. Call them and ask why.' : ':pct renewal rate: :num member left without renewing. Call them and ask why.', {pct: '<b>' + rate + '%</b>', num: renewBase - renewed}), u('ended'), lpT('See who'));
+            if (laterPct >= 30) add('warn', 'timer', lpT(':pct of this month\'s bookings are on pay later. Ask for part payment at booking.', {pct: '<b>' + laterPct + '%</b>'}), u('later'), lpT('See list'));
+            if (total && fill < 60) add('acc', 'armchair', lpT(':num seats are empty (:pct% filled). Share your booking QR or run a referral offer.', {num: '<b>' + (total - booked) + '</b>', pct: fill}), u('seats'), lpT('Seat map'));
+            else if (total && fill >= 90) add('ok', 'armchair', lpT('Almost full: :pct of seats are taken. Add a waiting list or a new shift.', {pct: '<b>' + fill + '%</b>'}), u('seats'), lpT('Seat map'));
+            if (growth > 0 && items.length < 4) add('ok', 'trending-up', lpT('Your library grew by :num this month: more members joined than left.', {num: '<b>' + growth + '</b>'}), null, null);
+            if (!items.length) add('ok', 'circle-check', lpT('All good: nothing needs your attention this month.'), null, null);
             var rank = { bad: 0, warn: 1, acc: 2, ok: 3 };
             items.sort(function (a, b) { return rank[a.tone] - rank[b.tone]; });
             $l.html(items.slice(0, 4).map(function (it) {
@@ -1434,9 +1448,9 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 
         var badgeEl = document.getElementById('revenueChartHeaderBadge');
         if (badgeEl) {
-            var badgeHtml = `<span class="lp-tag lp-tag--acc">Total ₹${totalRevenue.toLocaleString('en-IN')}</span>`;
+            var badgeHtml = `<span class="lp-tag lp-tag--acc">${lpT('Total')} ₹${totalRevenue.toLocaleString('en-IN')}</span>`;
             if (totalPaid !== null && totalPending > 0) {
-                badgeHtml += `<span class="lp-tag lp-tag--ok">Paid ₹${totalPaid.toLocaleString('en-IN')}</span><span class="lp-tag lp-tag--bad">Due ₹${totalPending.toLocaleString('en-IN')}</span>`;
+                badgeHtml += `<span class="lp-tag lp-tag--ok">${lpT('Paid')} ₹${totalPaid.toLocaleString('en-IN')}</span><span class="lp-tag lp-tag--bad">${lpT('Due')} ₹${totalPending.toLocaleString('en-IN')}</span>`;
             }
             badgeEl.innerHTML = badgeHtml;
             badgeEl.style.display = 'inline-flex';
@@ -1445,7 +1459,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         var ink = lpdCss('--lp-ink', '#16171b'), mut = lpdCss('--lp-mut2', '#7b7c83'), line = lpdCss('--lp-line', '#ececea');
         new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Revenue', data: data, backgroundColor: gradient, borderWidth: 0, borderRadius: 10, maxBarThickness: 46, borderSkipped: false }] },
+            data: { labels: labels, datasets: [{ label: lpT('Revenue'), data: data, backgroundColor: gradient, borderWidth: 0, borderRadius: 10, maxBarThickness: 46, borderSkipped: false }] },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 animation: { duration: 900, easing: 'easeOutQuart' },
@@ -1463,10 +1477,10 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                         callbacks: {
                             label: function(context) {
                                 var idx = context.dataIndex, rev = Number(context.raw || 0);
-                                var lines = [' Revenue: ₹' + rev.toLocaleString('en-IN')];
+                                var lines = [' ' + lpT('Revenue') + ': ₹' + rev.toLocaleString('en-IN')];
                                 if (paidData && pendingData && paidData.length > idx) {
                                     var p = Number(paidData[idx] || 0), d = Number(pendingData[idx] || 0);
-                                    lines.push(d > 0 ? ' Collected: ₹' + p.toLocaleString('en-IN') + '  |  Due: ₹' + d.toLocaleString('en-IN') : ' Collected: ₹' + p.toLocaleString('en-IN') + ' (fully paid)');
+                                    lines.push(d > 0 ? ' ' + lpT('Collected') + ': ₹' + p.toLocaleString('en-IN') + '  |  ' + lpT('Due') + ': ₹' + d.toLocaleString('en-IN') : ' ' + lpT('Collected') + ': ₹' + p.toLocaleString('en-IN') + ' (' + lpT('fully paid') + ')');
                                 }
                                 return lines;
                             }
@@ -1493,7 +1507,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             var totalBookings = data.reduce((a, b) => Number(a) + Number(b), 0);
             var bookingBadgeEl = document.getElementById('bookingChartHeaderBadge');
             if (bookingBadgeEl) {
-                bookingBadgeEl.innerHTML = `<span class="lp-tag lp-tag--acc">${totalBookings} ${totalBookings === 1 ? 'booking' : 'bookings'}</span>`;
+                bookingBadgeEl.innerHTML = `<span class="lp-tag lp-tag--acc">${totalBookings} ${lpT(totalBookings === 1 ? 'booking' : 'bookings')}</span>`;
                 bookingBadgeEl.style.display = 'inline-flex';
             }
             var palette = ['#1d3c86', '#2fa37a', '#eb881f', '#8f68cb', '#3a81d7', '#5b6b8c', '#34939f', '#bf2a82'];
@@ -1502,7 +1516,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 
             new Chart(canvas.getContext('2d'), {
                 type: 'doughnut',
-                data: { labels: labels, datasets: [{ label: 'Bookings', data: data, backgroundColor: colors, borderColor: card, borderWidth: 3, hoverOffset: 6 }] },
+                data: { labels: labels, datasets: [{ label: lpT('Bookings'), data: data, backgroundColor: colors, borderColor: card, borderWidth: 3, hoverOffset: 6 }] },
                 options: {
                     responsive: true, maintainAspectRatio: false, cutout: '62%',
                     plugins: {
@@ -1510,7 +1524,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                         tooltip: {
                             backgroundColor: '#16171b', padding: 10, cornerRadius: 10,
                             titleFont: { family: lpdFont(), size: 12, weight: '600' }, bodyFont: { family: lpdFont(), size: 12 },
-                            callbacks: { label: t => ` ${t.label || ''}: ${t.raw || 0} ${(t.raw || 0) === 1 ? 'booking' : 'bookings'}` }
+                            callbacks: { label: t => ` ${t.label || ''}: ${t.raw || 0} ${lpT((t.raw || 0) === 1 ? 'booking' : 'bookings')}` }
                         },
                         datalabels: {
                             color: '#ffffff', display: c => c.dataset.data[c.dataIndex] > 0, formatter: v => v,
@@ -1536,7 +1550,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         if (!el) return;
         var h = new Date().getHours(), name = el.getAttribute('data-name') || '';
         var g = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night';
-        el.textContent = g + (name ? ', ' + name : '');
+        el.textContent = lpT(g) + (name ? ', ' + name : '');
         var emoji = document.getElementById('greetEmoji');
         if (emoji) emoji.textContent = h < 5 ? '🌙' : h < 12 ? '☀️' : h < 17 ? '🌤️' : h < 21 ? '🌇' : '🌙';
     });
@@ -1614,13 +1628,13 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         let bookingId = $(this).data('id');
 
         Swal.fire({
-            title: 'Are you sure?',
-            text: "This booking will be permanently deleted!",
+            title: lpT('Are you sure?'),
+            text: lpT('This booking will be permanently deleted!'),
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#1d3c86',
             cancelButtonColor: '#de3b3d',
-            confirmButtonText: 'Yes, delete it!'
+            confirmButtonText: lpT('Yes, delete it!')
         }).then((result) => {
             if (result.isConfirmed) {
                 $.ajax({
@@ -1630,12 +1644,12 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
                         _token: "{{ csrf_token() }}",
                     },
                     success: function(response) {
-                        Swal.fire('Deleted!', 'Booking has been deleted.', 'success').then(() => {
+                        Swal.fire(lpT('Deleted!'), lpT('Booking has been deleted.'), 'success').then(() => {
                             location.reload();
                         });
                     },
                     error: function() {
-                        Swal.fire('Error!', 'Something went wrong. Please try again.', 'error');
+                        Swal.fire(lpT('Error!'), lpT('Something went wrong. Please try again.'), 'error');
                     }
                 });
             }
@@ -1651,14 +1665,14 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             // pending-fee payment: say what will be recorded (docs/QR_PAY_LINK.md)
             let dueAmt = form.querySelector('.lpd-bk-due input[name="amount"]') || (form.classList.contains('lpd-bk-due') ? form.querySelector('input[name="amount"]') : null);
             Swal.fire({
-                title: 'Are you sure?',
-                text: dueAmt ? ('Record ₹' + dueAmt.value + ' received from ' + (form.dataset.name || 'this learner') + '? Check the amount in the screenshot first.') : "You are about to approve this booking.",
+                title: lpT('Are you sure?'),
+                text: dueAmt ? lpT('Record ₹:amount received from :name? Check the amount in the screenshot first.', {amount: dueAmt.value, name: form.dataset.name || lpT('this learner')}) : lpT('You are about to approve this booking.'),
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#00793d',
                 cancelButtonColor: '#de3b3d',
-                confirmButtonText: 'Yes, Approve it!',
-                cancelButtonText: 'Cancel'
+                confirmButtonText: lpT('Yes, Approve it!'),
+                cancelButtonText: lpT('Cancel')
             }).then((result) => {
                 if (result.isConfirmed) {
                     form.submit();

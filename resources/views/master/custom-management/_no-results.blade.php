@@ -1,1 +1,1 @@
-<p class="cm-no-results d-none">No matching records.</p>
+<p class="cm-no-results d-none">{{ __('No matching records.') }}</p>

@@ -24,22 +24,22 @@
 {{-- 1. Share attendance link --}}
 @if($isModalAction)
     <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ urlencode('Hello! Please click the link below to access the Attendance App and mark your attendance securely. ' . route('qr.attendance.link')) }}"
-        class="modal-op-item" data-bs-toggle="tooltip" title="Share Attendance Link on WhatsApp">
+        class="modal-op-item" data-bs-toggle="tooltip" title="{{ __('Share Attendance Link on WhatsApp') }}">
         <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-share"></i></div>
-        <span class="op-icon-label">Share</span>
+        <span class="op-icon-label">{{ __('Share') }}</span>
     </a>
 @elseif($isMobileAction)
-    <div class="mobile-action-item is-share">
+    <div class="mobile-action-item is-share" data-act="share">
         <a href="https://wa.me/+91{{ $value->mobile }}?text={{ urlencode('Hello! Please click the link below to access the Attendance App and mark your attendance securely. ' . route('qr.attendance.link')) }}"
             target="_blank" class="action-btn">
             <i class="fa-solid fa-share"></i>
         </a>
-        <span class="mobile-action-label">Share</span>
+        <span class="mobile-action-label">{{ __('Share') }}</span>
     </div>
 @else
     <li>
         <a href="https://wa.me/+91{{ $value->mobile }}?text={{ urlencode('Hello! Please click the link below to access the Attendance App and mark your attendance securely. ' . route('qr.attendance.link')) }}"
-            target="_blank" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Share Attendance Link on WhatsApp">
+            target="_blank" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Share Attendance Link on WhatsApp') }}">
             <i class="fa-solid fa-share"></i>
         </a>
     </li>
@@ -47,20 +47,20 @@
 
 {{-- 2. Attendance summary --}}
 @if($isModalAction)
-    <a href="{{ route('attendance.summary',$learner_id) }}" class="modal-op-item" data-bs-toggle="tooltip" title="View Attendance Details">
+    <a href="{{ route('attendance.summary',$learner_id) }}" class="modal-op-item" data-bs-toggle="tooltip" title="{{ __('View Attendance Details') }}">
         <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-clipboard-user"></i></div>
-        <span class="op-icon-label">Attendance</span>
+        <span class="op-icon-label">{{ __('Attendance') }}</span>
     </a>
 @elseif($isMobileAction)
-    <div class="mobile-action-item">
+    <div class="mobile-action-item" data-act="attendance">
         <a href="{{ route('attendance.summary',$learner_id) }}" class="action-btn">
             <i class="fa-solid fa-clipboard-user"></i>
         </a>
-        <span class="mobile-action-label">Attendance</span>
+        <span class="mobile-action-label">{{ __('Attendance') }}</span>
     </div>
 @else
     <li>
-        <a href="{{ route('attendance.summary',$learner_id) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="View Attendance Details">
+        <a href="{{ route('attendance.summary',$learner_id) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('View Attendance Details') }}">
             <i class="fa-solid fa-clipboard-user"></i>
         </a>
     </li>
@@ -69,27 +69,27 @@
 {{-- 3. Activity --}}
 @can('has-permission', 'Learner Activity')
 @if($isModalAction)
-    <a href="{{ route('activities.all', ['learner_id' => $learner_id]) }}" class="modal-op-item" id="modalBtnActivity" data-bs-toggle="tooltip" title="View Learner Activity">
+    <a href="{{ route('activities.all', ['learner_id' => $learner_id]) }}" class="modal-op-item" id="modalBtnActivity" data-bs-toggle="tooltip" title="{{ __('View Learner Activity') }}">
         <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-clock-rotate-left"></i></div>
-        <span class="op-icon-label">Activity</span>
+        <span class="op-icon-label">{{ __('Activity') }}</span>
     </a>
 @elseif($isMobileAction)
-    <div class="mobile-action-item">
+    <div class="mobile-action-item" data-act="activity">
         <a href="{{ route('activities.all', ['learner_id' => $learner_id]) }}" class="action-btn">
             <i class="fa-solid fa-clock-rotate-left"></i>
         </a>
-        <span class="mobile-action-label">Activity</span>
+        <span class="mobile-action-label">{{ __('Activity') }}</span>
     </div>
 @else
     <li>
-        <a href="{{ route('activities.all', ['learner_id' => $learner_id]) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="View Learner Activity">
+        <a href="{{ route('activities.all', ['learner_id' => $learner_id]) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('View Learner Activity') }}">
             <i class="fa-solid fa-clock-rotate-left"></i>
         </a>
     </li>
 @endif
 @else
     @if(planLocked('Learner Activity'))
-        @include('learner.partials.pro-locked-action', ['proLabel' => 'Activity', 'proIcon' => 'fa-solid fa-clock-rotate-left', 'proFeature' => 'Learner activity history'])
+        @include('learner.partials.pro-locked-action', ['proLabel' => __('Activity'), 'proIcon' => 'fa-solid fa-clock-rotate-left', 'proFeature' => __('Learner activity history')])
     @endif
 @endcan
 
@@ -109,20 +109,20 @@
             ));
         @endphp
         @if($isModalAction)
-            <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ $overdueMsg }}" class="modal-op-item" data-bs-toggle="tooltip" title="Send Pending Payment Reminder">
+            <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ $overdueMsg }}" class="modal-op-item" data-bs-toggle="tooltip" title="{{ __('Send Pending Payment Reminder') }}">
                 <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-business-time"></i></div>
-                <span class="op-icon-label">Reminder</span>
+                <span class="op-icon-label">{{ __('Reminder') }}</span>
             </a>
         @elseif($isMobileAction)
-            <div class="mobile-action-item">
+            <div class="mobile-action-item" data-act="reminder">
                 <a href="https://wa.me/+91{{ $value->mobile }}?text={{ $overdueMsg }}" target="_blank" class="action-btn">
                     <i class="fa-solid fa-business-time"></i>
                 </a>
-                <span class="mobile-action-label">Reminder</span>
+                <span class="mobile-action-label">{{ __('Reminder') }}</span>
             </div>
         @else
             <li>
-                <a href="https://wa.me/+91{{ $value->mobile }}?text={{ $overdueMsg }}" target="_blank" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Send Pending Payment Reminder">
+                <a href="https://wa.me/+91{{ $value->mobile }}?text={{ $overdueMsg }}" target="_blank" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Send Pending Payment Reminder') }}">
                     <i class="fa-solid fa-business-time"></i>
                 </a>
             </li>
@@ -133,20 +133,20 @@
     @if($canRenewFlag && $value->frozen_status != 1 && $planStatus['diff_in_days'] <= 5)
         @can('has-permission','Renew Seat')
             @if($isModalAction)
-                <a href="javascript:void(0)" class="modal-op-item renew_extend" id="modalBtnRenew" data-seat_no="{{$value->seat_no}}" data-user="{{$learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$learner_detail_id}}" data-bs-toggle="tooltip" title="Renew Plan">
+                <a href="javascript:void(0)" class="modal-op-item renew_extend" id="modalBtnRenew" data-seat_no="{{$value->seat_no}}" data-user="{{$learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$learner_detail_id}}" data-bs-toggle="tooltip" title="{{ __('Renew Plan') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-rotate"></i></div>
-                    <span class="op-icon-label">Renew</span>
+                    <span class="op-icon-label">{{ __('Renew') }}</span>
                 </a>
             @elseif($isMobileAction)
-                <div class="mobile-action-item">
+                <div class="mobile-action-item" data-act="renew">
                     <a class="action-btn renew_extend" data-seat_no="{{$value->seat_no}}" data-user="{{$learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$learner_detail_id}}">
                         <i class="fa-solid fa-rotate"></i>
                     </a>
-                    <span class="mobile-action-label">Renew</span>
+                    <span class="mobile-action-label">{{ __('Renew') }}</span>
                 </div>
             @else
                 <li>
-                    <a class="action-btn renew_extend" data-seat_no="{{$value->seat_no}}" data-user="{{$learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$learner_detail_id}}" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Renew Plan">
+                    <a class="action-btn renew_extend" data-seat_no="{{$value->seat_no}}" data-user="{{$learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$learner_detail_id}}" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Renew Plan') }}">
                         <i class="fa-solid fa-rotate"></i>
                     </a>
                 </li>
@@ -173,20 +173,20 @@
         @if($isNotificationActive)
             @if($sendPref == 'both' && $isWabaNotificationActive && $isTextNotificationActive)
                 @if($isModalAction)
-                    <a href="javascript:;" class="modal-op-item open-reminder-chooser" data-learner_id="{{$learner_id}}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserModal" data-bs-placement="bottom" data-bs-tooltip="tooltip" title="Send Reminder (Paid)">
+                    <a href="javascript:;" class="modal-op-item open-reminder-chooser" data-learner_id="{{$learner_id}}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserModal" data-bs-placement="bottom" data-bs-tooltip="tooltip" title="{{ __('Send Reminder (Paid)') }}">
                         <div class="op-icon-circle shadow-sm"><i class="fa fa-ellipsis-v"></i></div>
-                        <span class="op-icon-label">Reminder</span>
+                        <span class="op-icon-label">{{ __('Reminder') }}</span>
                     </a>
                 @elseif($isMobileAction)
-                    <div class="mobile-action-item">
+                    <div class="mobile-action-item" data-act="reminder">
                         <a href="javascript:;" class="action-btn open-reminder-chooser" data-learner_id="{{$learner_id}}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserModal">
                             <i class="fa fa-ellipsis-v"></i>
                         </a>
-                        <span class="mobile-action-label">Reminder</span>
+                        <span class="mobile-action-label">{{ __('Reminder') }}</span>
                     </div>
                 @else
                     <li>
-                        <a href="javascript:;" class="action-btn open-reminder-chooser" data-learner_id="{{$learner_id}}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserModal" data-bs-placement="bottom" data-bs-tooltip="tooltip" data-bs-title="Send Reminder (Paid)">
+                        <a href="javascript:;" class="action-btn open-reminder-chooser" data-learner_id="{{$learner_id}}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserModal" data-bs-placement="bottom" data-bs-tooltip="tooltip" data-bs-title="{{ __('Send Reminder (Paid)') }}">
                             <i class="fa fa-ellipsis-v"></i>
                         </a>
                     </li>
@@ -194,12 +194,12 @@
             @else
                 @if($isWabaNotificationActive && in_array($sendPref, ['whatsapp', 'both']))
                     @if($isModalAction)
-                        <a target="_blank" href="javascript:;" data-bs-toggle="modal" class="modal-op-item open-waba" data-learner_id="{{$learner_id}}" data-bs-target="#wabaSendModel" data-bs-toggle="tooltip" title="WhatsApp Reminders (Paid)">
+                        <a target="_blank" href="javascript:;" data-bs-toggle="modal" class="modal-op-item open-waba" data-learner_id="{{$learner_id}}" data-bs-target="#wabaSendModel" data-bs-toggle="tooltip" title="{{ __('WhatsApp Reminders (Paid)') }}">
                             <div class="op-icon-circle shadow-sm"><i class="fab fa-whatsapp" style="color:#25D366"></i></div>
                             <span class="op-icon-label">WhatsApp</span>
                         </a>
                     @elseif($isMobileAction)
-                        <div class="mobile-action-item">
+                        <div class="mobile-action-item" data-act="whatsapp">
                             <a target="_blank" href="javascript:;" data-bs-toggle="modal" class="action-btn open-waba" data-learner_id="{{$learner_id}}" data-bs-target="#wabaSendModel">
                                 <i class="fab fa-whatsapp" style="color:#25D366"></i>
                             </a>
@@ -207,7 +207,7 @@
                         </div>
                     @else
                         <li>
-                            <a target="_blank" href="javascript:;" data-bs-toggle="modal" class="action-btn open-waba" data-learner_id="{{$learner_id}}" data-bs-target="#wabaSendModel" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="WhatsApp Reminders (Paid)">
+                            <a target="_blank" href="javascript:;" data-bs-toggle="modal" class="action-btn open-waba" data-learner_id="{{$learner_id}}" data-bs-target="#wabaSendModel" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('WhatsApp Reminders (Paid)') }}">
                                 <i class="fab fa-whatsapp" style="color:#25D366"></i>
                             </a>
                         </li>
@@ -216,12 +216,12 @@
 
                 @if($isTextNotificationActive && in_array($sendPref, ['text', 'both']))
                     @if($isModalAction)
-                        <a target="_blank" href="javascript:;" data-bs-toggle="modal" data-learner_id="{{$learner_id}}" class="modal-op-item open-text" data-bs-target="#textSendModel" data-bs-toggle="tooltip" title="Send Text Reminder (Paid)">
+                        <a target="_blank" href="javascript:;" data-bs-toggle="modal" data-learner_id="{{$learner_id}}" class="modal-op-item open-text" data-bs-target="#textSendModel" data-bs-toggle="tooltip" title="{{ __('Send Text Reminder (Paid)') }}">
                             <div class="op-icon-circle shadow-sm"><i class="fa fa-message" style="color:#18225f"></i></div>
                             <span class="op-icon-label">SMS</span>
                         </a>
                     @elseif($isMobileAction)
-                        <div class="mobile-action-item">
+                        <div class="mobile-action-item" data-act="sms">
                             <a target="_blank" href="javascript:;" data-bs-toggle="modal" data-learner_id="{{$learner_id}}" class="action-btn open-text" data-bs-target="#textSendModel">
                                 <i class="fa fa-message" style="color:#18225f"></i>
                             </a>
@@ -229,7 +229,7 @@
                         </div>
                     @else
                         <li>
-                            <a target="_blank" href="javascript:;" data-bs-toggle="modal" data-learner_id="{{$learner_id}}" class="action-btn open-text" data-bs-target="#textSendModel" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Send Text Reminder (Paid)">
+                            <a target="_blank" href="javascript:;" data-bs-toggle="modal" data-learner_id="{{$learner_id}}" class="action-btn open-text" data-bs-target="#textSendModel" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Send Text Reminder (Paid)') }}">
                                 <i class="fa fa-message" style="color:#18225f"></i>
                             </a>
                         </li>
@@ -239,12 +239,12 @@
         @else
             @if($sendPref == 'text')
                 @if($isModalAction)
-                    <a href="{{ $freeTextLink }}" class="modal-op-item" data-bs-toggle="tooltip" title="Send Text Reminder">
+                    <a href="{{ $freeTextLink }}" class="modal-op-item" data-bs-toggle="tooltip" title="{{ __('Send Text Reminder') }}">
                         <div class="op-icon-circle shadow-sm"><i class="fa fa-message"></i></div>
                         <span class="op-icon-label">SMS</span>
                     </a>
                 @elseif($isMobileAction)
-                    <div class="mobile-action-item">
+                    <div class="mobile-action-item" data-act="sms">
                         <a href="{{ $freeTextLink }}" class="action-btn">
                             <i class="fa fa-message"></i>
                         </a>
@@ -252,39 +252,39 @@
                     </div>
                 @else
                     <li>
-                        <a href="{{ $freeTextLink }}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Send Text Reminder">
+                        <a href="{{ $freeTextLink }}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Send Text Reminder') }}">
                             <i class="fa fa-message"></i>
                         </a>
                     </li>
                 @endif
             @elseif($sendPref == 'both')
                 @if($isModalAction)
-                    <a href="javascript:;" class="modal-op-item open-reminder-chooser-free" data-waba-link="{{ $freeWabaLink }}" data-text-link="{{ $freeTextLink }}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserFreeModal" data-bs-toggle="tooltip" title="Send Reminder">
+                    <a href="javascript:;" class="modal-op-item open-reminder-chooser-free" data-waba-link="{{ $freeWabaLink }}" data-text-link="{{ $freeTextLink }}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserFreeModal" data-bs-toggle="tooltip" title="{{ __('Send Reminder') }}">
                         <div class="op-icon-circle shadow-sm"><i class="fa fa-comment-dots"></i></div>
-                        <span class="op-icon-label">Reminder</span>
+                        <span class="op-icon-label">{{ __('Reminder') }}</span>
                     </a>
                 @elseif($isMobileAction)
-                    <div class="mobile-action-item">
+                    <div class="mobile-action-item" data-act="reminder">
                         <a href="javascript:;" class="action-btn open-reminder-chooser-free" data-waba-link="{{ $freeWabaLink }}" data-text-link="{{ $freeTextLink }}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserFreeModal">
                             <i class="fa fa-comment-dots"></i>
                         </a>
-                        <span class="mobile-action-label">Reminder</span>
+                        <span class="mobile-action-label">{{ __('Reminder') }}</span>
                     </div>
                 @else
                     <li>
-                        <a href="javascript:;" class="action-btn open-reminder-chooser-free" data-waba-link="{{ $freeWabaLink }}" data-text-link="{{ $freeTextLink }}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserFreeModal" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Send Reminder">
+                        <a href="javascript:;" class="action-btn open-reminder-chooser-free" data-waba-link="{{ $freeWabaLink }}" data-text-link="{{ $freeTextLink }}" data-bs-toggle="modal" data-bs-target="#sendReminderChooserFreeModal" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Send Reminder') }}">
                             <i class="fa fa-comment-dots"></i>
                         </a>
                     </li>
                 @endif
             @else
                 @if($isModalAction)
-                    <a target="_blank" href="{{ $freeWabaLink }}" class="modal-op-item" id="modalBtnWhatsapp" data-bs-toggle="tooltip" title="Send Reminder">
+                    <a target="_blank" href="{{ $freeWabaLink }}" class="modal-op-item" id="modalBtnWhatsapp" data-bs-toggle="tooltip" title="{{ __('Send Reminder') }}">
                         <div class="op-icon-circle shadow-sm"><i class="fab fa-whatsapp"></i></div>
                         <span class="op-icon-label">WhatsApp</span>
                     </a>
                 @elseif($isMobileAction)
-                    <div class="mobile-action-item">
+                    <div class="mobile-action-item" data-act="whatsapp">
                         <a target="_blank" href="{{ $freeWabaLink }}" class="action-btn">
                             <i class="fab fa-whatsapp"></i>
                         </a>
@@ -292,7 +292,7 @@
                     </div>
                 @else
                     <li>
-                        <a target="_blank" href="{{ $freeWabaLink }}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Send Reminder">
+                        <a target="_blank" href="{{ $freeWabaLink }}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Send Reminder') }}">
                             <i class="fab fa-whatsapp"></i>
                         </a>
                     </li>
@@ -305,20 +305,20 @@
     @can('has-permission', 'Swap Seat')
         @if($value->frozen_status != 1)
             @if($isModalAction)
-                <a href="{{route('learners.swap',$value->id)}}" class="modal-op-item" id="modalBtnSwap" data-bs-toggle="tooltip" title="Swap Seat">
+                <a href="{{route('learners.swap',$value->id)}}" class="modal-op-item" id="modalBtnSwap" data-bs-toggle="tooltip" title="{{ __('Swap Seat') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
-                    <span class="op-icon-label">Swap</span>
+                    <span class="op-icon-label">{{ __('Swap') }}</span>
                 </a>
             @elseif($isMobileAction)
-                <div class="mobile-action-item">
+                <div class="mobile-action-item" data-act="swap">
                     <a href="{{route('learners.swap',$value->id)}}" class="action-btn">
                         <i class="fa-solid fa-arrow-right-arrow-left"></i>
                     </a>
-                    <span class="mobile-action-label">Swap</span>
+                    <span class="mobile-action-label">{{ __('Swap') }}</span>
                 </div>
             @else
                 <li>
-                    <a href="{{route('learners.swap',$value->id)}}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Swap Seat">
+                    <a href="{{route('learners.swap',$value->id)}}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Swap Seat') }}">
                         <i class="fa-solid fa-arrow-right-arrow-left"></i>
                     </a>
                 </li>
@@ -330,20 +330,20 @@
     @can('has-permission', 'Change Plan')
         @if(!in_array('14', $hiddenFields) && !$today->greaterThanOrEqualTo($oneWeekLater) && $value->frozen_status != 1)
             @if($isModalAction)
-                <a href="{{route('learner.change.plan',$value->id)}}" class="modal-op-item" id="modalBtnChangePlan" data-bs-toggle="tooltip" title="Change Plan">
+                <a href="{{route('learner.change.plan',$value->id)}}" class="modal-op-item" id="modalBtnChangePlan" data-bs-toggle="tooltip" title="{{ __('Change Plan') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fa fa-arrow-up-short-wide"></i></div>
-                    <span class="op-icon-label">Change</span>
+                    <span class="op-icon-label">{{ __('Change') }}</span>
                 </a>
             @elseif($isMobileAction)
-                <div class="mobile-action-item">
+                <div class="mobile-action-item" data-act="change-plan">
                     <a href="{{route('learner.change.plan',$value->id)}}" class="action-btn">
                         <i class="fa fa-arrow-up-short-wide"></i>
                     </a>
-                    <span class="mobile-action-label">Change Plan</span>
+                    <span class="mobile-action-label">{{ __('Change Plan') }}</span>
                 </div>
             @else
                 <li>
-                    <a href="{{route('learner.change.plan',$value->id)}}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Change Plan">
+                    <a href="{{route('learner.change.plan',$value->id)}}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Change Plan') }}">
                         <i class="fa fa-arrow-up-short-wide"></i>
                     </a>
                 </li>
@@ -351,7 +351,7 @@
         @endif
     @else
     @if(planLocked('Change Plan'))
-        @include('learner.partials.pro-locked-action', ['proLabel' => 'Change Plan', 'proIcon' => 'fa fa-arrow-up-short-wide', 'proFeature' => 'Change plan'])
+        @include('learner.partials.pro-locked-action', ['proLabel' => __('Change Plan'), 'proIcon' => 'fa fa-arrow-up-short-wide', 'proFeature' => __('Change plan')])
     @endif
 @endcan
 
@@ -359,20 +359,20 @@
     @can('has-permission', 'Genrate ID Card')
         @if(!in_array('15', $hiddenFields))
             @if($isModalAction)
-                <a target="_blank" href="{{ route('idCard', $learner_detail_id) }}" class="modal-op-item" id="modalBtnIdCard" data-bs-toggle="tooltip" title="Generate ID Card">
+                <a target="_blank" href="{{ route('idCard', $learner_detail_id) }}" class="modal-op-item" id="modalBtnIdCard" data-bs-toggle="tooltip" title="{{ __('Generate ID Card') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-id-card-clip"></i></div>
-                    <span class="op-icon-label">ID Card</span>
+                    <span class="op-icon-label">{{ __('ID Card') }}</span>
                 </a>
             @elseif($isMobileAction)
-                <div class="mobile-action-item">
+                <div class="mobile-action-item" data-act="id-card">
                     <a target="_blank" href="{{ route('idCard', $learner_detail_id) }}" class="action-btn">
                         <i class="fa-solid fa-id-card-clip"></i>
                     </a>
-                    <span class="mobile-action-label">ID Card</span>
+                    <span class="mobile-action-label">{{ __('ID Card') }}</span>
                 </div>
             @else
                 <li>
-                    <a target="_blank" href="{{ route('idCard', $learner_detail_id) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Generate ID Card">
+                    <a target="_blank" href="{{ route('idCard', $learner_detail_id) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Generate ID Card') }}">
                         <i class="fa-solid fa-id-card-clip"></i>
                     </a>
                 </li>
@@ -380,7 +380,7 @@
         @endif
     @else
     @if(planLocked('Genrate ID Card'))
-        @include('learner.partials.pro-locked-action', ['proLabel' => 'ID Card', 'proIcon' => 'fa-solid fa-id-card', 'proFeature' => 'ID cards'])
+        @include('learner.partials.pro-locked-action', ['proLabel' => __('ID Card'), 'proIcon' => 'fa-solid fa-id-card', 'proFeature' => __('ID cards')])
     @endif
 @endcan
 
@@ -389,20 +389,20 @@
         @can('has-permission', 'Upgrade Seat Plan')
             @if(!in_array('13', $hiddenFields) && $value->frozen_status != 1)
                 @if($isModalAction)
-                    <a href="{{route('learners.upgrade',$value->id)}}" class="modal-op-item" id="modalBtnUpgradePlan" data-bs-toggle="tooltip" title="Upgrade Plan">
+                    <a href="{{route('learners.upgrade',$value->id)}}" class="modal-op-item" id="modalBtnUpgradePlan" data-bs-toggle="tooltip" title="{{ __('Upgrade Plan') }}">
                         <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-circle-up"></i></div>
-                        <span class="op-icon-label">Upgrade</span>
+                        <span class="op-icon-label">{{ __('Upgrade') }}</span>
                     </a>
                 @elseif($isMobileAction)
-                    <div class="mobile-action-item">
+                    <div class="mobile-action-item" data-act="upgrade">
                         <a href="{{route('learners.upgrade',$value->id)}}" class="action-btn">
                             <i class="fa-solid fa-circle-up"></i>
                         </a>
-                        <span class="mobile-action-label">Upgrade</span>
+                        <span class="mobile-action-label">{{ __('Upgrade') }}</span>
                     </div>
                 @else
                     <li>
-                        <a href="{{route('learners.upgrade',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Upgrade Plan">
+                        <a href="{{route('learners.upgrade',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Upgrade Plan') }}">
                             <i class="fa-solid fa-circle-up"></i>
                         </a>
                     </li>
@@ -410,7 +410,7 @@
             @endif
         @else
     @if(planLocked('Upgrade Seat Plan'))
-        @include('learner.partials.pro-locked-action', ['proLabel' => 'Upgrade', 'proIcon' => 'fa-solid fa-arrow-trend-up', 'proFeature' => 'Upgrade plan'])
+        @include('learner.partials.pro-locked-action', ['proLabel' => __('Upgrade'), 'proIcon' => 'fa-solid fa-arrow-trend-up', 'proFeature' => __('Upgrade plan')])
     @endif
 @endcan
     @endif
@@ -419,20 +419,20 @@
     @can('has-permission', 'Close Seat')
         @if(!in_array('16', $hiddenFields) && $value->frozen_status != 1)
             @if($isModalAction)
-                <a href="javascript:void(0);" class="modal-op-item link-close-plan close-seat" id="modalBtnCloseSeat" data-id="{{$value->id}}" data-learnerDetail="{{ $learner_detail_id }}" data-learner_detail_id="{{$learner_detail_id}}" data-payblerefund="{{ $paybleRefundAmt }}" data-plan_end_date="{{$value->plan_end_date}}" data-bs-toggle="tooltip" title="Close Plan">
+                <a href="javascript:void(0);" class="modal-op-item link-close-plan close-seat" id="modalBtnCloseSeat" data-id="{{$value->id}}" data-learnerDetail="{{ $learner_detail_id }}" data-learner_detail_id="{{$learner_detail_id}}" data-payblerefund="{{ $paybleRefundAmt }}" data-plan_end_date="{{$value->plan_end_date}}" data-bs-toggle="tooltip" title="{{ __('Close Plan') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fas fa-times"></i></div>
-                    <span class="op-icon-label">Close</span>
+                    <span class="op-icon-label">{{ __('Close') }}</span>
                 </a>
             @elseif($isMobileAction)
-                <div class="mobile-action-item">
+                <div class="mobile-action-item" data-act="close">
                     <a href="javascript:void(0);" class="action-btn link-close-plan" data-id="{{$value->id}}" data-learnerDetail="{{ $learner_detail_id }}" data-learner_detail_id="{{$learner_detail_id}}" data-payblerefund="{{ $paybleRefundAmt }}" data-plan_end_date="{{$value->plan_end_date}}">
                         <i class="fas fa-times"></i>
                     </a>
-                    <span class="mobile-action-label">Close</span>
+                    <span class="mobile-action-label">{{ __('Close') }}</span>
                 </div>
             @else
                 <li>
-                    <a href="javascript:void(0);" class="action-btn link-close-plan" data-id="{{$value->id}}" data-learnerDetail="{{ $learner_detail_id }}" data-learner_detail_id="{{$learner_detail_id}}" data-payblerefund="{{ $paybleRefundAmt }}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Close Plan" data-plan_end_date="{{$value->plan_end_date}}">
+                    <a href="javascript:void(0);" class="action-btn link-close-plan" data-id="{{$value->id}}" data-learnerDetail="{{ $learner_detail_id }}" data-learner_detail_id="{{$learner_detail_id}}" data-payblerefund="{{ $paybleRefundAmt }}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Close Plan') }}" data-plan_end_date="{{$value->plan_end_date}}">
                         <i class="fas fa-times"></i>
                     </a>
                 </li>
@@ -445,20 +445,20 @@
 @can('has-permission', 'Reactive Seat')
     @if($value->status==0 && $value->frozen_status != 1)
         @if($isModalAction)
-            <a href="{{route('learners.reactive',$value->id)}}" class="modal-op-item" id="modalBtnReactive" data-bs-toggle="tooltip" title="Reactivate Learner">
+            <a href="{{route('learners.reactive',$value->id)}}" class="modal-op-item" id="modalBtnReactive" data-bs-toggle="tooltip" title="{{ __('Reactivate Learner') }}">
                 <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-arrows-rotate"></i></div>
-                <span class="op-icon-label">Reactivate</span>
+                <span class="op-icon-label">{{ __('Reactivate') }}</span>
             </a>
         @elseif($isMobileAction)
-            <div class="mobile-action-item">
+            <div class="mobile-action-item" data-act="reactivate">
                 <a href="{{route('learners.reactive',$value->id)}}" class="action-btn">
                     <i class="fa-solid fa-arrows-rotate"></i>
                 </a>
-                <span class="mobile-action-label">Reactivate</span>
+                <span class="mobile-action-label">{{ __('Reactivate') }}</span>
             </div>
         @else
             <li>
-                <a href="{{route('learners.reactive',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Reactivate Learner">
+                <a href="{{route('learners.reactive',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Reactivate Learner') }}">
                     <i class="fa-solid fa-arrows-rotate"></i>
                 </a>
             </li>
@@ -469,20 +469,20 @@
 {{-- 13. Add Miscellaneous Payment --}}
 @can('has-permission', 'Add Misllaneous Payment')
     @if($isModalAction)
-        <a href="{{route('learner.other.payment',$learner_detail_id)}}" class="modal-op-item payment-learner" id="modalBtnMiscPayment" data-bs-toggle="tooltip" title="Other Payment">
+        <a href="{{route('learner.other.payment',$learner_detail_id)}}" class="modal-op-item payment-learner" id="modalBtnMiscPayment" data-bs-toggle="tooltip" title="{{ __('Other Payment') }}">
             <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-money-bill"></i></div>
-            <span class="op-icon-label">Other Pay</span>
+            <span class="op-icon-label">{{ __('Other Pay') }}</span>
         </a>
     @elseif($isMobileAction)
-        <div class="mobile-action-item">
+        <div class="mobile-action-item" data-act="other-pay">
             <a href="{{route('learner.other.payment',$learner_detail_id)}}" class="action-btn payment-learner">
                 <i class="fa-solid fa-money-bill"></i>
             </a>
-            <span class="mobile-action-label">Other Pay</span>
+            <span class="mobile-action-label">{{ __('Other Pay') }}</span>
         </div>
     @else
         <li>
-            <a href="{{route('learner.other.payment',$learner_detail_id)}}" class="action-btn payment-learner" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Other Payment">
+            <a href="{{route('learner.other.payment',$learner_detail_id)}}" class="action-btn payment-learner" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Other Payment') }}">
                 <i class="fa-solid fa-money-bill"></i>
             </a>
         </li>
@@ -492,47 +492,47 @@
 {{-- 14. Transactions --}}
 @can('has-permission', 'Learner Transactions')
 @if($isModalAction)
-    <a href="{{ route('learners.transactions', $learner_id) }}" class="modal-op-item" id="modalBtnTransactions" data-bs-toggle="tooltip" title="Transactions">
+    <a href="{{ route('learners.transactions', $learner_id) }}" class="modal-op-item" id="modalBtnTransactions" data-bs-toggle="tooltip" title="{{ __('Transactions') }}">
         <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-wallet"></i></div>
-        <span class="op-icon-label">Transactions</span>
+        <span class="op-icon-label">{{ __('Transactions') }}</span>
     </a>
 @elseif($isMobileAction)
-    <div class="mobile-action-item">
+    <div class="mobile-action-item" data-act="wallet">
         <a href="{{ route('learners.transactions', $learner_id) }}" class="action-btn">
             <i class="fa-solid fa-wallet"></i>
         </a>
-        <span class="mobile-action-label">Wallet</span>
+        <span class="mobile-action-label">{{ __('Wallet') }}</span>
     </div>
 @else
     <li>
-        <a href="{{ route('learners.transactions', $learner_id) }}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Transactions">
+        <a href="{{ route('learners.transactions', $learner_id) }}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Transactions') }}">
             <i class="fa-solid fa-wallet"></i>
         </a>
     </li>
 @endif
 @else
     @if(planLocked('Learner Transactions'))
-        @include('learner.partials.pro-locked-action', ['proLabel' => 'Transactions', 'proIcon' => 'fa-solid fa-wallet', 'proFeature' => 'Learner payment history'])
+        @include('learner.partials.pro-locked-action', ['proLabel' => __('Transactions'), 'proIcon' => 'fa-solid fa-wallet', 'proFeature' => __('Learner payment history')])
     @endif
 @endcan
 
 {{-- 15. Settlement --}}
 @if ($totalPendingAmt > 0 || $totalExtraAmt > 0 || ($transaction && ((float)($transaction->pending_amount ?? 0) > 0 || (float)($transaction->refund ?? 0) > 0)))
     @if($isModalAction)
-        <a href="javascript:void(0)" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" class="modal-op-item settlement-learner" id="modalBtnSettlement" data-bs-toggle="tooltip" title="Settlement">
+        <a href="javascript:void(0)" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" class="modal-op-item settlement-learner" id="modalBtnSettlement" data-bs-toggle="tooltip" title="{{ __('Settlement') }}">
             <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-scale-balanced"></i></div>
-            <span class="op-icon-label">Settlement</span>
+            <span class="op-icon-label">{{ __('Settlement') }}</span>
         </a>
     @elseif($isMobileAction)
-        <div class="mobile-action-item">
+        <div class="mobile-action-item" data-act="settlement">
             <a href="#" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" class="action-btn settlement-learner">
                 <i class="fa-solid fa-scale-balanced"></i>
             </a>
-            <span class="mobile-action-label">Settlement</span>
+            <span class="mobile-action-label">{{ __('Settlement') }}</span>
         </div>
     @else
         <li>
-            <a href="#" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Settlement" class="action-btn settlement-learner">
+            <a href="#" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Settlement') }}" class="action-btn settlement-learner">
                 <i class="fa-solid fa-scale-balanced"></i>
             </a>
         </li>
@@ -543,20 +543,20 @@
 @can('has-permission', 'Gift Days')
     @if(!in_array('33', $hiddenFields) && $value->frozen_status != 1 && ($planStatus['diff_extend_day'] >= 0 || (int) ($value->no_expiry ?? 0) === 1))
         @if($isModalAction)
-            <a href="javascript:;" class="modal-op-item giftDaysBtn" id="modalBtnGift" data-learner_id="{{$learner_id}}" data-bs-toggle="tooltip" title="Gift Days">
+            <a href="javascript:;" class="modal-op-item giftDaysBtn" id="modalBtnGift" data-learner_id="{{$learner_id}}" data-bs-toggle="tooltip" title="{{ __('Gift Days') }}">
                 <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-gift"></i></div>
-                <span class="op-icon-label">Gift</span>
+                <span class="op-icon-label">{{ __('Gift') }}</span>
             </a>
         @elseif($isMobileAction)
-            <div class="mobile-action-item">
+            <div class="mobile-action-item" data-act="gift-days">
                 <a href="javascript:;" class="action-btn giftDaysBtn" data-learner_id="{{$learner_id}}">
                     <i class="fa-solid fa-gift"></i>
                 </a>
-                <span class="mobile-action-label">Gift Days</span>
+                <span class="mobile-action-label">{{ __('Gift Days') }}</span>
             </div>
         @else
             <li>
-                <a href="javascript:;" class="action-btn giftDaysBtn" data-learner_id="{{$learner_id}}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Gift Days">
+                <a href="javascript:;" class="action-btn giftDaysBtn" data-learner_id="{{$learner_id}}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Gift Days') }}">
                     <i class="fa-solid fa-gift"></i>
                 </a>
             </li>
@@ -564,7 +564,7 @@
     @endif
 @else
     @if(planLocked('Gift Days'))
-        @include('learner.partials.pro-locked-action', ['proLabel' => 'Gift Days', 'proIcon' => 'fa-solid fa-gift', 'proFeature' => 'Gift days'])
+        @include('learner.partials.pro-locked-action', ['proLabel' => __('Gift Days'), 'proIcon' => 'fa-solid fa-gift', 'proFeature' => __('Gift days')])
     @endif
 @endcan
 
@@ -573,12 +573,12 @@
     @if(!in_array('34', $hiddenFields))
         @if($value->frozen_status == 1 || $planStatus['diff_in_days'] >= 0)
             @if($isModalAction)
-                <a href="javascript:;" class="modal-op-item freezDaysBtn" id="modalBtnFreeze" data-status="{{$value->frozen_status}}" data-learner_id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-bs-toggle="tooltip" title="{{ $value->frozen_status == 1 ? 'Unfreeze Plan' : 'Freeze Plan' }}">
+                <a href="javascript:;" class="modal-op-item freezDaysBtn" id="modalBtnFreeze" data-status="{{$value->frozen_status}}" data-learner_id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-bs-toggle="tooltip" title="{{ $value->frozen_status == 1 ? __('Unfreeze Plan') : __('Freeze Plan') }}">
                     <div class="op-icon-circle shadow-sm"><i class="{{ $value->frozen_status == 1 ? 'fa-solid fa-pause' : 'fa-solid fa-snowflake' }}"></i></div>
-                    <span class="op-icon-label">{{ $value->frozen_status == 1 ? 'Unfreeze' : 'Freeze' }}</span>
+                    <span class="op-icon-label">{{ $value->frozen_status == 1 ? __('Unfreeze') : __('Freeze') }}</span>
                 </a>
             @elseif($isMobileAction)
-                <div class="mobile-action-item">
+                <div class="mobile-action-item" data-act="freeze">
                     <a href="javascript:;" class="action-btn freezDaysBtn" data-status="{{$value->frozen_status}}" data-learner_id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}">
                         @if($value->frozen_status == 1)
                             <i class="fa-solid fa-pause"></i>
@@ -586,11 +586,11 @@
                             <i class="fa-solid fa-snowflake"></i>
                         @endif
                     </a>
-                    <span class="mobile-action-label">{{ $value->frozen_status == 1 ? 'Unfreeze' : 'Freeze' }}</span>
+                    <span class="mobile-action-label">{{ $value->frozen_status == 1 ? __('Unfreeze') : __('Freeze') }}</span>
                 </div>
             @else
                 <li>
-                    <a href="javascript:;" class="action-btn freezDaysBtn" data-status="{{$value->frozen_status}}" data-learner_id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ $value->frozen_status == 1 ? 'Unfreeze Plan' : 'Freeze Plan' }}">
+                    <a href="javascript:;" class="action-btn freezDaysBtn" data-status="{{$value->frozen_status}}" data-learner_id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ $value->frozen_status == 1 ? __('Unfreeze Plan') : __('Freeze Plan') }}">
                         @if($value->frozen_status == 1)
                             <i class="fa-solid fa-pause"></i>
                         @else
@@ -603,27 +603,27 @@
     @endif
 @else
     @if(planLocked('Freez Days'))
-        @include('learner.partials.pro-locked-action', ['proLabel' => 'Freeze', 'proIcon' => 'fa-solid fa-snowflake', 'proFeature' => 'Freeze plan'])
+        @include('learner.partials.pro-locked-action', ['proLabel' => __('Freeze'), 'proIcon' => 'fa-solid fa-snowflake', 'proFeature' => __('Freeze plan')])
     @endif
 @endcan
 
 {{-- 18. View Seat Info --}}
 @can('has-permission', 'View Seat')
     @if($isModalAction)
-        <a href="{{route('learners.show',$value->id)}}" class="modal-op-item" id="modalBtnProfile" data-bs-toggle="tooltip" title="View Seat Booking Full Details">
+        <a href="{{route('learners.show',$value->id)}}" class="modal-op-item" id="modalBtnProfile" data-bs-toggle="tooltip" title="{{ __('View Seat Booking Full Details') }}">
             <div class="op-icon-circle shadow-sm"><i class="fas fa-eye"></i></div>
-            <span class="op-icon-label">Profile</span>
+            <span class="op-icon-label">{{ __('Profile') }}</span>
         </a>
     @elseif($isMobileAction)
-        <div class="mobile-action-item">
+        <div class="mobile-action-item" data-act="view">
             <a href="{{route('learners.show',$value->id)}}" class="action-btn">
                 <i class="fas fa-eye"></i>
             </a>
-            <span class="mobile-action-label">View</span>
+            <span class="mobile-action-label">{{ __('View') }}</span>
         </div>
     @else
         <li>
-            <a href="{{route('learners.show',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="View Seat Booking Full Details">
+            <a href="{{route('learners.show',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('View Seat Booking Full Details') }}">
                 <i class="fas fa-eye"></i>
             </a>
         </li>
@@ -634,20 +634,20 @@
 @can('has-permission', 'Edit Seat')
     @if(!in_array('17', $hiddenFields) && $value->frozen_status != 1)
         @if($isModalAction)
-            <a href="{{route('learners.edit',$value->id)}}" class="modal-op-item" id="modalBtnEditProfile" data-bs-toggle="tooltip" title="Edit Seat Booking Details">
+            <a href="{{route('learners.edit',$value->id)}}" class="modal-op-item" id="modalBtnEditProfile" data-bs-toggle="tooltip" title="{{ __('Edit Seat Booking Details') }}">
                 <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-user-pen"></i></div>
-                <span class="op-icon-label">Edit</span>
+                <span class="op-icon-label">{{ __('Edit') }}</span>
             </a>
         @elseif($isMobileAction)
-            <div class="mobile-action-item">
+            <div class="mobile-action-item" data-act="edit">
                 <a href="{{route('learners.edit',$value->id)}}" class="action-btn">
                     <i class="fas fa-edit"></i>
                 </a>
-                <span class="mobile-action-label">Edit</span>
+                <span class="mobile-action-label">{{ __('Edit') }}</span>
             </div>
         @else
             <li>
-                <a href="{{route('learners.edit',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Edit Seat Booking Details">
+                <a href="{{route('learners.edit',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Edit Seat Booking Details') }}">
                     <i class="fas fa-edit"></i>
                 </a>
             </li>
@@ -656,26 +656,26 @@
         {{-- 20. Edit Plan Details (Pro plan) --}}
         @if($today->lessThanOrEqualTo($threeDaysAfterStart) && auth()->user()->can('has-permission', 'Edit Plan'))
             @if($isModalAction)
-                <a href="{{route('learners.edit.plan',$value->id)}}" class="modal-op-item" id="modalBtnEditPlan" data-bs-toggle="tooltip" title="Edit Plan Details">
+                <a href="{{route('learners.edit.plan',$value->id)}}" class="modal-op-item" id="modalBtnEditPlan" data-bs-toggle="tooltip" title="{{ __('Edit Plan Details') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-pen-to-square"></i></div>
-                    <span class="op-icon-label">Edit Plan</span>
+                    <span class="op-icon-label">{{ __('Edit Plan') }}</span>
                 </a>
             @elseif($isMobileAction)
-                <div class="mobile-action-item">
+                <div class="mobile-action-item" data-act="edit-plan">
                     <a href="{{route('learners.edit.plan',$value->id)}}" class="action-btn">
                         <i class="fa-solid fa-calendar-days"></i>
                     </a>
-                    <span class="mobile-action-label">Edit Plan</span>
+                    <span class="mobile-action-label">{{ __('Edit Plan') }}</span>
                 </div>
             @else
                 <li>
-                    <a href="{{route('learners.edit.plan',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Edit Plan Details">
+                    <a href="{{route('learners.edit.plan',$value->id)}}" class="action-btn" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Edit Plan Details') }}">
                         <i class="fa-solid fa-calendar-days"></i>
                     </a>
                 </li>
             @endif
         @elseif(planLocked('Edit Plan'))
-            @include('learner.partials.pro-locked-action', ['proLabel' => 'Edit Plan', 'proIcon' => 'fa-solid fa-calendar-days', 'proFeature' => 'Edit plan'])
+            @include('learner.partials.pro-locked-action', ['proLabel' => __('Edit Plan'), 'proIcon' => 'fa-solid fa-calendar-days', 'proFeature' => __('Edit plan')])
         @endif
     @endif
 @endcan
@@ -683,20 +683,20 @@
 {{-- 21. Delete Seat --}}
 @can('has-permission', 'Delete Seat')
     @if($isModalAction)
-        <a href="javascript:void(0)" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{$value->seat_no}}" data-payblerefund="{{ $paybleRefundAmt }}" class="modal-op-item delete-customer" id="modalBtnDelete" data-bs-toggle="tooltip" title="Delete Learners">
+        <a href="javascript:void(0)" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{$value->seat_no}}" data-payblerefund="{{ $paybleRefundAmt }}" class="modal-op-item delete-customer" id="modalBtnDelete" data-bs-toggle="tooltip" title="{{ __('Delete Learners') }}">
             <div class="op-icon-circle shadow-sm"><i class="fas fa-trash"></i></div>
-            <span class="op-icon-label">Delete</span>
+            <span class="op-icon-label">{{ __('Delete') }}</span>
         </a>
     @elseif($isMobileAction)
-        <div class="mobile-action-item">
+        <div class="mobile-action-item" data-act="delete">
             <a href="#" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{$value->seat_no}}" data-payblerefund="{{ $paybleRefundAmt }}" class="action-btn btn-danger-hover delete-customer">
                 <i class="fas fa-trash"></i>
             </a>
-            <span class="mobile-action-label">Delete</span>
+            <span class="mobile-action-label">{{ __('Delete') }}</span>
         </div>
     @else
         <li>
-            <a href="#" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{$value->seat_no}}" data-payblerefund="{{ $paybleRefundAmt }}" class="action-btn btn-danger-hover delete-customer" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Delete Learners">
+            <a href="#" data-id="{{$learner_id}}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{$value->seat_no}}" data-payblerefund="{{ $paybleRefundAmt }}" class="action-btn btn-danger-hover delete-customer" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Delete Learners') }}">
                 <i class="fas fa-trash"></i>
             </a>
         </li>
@@ -705,20 +705,20 @@
 
 {{-- 22. Send Receipt --}}
 @if($isModalAction)
-    <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ whatsappReceiptMessage($value, $transaction, $currentBranchName) }}" class="modal-op-item" id="modalBtnReceipt" data-bs-toggle="tooltip" title="Send Receipt">
+    <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ whatsappReceiptMessage($value, $transaction, $currentBranchName) }}" class="modal-op-item" id="modalBtnReceipt" data-bs-toggle="tooltip" title="{{ __('Send Receipt') }}">
         <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-receipt"></i></div>
-        <span class="op-icon-label">Receipt</span>
+        <span class="op-icon-label">{{ __('Receipt') }}</span>
     </a>
 @elseif($isMobileAction)
-    <div class="mobile-action-item">
+    <div class="mobile-action-item" data-act="receipt">
         <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ whatsappReceiptMessage($value, $transaction, $currentBranchName) }}" class="action-btn">
             <i class="fa-solid fa-receipt"></i>
         </a>
-        <span class="mobile-action-label">Receipt</span>
+        <span class="mobile-action-label">{{ __('Receipt') }}</span>
     </div>
 @else
     <li>
-        <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ whatsappReceiptMessage($value, $transaction, $currentBranchName) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Send Receipt">
+        <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ whatsappReceiptMessage($value, $transaction, $currentBranchName) }}" class="action-btn" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __('Send Receipt') }}">
             <i class="fa-solid fa-receipt"></i>
         </a>
     </li>

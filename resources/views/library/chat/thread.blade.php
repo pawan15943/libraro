@@ -1,6 +1,6 @@
 @extends('layouts.library')
 @section('lcx-main')
-    <a href="{{ route('chat.index') }}" class="lcx-back"><span aria-hidden="true">&larr;</span> All chats</a>
+    <a href="{{ route('chat.index') }}" class="lcx-back"><span aria-hidden="true">&larr;</span> {{ __('All chats') }}</a>
     <div class="lc" id="lcRoot"></div>
 @endsection
 @section('content')
@@ -14,9 +14,9 @@ LibraroChat.mount({
     otherProp: 'learner',
     otherName: @json($learner->name),
     otherSub: @json('ID ' . $learner->learner_no),
-    noPeerText: 'This student has not opened chat yet. You can send once they do.',
-    emptyTitle: 'Start the conversation',
-    emptyText: @json('Say hello to ' . (strtok($learner->name, ' ') ?: 'your student') . '. They will see your message when they open Chat in their portal.'),
+    noPeerText: @json(__('This student has not opened chat yet. You can send once they do.')),
+    emptyTitle: @json(__('Start the conversation')),
+    emptyText: @json(__('Say hello to :name. They will see your message when they open Chat in their portal.', ['name' => strtok($learner->name, ' ') ?: __('your student')])),
     quick: ['Hello! How can I help you?', 'Your plan ends soon. Would you like to renew?', 'Please visit the library desk when you can.'],
     csrf: @json(csrf_token()),
     urls: {

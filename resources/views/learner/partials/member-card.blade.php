@@ -13,7 +13,7 @@
     $mcD = $mcDetail ?? $mcL;
     // a LearnerDetail was passed: the person is its learner
     if ($mcL instanceof \App\Models\LearnerDetail) { $mcD = $mcDetail ?? $mcL; $mcL = $mcL->learner ?? $mcL; }
-    $mcName = trim((string) ($mcL->name ?? 'Learner')) ?: 'Learner';
+    $mcName = trim((string) ($mcL->name ?? __('Learner'))) ?: __('Learner');
     $mcInitials = collect(explode(' ', $mcName))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'L';
     $mcPic = $mcL->profile_picture ?? null;
     $mcPhoto = ($mcPic && file_exists(public_path($mcPic))) ? asset($mcPic) : null;
@@ -26,24 +26,24 @@
     if (isset($mcStatus)) {
         $mcText = $mcStatus; $mcT = $mcTone ?? 'ok';
     } elseif ((int) ($mcL->no_expiry ?? 0) === 1) {
-        $mcText = 'Non-expiry seat'; $mcT = 'ok';
+        $mcText = __('Non-expiry seat'); $mcT = 'ok';
     } elseif ((int) ($mcL->frozen_status ?? 0) === 1) {
-        $mcText = 'Frozen'; $mcT = 'warn';
+        $mcText = __('Frozen'); $mcT = 'warn';
     } elseif ($mcEnd) {
         $mcPs = getPlanStatusDetails($mcEnd);
         $mcDays = (int) $mcPs['diff_in_days'];
         $mcExt = (int) $mcPs['diff_extend_day'];
         [$mcText, $mcT] = match (true) {
-            $mcDays < 0 && $mcExt < 0 => ['Expired ' . abs($mcDays) . ' days ago', 'bad'],
-            $mcDays < 0 && $mcExt > 0 => ['Extension: ' . $mcExt . ' days left', 'warn'],
-            $mcDays < 0 => ['Extension ends today', 'warn'],
-            $mcDays === 0 => ['Expires today', 'warn'],
-            $mcDays === 1 => ['Expires in 1 day', 'warn'],
-            $mcDays <= 5 => ['Expires in ' . $mcDays . ' days', 'warn'],
-            default => ['Active (Expires in ' . $mcDays . ' days)', 'ok'],
+            $mcDays < 0 && $mcExt < 0 => [__('Expired :count days ago', ['count' => abs($mcDays)]), 'bad'],
+            $mcDays < 0 && $mcExt > 0 => [__('Extension: :count days left', ['count' => $mcExt]), 'warn'],
+            $mcDays < 0 => [__('Extension ends today'), 'warn'],
+            $mcDays === 0 => [__('Expires today'), 'warn'],
+            $mcDays === 1 => [__('Expires in 1 day'), 'warn'],
+            $mcDays <= 5 => [__('Expires in :count days', ['count' => $mcDays]), 'warn'],
+            default => [__('Active (Expires in :count days)', ['count' => $mcDays]), 'ok'],
         };
     } else {
-        $mcText = (int) ($mcL->status ?? 1) === 1 ? 'Active' : 'Inactive';
+        $mcText = (int) ($mcL->status ?? 1) === 1 ? __('Active') : __('Inactive');
         $mcT = (int) ($mcL->status ?? 1) === 1 ? 'ok' : 'bad';
     }
 
@@ -68,7 +68,7 @@
     <div class="lsw-member-top">
         <span class="lsw-ava" @if($mcIdsOn) id="lswAvatar" @endif>@if($mcPhoto)<img src="{{ $mcPhoto }}" alt="{{ $mcName }}" @if($mcIdsOn) id="topSeatAvatarImg" @endif>@else<span @if($mcIdsOn) id="lswAvatarTxt" @endif>{{ $mcInitials }}</span>@endif</span>
         <div class="lsw-member-id">
-            <h3><span class="lsw-nm{{ $mcIdsOn ? ' seat-title' : '' }}" @if($mcIdsOn) id="lswLiveName" @endif>{{ $mcName }}</span> <span class="lsw-name-seat"><x-lb-icon name="armchair" />{{ $mcSeatLabel ? 'Seat ' . $mcSeatLabel : 'General seat' }}</span></h3>
+            <h3><span class="lsw-nm{{ $mcIdsOn ? ' seat-title' : '' }}" @if($mcIdsOn) id="lswLiveName" @endif>{{ $mcName }}</span> <span class="lsw-name-seat"><x-lb-icon name="armchair" />{{ $mcSeatLabel ? __('Seat :no', ['no' => $mcSeatLabel]) : __('General seat') }}</span></h3>
             <div class="lsw-member-tags">
                 <span class="lsw-uid">UID: {{ $mcUid }}</span>
             </div>
@@ -77,7 +77,7 @@
     <div class="lsw-chips">
         @if($mcPlan)<span class="lsw-chip"><x-lb-icon name="calendar-days" />{{ $mcPlan }}</span>@endif
         @if($mcShift)<span class="lsw-chip"><x-lb-icon name="clock" />{{ $mcShift }}</span>@endif
-        @if($mcEnd && (int) ($mcL->no_expiry ?? 0) !== 1)<span class="lsw-chip"><x-lb-icon name="calendar-check" />Till {{ \Carbon\Carbon::parse($mcEnd)->format('d M Y') }}</span>@endif
+        @if($mcEnd && (int) ($mcL->no_expiry ?? 0) !== 1)<span class="lsw-chip"><x-lb-icon name="calendar-check" />{{ __('Till :date', ['date' => \Carbon\Carbon::parse($mcEnd)->format('d M Y')]) }}</span>@endif
         @foreach(($mcChips ?? []) as $mcChip)
             @if(!empty($mcChip[2]))
             <a href="{{ $mcChip[2] }}" class="lsw-chip lmc-link"><x-lb-icon name="{{ $mcChip[0] }}" />{{ $mcChip[1] }}</a>

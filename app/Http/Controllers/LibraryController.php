@@ -303,7 +303,7 @@ class LibraryController extends Controller
         ];
 
         $messages = [
-            'password.required' => 'Please enter a password.',
+            'password.required' => __('Please enter a password.'),
         ];
 
         return Validator::make($request->all(), $rules, $messages);
@@ -348,7 +348,7 @@ class LibraryController extends Controller
      
 
         if (!$library) {
-            return redirect()->back()->withErrors(['email' => 'Library not found']);
+            return redirect()->back()->withErrors(['email' => __('Library not found')]);
         }
         
         // Check if the OTP matches
@@ -370,9 +370,9 @@ class LibraryController extends Controller
 
             
             session()->flash('show_brand_welcome_splash', true);
-            return redirect()->route('library.home')->with('success', 'Email verified and logged in successfully.');
+            return redirect()->route('library.home')->with('success', __('Email verified and logged in successfully.'));
         } else {
-            return redirect()->back()->withErrors(['email_otp' => 'Invalid OTP. Please try again.']);
+            return redirect()->back()->withErrors(['email_otp' => __('Invalid OTP. Please try again.')]);
         }
     }
 
@@ -554,13 +554,13 @@ class LibraryController extends Controller
 
             return redirect()
                 ->route('verification.notice')
-                ->with('message', 'Please verify your email to continue.');
+                ->with('message', __('Please verify your email to continue.'));
 
         } catch (ValidationException $e) {
             return redirect()->back()->withErrors($e->errors())->withInput();
         } catch (\Throwable $e) {
 
-            return back()->with('error', 'Something went wrong.');
+            return back()->with('error', __('Something went wrong.'));
         }
       
     }
@@ -591,18 +591,18 @@ class LibraryController extends Controller
         } elseif (Auth::check()) { 
             $libraryId = getAuthenticatedUser()->id;
         } else {
-            return redirect()->back()->with('error', 'Library ID not provided.');
+            return redirect()->back()->with('error', __('Library ID not provided.'));
         }
 
          // ✅ ONLY redirect when plan is MISSING
         if (!$subscriptionId || !$planMode) {
             return redirect('subscriptions.choosePlan')
-                ->with('error', 'Plan not selected');
+                ->with('error', __('Plan not selected'));
         }
       
         $subscription = Subscription::findOrFail($subscriptionId);
         if (!$subscription) {
-            return redirect('subscriptions.choosePlan')->with('error', 'No valid subscription selected');
+            return redirect('subscriptions.choosePlan')->with('error', __('No valid subscription selected'));
 
         }
       
@@ -620,7 +620,7 @@ class LibraryController extends Controller
 
                 return redirect()
                     ->route('library.home')
-                    ->with('success', 'Free plan activated successfully');
+                    ->with('success', __('Free plan activated successfully'));
             }
            
             return view('library.razorpay-checkout', [
@@ -640,7 +640,7 @@ class LibraryController extends Controller
                 ]);
 
                 return redirect()->route('library.home')
-                    ->with('error', 'Something went wrong. Please try again.');
+                    ->with('error', __('Something went wrong. Please try again.'));
             
         }
 
@@ -827,11 +827,11 @@ class LibraryController extends Controller
         if (!$razorpayPaymentId || !$razorpayOrderId || !$razorpaySignature || !$libraryTransactionId) {
             $tempOrder->update([
                 'payment_status' => 'fail',
-                'error_message' => 'Invalid payment data.',
+                'error_message' => __('Invalid payment data.'),
                 
             ]);
             // throw new \Exception('Invalid payment data.');
-            return response()->json(['success' => false, 'error_url' => route('library.payment.error'),'message' => 'Invalid payment data.']);
+            return response()->json(['success' => false, 'error_url' => route('library.payment.error'),'message' => __('Invalid payment data.')]);
         }
     
         // Verify the payment signature
@@ -841,10 +841,10 @@ class LibraryController extends Controller
         if ($generatedSignature !== $razorpaySignature) {
             $tempOrder->update([
                 'payment_status' => 'fail',
-                'error_message' => 'Payment verification failed.',
+                'error_message' => __('Payment verification failed.'),
             ]);
             // throw new \Exception('Payment verification failed.');
-            return response()->json(['success' => false, 'error_url' => route('library.payment.error'), 'message' => 'Payment verification failed.']);
+            return response()->json(['success' => false, 'error_url' => route('library.payment.error'), 'message' => __('Payment verification failed.')]);
         }
     
         // Update the transactions table
@@ -853,10 +853,10 @@ class LibraryController extends Controller
         if (!$transaction) {
             $tempOrder->update([
                 'payment_status' => 'fail',
-                'error_message' => 'Transaction not found.',
+                'error_message' => __('Transaction not found.'),
             ]);
             // throw new \Exception('Transaction not found.');
-            return response()->json(['success' => false, 'error_url' => route('library.payment.error'),'message' => 'Transaction not found.']);
+            return response()->json(['success' => false, 'error_url' => route('library.payment.error'),'message' => __('Transaction not found.')]);
         }
         try {
             if ($transaction) {
@@ -884,7 +884,7 @@ class LibraryController extends Controller
                 ]);
             }
         
-            return response()->json(['success' => false, 'message' => 'An error occurred during payment processing. Please try again.']);
+            return response()->json(['success' => false, 'message' => __('An error occurred during payment processing. Please try again.')]);
         }
     
         
@@ -1445,7 +1445,7 @@ class LibraryController extends Controller
         if ($branchCount < 1) {
             return response()->json([
                 'status' => false,
-                'message' => 'No configuration required in your branch'
+                'message' => __('No configuration required in your branch')
             ], 400);
         }
          /* =========================
@@ -1558,7 +1558,7 @@ class LibraryController extends Controller
         }
         
 
-        return redirect()->route('library.master')->with('success', 'Profile updated successfully!');
+        return redirect()->route('library.master')->with('success', __('Profile updated successfully!'));
     }
 
 
@@ -1616,9 +1616,9 @@ class LibraryController extends Controller
     
             });
     
-            return response()->json(['message' => 'All learners and related data have been successfully deleted.']);
+            return response()->json(['message' => __('All learners and related data have been successfully deleted.')]);
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Error occurred: ' . $e->getMessage()], 500);
+            return response()->json(['message' => __('Error occurred: :reason', ['reason' => $e->getMessage()])], 500);
         }
     }
     
@@ -1684,14 +1684,14 @@ class LibraryController extends Controller
 
                 DB::commit();
 
-                return response()->json(['message' => 'All master records have been successfully deleted.']);
+                return response()->json(['message' => __('All master records have been successfully deleted.')]);
             } catch (\Exception $e) {
                 // Rollback the transaction in case of any error
                 DB::rollBack();
-                return response()->json(['message' => 'Error occurred: ' . $e->getMessage()], 500);
+                return response()->json(['message' => __('Error occurred: :reason', ['reason' => $e->getMessage()])], 500);
             }
         } else {
-            return response()->json(['message' => 'Cannot delete masters because learners are associated with this library.'], 400);
+            return response()->json(['message' => __('Cannot delete masters because learners are associated with this library.')], 400);
         }
     }
 
@@ -1771,7 +1771,7 @@ class LibraryController extends Controller
            
         }else{
            
-            return redirect('subscriptions.choosePlan')->with('error', 'Plan not selected');
+            return redirect('subscriptions.choosePlan')->with('error', __('Plan not selected'));
             
         }
         
@@ -1781,12 +1781,12 @@ class LibraryController extends Controller
         } elseif (Auth::check()) { 
             $library_id = getAuthenticatedUser()->id;
         } else {
-            return redirect()->back()->with('error', 'Library ID not provided.');
+            return redirect()->back()->with('error', __('Library ID not provided.'));
         }
 
         
         if (!$library_id) {
-            return redirect()->back()->with('error', 'Library ID is missing.');
+            return redirect()->back()->with('error', __('Library ID is missing.'));
         }
         
         $today = date('Y-m-d');
@@ -1869,7 +1869,7 @@ class LibraryController extends Controller
             
         } else {
            
-            return redirect()->back()->with('error', 'No valid subscription selected.');
+            return redirect()->back()->with('error', __('No valid subscription selected.'));
         }
         
      
@@ -1953,7 +1953,7 @@ class LibraryController extends Controller
                 ]);
             }
 
-            return back()->with('error', 'Unable to create Razorpay order.');
+            return back()->with('error', __('Unable to create Razorpay order.'));
         }
 
         
@@ -2002,14 +2002,14 @@ class LibraryController extends Controller
             $isProfile = Library::where('id', $library_transaction_id->library_id)->where('is_profile', 1)->exists();
             if($isProfile){
                 
-                return redirect()->route('library.home')->with('success', 'Payment successfully processed.');
+                return redirect()->route('library.home')->with('success', __('Payment successfully processed.'));
             }else{
-                return redirect()->route('profile')->with('success', 'Payment successfully processed.');
+                return redirect()->route('profile')->with('success', __('Payment successfully processed.'));
             }
            
            
         }
-        return redirect()->back()->with('error', 'Transaction not found.');
+        return redirect()->back()->with('error', __('Transaction not found.'));
     }
     // Library Setting
     public function librarySetting()
@@ -2056,9 +2056,9 @@ class LibraryController extends Controller
 
         if (!Feedback::where('library_id', getLibraryId())->exists()) {
             Feedback::create($validatedData);
-            return redirect()->back()->with('success', 'Feedback submitted successfully.');
+            return redirect()->back()->with('success', __('Feedback submitted successfully.'));
         } else {
-            return redirect()->back()->with('error', 'Feedback already submitted.');
+            return redirect()->back()->with('error', __('Feedback already submitted.'));
         }
     }
   
@@ -2070,8 +2070,12 @@ class LibraryController extends Controller
             'library_title' => 'required|string|max:255',
             'library_meta_description' => 'required|string',
             'library_primary_color' => 'required|string|max:7',
-            'library_language' => 'required|string',
         ]);
+        // library_settings.library_language is no longer on this form (the panel language lives on
+        // libraries.panel_language); the column is NOT NULL, so a new row still gets a value.
+        if (!LibrarySetting::where('library_id', getLibraryId() ?? auth()->id())->exists()) {
+            $validatedData['library_language'] = 'English';
+        }
 
         // Handle file upload
         if ($request->hasFile('library_favicon')) {
@@ -2089,7 +2093,24 @@ class LibraryController extends Controller
             $validatedData
         );
 
-        return redirect()->back()->with('success', 'Library settings saved successfully.');
+        return redirect()->back()->with('success', __('Library settings saved successfully.'));
+    }
+
+    /** Library panel language (menus, buttons, messages) — owner only, see App\Support\PanelLanguage. */
+    public function languageStore(Request $request)
+    {
+        abort_unless(Auth::guard('library')->check(), 403);
+
+        $data = $request->validate([
+            'panel_language' => ['required', 'string', \Illuminate\Validation\Rule::in(\App\Support\PanelLanguage::codes())],
+        ]);
+
+        Library::whereKey(Auth::guard('library')->id())->update(['panel_language' => $data['panel_language']]);
+
+        // the next page is already in the new language
+        app()->setLocale($data['panel_language']);
+
+        return redirect()->route('library.settings')->with('success', __('Language updated.'));
     }
 
     public function videoTraining(){
@@ -2125,7 +2146,7 @@ class LibraryController extends Controller
         $complaint = Complaint::where('library_id', getLibraryId())->find($request->row_id);
 
         if (!$complaint) {
-            return response()->json(['error' => 'Complaint not found.'], 404);
+            return response()->json(['error' => __('Complaint not found.')], 404);
         }
 
       
@@ -2136,7 +2157,7 @@ class LibraryController extends Controller
 
         return response()->json([
             'success'=>200,
-            'message' => 'Complaint status updated successfully.'
+            'message' => __('Complaint status updated successfully.')
         ]);
     }
 
@@ -2159,10 +2180,10 @@ class LibraryController extends Controller
 
         if ($enquiry) {
             $enquiry->delete();
-            return redirect()->back()->with('success', 'Enquiry deleted successfully.');
+            return redirect()->back()->with('success', __('Enquiry deleted successfully.'));
         }
 
-        return redirect()->back()->with('error', 'Enquiry not found.');
+        return redirect()->back()->with('error', __('Enquiry not found.'));
     }
 
 
@@ -2429,11 +2450,11 @@ class LibraryController extends Controller
         if (request()->expectsJson() || request()->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Expense deleted successfully!',
+                'message' => __('Expense deleted successfully!'),
             ]);
         }
 
-        return redirect()->back()->with('success', 'Expense deleted successfully!');
+        return redirect()->back()->with('success', __('Expense deleted successfully!'));
     }
 
 

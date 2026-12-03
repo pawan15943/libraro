@@ -39,7 +39,7 @@ class OrderPlacementService
     {
         $key = substr(trim((string) ($data['idempotency_key'] ?? '')), 0, 64);
         if ($key === '') {
-            throw ValidationException::withMessages(['idempotency_key' => 'Please reload the page and try again.']);
+            throw ValidationException::withMessages(['idempotency_key' => __('Please reload the page and try again.')]);
         }
         if ($existing = $this->existing($learner, $key)) {
             return $existing; // the first click already placed it
@@ -61,7 +61,7 @@ class OrderPlacementService
         // ---- location
         $mode = (string) ($data['mode'] ?? '');
         if (! in_array($mode, $ctx['modes'], true)) {
-            throw ValidationException::withMessages(['mode' => 'Choose where you want your order.']);
+            throw ValidationException::withMessages(['mode' => __('Choose where you want your order.')]);
         }
         $seatNo = null;
         $table = null;
@@ -69,22 +69,22 @@ class OrderPlacementService
             $typed = trim((string) ($data['seat_no'] ?? ''));
             $seatNo = ($ctx['seat_editable'] && $typed !== '') ? mb_substr($typed, 0, 20) : $ctx['seat'];
             if (! $seatNo) {
-                throw ValidationException::withMessages(['seat_no' => 'Enter your seat number.']);
+                throw ValidationException::withMessages(['seat_no' => __('Enter your seat number.')]);
             }
         } elseif ($mode === 'table') {
             $table = $ctx['tables']->firstWhere('id', (int) ($data['order_table_id'] ?? 0));
             if (! $table) {
-                throw ValidationException::withMessages(['order_table_id' => 'Choose your table.']);
+                throw ValidationException::withMessages(['order_table_id' => __('Choose your table.')]);
             }
         }
 
         // ---- lines: latest item data from the database, never the browser's
         $raw = array_values(array_filter((array) ($data['lines'] ?? []), 'is_array'));
         if (! $raw) {
-            throw ValidationException::withMessages(['lines' => 'Your cart is empty.']);
+            throw ValidationException::withMessages(['lines' => __('Your cart is empty.')]);
         }
         if (count($raw) > self::MAX_LINES) {
-            throw ValidationException::withMessages(['lines' => 'Too many items in one order.']);
+            throw ValidationException::withMessages(['lines' => __('Too many items in one order.')]);
         }
         $ids = array_unique(array_map(fn ($l) => (int) ($l['item_id'] ?? 0), $raw));
         $items = OrderItem::withoutGlobalScopes()->whereNull('deleted_at')
@@ -97,7 +97,7 @@ class OrderPlacementService
         foreach ($raw as $i => $l) {
             $item = $items->get((int) ($l['item_id'] ?? 0));
             if (! $item || ! $item->is_enabled || ! $item->category || $item->category->trashed() || ! $item->category->is_enabled) {
-                throw ValidationException::withMessages(['lines' => 'An item in your cart is no longer on the menu. Please remove it and try again.']);
+                throw ValidationException::withMessages(['lines' => __('An item in your cart is no longer on the menu. Please remove it and try again.')]);
             }
             if (! $item->is_available) {
                 throw ValidationException::withMessages(['lines' => $item->name.' is not available right now. Please remove it from your cart.']);
@@ -275,7 +275,7 @@ class OrderPlacementService
             }
         }
 
-        throw ValidationException::withMessages(['order' => 'Could not place the order. Please try again.']);
+        throw ValidationException::withMessages(['order' => __('Could not place the order. Please try again.')]);
     }
 
     /** OD<branch>-<yymmdd>-<nnn>: short daily number staff can call out ("order 7"). */

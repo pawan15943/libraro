@@ -5,12 +5,12 @@
 <!-- Breadcrumb -->
 <div class="row">
     <div class="d-flex bradcrumb">
-        <h4>Verify Email id via OTP</h4>
+        <h4>{{ __('Verify Email id via OTP') }}</h4>
         
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="#">Dashboard</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Add Library Plan</li>
+                <li class="breadcrumb-item"><a href="#">{{ __('Dashboard') }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ __('Add Library Plan') }}</li>
             </ol>
         </nav>
     </div>
@@ -30,7 +30,7 @@
             @csrf
             <div class="row g-4">
                 <div class="col-lg-12">
-                    <label for="">Enter OTP <span>*</span></label>
+                    <label for="">{{ __('Enter OTP') }} <span>*</span></label>
                     <input type="hidden" name="email" class="@error('email') is-invalid @enderror" value="{{ session('library_email') ?? session('email') }}">
                     @error('email')
                     <span class="invalid-feedback" role="alert">
@@ -39,7 +39,7 @@
                     @enderror
                     <input type="hidden" name="user_type" value="admin">
                     <input type="text" class="form-control  @error('email_otp') is-invalid @enderror" name="email_otp" maxlength="10"
-                        value="{{ old('email_otp') }}" placeholder="Enter OTP">
+                        value="{{ old('email_otp') }}" placeholder="{{ __('Enter OTP') }}">
                     @error('email_otp')
                     <span class="invalid-feedback" role="alert">
                         <strong>{{ $message }}</strong>
@@ -48,7 +48,7 @@
 
                 </div>
                 <div class="col-lg-12">
-                    <button type="submit" class="btn btn-primary button">Verify OTP</button>
+                    <button type="submit" class="btn btn-primary button">{{ __('Verify OTP') }}</button>
                 </div>
             </div>
         </form>

@@ -165,10 +165,10 @@ class MessageTemplateController extends Controller
             DB::rollBack();
             \Log::error('Message Template Update Error: ' . $e->getMessage());
 
-            return back()->withErrors(['templates' => 'Something went wrong while saving templates.']);
+            return back()->withErrors(['templates' => __('Something went wrong while saving templates.')]);
         }
 
-        return back()->with('success', 'Templates updated successfully');
+        return back()->with('success', __('Templates updated successfully'));
     }
 
     private function extractVariables(?string $message): array

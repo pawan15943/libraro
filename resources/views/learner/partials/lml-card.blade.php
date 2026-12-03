@@ -77,11 +77,11 @@ if ($isOverdueAndExtension) {
 if ($operation == 'closeSeat') {
     $expiryHtml = '<span class="text-secondary"><i class="fa-regular fa-clock me-1"></i> Closed Seat on ' . ($operationDate ? date('j M Y', strtotime($operationDate)) : '') . '</span>';
     $bannerClass = 'banner-danger';
-    $expiryTextOnly = 'Closed Seat on ' . ($operationDate ? date('j M Y', strtotime($operationDate)) : '');
+    $expiryTextOnly = __('Closed Seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']);
 } elseif ($operation == 'deleteSeat' && $value->deleted_at != null) {
     $expiryHtml = '<span class="text-danger"><i class="fa-regular fa-clock me-1"></i> Deleted Seat on ' . ($operationDate ? date('j M Y', strtotime($operationDate)) : '') . '</span>';
     $bannerClass = 'banner-danger';
-    $expiryTextOnly = 'Deleted Seat on ' . ($operationDate ? date('j M Y', strtotime($operationDate)) : '');
+    $expiryTextOnly = __('Deleted Seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']);
 } else {
     $rawExpiry = getUserStatusWithSpan($value->plan_end_date, $learner_id, $statusPrecomputed);
     $expiryTextOnly = trim(strip_tags($rawExpiry));
@@ -89,7 +89,7 @@ if ($operation == 'closeSeat') {
     if (str_contains($lowerExpiry, 'non-expired') || str_contains($lowerExpiry, 'non expired') || (int)($value->no_expiry ?? 0) === 1 || ($statusPrecomputed['no_expiry_active'] ?? false)) {
         $bannerClass = 'banner-pink';
         $expiryHtml = '<span style="color: #c8009d !important; font-weight: 600;"><i class="fa-regular fa-clock me-1"></i> Non-Expired</span>';
-        $expiryTextOnly = 'Non-Expired';
+        $expiryTextOnly = __('Non-Expired');
     } elseif (str_contains($lowerExpiry, 'extension') || str_contains($lowerExpiry, 'expired')) {
         $bannerClass = 'banner-danger';
         $expiryHtml = '<span class="text-danger"><i class="fa-regular fa-clock me-1"></i> ' . $expiryTextOnly . '</span>';
@@ -144,22 +144,22 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
     $lmlLeft = (int) ($planStatus['diff_in_days'] ?? 0);
     // $lmlState: the plan's status shown after the name (fee due is not part of it)
     $lmlState = match (true) {
-        $dotColorClass === 'dot-closed' => ['tone' => 'mut', 'label' => 'Closed', 'blink' => false],
-        str_starts_with($dotTitle, 'Deleted') => ['tone' => 'mut', 'label' => 'Deleted', 'blink' => false],
-        $dotColorClass === 'dot-frozen' => ['tone' => 'blue', 'label' => 'Frozen', 'blink' => false],
+        $dotColorClass === 'dot-closed' => ['tone' => 'mut', 'label' => __('Closed'), 'blink' => false],
+        str_starts_with($dotTitle, 'Deleted') => ['tone' => 'mut', 'label' => __('Deleted'), 'blink' => false],
+        $dotColorClass === 'dot-frozen' => ['tone' => 'blue', 'label' => __('Frozen'), 'blink' => false],
         // colours follow the seat map legend (learner/seat.blade.php): payment due red, extension amber,
         // expiring soon orange, future booked gold, non-expired pink, frozen blue
-        $dotColorClass === 'dot-non-expiry' => ['tone' => 'pink', 'label' => 'No expiry', 'blink' => false],
-        $dotColorClass === 'dot-upcoming' => ['tone' => 'future', 'label' => 'Upcoming', 'blink' => false],
+        $dotColorClass === 'dot-non-expiry' => ['tone' => 'pink', 'label' => __('No expiry'), 'blink' => false],
+        $dotColorClass === 'dot-upcoming' => ['tone' => 'future', 'label' => __('Upcoming'), 'blink' => false],
         ($planStatus['class'] ?? '') === 'extedned' || ($planStatus['class'] ?? '') === 'expired' || str_contains($lmlPs, 'extension') || $lmlPs === 'expired'
-            => ['tone' => ($planStatus['class'] ?? '') === 'expired' || $lmlPs === 'expired' ? 'bad' : 'ext', 'label' => str_contains($lmlPs, 'today') ? 'Expired · grace ends today' : (($planStatus['class'] ?? '') === 'extedned' ? 'Expired · in grace period' : 'Expired'), 'blink' => true],
-        ($planStatus['class'] ?? '') === 'aboutToExpire' => ['tone' => 'exp', 'label' => $lmlLeft <= 0 ? 'Ends today' : 'Ends in ' . $lmlLeft . ($lmlLeft === 1 ? ' day' : ' days'), 'blink' => false],
-        default => ['tone' => 'ok', 'label' => 'Active', 'blink' => false],
+            => ['tone' => ($planStatus['class'] ?? '') === 'expired' || $lmlPs === 'expired' ? 'bad' : 'ext', 'label' => str_contains($lmlPs, 'today') ? __('Expired · grace ends today') : (($planStatus['class'] ?? '') === 'extedned' ? __('Expired · in grace period') : __('Expired')), 'blink' => true],
+        ($planStatus['class'] ?? '') === 'aboutToExpire' => ['tone' => 'exp', 'label' => $lmlLeft <= 0 ? __('Ends today') : trans_choice('Ends in :count day|Ends in :count days', $lmlLeft, ['count' => $lmlLeft]), 'blink' => false],
+        default => ['tone' => 'ok', 'label' => __('Active'), 'blink' => false],
     };
     // $lmlBadge: the seat status after the name — a plan in grace period or ending soon is still an active seat
     // (the head message already says how many days are left)
     $lmlBadge = in_array($lmlState['tone'], ['ext', 'exp'], true)
-        ? ['tone' => 'ok', 'label' => 'Active']
+        ? ['tone' => 'ok', 'label' => __('Active')]
         : $lmlState;
     // $lmlHead: the circle in the head and the row tint — an overdue fee wins (red, blinking);
     // a fee not due yet keeps the plan's colour
@@ -169,7 +169,7 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
 @endphp
 @php
     $lmlStart = !empty($value->plan_start_date) ? date('j M Y', strtotime($value->plan_start_date)) : null;
-    $lmlEnd = $value->frozen_status == 1 ? 'Frozen' : (!empty($value->plan_end_date) ? date('j M Y', strtotime($value->plan_end_date)) : 'No expiry');
+    $lmlEnd = $value->frozen_status == 1 ? __('Frozen') : (!empty($value->plan_end_date) ? date('j M Y', strtotime($value->plan_end_date)) : __('No expiry'));
     $lmlDuration = $lmlStart ? $lmlStart . ' – ' . $lmlEnd : $lmlEnd;
 @endphp
         <article class="learner-card lml-card lml-card--inline lml-card--member is-{{ $lmlTone }} lml-tint-{{ $lmlHead['tone'] }}" data-learner="{{ $learner_id }}">
@@ -177,18 +177,18 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                 <span class="lml-dot avatar-status-dot {{ $dotColorClass }}{{ $dotBlinkClass }}" title="{{ $dotTitle }}" hidden></span>
                 {{-- head: status circle (blinks for a due fee or an expired plan), seat, then the plan message in that colour --}}
                 <i class="lml-sdot lml-headdot is-{{ $lmlHead['tone'] }}{{ $lmlHead['blink'] ? ' is-blink' : '' }}" aria-hidden="true"></i>
-                <span class="lml-headseat">{{ $lmlSeatsTxt === 'GEN' ? 'General seat' : 'Seat' }}@if($lmlSeatsTxt !== 'GEN') <b>{{ $lmlSeatsTxt }}</b>@endif</span>
+                <span class="lml-headseat">{{ $lmlSeatsTxt === 'GEN' ? __('General seat') : __('Seat') }}@if($lmlSeatsTxt !== 'GEN') <b>{{ $lmlSeatsTxt }}</b>@endif</span>
                 @if($expiryTextOnly)
                 <span class="lml-exp lml-stxt is-{{ $lmlHead['tone'] }}" title="{{ $expiryTextOnly }}">{{ $expiryTextOnly }}</span>
                 @endif
                 @if($value->mobile)
-                <a href="https://wa.me/+91{{ $value->mobile }}?text={{ urlencode('Hello! Please click the link below to access the Attendance App and mark your attendance securely. ' . route('qr.attendance.link')) }}" target="_blank" rel="noopener" class="lml-share noLoader" title="Share Attendance App link" aria-label="Share Attendance App link with {{ $value->name }}"><x-lb-icon name="share-2" /></a>
+                <a href="https://wa.me/+91{{ $value->mobile }}?text={{ urlencode('Hello! Please click the link below to access the Attendance App and mark your attendance securely. ' . route('qr.attendance.link')) }}" target="_blank" rel="noopener" class="lml-share noLoader" title="{{ __('Share Attendance App link') }}" aria-label="{{ __('Share Attendance App link with :name', ['name' => $value->name]) }}"><x-lb-icon name="share-2" /></a>
                 @endif
             </div>
 
             <div class="lml-card-body">
                 <div class="lml-who">
-                    <a href="{{ asset($value->profile_picture ? $value->profile_picture : 'public/img/student_profile.jpeg') }}" class="lml-av view-image learner-list-profile-photo {{ $lmlOverdue ? 'is-due' : (in_array($lmlTone, ['exp', 'ext'], true) ? 'is-warn' : '') }}" title="View profile photo">
+                    <a href="{{ asset($value->profile_picture ? $value->profile_picture : 'public/img/student_profile.jpeg') }}" class="lml-av view-image learner-list-profile-photo {{ $lmlOverdue ? 'is-due' : (in_array($lmlTone, ['exp', 'ext'], true) ? 'is-warn' : '') }}" title="{{ __('View profile photo') }}">
                         @if($value->profile_picture)
                         <img src="{{ asset($value->profile_picture) }}" alt="" loading="lazy" decoding="async">
                         @else
@@ -196,7 +196,7 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                         @endif
                     </a>
                     <div class="lml-who-t">
-                        <small class="lml-lbl lml-lbl--member">Member</small>
+                        <small class="lml-lbl lml-lbl--member">{{ __('Member') }}</small>
                         {{-- plan status right after the name (fee due shows in the head circle and Payment) --}}
                         <div class="lml-name-row">
                             <h3 title="{{ $value->name }}"><a href="{{ route('learners.show', $value->id) }}" data-lsd-open="{{ $value->id }}" data-lsd-variant="member">{{ $value->name }}</a></h3>
@@ -204,50 +204,50 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                         </div>
                         {{-- UID is the learner's login, so it stands out --}}
                         <div class="lml-uid">UID <b>{{ $value->learner_no }}</b>
-                            <button type="button" class="copy-action-btn lml-copy" data-copy="{{ $value->learner_no }}" title="Copy UID" aria-label="Copy UID"><x-lb-icon name="copy" /></button>
+                            <button type="button" class="copy-action-btn lml-copy" data-copy="{{ $value->learner_no }}" title="{{ __('Copy UID') }}" aria-label="{{ __('Copy UID') }}"><x-lb-icon name="copy" /></button>
                         </div>
                     </div>
-                    <span class="lml-st lml-st--{{ $lmlTagTone }}">{{ $dotTitle }}</span>
+                    <span class="lml-st lml-st--{{ $lmlTagTone }}">{{ __($dotTitle) }}</span>
                 </div>
 
                 <div class="lml-chips">
                     @if(!empty($value->plan_type_name))<span class="lml-chip"><i class="lml-chip-dot" style="background: {{ $lmlShiftCol }}"></i>{{ $value->plan_type_name }}</span>@endif
                     @foreach($lmlExtras as $lmlSlot)
-                    <span class="lml-chip"><i class="lml-chip-dot" style="background: {{ $lmlPalette[((int) $lmlSlot->plan_type_id) % 8] }}"></i>{{ optional($lmlSlot->planType)->name }}@if((string) $lmlSlot->seat_no !== (string) $value->seat_no) · Seat {{ $lmlSeatLabel($lmlSlot->seat_no) }}@endif</span>
+                    <span class="lml-chip"><i class="lml-chip-dot" style="background: {{ $lmlPalette[((int) $lmlSlot->plan_type_id) % 8] }}"></i>{{ optional($lmlSlot->planType)->name }}@if((string) $lmlSlot->seat_no !== (string) $value->seat_no) · {{ __('Seat :no', ['no' => $lmlSeatLabel($lmlSlot->seat_no)]) }}@endif</span>
                     @endforeach
                     @if(!empty($value->plan_name))<span class="lml-chip"><x-lb-icon name="calendar-range" />{{ $value->plan_name }}</span>@endif
-                    @if($transaction && $transaction->locker_amount)<span class="lml-chip"><x-lb-icon name="lock" />Locker ₹{{ $transaction->locker_amount }}</span>@endif
+                    @if($transaction && $transaction->locker_amount)<span class="lml-chip"><x-lb-icon name="lock" />{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</span>@endif
                 </div>
                 <div class="lml-dur"><x-lb-icon name="calendar" /><span>{{ $lmlDuration }}</span></div>
 
                 {{-- labelled fields: columns in list view, one row each in card view --}}
-                <span class="lml-col lml-col-shift"><small class="lml-lbl">Shift</small><span class="lml-val"@if($lmlShiftNames->count() > 1) title="{{ $lmlShiftNames->implode(' + ') }}"@endif>{{ $lmlShiftNames->first() ?: '—' }}@if($lmlShiftNames->count() > 1) <em class="lml-more">+{{ $lmlShiftNames->count() - 1 }}</em>@endif</span></span>
-                <span class="lml-col lml-col-plan"><small class="lml-lbl">Plan</small><span class="lml-val">{{ $value->plan_name ?: '—' }}@if($transaction && $transaction->locker_amount)<small>Locker ₹{{ $transaction->locker_amount }}</small>@endif</span></span>
-                <span class="lml-col lml-col-till"><small class="lml-lbl">Duration</small><span class="lml-val">{{ $lmlDuration }}</span></span>
-                <span class="lml-col lml-col-fee"><small class="lml-lbl">Payment</small><span class="lml-val">{{ $transaction ? $lmlMoney($lmlPaid) : '—' }}@if($hasPendingBalance)<em class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}"> · {{ $lmlMoney($totalPendingAmt) }} due</em>@if(!empty($formattedDueDate))<small class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}">{{ $lmlOverdue ? 'Overdue since' : 'Due on' }} {{ $formattedDueDate }}</small>@endif @elseif($transaction && $lmlAdvance > 0)<em class="is-clear"> · {{ $lmlMoney($lmlAdvance) }} advance</em>@elseif($transaction)<em class="is-clear"> · All paid</em>@endif</span></span>
+                <span class="lml-col lml-col-shift"><small class="lml-lbl">{{ __('Shift') }}</small><span class="lml-val"@if($lmlShiftNames->count() > 1) title="{{ $lmlShiftNames->implode(' + ') }}"@endif>{{ $lmlShiftNames->first() ?: '—' }}@if($lmlShiftNames->count() > 1) <em class="lml-more">+{{ $lmlShiftNames->count() - 1 }}</em>@endif</span></span>
+                <span class="lml-col lml-col-plan"><small class="lml-lbl">{{ __('Plan') }}</small><span class="lml-val">{{ $value->plan_name ?: '—' }}@if($transaction && $transaction->locker_amount)<small>{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</small>@endif</span></span>
+                <span class="lml-col lml-col-till"><small class="lml-lbl">{{ __('Duration') }}</small><span class="lml-val">{{ $lmlDuration }}</span></span>
+                <span class="lml-col lml-col-fee"><small class="lml-lbl">{{ __('Payment') }}</small><span class="lml-val">{{ $transaction ? $lmlMoney($lmlPaid) : '—' }}@if($hasPendingBalance)<em class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}"> · {{ __(':amount due', ['amount' => $lmlMoney($totalPendingAmt)]) }}</em>@if(!empty($formattedDueDate))<small class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}">{{ $lmlOverdue ? __('Overdue since') : __('Due on') }} {{ $formattedDueDate }}</small>@endif @elseif($transaction && $lmlAdvance > 0)<em class="is-clear"> · {{ __(':amount advance', ['amount' => $lmlMoney($lmlAdvance)]) }}</em>@elseif($transaction)<em class="is-clear"> · {{ __('All paid') }}</em>@endif</span></span>
 
                 <div class="lml-money">
                     <div class="lml-paid">
-                        <small>Paid</small>
+                        <small>{{ __('Paid') }}</small>
                         <b>{{ $transaction ? $lmlMoney($lmlPaid) : '—' }}</b>
                     </div>
                     @if($hasPendingBalance)
                     <div class="lml-due {{ $lmlOverdue ? 'is-due' : 'is-soon' }}">
-                        <small>{{ $lmlOverdue ? 'Overdue' : 'Due' }} @if(!empty($formattedDueDate))· {{ $formattedDueDate }}@endif</small>
+                        <small>{{ $lmlOverdue ? __('Overdue') : __('Due') }} @if(!empty($formattedDueDate))· {{ $formattedDueDate }}@endif</small>
                         <b>{{ $lmlMoney($totalPendingAmt) }}</b>
                         @can('has-permission', 'Learner Transactions')
-                        <a href="javascript:;" class="open-transaction-modal lml-txn" data-learner_id="{{ $learner_id }}" data-bs-toggle="modal" data-bs-target="#cf-modal" title="View transactions" aria-label="View transactions"><x-lb-icon name="external-link" /></a>
+                        <a href="javascript:;" class="open-transaction-modal lml-txn" data-learner_id="{{ $learner_id }}" data-bs-toggle="modal" data-bs-target="#cf-modal" title="{{ __('View transactions') }}" aria-label="{{ __('View transactions') }}"><x-lb-icon name="external-link" /></a>
                         @endcan
                     </div>
                     @elseif($transaction && $lmlAdvance > 0)
-                    <div class="lml-due is-clear is-adv" title="Paid more than the bills: used on the next renewal, or refunded when the learner leaves">
-                        <small>Advance</small>
+                    <div class="lml-due is-clear is-adv" title="{{ __('Paid more than the bills: used on the next renewal, or refunded when the learner leaves') }}">
+                        <small>{{ __('Advance') }}</small>
                         <b>{{ $lmlMoney($lmlAdvance) }}</b>
                     </div>
                     @else
                     <div class="lml-due is-clear">
-                        <small>Balance</small>
-                        <b>{{ empty($transaction?->pending_amount) && !$transaction ? '—' : 'All paid' }}</b>
+                        <small>{{ __('Balance') }}</small>
+                        <b>{{ empty($transaction?->pending_amount) && !$transaction ? '—' : __('All paid') }}</b>
                     </div>
                     @endif
                 </div>
@@ -267,15 +267,15 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                         && auth()->user() && auth()->user()->can('has-permission', 'Reactive Seat');
                 @endphp
                 @if($lmlDeleted)
-                <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="lp-btn lp-btn--ok restore-customer"><x-lb-icon name="rotate-ccw" /><span>Restore</span></a>
+                <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="lp-btn lp-btn--ok restore-customer"><x-lb-icon name="rotate-ccw" /><span>{{ __('Restore') }}</span></a>
                 @elseif($hasPendingBalance)
-                <a href="javascript:void(0)" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" class="lp-btn settlement-learner lml-collect"><x-lb-icon name="indian-rupee" /><span><em>Collect </em>{{ $lmlMoney($totalPendingAmt) }}</span></a>
+                <a href="javascript:void(0)" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" class="lp-btn settlement-learner lml-collect"><x-lb-icon name="indian-rupee" /><span><em>{{ __('Collect') }} </em>{{ $lmlMoney($totalPendingAmt) }}</span></a>
                 @elseif($lmlCanRenewBtn)
-                <a href="javascript:void(0)" class="lp-btn lml-renewbtn renew_extend" data-seat_no="{{ $value->seat_no }}" data-user="{{ $learner_id }}" data-end_date="{{ $value->plan_end_date }}" data-learner_detail="{{ $learner_detail_id }}"><x-lb-icon name="refresh-cw" /><span>Renew</span></a>
+                <a href="javascript:void(0)" class="lp-btn lml-renewbtn renew_extend" data-seat_no="{{ $value->seat_no }}" data-user="{{ $learner_id }}" data-end_date="{{ $value->plan_end_date }}" data-learner_detail="{{ $learner_detail_id }}"><x-lb-icon name="refresh-cw" /><span>{{ __('Renew') }}</span></a>
                 @elseif($lmlCanReactivate)
-                <a href="{{ route('learners.reactive', $value->id) }}" class="lp-btn lml-renewbtn"><x-lb-icon name="refresh-cw" /><span>Reactivate seat</span></a>
+                <a href="{{ route('learners.reactive', $value->id) }}" class="lp-btn lml-renewbtn"><x-lb-icon name="refresh-cw" /><span>{{ __('Reactivate seat') }}</span></a>
                 @else
-                <a href="{{ route('learners.show', $value->id) }}" class="lp-btn lp-btn--ghost lml-viewbtn" data-lsd-open="{{ $value->id }}" data-lsd-variant="member"><x-lb-icon name="eye" /><span>View details</span></a>
+                <a href="{{ route('learners.show', $value->id) }}" class="lp-btn lp-btn--ghost lml-viewbtn" data-lsd-open="{{ $value->id }}" data-lsd-variant="member"><x-lb-icon name="eye" /><span>{{ __('View details') }}</span></a>
                 @endif
                 @if ($transaction?->id)
                 <form action="{{ route('learner.receipt.download') }}" method="POST" enctype="multipart/form-data" target="_blank" class="lml-rcpt2">
@@ -284,16 +284,16 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                     <input type="hidden" name="id" value="{{($transaction->id ?? 0)}}">
                     <input type="hidden" name="learner_detail_id" value="{{$learner_detail_id}}">
                     <input type="hidden" name="type" value="learner">
-                    <button type="submit" class="lp-btn lp-btn--ghost noLoader" title="Print receipt" aria-label="Print receipt"><x-lb-icon name="printer" /><span>Receipt</span></button>
+                    <button type="submit" class="lp-btn lp-btn--ghost noLoader" title="{{ __('Print receipt') }}" aria-label="{{ __('Print receipt') }}"><x-lb-icon name="printer" /><span>{{ __('Receipt') }}</span></button>
                 </form>
                 @endif
                 @if($value->mobile)
-                <a href="tel:+91{{ $value->mobile }}" class="lp-btn lp-btn--ghost lml-callbtn" title="Call +91 {{ $value->mobile }}" aria-label="Call {{ $value->name }}"><x-lb-icon name="phone" /></a>
+                <a href="tel:+91{{ $value->mobile }}" class="lp-btn lp-btn--ghost lml-callbtn" title="{{ __('Call') }} +91 {{ $value->mobile }}" aria-label="{{ __('Call :name', ['name' => $value->name]) }}"><x-lb-icon name="phone" /></a>
                 @endif
             </div>
 
             {{-- every action, always visible: upper bar in list view, two rows under the card in card view --}}
-            <div class="lml-ai mobile-actions-scroll" aria-label="Actions for {{ $value->name }}">
+            <div class="lml-ai mobile-actions-scroll" aria-label="{{ __('Actions for :name', ['name' => $value->name]) }}">
                 @if($lmlRowFuture)
                     @include('learner.partials.future-booking-actions', ['isMobile' => true])
                 @else
@@ -301,15 +301,15 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                 @endif
                 @if($lmlDeleted)
                 <div class="mobile-action-item">
-                    <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="action-btn restore-customer" title="Restore learner"><x-lb-icon name="rotate-ccw" /></a>
-                    <span class="mobile-action-label">Restore</span>
+                    <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="action-btn restore-customer" title="{{ __('Restore learner') }}"><x-lb-icon name="rotate-ccw" /></a>
+                    <span class="mobile-action-label">{{ __('Restore') }}</span>
                 </div>
                 @endif
                 @if(($lmlMode ?? 'current') === 'history' && (int) $value->status === 0 && empty($transaction?->refund))
                 @can('has-permission', 'Delete Seat')
                 <div class="mobile-action-item is-danger">
-                    <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" data-permanent="1" class="action-btn delete-permanent-customer" title="Permanently delete learner"><i class="fas fa-trash"></i></a>
-                    <span class="mobile-action-label">Delete</span>
+                    <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" data-permanent="1" class="action-btn delete-permanent-customer" title="{{ __('Permanently delete learner') }}"><i class="fas fa-trash"></i></a>
+                    <span class="mobile-action-label">{{ __('Delete') }}</span>
                 </div>
                 @endcan
                 @endif

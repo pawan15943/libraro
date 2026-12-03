@@ -36,7 +36,7 @@
         <span class="ltx-item-ic {{ $hasRefund ? 'is-bad' : 'is-ok' }}"><x-lb-icon name="arrow-up-right" /></span>
         <span class="ltx-item-t">
             <b>{{ $transactionType }}</b>
-            <small><span>{{ $dateFmt($cardDate) }}</span><span>{{ $transaction['added_by_name'] ?? 'Admin' }}</span></small>
+            <small><span>{{ $dateFmt($cardDate) }}</span><span>{{ $transaction['added_by_name'] ?? __('Admin') }}</span></small>
         </span>
         <span class="ltx-item-r">
             <strong>₹{{ $fmt($transaction['total_paid_amount'] ?? 0) }}</strong>
@@ -48,10 +48,10 @@
     <div class="collapse {{ $isCardOpen ? 'show' : '' }}" id="{{ $collapseId }}">
         <div class="ltx-tx-b">
             <div class="ltx-grid4">
-                <div class="ltx-cell"><span><x-lb-icon name="tag" />Plan price</span><b>₹{{ $fmt($transaction['plan_price'] ?? 0) }}</b></div>
-                <div class="ltx-cell"><span><x-lb-icon name="lock" />Locker</span><b>₹{{ $fmt($transaction['locker_amount'] ?? 0) }}</b></div>
-                <div class="ltx-cell"><span><x-lb-icon name="gift" />Discount</span><b>− ₹{{ $fmt($transaction['discount_amount'] ?? 0) }}</b></div>
-                <div class="ltx-cell"><span><x-lb-icon name="wallet" />Total</span><b>₹{{ $fmt($transaction['total_amount'] ?? 0) }}</b></div>
+                <div class="ltx-cell"><span><x-lb-icon name="tag" />{{ __('Plan price') }}</span><b>₹{{ $fmt($transaction['plan_price'] ?? 0) }}</b></div>
+                <div class="ltx-cell"><span><x-lb-icon name="lock" />{{ __('Locker') }}</span><b>₹{{ $fmt($transaction['locker_amount'] ?? 0) }}</b></div>
+                <div class="ltx-cell"><span><x-lb-icon name="gift" />{{ __('Discount') }}</span><b>− ₹{{ $fmt($transaction['discount_amount'] ?? 0) }}</b></div>
+                <div class="ltx-cell"><span><x-lb-icon name="wallet" />{{ __('Total') }}</span><b>₹{{ $fmt($transaction['total_amount'] ?? 0) }}</b></div>
             </div>
 
             <div class="ltx-receipts">
@@ -61,7 +61,7 @@
                         <div class="ltx-rc-t">
                             <span class="ltx-ref">#{{ ltrim((string) $r['ref'], '#') }}</span>
                             <p>{{ $r['note'] }}</p>
-                            <small>Modified {{ $dateFmt($r['date']) }} · by {{ $r['by'] }}</small>
+                            <small>{{ __('Modified :date · by :name', ['date' => $dateFmt($r['date']), 'name' => $r['by']]) }}</small>
                         </div>
                         <strong class="{{ $r['debit'] ? 'is-bad' : '' }}">{{ $r['debit'] ? '−' : '' }}₹{{ $fmt($r['amount']) }}</strong>
                     </div>
@@ -69,28 +69,28 @@
             </div>
 
             <div class="ltx-sum">
-                <div><span>Final payable</span><b>₹{{ $fmt($transaction['final_payable_amount'] ?? 0) }}</b></div>
-                <div><span>Paid</span><b class="is-ok">₹{{ $fmt($transaction['total_paid_amount'] ?? 0) }}</b></div>
-                <div><span>{{ $isPending ? 'Pending' : 'Advance' }}</span><b class="{{ $isPending ? 'is-bad' : '' }}">₹{{ $isPending ? $fmt($transaction['pending_amount'] ?? 0) : $fmt($transaction['extra_amount'] ?? 0) }}</b></div>
+                <div><span>{{ __('Final payable') }}</span><b>₹{{ $fmt($transaction['final_payable_amount'] ?? 0) }}</b></div>
+                <div><span>{{ __('Paid') }}</span><b class="is-ok">₹{{ $fmt($transaction['total_paid_amount'] ?? 0) }}</b></div>
+                <div><span>{{ $isPending ? __('Pending') : __('Advance') }}</span><b class="{{ $isPending ? 'is-bad' : '' }}">₹{{ $isPending ? $fmt($transaction['pending_amount'] ?? 0) : $fmt($transaction['extra_amount'] ?? 0) }}</b></div>
             </div>
 
             <div class="ltx-actions">
                 @if($receiptUrl)
-                    <a href="{{ $receiptUrl }}" target="_blank" class="ltx-btn"><x-lb-icon name="download" /><span>Receipt</span></a>
+                    <a href="{{ $receiptUrl }}" target="_blank" class="ltx-btn"><x-lb-icon name="download" /><span>{{ __('Receipt') }}</span></a>
                 @else
-                    <span class="ltx-btn is-off"><x-lb-icon name="download" /><span>Receipt</span></span>
+                    <span class="ltx-btn is-off"><x-lb-icon name="download" /><span>{{ __('Receipt') }}</span></span>
                 @endif
 
                 @if(!empty($transaction['id']))
-                    <a href="{{ route('learners.transactions.edit', $transaction['id']) }}" class="ltx-btn"><x-lb-icon name="square-pen" /><span>Edit</span></a>
+                    <a href="{{ route('learners.transactions.edit', $transaction['id']) }}" class="ltx-btn"><x-lb-icon name="square-pen" /><span>{{ __('Edit') }}</span></a>
                 @endif
 
                 @if($deleteUrl)
-                    <form method="POST" action="{{ $deleteUrl }}" onsubmit="return confirm('Are you sure you want to delete this transaction?');">
+                    <form method="POST" action="{{ $deleteUrl }}" onsubmit="return confirm({{ json_encode(__('Are you sure you want to delete this transaction?')) }});">
                         @csrf
                         @method('DELETE')
                         <input type="hidden" name="learner_id" value="{{ $learner->id }}">
-                        <button type="submit" class="ltx-btn ltx-btn--bad"><x-lb-icon name="trash" /><span>Delete</span></button>
+                        <button type="submit" class="ltx-btn ltx-btn--bad"><x-lb-icon name="trash" /><span>{{ __('Delete') }}</span></button>
                     </form>
                 @endif
             </div>

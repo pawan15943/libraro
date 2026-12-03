@@ -64,12 +64,12 @@ class LibraryQuizController extends Controller
             'q.*.correct' => 'required|in:a,b,c,d',
             'q.*.explanation' => 'nullable|string|max:1000',
         ], [
-            'q.required' => 'Add at least one question.',
+            'q.required' => __('Add at least one question.'),
             'q.max' => 'A quiz can have up to ' . Quiz::MAX_QUESTIONS . ' questions.',
-            'q.*.question.required' => 'Every question needs its text.',
-            'q.*.a.required' => 'Every question needs at least options A and B.',
-            'q.*.b.required' => 'Every question needs at least options A and B.',
-            'q.*.correct.required' => 'Choose the correct answer for every question.',
+            'q.*.question.required' => __('Every question needs its text.'),
+            'q.*.a.required' => __('Every question needs at least options A and B.'),
+            'q.*.b.required' => __('Every question needs at least options A and B.'),
+            'q.*.correct.required' => __('Choose the correct answer for every question.'),
         ]);
 
         $names = array_map(fn ($s) => trim((string) $s), $data['subjects']);
@@ -86,7 +86,7 @@ class LibraryQuizController extends Controller
                 $rows[$i]['subject'] = $row['subject'] = $firstNamed;
             }
             if (empty(trim((string) ($row[$row['correct']] ?? '')))) {
-                throw ValidationException::withMessages(['q' => 'Question ' . ($i + 1) . ': the correct answer points to an empty option.']);
+                throw ValidationException::withMessages(['q' => __('Question :num: the correct answer points to an empty option.', ['num' => $i + 1])]);
             }
         }
 
@@ -117,7 +117,7 @@ class LibraryQuizController extends Controller
             return $quiz;
         });
 
-        return redirect()->route('quiz.index')->with('success', $quiz->is_published ? 'Quiz saved and visible to your students.' : 'Quiz saved as a draft.');
+        return redirect()->route('quiz.index')->with('success', $quiz->is_published ? __('Quiz saved and visible to your students.') : __('Quiz saved as a draft.'));
     }
 
     public function toggle(int $id)
@@ -125,13 +125,13 @@ class LibraryQuizController extends Controller
         $quiz = $this->mine($id);
         $quiz->update(['is_published' => ! $quiz->is_published]);
 
-        return back()->with('success', $quiz->is_published ? 'Quiz is now visible to students.' : 'Quiz is hidden from students.');
+        return back()->with('success', $quiz->is_published ? __('Quiz is now visible to students.') : __('Quiz is hidden from students.'));
     }
 
     public function destroy(int $id)
     {
         $this->mine($id)->delete();
 
-        return redirect()->route('quiz.index')->with('success', 'Quiz deleted.');
+        return redirect()->route('quiz.index')->with('success', __('Quiz deleted.'));
     }
 }

@@ -12,7 +12,7 @@
     $isBalance = $type === 'monthly_balance';
     $year = (int) request('year', $year ?? date('Y'));
     $month = (int) request('month', $month ?? date('m'));
-    $periodLabel = $isDaily ? 'Today · ' . now()->format('d M Y') : date('F Y', mktime(0, 0, 0, $month, 1, $year));
+    $periodLabel = $isDaily ? __('Today') . ' · ' . now()->format('d M Y') : date('F Y', mktime(0, 0, 0, $month, 1, $year));
     $keep = ['year' => $year, 'month' => $month, 'per_page' => $perPage ?? 25];
     $txUrl = fn (array $p = []) => route('library.transaction.view', array_merge($keep, $p));
     $inr = fn ($v) => '₹' . number_format((float) $v, 0, '.', ',');
@@ -20,21 +20,21 @@
 
     // [type, label, letter, value, icon, tone]
     $tiles = $isDaily ? [
-        ['today_collection', 'Booking income', 'A', $today_booking_amt, 'trending-up', 'ok'],
-        ['today_other_collection', 'Other income', 'B', $today_other_amt, 'hand-coins', 'violet'],
-        ['today_expense', 'Expenses', 'C', $today_expense, 'trending-down', 'bad'],
-        ['today_refund', 'Refunds', 'D', $today_refund, 'rotate-ccw', 'warn'],
-        ['today_pending', 'Due', 'E', $today_pending, 'clock', 'blue'],
-        ['today_advance', 'Advance received', 'part of A', $today_advance ?? 0, 'wallet', 'teal'],
-        ['today_balance', 'Net revenue', 'A+B+E−C−D', $total_revenue, 'wallet', 'acc'],
+        ['today_collection', __('Booking income'), 'A', $today_booking_amt, 'trending-up', 'ok'],
+        ['today_other_collection', __('Other income'), 'B', $today_other_amt, 'hand-coins', 'violet'],
+        ['today_expense', __('Expenses'), 'C', $today_expense, 'trending-down', 'bad'],
+        ['today_refund', __('Refunds'), 'D', $today_refund, 'rotate-ccw', 'warn'],
+        ['today_pending', __('Due'), 'E', $today_pending, 'clock', 'blue'],
+        ['today_advance', __('Advance received'), __('part of A'), $today_advance ?? 0, 'wallet', 'teal'],
+        ['today_balance', __('Net revenue'), 'A+B+E−C−D', $total_revenue, 'wallet', 'acc'],
     ] : [
-        ['monthly_collection', 'Booking income', 'A', $monthly_income, 'trending-up', 'ok'],
-        ['monthly_other_collection', 'Other income', 'B', $other_total_income, 'hand-coins', 'violet'],
-        ['monthly_expense', 'Expenses', 'C', $monthly_expense, 'trending-down', 'bad'],
-        ['monthly_refund', 'Refunds', 'D', $monthly_refund, 'rotate-ccw', 'warn'],
-        ['monthly_pending', 'Due', 'E', $monthly_pending, 'clock', 'blue'],
-        ['monthly_advance', 'Advance received', 'part of A', $monthly_advance ?? 0, 'wallet', 'teal'],
-        ['monthly_balance', 'Net balance', 'day by day', $monthlyBalance, 'wallet', 'acc'],
+        ['monthly_collection', __('Booking income'), 'A', $monthly_income, 'trending-up', 'ok'],
+        ['monthly_other_collection', __('Other income'), 'B', $other_total_income, 'hand-coins', 'violet'],
+        ['monthly_expense', __('Expenses'), 'C', $monthly_expense, 'trending-down', 'bad'],
+        ['monthly_refund', __('Refunds'), 'D', $monthly_refund, 'rotate-ccw', 'warn'],
+        ['monthly_pending', __('Due'), 'E', $monthly_pending, 'clock', 'blue'],
+        ['monthly_advance', __('Advance received'), __('part of A'), $monthly_advance ?? 0, 'wallet', 'teal'],
+        ['monthly_balance', __('Net balance'), __('day by day'), $monthlyBalance, 'wallet', 'acc'],
     ];
 
     $typeOptions = match (true) {
@@ -62,25 +62,25 @@
     @php $vtActive = collect(request()->except(['page', 'search', 'view']))->filter(fn ($v) => $v !== null && $v !== '')->count(); @endphp
 <header class="lpg-head ltv-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Transactions</span></div>
-            <h1>Transactions</h1>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Transactions') }}</span></div>
+            <h1>{{ __('Transactions') }}</h1>
             <p id="txPeriod">{{ $periodLabel }}</p>
         </div>
         <div class="lpg-head-r ltv-period">
                 @include('partials.view-toggles', ['vt' => ['counts', 'filters'], 'vtActive' => $vtActive])
-            <div class="lpg-seg" role="group" aria-label="Period">
-                <a href="{{ $txUrl(['type' => 'today_collection']) }}" class="lpg-seg-b {{ $isDaily ? 'is-on' : '' }}" data-tx data-period="today"><x-lb-icon name="calendar-check" />Today</a>
-                <a href="{{ $txUrl(['type' => 'monthly_collection']) }}" class="lpg-seg-b {{ $isDaily ? '' : 'is-on' }}" data-tx data-period="month"><x-lb-icon name="calendar-range" />Month</a>
+            <div class="lpg-seg" role="group" aria-label="{{ __('Period') }}">
+                <a href="{{ $txUrl(['type' => 'today_collection']) }}" class="lpg-seg-b {{ $isDaily ? 'is-on' : '' }}" data-tx data-period="today"><x-lb-icon name="calendar-check" />{{ __('Today') }}</a>
+                <a href="{{ $txUrl(['type' => 'monthly_collection']) }}" class="lpg-seg-b {{ $isDaily ? '' : 'is-on' }}" data-tx data-period="month"><x-lb-icon name="calendar-range" />{{ __('Month') }}</a>
             </div>
-            <label class="lpg-field ltv-month" title="Choose month" @if($isDaily) hidden @endif>
+            <label class="lpg-field ltv-month" title="{{ __('Choose month') }}" @if($isDaily) hidden @endif>
                 <x-lb-icon name="calendar-days" />
-                <input type="month" id="txMonth" value="{{ sprintf('%04d-%02d', $year, $month) }}" max="{{ now()->format('Y-m') }}" aria-label="Month">
+                <input type="month" id="txMonth" value="{{ sprintf('%04d-%02d', $year, $month) }}" max="{{ now()->format('Y-m') }}" aria-label="{{ __('Month') }}">
             </label>
         </div>
     </header>
 
     {{-- KPI tiles: each one switches the list below --}}
-    <nav class="ltv-kpis" data-vt="counts" id="txKpis" aria-label="Transaction types">
+    <nav class="ltv-kpis" data-vt="counts" id="txKpis" aria-label="{{ __('Transaction types') }}">
         @foreach($tiles as [$tType, $tLabel, $tLetter, $tValue, $tIcon, $tTone])
             <a href="{{ $txUrl(['type' => $tType]) }}" class="ltv-kpi is-{{ $tTone }} {{ $type === $tType ? 'is-on' : '' }}" data-tx @if($type === $tType) aria-current="true" @endif>
                 <span class="ltv-kpi-top"><x-lb-icon :name="$tIcon" /><em>{{ $tLetter }}</em></span>
@@ -94,37 +94,37 @@
         <div class="lpg-tools ltv-tools">
             <label class="lpg-search">
                 <x-lb-icon name="search" />
-                <input type="search" id="txSearch" placeholder="Search name, seat, Txn ID…" value="{{ request('q') }}" autocomplete="off" enterkeyhint="search">
+                <input type="search" id="txSearch" placeholder="{{ __('Search name, seat, Txn ID…') }}" value="{{ request('q') }}" autocomplete="off" enterkeyhint="search">
                 <span class="ltv-spin" aria-hidden="true"></span>
             </label>
             <div class="ltv-filters {{ $vtActive ? 'vt-on' : '' }}" data-vt="filters" id="txFilters">
                 @if($isExpenseType)
-                    <label class="lpg-field is-select" title="Category">
+                    <label class="lpg-field is-select" title="{{ __('Category') }}">
                         <x-lb-icon name="tag" />
-                        <select name="expense" aria-label="Expense category">
-                            <option value="">All categories</option>
+                        <select name="expense" aria-label="{{ __('Expense category') }}">
+                            <option value="">{{ __('All categories') }}</option>
                             @foreach($expensedata as $expType)
                                 <option value="{{ $expType->name }}" @selected(request('expense') == $expType->name)>{{ $expType->name }}</option>
                             @endforeach
                         </select>
                     </label>
                 @elseif(count($typeOptions) > 1)
-                    <label class="lpg-field is-select" title="Type">
+                    <label class="lpg-field is-select" title="{{ __('Type') }}">
                         <x-lb-icon name="funnel" />
-                        <select name="payment_type" aria-label="Payment type">
-                            <option value="">All types</option>
+                        <select name="payment_type" aria-label="{{ __('Payment type') }}">
+                            <option value="">{{ __('All types') }}</option>
                             @foreach($typeOptions as $opt)
-                                <option value="{{ $opt }}" @selected(request('payment_type') == $opt)>{{ $niceType($opt) }}</option>
+                                <option value="{{ $opt }}" @selected(request('payment_type') == $opt)>{{ __($niceType($opt)) }}</option>
                             @endforeach
                         </select>
                     </label>
                 @endif
                 @unless($isDaily)
-                    <label class="lpg-field ltv-date" title="From"><span>From</span><input type="date" name="from" value="{{ request('from') }}" aria-label="From date"></label>
-                    <label class="lpg-field ltv-date" title="To"><span>To</span><input type="date" name="to" value="{{ request('to') }}" aria-label="To date"></label>
+                    <label class="lpg-field ltv-date" title="{{ __('From') }}"><span>{{ __('From') }}</span><input type="date" name="from" value="{{ request('from') }}" aria-label="{{ __('From date') }}"></label>
+                    <label class="lpg-field ltv-date" title="{{ __('To') }}"><span>{{ __('To') }}</span><input type="date" name="to" value="{{ request('to') }}" aria-label="{{ __('To date') }}"></label>
                 @endunless
                 @if($hasFilter)
-                    <a href="{{ $txUrl(['type' => $type]) }}" class="lpg-ibtn" data-tx data-clear title="Clear filters" aria-label="Clear filters"><x-lb-icon name="x" /></a>
+                    <a href="{{ $txUrl(['type' => $type]) }}" class="lpg-ibtn" data-tx data-clear title="{{ __('Clear filters') }}" aria-label="{{ __('Clear filters') }}"><x-lb-icon name="x" /></a>
                 @endif
             </div>
         </div>
@@ -134,31 +134,31 @@
     @if(!$isBalance)
         <div class="ltv-bar">
             <p>
-                <b>{{ number_format($collection->total()) }}</b> {{ \Illuminate\Support\Str::plural('entry', $collection->total()) }} · {{ $label ?? 'Transactions' }}
+                {!! trans_choice(':num entry|:num entries', $collection->total(), ['num' => '<b>' . e(number_format($collection->total())) . '</b>']) !!} · {{ __($label ?? 'Transactions') }}
                 @if($filteredCr > 0)<span class="ltv-sum is-ok">+{{ $inr($filteredCr) }}</span>@endif
                 @if($filteredDr > 0)<span class="ltv-sum is-bad">−{{ $inr($filteredDr) }}</span>@endif
             </p>
             <div class="ltv-bar-r">
-                <label class="ltv-pp">Show
-                    <select id="txPerPage" aria-label="Rows per page">
+                <label class="ltv-pp">{{ __('Show') }}
+                    <select id="txPerPage" aria-label="{{ __('Rows per page') }}">
                         @foreach([25, 50, 100] as $pp)<option value="{{ $pp }}" @selected($perPage == $pp)>{{ $pp }}</option>@endforeach
                     </select>
                 </label>
                 @if($collection->count())
-                    <button type="button" class="lpg-ibtn ltv-csv" id="txCsv" title="Download this page as CSV" aria-label="Download CSV"><x-lb-icon name="download" /></button>
+                    <button type="button" class="lpg-ibtn ltv-csv" id="txCsv" title="{{ __('Download this page as CSV') }}" aria-label="{{ __('Download CSV') }}"><x-lb-icon name="download" /></button>
                 @endif
             </div>
         </div>
 
         @if($collection->count())
-            <div class="ltv-table" role="table" aria-label="{{ $label ?? 'Transactions' }}">
+            <div class="ltv-table" role="table" aria-label="{{ __($label ?? 'Transactions') }}">
                 <div class="ltv-tr ltv-th" role="row">
-                    <span role="columnheader">Date</span>
-                    <span role="columnheader">Member / item</span>
-                    <span role="columnheader">Type</span>
-                    <span role="columnheader">Txn ID</span>
-                    <span role="columnheader">Note</span>
-                    <span role="columnheader" class="ltv-r">Amount</span>
+                    <span role="columnheader">{{ __('Date') }}</span>
+                    <span role="columnheader">{{ __('Member / item') }}</span>
+                    <span role="columnheader">{{ __('Type') }}</span>
+                    <span role="columnheader">{{ __('Txn ID') }}</span>
+                    <span role="columnheader">{{ __('Note') }}</span>
+                    <span role="columnheader" class="ltv-r">{{ __('Amount') }}</span>
                 </div>
                 @foreach($collection as $row)
                     @php
@@ -171,25 +171,25 @@
                     <div class="ltv-tr" role="row"
                          data-csv="{{ json_encode([$d ? $d->format('d-m-Y') : '', $isExp ? 'Expense' : ($lr->name ?? ''), $seat ?? '', $row->payment_type, $row->transaction_id, $row->particular, ($isCr ? '' : '-') . $row->amount]) }}">
                         <span class="ltv-date-c" role="cell">
-                            <i class="ltv-dir {{ $isCr ? 'is-cr' : 'is-dr' }}" title="{{ $isCr ? 'Money in' : 'Money out' }}"><x-lb-icon name="arrow-up-right" /></i>
+                            <i class="ltv-dir {{ $isCr ? 'is-cr' : 'is-dr' }}" title="{{ $isCr ? __('Money in') : __('Money out') }}"><x-lb-icon name="arrow-up-right" /></i>
                             <span><b>{{ $d ? $d->format('d M') : '—' }}</b><small>{{ $d ? $d->format('D') : '' }}</small></span>
                         </span>
                         <span class="ltv-who" role="cell">
                             @if($isExp)
-                                <b>Library expense</b>
+                                <b>{{ __('Library expense') }}</b>
                             @elseif($lr)
-                                @can('has-permission', 'Learner Transactions')<a href="{{ route('learners.transactions', $lr->id) }}" title="Open {{ $lr->name }}’s transactions"><b>{{ $lr->name }}</b></a>@else<b>{{ $lr->name }}</b>@endcan
-                                @if($seat)<small>Seat {{ $seat }}</small>@endif
+                                @can('has-permission', 'Learner Transactions')<a href="{{ route('learners.transactions', $lr->id) }}" title="{{ __('Open :name’s transactions', ['name' => $lr->name]) }}"><b>{{ $lr->name }}</b></a>@else<b>{{ $lr->name }}</b>@endcan
+                                @if($seat)<small>{{ __('Seat :no', ['no' => $seat]) }}</small>@endif
                             @else
                                 <b>—</b>
                             @endif
                         </span>
-                        <span role="cell"><span class="lpg-tag {{ $typeTone($row->payment_type) }}">{{ $niceType($row->payment_type) }}</span></span>
+                        <span role="cell"><span class="lpg-tag {{ $typeTone($row->payment_type) }}">{{ __($niceType($row->payment_type)) }}</span></span>
                         <span class="ltv-id" role="cell">{{ $row->transaction_id ?: '—' }}</span>
                         @php
                             // advance list: how much of this payment was over the bill; other fees: what they were for
                             $ltvAdv = isset($advanceByTx) ? ($advanceByTx[$row->learner_transaction_id] ?? null) : null;
-                            $ltvNote = $ltvAdv ? '₹' . number_format((float) $ltvAdv, 0, '.', ',') . ' advance · next renewal'
+                            $ltvNote = $ltvAdv ? '₹' . number_format((float) $ltvAdv, 0, '.', ',') . ' ' . __('advance · next renewal')
                                 : (strtoupper((string) $row->payment_type) === 'MISCELLANEOUS' ? otherPaymentTitle($row->payment_type, $row->particular) : $row->particular);
                         @endphp
                         <span class="ltv-note{{ $ltvAdv ? ' is-adv' : '' }}" role="cell" title="{{ $ltvNote }}">{{ $ltvNote ?: '—' }}</span>
@@ -197,26 +197,26 @@
                     </div>
                 @endforeach
                 <div class="ltv-tr ltv-tf" role="row">
-                    <span role="cell">This page</span><span></span><span></span><span></span><span></span>
+                    <span role="cell">{{ __('This page') }}</span><span></span><span></span><span></span><span></span>
                     <span class="ltv-r" role="cell">{{ $inr($collection->getCollection()->sum(fn ($r) => $r->dr_cr === 'Cr' ? $r->amount : -$r->amount)) }}</span>
                 </div>
             </div>
 
             @if($collection->lastPage() > 1)
                 <ul class="lpg-pages">
-                    <li><a href="{{ $collection->previousPageUrl() ?? '#' }}" class="{{ $collection->onFirstPage() ? 'is-off' : '' }}" data-tx aria-label="Previous page"><x-lb-icon name="chevron-left" /></a></li>
+                    <li><a href="{{ $collection->previousPageUrl() ?? '#' }}" class="{{ $collection->onFirstPage() ? 'is-off' : '' }}" data-tx aria-label="{{ __('Previous page') }}"><x-lb-icon name="chevron-left" /></a></li>
                     @for($i = max(1, $collection->currentPage() - 2); $i <= min($collection->lastPage(), $collection->currentPage() + 2); $i++)
                         <li><a href="{{ $collection->url($i) }}" class="{{ $collection->currentPage() == $i ? 'is-on' : '' }}" data-tx @if($collection->currentPage() == $i) aria-current="page" @endif>{{ $i }}</a></li>
                     @endfor
-                    <li><a href="{{ $collection->nextPageUrl() ?? '#' }}" class="{{ $collection->hasMorePages() ? '' : 'is-off' }}" data-tx aria-label="Next page"><x-lb-icon name="chevron-right" /></a></li>
+                    <li><a href="{{ $collection->nextPageUrl() ?? '#' }}" class="{{ $collection->hasMorePages() ? '' : 'is-off' }}" data-tx aria-label="{{ __('Next page') }}"><x-lb-icon name="chevron-right" /></a></li>
                 </ul>
             @endif
         @else
             <div class="lpg-empty">
                 <span><x-lb-icon name="inbox" /></span>
-                <b>No entries {{ $hasFilter ? 'match these filters' : 'for ' . ($isDaily ? 'today' : $periodLabel) }}</b>
-                <p>{{ $hasFilter ? 'Try a different search, type or date range.' : 'Payments, expenses and refunds will show up here as they happen.' }}</p>
-                @if($hasFilter)<a href="{{ $txUrl(['type' => $type]) }}" class="lp-btn lp-btn--ghost" data-tx><x-lb-icon name="x" />Clear filters</a>@endif
+                <b>{{ $hasFilter ? __('No entries match these filters') : ($isDaily ? __('No entries for today') : __('No entries for :period', ['period' => $periodLabel])) }}</b>
+                <p>{{ $hasFilter ? __('Try a different search, type or date range.') : __('Payments, expenses and refunds will show up here as they happen.') }}</p>
+                @if($hasFilter)<a href="{{ $txUrl(['type' => $type]) }}" class="lp-btn lp-btn--ghost" data-tx><x-lb-icon name="x" />{{ __('Clear filters') }}</a>@endif
             </div>
         @endif
     @else
@@ -224,12 +224,12 @@
             $mb = collect($monthly_balance);
             $mbSum = fn ($k) => $mb->sum($k);
         @endphp
-        <div class="ltv-bar"><p><b>{{ $mb->count() }}</b> {{ \Illuminate\Support\Str::plural('day', $mb->count()) }} with entries · {{ $periodLabel }}</p></div>
+        <div class="ltv-bar"><p>{!! trans_choice(':num day with entries|:num days with entries', $mb->count(), ['num' => '<b>' . e($mb->count()) . '</b>']) !!} · {{ $periodLabel }}</p></div>
         @if($mb->count())
             <div class="ltv-scroll">
                 <table class="ltv-mb">
                     <thead>
-                        <tr><th>Date</th><th class="is-ok">Booking +</th><th class="is-violet">Other +</th><th class="is-bad">Expense −</th><th class="is-warn">Refund −</th><th class="is-blue">Due</th><th>Day net</th><th>Running</th></tr>
+                        <tr><th>{{ __('Date') }}</th><th class="is-ok">{{ __('Booking') }} +</th><th class="is-violet">{{ __('Other') }} +</th><th class="is-bad">{{ __('Expense') }} −</th><th class="is-warn">{{ __('Refund') }} −</th><th class="is-blue">{{ __('Due') }}</th><th>{{ __('Day net') }}</th><th>{{ __('Running') }}</th></tr>
                     </thead>
                     <tbody>
                         @foreach($mb as $r)
@@ -247,7 +247,7 @@
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td>Total</td>
+                            <td>{{ __('Total') }}</td>
                             <td>{{ $inr($mbSum('collection')) }}</td><td>{{ $inr($mbSum('other_collection')) }}</td><td>{{ $inr($mbSum('expense')) }}</td>
                             <td>{{ $inr($mbSum('refund')) }}</td><td>{{ $inr($mbSum('pending')) }}</td>
                             <td class="{{ $mbSum('net') >= 0 ? 'is-cr' : 'is-dr' }}">{{ $mbSum('net') < 0 ? '−' : '' }}{{ $inr(abs($mbSum('net'))) }}</td>
@@ -260,8 +260,8 @@
         @else
             <div class="lpg-empty">
                 <span><x-lb-icon name="calendar-x" /></span>
-                <b>No entries in {{ $periodLabel }}</b>
-                <p>Pick another month above.</p>
+                <b>{{ __('No entries in :period', ['period' => $periodLabel]) }}</b>
+                <p>{{ __('Pick another month above.') }}</p>
             </div>
         @endif
     @endif

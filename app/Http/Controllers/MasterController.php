@@ -87,7 +87,7 @@ class MasterController extends Controller
             'max_branches' => 'nullable|integer|min:0',
         ]);
         Subscription::create($validated);
-        return redirect()->back()->with('success', 'Subscription created successfully');
+        return redirect()->back()->with('success', __('Subscription created successfully'));
     }
     public function subscriptionMasterUpdate(Request $request, $id)
     {
@@ -102,7 +102,7 @@ class MasterController extends Controller
         $subscription = Subscription::findOrFail($id);
         $subscription->update($validated);
 
-        return redirect()->route('subscription.master')->with('success', 'Subscription updated successfully.');
+        return redirect()->route('subscription.master')->with('success', __('Subscription updated successfully.'));
     }
     public function subscriptionMasterEdit($id = null){
         $subscription = $id ? Subscription::withTrashed()->find($id) : null;
@@ -163,7 +163,7 @@ class MasterController extends Controller
 
         PermissionCategory::updateOrCreate(['id' => $categoryId], $data);
 
-        return redirect()->route('permission-categories.index')->with('success', 'Permission Category saved successfully.');
+        return redirect()->route('permission-categories.index')->with('success', __('Permission Category saved successfully.'));
     }
 
     public function deleteCategory($categoryId)
@@ -172,7 +172,7 @@ class MasterController extends Controller
         Permission::where('permission_category_id', $categoryId)->update(['permission_category_id' => null]);
         $category->delete();
 
-        return redirect()->route('permission-categories.index')->with('success', 'Permission Category deleted successfully.');
+        return redirect()->route('permission-categories.index')->with('success', __('Permission Category deleted successfully.'));
     }
 
     // ==========================================
@@ -248,7 +248,7 @@ class MasterController extends Controller
         $permission = Permission::findOrFail($permissionId);
         $permission->delete();
 
-        return redirect()->route('permissions')->with('success', 'Permission deleted successfully.');
+        return redirect()->route('permissions')->with('success', __('Permission deleted successfully.'));
     }
     public function deleteSubscriptionPermission(Request $request, $permissionId)
     {
@@ -260,7 +260,7 @@ class MasterController extends Controller
             ->where('permission_id', $permissionId)
             ->delete();
     
-        return redirect()->back()->with('success', 'Permission successfully deleted from the subscription.');
+        return redirect()->back()->with('success', __('Permission successfully deleted from the subscription.'));
     }
     
     public function getPermissions($id)
@@ -268,7 +268,7 @@ class MasterController extends Controller
         $subscription = Subscription::with('permissions')->find($id);
 
         if (!$subscription) {
-            return response()->json(['error' => 'Subscription not found'], 404);
+            return response()->json(['error' => __('Subscription not found')], 404);
         }
 
         $permissions = $subscription->permissions->pluck('id')->toArray();
@@ -286,13 +286,13 @@ class MasterController extends Controller
         $subscription = Subscription::find($request->subscription_id);
 
         if (!$subscription) {
-            return redirect()->back()->withErrors('Subscription not found');
+            return redirect()->back()->withErrors(__('Subscription not found'));
         }
 
         $subscription->permissions()->sync($request->permissions);
           // $subscription = Subscription::findOrFail($request->subscription_id);
             // $subscription->permissions()->attach($permission->id);
-        return redirect()->back()->with('success', 'Permissions assigned/updated successfully.');
+        return redirect()->back()->with('success', __('Permissions assigned/updated successfully.'));
     }
 
     
@@ -330,7 +330,7 @@ class MasterController extends Controller
     {
         $modelClass = $this->resolveMasterModel($request->databasemodel);
         if (!$modelClass) {
-            return response()->json(['error' => true, 'message' => 'Invalid master type.'], 422);
+            return response()->json(['error' => true, 'message' => __('Invalid master type.')], 422);
         }
 
         // Tenant ids come from the session, never from the posted form.
@@ -338,7 +338,7 @@ class MasterController extends Controller
             $request->merge(['library_id' => getLibraryId()]);
         }
         if ($request->filled('branch_id') && !$this->ownsBranch($request->branch_id)) {
-            return response()->json(['error' => true, 'message' => 'You are not allowed to change this branch.'], 403);
+            return response()->json(['error' => true, 'message' => __('You are not allowed to change this branch.')], 403);
         }
 
         $this->validationfunction($request);
@@ -350,7 +350,7 @@ class MasterController extends Controller
         if (in_array($request->databasemodel, ['PlanType', 'Floor'], true) && !$branchRecord) {
             return response()->json([
                 'error' => true,
-                'message' => 'Please set the operating hours and total seats for this branch first.'
+                'message' => __('Please set the operating hours and total seats for this branch first.')
             ], 422);
         }
         if (in_array($request->databasemodel, ['Plan', 'PlanType'], true)
@@ -359,8 +359,8 @@ class MasterController extends Controller
             return response()->json([
                 'error' => true,
                 'message' => $request->databasemodel === 'Plan'
-                    ? 'This plan cannot be edited because active learners are assigned to it.'
-                    : 'This plan type cannot be edited because active learners are assigned to it.'
+                    ? __('This plan cannot be edited because active learners are assigned to it.')
+                    : __('This plan type cannot be edited because active learners are assigned to it.')
             ], 422);
         }
 
@@ -378,7 +378,7 @@ class MasterController extends Controller
            if ($request->slot_hours > $branchRecord->hour) {
                 return response()->json([
                     'error' => true,
-                    'message' => 'Selected hours exceed the library’s available hours.'
+                    'message' => __('Selected hours exceed the library’s available hours.')
                 ]);
             }
 
@@ -388,7 +388,7 @@ class MasterController extends Controller
             if ($libraryWindow && $span && !\App\Services\BranchHoursService::fits($libraryWindow, $span[0], $span[1])) {
                 return response()->json([
                     'error' => true,
-                    'message' => 'This shift is outside library hours (' . \App\Services\BranchHoursService::windowLabel($libraryWindow) . '). Pick a time inside them.'
+                    'message' => __('This shift is outside library hours (:window). Pick a time inside them.', ['window' => \App\Services\BranchHoursService::windowLabel($libraryWindow)])
                 ]);
             }
             
@@ -448,7 +448,7 @@ class MasterController extends Controller
                 if ($totalHours > $branchRecord->hour) {
                     return response()->json([
                         'error' => true,
-                        'message' => 'You can’t add shift timings outside the library’s hours. Please adjust the timing.'
+                        'message' => __('You can’t add shift timings outside the library’s hours. Please adjust the timing.')
                     ]);
                 }
             }
@@ -499,7 +499,7 @@ class MasterController extends Controller
             if ($existingSeats !== null && $existingSeats > $request->seats) {
                 return response()->json([
                     'error' => true,
-                    'message' => 'Once you have created the seats, you can only increase the seat count; decreasing the number of seats is not allowed. Reducing the seat count after some seats have been booked may affect the system\'s functionality.'
+                    'message' => __('Once you have created the seats, you can only increase the seat count; decreasing the number of seats is not allowed. Reducing the seat count after some seats have been booked may affect the system\'s functionality.')
                 ]);
             }
         }
@@ -510,7 +510,7 @@ class MasterController extends Controller
             && $request->hour < getBranchShiftTiming($request->branch_id ?: false)) {
             return response()->json([
                 'error' => true,
-                'message' => 'Branch Operating hour can not be less then shift hour.'
+                'message' => __('Branch Operating hour can not be less then shift hour.')
             ]);
         }
 
@@ -533,7 +533,7 @@ class MasterController extends Controller
             if (($existing_total + $requested_total_seats) > $grand_branch_total) {
                 return response()->json([
                     'error' => true,
-                    'message' => 'Adding or updating this floor exceeds the total allowed seats for this branch. Maximum allowed: ' . $grand_branch_total
+                    'message' => __('Adding or updating this floor exceeds the total allowed seats for this branch. Maximum allowed: :max', ['max' => $grand_branch_total])
                 ]);
             }
 
@@ -550,7 +550,7 @@ class MasterController extends Controller
             if (in_array($request->day_type_id, [10, 11]) && $request->slot_hours != $exist_hour) {
                 return response()->json([
                     'error' => true,
-                    'message' => 'VIP and Reserved shift timing must be equal to Library hours.'
+                    'message' => __('VIP and Reserved shift timing must be equal to Library hours.')
                 ]);
             }
         }
@@ -597,7 +597,7 @@ class MasterController extends Controller
                         ? $modelClass::withoutGlobalScope('branch')->findOrFail($data['id'])
                         : $modelClass::findOrFail($data['id']);
                     if (!$this->ownsMasterRecord($modelInstance)) {
-                        return response()->json(['error' => true, 'message' => 'Record not found.'], 404);
+                        return response()->json(['error' => true, 'message' => __('Record not found.')], 404);
                     }
 
                     $modelInstance->update($data);
@@ -610,7 +610,7 @@ class MasterController extends Controller
 
             return response()->json([
                 'success' => true, 
-                'message' => 'Data Added/Updated successfully',
+                'message' => __('Data Added/Updated successfully'),
                 'plan' => $modelInstance , 
                 'redirect'=>$redirectUrl
             ]);
@@ -643,14 +643,14 @@ class MasterController extends Controller
         }else{
             return response()->json([
                 'error' => true,
-                'message' => 'Please Add Hour'
+                'message' => __('Please Add Hour')
             ], 400);
         }
         
        
         return response()->json([
             'success' => true, 
-            'message' => 'Extend Days Added/Updated successfully',
+            'message' => __('Extend Days Added/Updated successfully'),
             'hour' => $hourData  
         ]);
 
@@ -664,11 +664,11 @@ class MasterController extends Controller
         try {
             $modelClass = $this->resolveMasterModel($request->modeltable);
             if (!$modelClass) {
-                return response()->json(['success' => false, 'message' => 'Invalid master type.'], 422);
+                return response()->json(['success' => false, 'message' => __('Invalid master type.')], 422);
             }
             $data=$modelClass::findOrFail($id);
             if (!$this->ownsMasterRecord($data)) {
-                return response()->json(['success' => false, 'message' => 'Record not found.'], 404);
+                return response()->json(['success' => false, 'message' => __('Record not found.')], 404);
             }
 
             return response()->json([$request->modeltable => $data]);
@@ -729,11 +729,11 @@ class MasterController extends Controller
     {
         $branch = Branch::where('library_id', getLibraryId())->find($id ?: getCurrentBranch());
         if (!$branch) {
-            return redirect()->route('branch.list')->with('error', 'Branch not found.');
+            return redirect()->route('branch.list')->with('error', __('Branch not found.'));
         }
         $hourRow = DB::table('hour')->where('branch_id', $branch->id)->first();
         if (in_array($key, ['seats', 'hour'], true) && !$hourRow) {
-            return redirect()->route('branch.list')->with('error', 'Set up this branch first.');
+            return redirect()->route('branch.list')->with('error', __('Set up this branch first.'));
         }
 
         $longestShift = (float) getBranchShiftTiming($branch->id);
@@ -821,26 +821,26 @@ class MasterController extends Controller
         $modelClass = $this->resolveMasterModel($request->dataTable);
 
         if (!$modelClass) {
-            return response()->json(['status' => 'error', 'message' => 'Invalid model'], 400);
+            return response()->json(['status' => 'error', 'message' => __('Invalid model')], 400);
         }
 
         if ($request->dataTable == 'Hour') {
             $hour = Hour::find($id);
             if ($hour && $this->ownsMasterRecord($hour)) {
                 $hour->update(['extend_days' => null]);
-                return response()->json(['status' => 'success', 'message' => 'Hour successfully updated', 'data_status' => 'updated']);
+                return response()->json(['status' => 'success', 'message' => __('Hour successfully updated'), 'data_status' => 'updated']);
             } else {
-                return response()->json(['status' => 'error', 'message' => 'Hour not found'], 404);
+                return response()->json(['status' => 'error', 'message' => __('Hour not found')], 404);
             }
         } else {
             $data = $modelClass::withTrashed()->find($id);
 
             if ($data && $this->ownsMasterRecord($data)) {
                 if (in_array($request->dataTable, ['Plan', 'PlanType'], true) && $this->hasActiveLearnersForMaster($request->dataTable, (int) $id)) {
-                    return response()->json(['status' => 'error', 'message' => 'Active learners are assigned to this record.'], 422);
+                    return response()->json(['status' => 'error', 'message' => __('Active learners are assigned to this record.')], 422);
                 }
                 if ($request->dataTable === 'Floor' && app(FloorUsageService::class)->hasLearners($data)) {
-                    return response()->json(['status' => 'error', 'message' => FloorUsageService::IN_USE_MESSAGE], 422);
+                    return response()->json(['status' => 'error', 'message' => __(FloorUsageService::IN_USE_MESSAGE)], 422);
                 }
                 if ($data->trashed()) {
                     $data->restore();
@@ -852,11 +852,11 @@ class MasterController extends Controller
 
                 return response()->json([
                     'status' => 'success',
-                    'message' => 'Data successfully ' . $status,
+                    'message' => $status === 'activated' ? __('Data successfully activated') : __('Data successfully deactivated'),
                     'data_status' => $status
                 ]);
             } else {
-                return response()->json(['status' => 'error', 'message' => 'Data not found'], 404);
+                return response()->json(['status' => 'error', 'message' => __('Data not found')], 404);
             }
         }
     }
@@ -868,25 +868,25 @@ class MasterController extends Controller
         $modelClass = $this->resolveMasterModel($table);
 
         if (!$modelClass) {
-            return response()->json(['status' => 'error', 'message' => 'Invalid model'], 400);
+            return response()->json(['status' => 'error', 'message' => __('Invalid model')], 400);
         }
         $data = $modelClass::withTrashed()->find($id);
         if (!$data || !$this->ownsMasterRecord($data)) {
-            return response()->json(['status' => 'error', 'message' => 'Data not found'], 404);
+            return response()->json(['status' => 'error', 'message' => __('Data not found')], 404);
         }
 
         if (in_array($table, ['Plan', 'PlanType'], true) && $this->hasActiveLearnersForMaster($table, (int) $id)) {
             return response()->json([
                 'status' => 'error',
                 'message' => $table === 'Plan'
-                    ? 'This plan cannot be edited, deactivated, or deleted because active learners are assigned to it.'
-                    : 'This plan type cannot be edited, deactivated, or deleted because active learners are assigned to it.'
+                    ? __('This plan cannot be edited, deactivated, or deleted because active learners are assigned to it.')
+                    : __('This plan type cannot be edited, deactivated, or deleted because active learners are assigned to it.')
             ], 422);
         }
 
         // learners sitting on a floor keep it (deactivate shifts seats, delete drops them)
         if ($table === 'Floor' && app(FloorUsageService::class)->hasLearners($data)) {
-            return response()->json(['status' => 'error', 'message' => FloorUsageService::IN_USE_MESSAGE], 422);
+            return response()->json(['status' => 'error', 'message' => __(FloorUsageService::IN_USE_MESSAGE)], 422);
         }
 
         // the open branch and a library's only branch stay (the panel works on them)
@@ -894,7 +894,7 @@ class MasterController extends Controller
             && ((int) getCurrentBranch() === (int) $id || Branch::where('library_id', $data->library_id)->count() <= 1)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'You can\'t delete the branch that is open now or your only branch. Switch to another branch first.'
+                'message' => __('You can\'t delete the branch that is open now or your only branch. Switch to another branch first.')
             ], 422);
         }
 
@@ -903,7 +903,7 @@ class MasterController extends Controller
             if ($this->masterRecordInUse($table, (int) $id)) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'This record is used by learners or bookings, so it cannot be deleted permanently. You can deactivate it instead.'
+                    'message' => __('This record is used by learners or bookings, so it cannot be deleted permanently. You can deactivate it instead.')
                 ], 422);
             }
 
@@ -917,7 +917,7 @@ class MasterController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Data permanently deleted',
+                'message' => __('Data permanently deleted'),
                 'data_status' => 'permanently deleted'
             ]);
         }
@@ -939,7 +939,7 @@ class MasterController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Data successfully ' . $status,
+            'message' => $status === 'activated' ? __('Data successfully activated') : __('Data successfully deactivated'),
             'data_status' => $status
         ]);
     }
@@ -963,7 +963,7 @@ class MasterController extends Controller
             // Only Plan / PlanType / PlanPrice have a duplicate rule; everything else is saved as-is.
             return response()->json([
                 'error' => true,
-                'message' => 'Something went wrong',
+                'message' => __('Something went wrong'),
             ]);
         }
 
@@ -987,7 +987,7 @@ class MasterController extends Controller
             
             $query =Hour::where('branch_id', $request->branch_id);
             if($request->hour <24 && (PlanType::where('day_type_id',1)->value('slot_hours') != $request->hour)){
-                throw new \Exception('Hour Not valid');
+                throw new \Exception(__('Hour Not valid'));
             }
         }else{
             $query = $modelClass::where($check_from_id, $check_to_id)
@@ -1001,7 +1001,7 @@ class MasterController extends Controller
         $existing = $query->count();
 
         if ($existing > 0) {
-            throw new \Exception('Data already exists.');
+            throw new \Exception(__('Data already exists.'));
         }
     }
 
@@ -1026,9 +1026,9 @@ class MasterController extends Controller
                 'slot_hours' => 'required', 
                 'branch_id' => ['required','not_in:0'],
             ], [
-                'custom_plan_type.required_if' => 'Please enter the custom shift name.',
-                'start_time.regex' => 'Please select a valid start time.',
-                'end_time.regex' => 'Please select a valid end time.',
+                'custom_plan_type.required_if' => __('Please enter the custom shift name.'),
+                'start_time.regex' => __('Please select a valid start time.'),
+                'end_time.regex' => __('Please select a valid end time.'),
             ]);
              $request->merge([
                 'start_time' => $request->start_time === '00:00' ? '24:00' : $request->start_time,
@@ -1088,10 +1088,10 @@ class MasterController extends Controller
                 'to_seat'    => 'required|integer|min:1|gte:from_seat',
                 'branch_id'  => ['required', 'not_in:0'],
             ], [
-                'floor_no.required' => 'Floor number is required.',
-                'from_seat.required' => 'From Seat is required.',
-                'to_seat.required' => 'To Seat is required.',
-                'to_seat.gte' => 'To Seat must be greater than or equal to From Seat.',
+                'floor_no.required' => __('Floor number is required.'),
+                'from_seat.required' => __('From Seat is required.'),
+                'to_seat.required' => __('To Seat is required.'),
+                'to_seat.gte' => __('To Seat must be greater than or equal to From Seat.'),
             ]);
         }
     }
@@ -1113,7 +1113,7 @@ class MasterController extends Controller
         $feature = Feature::findOrFail($id);
         $feature->delete();
 
-        return redirect()->route('feature.create')->with('success', 'Feature deleted successfully!');
+        return redirect()->route('feature.create')->with('success', __('Feature deleted successfully!'));
     }
    
     public function storeFeature(Request $request, $id = null)
@@ -1323,14 +1323,15 @@ class MasterController extends Controller
 
     public function toggleFeature()
     {
-        Gate::authorize('has-permission', self::PERMISSION_MANAGE_FEATURE_TOGGLES);
+        // plan permission, or the owner of a Simple start library (App\Support\FeatureToggles::canManage)
+        abort_unless(\App\Support\FeatureToggles::canManage(), 403);
 
         return $this->customManagementPage('toggles');
     }
 
     public function updateHidefield(Request $request)
     {
-        Gate::authorize('has-permission', self::PERMISSION_MANAGE_FEATURE_TOGGLES);
+        abort_unless(\App\Support\FeatureToggles::canManage(), 403);
 
         $branch = Branch::where('id', getCurrentBranch())->first();
 
@@ -1341,10 +1342,10 @@ class MasterController extends Controller
             $branch->save();
             \App\Support\FeatureToggles::flush();
 
-            return response()->json(['status' => true, 'message' => 'Saved', 'hidden' => $hidden]);
+            return response()->json(['status' => true, 'message' => __('Saved'), 'hidden' => $hidden]);
         }
 
-        return response()->json(['status' => false, 'message' => 'Branch not found'], 404);
+        return response()->json(['status' => false, 'message' => __('Branch not found')], 404);
     }
 
     public function deletePlanType(Request $request)
@@ -1357,7 +1358,7 @@ class MasterController extends Controller
         if (!$planType) {
             return response()->json([
                 'status' => false,
-                'message' => 'Shift not found'
+                'message' => __('Shift not found')
             ]);
         }
 
@@ -1367,7 +1368,7 @@ class MasterController extends Controller
         if (!empty($request->id) && $exists) {
             return response()->json([
                 'error' => true,
-                'message' => 'This plan type cannot be deleted because one or more learners are currently enrolled in it. Please remove or reassign the learners before deleting this plan type.'
+                'message' => __('This plan type cannot be deleted because one or more learners are currently enrolled in it. Please remove or reassign the learners before deleting this plan type.')
             ], 422);
         }
 
@@ -1382,14 +1383,14 @@ class MasterController extends Controller
 
             return response()->json([
                 'status' => true,
-                'message' => 'Shift deleted successfully'
+                'message' => __('Shift deleted successfully')
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
 
             return response()->json([
                 'status' => false,
-                'message' => 'Failed to delete shift'
+                'message' => __('Failed to delete shift')
             ], 500);
         }
 
@@ -1405,7 +1406,9 @@ class MasterController extends Controller
     {
         $mode = (string) $request->input('booking_mode', PlanType::MODE_FIXED);
         $templateModes = array_merge(PlanType::TIMED_TEMPLATE_MODES, [PlanType::MODE_FLEXIBLE]);
-        if ((string) $request->day_type_id !== '0' || !in_array($mode, $templateModes, true)) {
+        // Advanced shifts switched off (More features): a NEW shift is fixed timing; an existing one keeps its mode
+        $advancedOff = \App\Support\FeatureToggles::hidden('adv_shifts') && !$request->filled('id');
+        if ($advancedOff || (string) $request->day_type_id !== '0' || !in_array($mode, $templateModes, true)) {
             $request->merge(['booking_mode' => PlanType::MODE_FIXED]);
             return null;
         }
@@ -1416,14 +1419,14 @@ class MasterController extends Controller
         $start = $toMinutes($request->start_time);
         $end = $toMinutes($request->end_time);
         if ($start === null || $end === null) {
-            return 'Enter the time range this shift can be booked in.';
+            return __('Enter the time range this shift can be booked in.');
         }
         $windowMinutes = $end > $start ? $end - $start : $end + 1440 - $start;
 
         if (in_array($mode, [PlanType::MODE_DURATION, PlanType::MODE_FLEXIBLE], true)) {
             $hours = (float) $request->input('duration_hours');
             if ($hours <= 0 || $hours * 60 > $windowMinutes) {
-                return 'Shift hours must be more than 0 and fit inside the selected time range.';
+                return __('Shift hours must be more than 0 and fit inside the selected time range.');
             }
             $request->merge(['slot_hours' => rtrim(rtrim(number_format($hours, 2, '.', ''), '0'), '.')]);
         } else {
@@ -1644,7 +1647,7 @@ class MasterController extends Controller
         $cmExpenses = Expense::withTrashed()->orderBy('name')->get();
         $cmExams = Exam::withTrashed()->orderBy('name')->get();
 
-        $canManageToggles = Gate::allows('has-permission', self::PERMISSION_MANAGE_FEATURE_TOGGLES);
+        $canManageToggles = \App\Support\FeatureToggles::canManage();
         $toggleFeatures = $canManageToggles ? DB::table('toggle_features')->orderBy('category')->orderBy('id')->get()->groupBy('category') : collect();
         $hiddenFields = [];
         if ($canManageToggles && $branchId) {

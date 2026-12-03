@@ -1,19 +1,20 @@
 $(document).ready(function () {
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     // Custom validator methods
     $.validator.addMethod("filesize", function (value, element, param) {
         return this.optional(element) || (element.files[0].size <= param);
-    }, "File size must be less than {0}.");
+    }, T("File size must be less than {0}."));
 
     $.validator.addMethod("extension", function (value, element, param) {
         const allowedExtensions = param.split('|');
         const fileExtension = value.split('.').pop().toLowerCase();
         return this.optional(element) || allowedExtensions.includes(fileExtension);
-    }, "Invalid file type. Only {0} are allowed.");
+    }, T("Invalid file type. Only {0} are allowed."));
 
     $.validator.addMethod("regex", function (value, element, regexpr) {
         return regexpr.test(value);
-    }, "Invalid format.");
+    }, T("Invalid format."));
 
     // Function to initialize validation for a specific form
     function initializeValidation(form) {
@@ -34,7 +35,7 @@ $(document).ready(function () {
             ignore: ".no-validate",
             submitHandler: function (form) {
                 if ($(form).valid()) {
-                    alert("Form successfully submitted!");
+                    alert(T("Form successfully submitted!"));
                     form.submit(); // Submit only the valid form
                 }
             }
@@ -44,7 +45,7 @@ $(document).ready(function () {
             {
                 type: 'input[type="text"]',
                 rules: { required: true, minlength: 2 },
-                messages: { required: "This field is required.", minlength: "Enter at least 2 characters." }
+                messages: { required: T("This field is required."), minlength: T("Enter at least 2 characters.") }
             },
             {
                 type: 'input[type="email"]',
@@ -54,40 +55,40 @@ $(document).ready(function () {
                     regex: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i
                 },
                 messages: {
-                    required: "This field is required.",
-                    email: "Enter a valid email address.",
-                    regex: "Email must contain '@' and end with a valid domain."
+                    required: T("This field is required."),
+                    email: T("Enter a valid email address."),
+                    regex: T("Email must contain '@' and end with a valid domain.")
                 }
             },
             {
                 type: 'input[type="number"]',
                 rules: { required: true, number: true, min: 1 },
-                messages: { required: "This field is required.", number: "Enter a valid number.", min: "Value must be greater than 0." }
+                messages: { required: T("This field is required."), number: T("Enter a valid number."), min: T("Value must be greater than 0.") }
             },
             {
                 type: 'select',
                 rules: { required: true },
-                messages: { required: "Please select an option." }
+                messages: { required: T("Please select an option.") }
             },
             {
                 type: 'textarea',
                 rules: { required: true, minlength: 10 },
-                messages: { required: "This field is required.", minlength: "Enter at least 10 characters." }
+                messages: { required: T("This field is required."), minlength: T("Enter at least 10 characters.") }
             },
             {
                 type: 'input[type="checkbox"]',
                 rules: { required: true },
-                messages: { required: "You must agree to the terms." }
+                messages: { required: T("You must agree to the terms.") }
             },
             {
                 type: 'input[type="radio"]',
                 rules: { required: true },
-                messages: { required: "Please select an option." }
+                messages: { required: T("Please select an option.") }
             },
             {
                 type: 'input[type="date"]',
                 rules: { required: true, date: true },
-                messages: { required: "Please select a date.", date: "Enter a valid date." }
+                messages: { required: T("Please select a date."), date: T("Enter a valid date.") }
             },
             {
                 type: 'input[type="file"]',
@@ -97,15 +98,15 @@ $(document).ready(function () {
                     filesize: 5242880
                 },
                 messages: {
-                    required: "Please upload a file.",
-                    extension: "Jpg,png & webp files are allowed.",
-                    filesize: "File size must be less than 5MB."
+                    required: T("Please upload a file."),
+                    extension: T("Jpg,png & webp files are allowed."),
+                    filesize: T("File size must be less than 5MB.")
                 }
             },
             {
                 type: 'input[type="password"]',
                 rules: { required: true, minlength: 6 },
-                messages: { required: "Password is required.", minlength: "Password must be at least 6 characters long." }
+                messages: { required: T("Password is required."), minlength: T("Password must be at least 6 characters long.") }
             }
         ];
 
@@ -125,8 +126,8 @@ $(document).ready(function () {
                 required: true,
                 equalTo: $(form).find('input[type="password"]'),
                 messages: {
-                    required: "Please confirm your password.",
-                    equalTo: "Passwords do not match."
+                    required: T("Please confirm your password."),
+                    equalTo: T("Passwords do not match.")
                 }
             });
         });

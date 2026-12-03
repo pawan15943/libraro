@@ -107,8 +107,8 @@
 
 <div class="row">
     <div class="col-lg-12 text-end">
-        <a href="{{route('notifications.settings')}}" class="btn btn-primary export" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Notification Settings"><i class="fa-solid fa-cog"></i></a>
-        <a href="{{route('notifications.subscription')}}" class="btn btn-primary export" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="Buy More Messages"><i class="fa-solid fa-bag-shopping"></i></a>
+        <a href="{{route('notifications.settings')}}" class="btn btn-primary export" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Notification Settings') }}"><i class="fa-solid fa-cog"></i></a>
+        <a href="{{route('notifications.subscription')}}" class="btn btn-primary export" data-bs-placement="bottom" data-bs-toggle="tooltip" data-bs-title="{{ __('Buy More Messages') }}"><i class="fa-solid fa-bag-shopping"></i></a>
     </div>
 </div>
 
@@ -119,14 +119,14 @@
             @if(wabaNotificationActive())
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="whatsapp-tab" data-bs-toggle="tab" data-bs-target="#whatsapp" type="button">
-                    WhatsApp Dashboard
+                    {{ __('WhatsApp Dashboard') }}
                 </button>
             </li>
             @endif
             @if(textNotificationActive())
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="sms-tab" data-bs-toggle="tab" data-bs-target="#sms" type="button">
-                    Text Message Dashboard
+                    {{ __('Text Message Dashboard') }}
                 </button>
             </li>
             @endif
@@ -157,7 +157,7 @@
                     <div class="col-md-4">
                         <div class="stat-card">
                             <div class="card-body text-center">
-                                <p class="stat-label mb-2">Total Messages Purchased</p>
+                                <p class="stat-label mb-2">{{ __('Total Messages Purchased') }}</p>
                                 <h2 class="stat-value text-dark">{{$wabaRemaining+$wabaUsed}}</h2>
                                 <span class="badge bg-primary-subtle text-primary percentage-badge">0</span>
                             </div>
@@ -166,7 +166,7 @@
                     <div class="col-md-4">
                         <div class="stat-card">
                             <div class="card-body text-center">
-                                <p class="stat-label mb-2">Utilized</p>
+                                <p class="stat-label mb-2">{{ __('Utilized') }}</p>
                                 <h2 class="stat-value text-primary">{{$wabaUsed}}</h2>
                                 <span class="badge bg-primary-subtle text-primary percentage-badge">{{ number_format($wabapercentage, 2) }}%</span>
                             </div>
@@ -175,7 +175,7 @@
                     <div class="col-md-4">
                         <div class="stat-card">
                             <div class="card-body text-center">
-                                <p class="stat-label mb-2">Remaining</p>
+                                <p class="stat-label mb-2">{{ __('Remaining') }}</p>
                                 <h2 class="stat-value text-success">{{$wabaRemaining}}</h2>
                                 <span class="badge bg-success-subtle text-success percentage-badge">{{ number_format($wabapercentageRem, 2) }}%</span>
                             </div>
@@ -188,13 +188,13 @@
                     <table class="table table-hover align-middle">
                         <thead class="table-light">
                             <tr>
-                                <th>Unique ID</th>
-                                <th>Status</th>
-                                <th>Message</th>
-                                <th>Sent At</th>
-                                <th>Delivery</th>
-                                <th>Seat No</th>
-                                <th>Activity</th>
+                                <th>{{ __('Unique ID') }}</th>
+                                <th>{{ __('Status') }}</th>
+                                <th>{{ __('Message') }}</th>
+                                <th>{{ __('Sent At') }}</th>
+                                <th>{{ __('Delivery') }}</th>
+                                <th>{{ __('Seat No') }}</th>
+                                <th>{{ __('Activity') }}</th>
                             </tr>
                         </thead>
 
@@ -241,7 +241,7 @@
                             @empty
                             <tr>
                                 <td colspan="7" class="text-center text-muted p-4">
-                                    No WhatsApp logs found.
+                                    {{ __('No WhatsApp logs found.') }}
                                 </td>
                             </tr>
                             @endforelse
@@ -258,7 +258,7 @@
                     <div class="col-md-4">
                         <div class="stat-card">
                             <div class="card-body text-center">
-                                <p class="stat-label mb-2">Total Messages Purchased</p>
+                                <p class="stat-label mb-2">{{ __('Total Messages Purchased') }}</p>
                                 <h2 class="stat-value text-dark">{{$textRemaining+$textUsed}}</h2>
                                 <span class="badge bg-primary-subtle text-primary percentage-badge">0</span>
                             </div>
@@ -267,7 +267,7 @@
                     <div class="col-md-4">
                         <div class="stat-card">
                             <div class="card-body text-center">
-                                <p class="stat-label mb-2">Utilized</p>
+                                <p class="stat-label mb-2">{{ __('Utilized') }}</p>
                                 <h2 class="stat-value text-primary">{{$textUsed}}</h2>
                                 <span class="badge bg-primary-subtle text-primary percentage-badge">{{ number_format($textPercentage, 2) }}%</span>
                             </div>
@@ -276,7 +276,7 @@
                     <div class="col-md-4">
                         <div class="stat-card">
                             <div class="card-body text-center">
-                                <p class="stat-label mb-2">Remaining</p>
+                                <p class="stat-label mb-2">{{ __('Remaining') }}</p>
                                 <h2 class="stat-value text-success">{{$textRemaining}}</h2>
                                 <span class="badge bg-success-subtle text-success percentage-badge">{{ number_format($textPerRemain, 2) }}%</span>
                             </div>
@@ -289,13 +289,13 @@
                     <table class="table table-hover align-middle">
                         <thead class="table-light">
                             <tr>
-                                <th>Unique ID</th>
-                                <th>Status</th>
-                                <th>Message</th>
-                                <th>Sent At</th>
-                                <th>Delivery</th>
-                                <th>Seat No</th>
-                                <th>Activity</th>
+                                <th>{{ __('Unique ID') }}</th>
+                                <th>{{ __('Status') }}</th>
+                                <th>{{ __('Message') }}</th>
+                                <th>{{ __('Sent At') }}</th>
+                                <th>{{ __('Delivery') }}</th>
+                                <th>{{ __('Seat No') }}</th>
+                                <th>{{ __('Activity') }}</th>
                             </tr>
                         </thead>
 
@@ -339,7 +339,7 @@
                             @empty
                             <tr>
                                 <td colspan="7" class="text-center text-muted p-4">
-                                    No SMS logs found.
+                                    {{ __('No SMS logs found.') }}
                                 </td>
                             </tr>
                             @endforelse

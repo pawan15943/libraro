@@ -7,6 +7,7 @@
     if (!$) return;
     var $m = $('#seatAllotmentModal2.lsd');
     if (!$m.length) return;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     var SPRITE = (function () {
         var u = document.querySelector('use[href*="lb-icons.svg"]');
@@ -42,7 +43,7 @@
     function loading(on) { $m.toggleClass('is-loading', !!on); }
     function reset() {
         loading(true);
-        $m.find('[data-lsd="title"]').text('Seat');
+        $m.find('[data-lsd="title"]').text(T('Seat'));
         $m.find('[data-lsd="kind"]').html('&nbsp;');
         $m.find('[data-lsd="bday"], [data-lsd="docsWrap"], [data-lsd="txWrap"], [data-lsd="wa"], [data-lsd="alltx"], [data-lsd="full"], [data-lsd="duebar"]').prop('hidden', true);
         $m.find('[data-lsd="groups"], [data-lsd="pills"], [data-lsd="docs"], [data-lsd="tx"]').empty();
@@ -76,20 +77,20 @@
         var $dueBar = $m.find('[data-lsd="duebar"]').prop('hidden', !(due > 0));
         if (due > 0) {
             $dueBar.find('[data-lsd="dueAmt"]').text(money(due));
-            $dueBar.find('[data-lsd="dueWhen"]').text(has(d.due_date) ? ' · due ' + fmtDate(d.due_date) : '');
+            $dueBar.find('[data-lsd="dueWhen"]').text(has(d.due_date) ? ' · ' + T('due :date', { date: fmtDate(d.due_date) }) : '');
             $dueBar.find('[data-lsd="dueBtn"]').attr({ 'data-id': d.learner_id || d.id || '', 'data-learnerdetail': d.learner_detail_id || '' });
         }
 
-        $m.find('[data-lsd="title"]').text(general ? 'General seat' : 'Seat ' + (has(d.multi_seats) ? d.multi_seats : seatShort));
+        $m.find('[data-lsd="title"]').text(general ? T('General seat') : T('Seat :no', { no: has(d.multi_seats) ? d.multi_seats : seatShort }));
         // A multi-shift booking lists all its shifts
-        $m.find('[data-lsd="kind"]').text(has(d.multi_shifts) ? d.multi_count + ' shifts · ' + d.multi_shifts : ([d.plan_type_name, (d.start_time && d.end_time) ? d.start_time + ' – ' + d.end_time : ''].filter(has).join(' · ') || ($m.attr('data-branch') || '')));
+        $m.find('[data-lsd="kind"]').text(has(d.multi_shifts) ? T(':num shifts', { num: d.multi_count }) + ' · ' + d.multi_shifts : ([d.plan_type_name, (d.start_time && d.end_time) ? d.start_time + ' – ' + d.end_time : ''].filter(has).join(' · ') || ($m.attr('data-branch') || '')));
 
         // birthday
         var dob = dateOf(d.dob), today = new Date();
         var bday = !hideDob && dob && dob.getDate() === today.getDate() && dob.getMonth() === today.getMonth();
         if (bday) {
             var msg = 'Happy birthday ' + first + '! Wishing you a great year and success in your studies. — Team ' + ($m.attr('data-branch') || 'Libraro');
-            $m.find('[data-lsd="bdayTitle"]').text(first + "'s birthday today!");
+            $m.find('[data-lsd="bdayTitle"]').text(T(':name\'s birthday today!', { name: first }));
             $m.find('[data-lsd="bdayLink"]').attr('href', 'https://wa.me/91' + mob + '?text=' + encodeURIComponent(msg)).toggleClass('is-off', !mob);
             $m.find('[data-lsd="bday"]').prop('hidden', false);
         }
@@ -97,25 +98,25 @@
         // member card
         var photo = asset(d.profile_picture);
         var $av = $m.find('[data-lsd="avatar"]').removeClass('is-due is-ext').addClass(due > 0 ? 'is-due' : (ext ? 'is-ext' : ''));
-        $av.html(photo ? '<a href="' + esc(photo) + '" class="view-image" aria-label="View photo"><img src="' + esc(photo) + '" alt=""></a>' : '<span>' + esc(initials(d.name)) + '</span>');
+        $av.html(photo ? '<a href="' + esc(photo) + '" class="view-image" aria-label="' + esc(T('View photo')) + '"><img src="' + esc(photo) + '" alt=""></a>' : '<span>' + esc(initials(d.name)) + '</span>');
         $m.find('[data-lsd="name"]').text(d.name || '—');
         $m.find('[data-lsd="uid"]').text(d.learner_no || '—');
-        var pills = '<span class="lsd-pill is-' + st.tone + '">' + esc(st.text) + '</span>';
-        if (due > 0) pills += '<span class="lsd-pill is-bad"><i class="lsd-blink"></i>Fee due ' + money(due) + '</span>';
-        if (adv > 0) pills += '<span class="lsd-pill is-adv">' + ic('wallet') + 'Advance ' + money(adv) + '</span>';
+        var pills = '<span class="lsd-pill is-' + st.tone + '">' + esc(T(st.text)) + '</span>';
+        if (due > 0) pills += '<span class="lsd-pill is-bad"><i class="lsd-blink"></i>' + T('Fee due :amount', { amount: money(due) }) + '</span>';
+        if (adv > 0) pills += '<span class="lsd-pill is-adv">' + ic('wallet') + T('Advance :amount', { amount: money(adv) }) + '</span>';
         if (d.overdue) pills += '<span class="lsd-pill is-bad">' + esc(d.overdue) + '</span>';
-        if (ext && st.text.toLowerCase().indexOf('extension') === -1) pills += '<span class="lsd-pill is-warn"><i class="lsd-blink lsd-blink--amb"></i>Extension due</span>';
+        if (ext && st.text.toLowerCase().indexOf('extension') === -1 && st.text.indexOf(T('Extension')) === -1) pills += '<span class="lsd-pill is-warn"><i class="lsd-blink lsd-blink--amb"></i>' + T('Extension due') + '</span>';
         $m.find('[data-lsd="pills"]').html(pills);
         if (mob) $m.find('[data-lsd="wa"]').attr('href', 'https://wa.me/91' + mob).prop('hidden', false);
 
         // plan used
         var left = parseInt(d.diff_in_days, 10), used = Math.max(0, parseInt(d.days_since_start, 10) || 0);
         var pct = 0, leftTxt = '—';
-        if (nonExp) { pct = 100; leftTxt = 'No expiry'; }
+        if (nonExp) { pct = 100; leftTxt = T('No expiry'); }
         else if (!isNaN(left) && left !== 999) {
             var total = used + Math.max(0, left);
             pct = total > 0 ? Math.min(100, Math.round(used / total * 100)) : 100;
-            leftTxt = left > 0 ? left + (left === 1 ? ' day left' : ' days left') : (left === 0 ? 'Ends today' : 'Ended ' + Math.abs(left) + ' days ago');
+            leftTxt = left > 0 ? T(left === 1 ? ':num day left' : ':num days left', { num: left }) : (left === 0 ? T('Ends today') : T('Ended :num days ago', { num: Math.abs(left) }));
             if (left < 0) pct = 100;
         }
         $m.find('[data-lsd="left"]').text(leftTxt);
@@ -123,38 +124,38 @@
         requestAnimationFrame(function () { requestAnimationFrame(function () { $m.find('[data-lsd="bar"]').css('width', pct + '%'); }); });
 
         // detail groups
-        var mode = +d.payment_mode === 1 ? 'Online' : (+d.payment_mode === 2 ? 'Offline' : 'Pay later');
+        var mode = T(+d.payment_mode === 1 ? 'Online' : (+d.payment_mode === 2 ? 'Offline' : 'Pay later'));
         var fee = parseFloat(d.plan_price_id);
-        var paidTxt = +d.is_paid === 1 ? 'Paid' : 'Not paid';
+        var paidTxt = T(+d.is_paid === 1 ? 'Paid' : 'Not paid');
         var lt = d.latest_transaction || null;
         // Multi-shift booking: every shift (seat, timing, fee); see docs/ADVANCED_SHIFTS.md
         var shifts = Array.isArray(d.shifts) && d.shifts.length > 1 ? d.shifts : null;
         var seatsTxt = shifts && has(d.multi_seats) ? d.multi_seats : seatShort;
-        var shiftRows = shifts ? shifts.map(function (s, i) { return ['Shift ' + (i + 1), [s.shift, s.time, 'Seat ' + s.seat, money(s.price)].filter(has).join(' · ')]; }) : null;
+        var shiftRows = shifts ? shifts.map(function (s, i) { return [T('Shift :num', { num: i + 1 }), [s.shift, s.time, T('Seat :no', { no: s.seat }), money(s.price)].filter(has).join(' · ')]; }) : null;
         var groups = [
             {
-                key: 'b', title: 'Booking', icon: 'armchair', tone: 'acc',
-                sub: [general ? 'General seat' : 'Seat ' + seatsTxt, shifts ? shifts.length + ' shifts' : d.plan_type_name, d.plan_name].filter(has).join(' · '),
+                key: 'b', title: T('Booking'), icon: 'armchair', tone: 'acc',
+                sub: [general ? T('General seat') : T('Seat :no', { no: seatsTxt }), shifts ? T(':num shifts', { num: shifts.length }) : d.plan_type_name, d.plan_name].filter(has).join(' · '),
                 rows: [
-                    ['Seat', general ? 'General (no fixed seat)' : 'Seat ' + seatsTxt]
+                    ['Seat', general ? T('General (no fixed seat)') : T('Seat :no', { no: seatsTxt })]
                 ].concat(shiftRows || [
                     ['Shift', d.plan_type_name],
-                    ['Timing', (d.start_time && d.end_time) ? d.start_time + ' – ' + d.end_time + (has(d.hours) ? ' · ' + d.hours + ' hrs' : '') : (has(d.hours) ? d.hours + ' hrs' : '')]
+                    ['Timing', (d.start_time && d.end_time) ? d.start_time + ' – ' + d.end_time + (has(d.hours) ? ' · ' + T(':num hrs', { num: d.hours }) : '') : (has(d.hours) ? T(':num hrs', { num: d.hours }) : '')]
                 ]).concat([
                     ['Plan', d.plan_name],
                     ['Start date', fmtDate(d.plan_start_date)],
-                    ['Valid till', +d.frozen_status === 1 ? 'Frozen' : (nonExp ? 'No expiry' : fmtDate(d.plan_end_date))],
+                    ['Valid till', +d.frozen_status === 1 ? T('Frozen') : (nonExp ? T('No expiry') : fmtDate(d.plan_end_date))],
                     ['Joined on', fmtDate(d.join_date)]
                 ])
             },
             {
-                key: 'p', title: 'Payment', icon: 'wallet', tone: 'ok',
-                sub: due > 0 ? money(due) + ' due' + (isNaN(fee) ? '' : ' of ' + money(fee)) : (adv > 0 ? money(adv) + ' advance · ' : '') + (isNaN(fee) ? paidTxt : (+d.is_paid === 1 ? 'Fully paid · ' : '') + money(fee) + ' · ' + mode),
+                key: 'p', title: T('Payment'), icon: 'wallet', tone: 'ok',
+                sub: due > 0 ? (isNaN(fee) ? T(':amount due', { amount: money(due) }) : T(':amount due of :fee', { amount: money(due), fee: money(fee) })) : (adv > 0 ? T(':amount advance', { amount: money(adv) }) + ' · ' : '') + (isNaN(fee) ? paidTxt : (+d.is_paid === 1 ? T('Fully paid') + ' · ' : '') + money(fee) + ' · ' + mode),
                 rows: [
                     ['Plan fee', isNaN(fee) ? '—' : money(fee)],
                     ['Payment mode', mode],
                     ['Status', paidTxt, +d.is_paid === 1 ? 'ok' : 'bad'],
-                    due > 0 ? ['Due', money(due), 'bad'] : (adv > 0 ? ['Advance', money(adv) + ' · next renewal', 'adv'] : ['Balance', +d.is_paid === 1 ? 'All paid' : '—', +d.is_paid === 1 ? 'ok' : '']),
+                    due > 0 ? ['Due', money(due), 'bad'] : (adv > 0 ? ['Advance', money(adv) + ' · ' + T('next renewal'), 'adv'] : ['Balance', +d.is_paid === 1 ? T('All paid') : '—', +d.is_paid === 1 ? 'ok' : '']),
                     lt && has(lt.paid_date) ? ['Last paid on', fmtDate(lt.paid_date)] : null,
                     lt && has(lt.transaction_id) ? ['Transaction ID', lt.transaction_id] : null
                 ]
@@ -164,7 +165,7 @@
         var gh = '';
         groups.forEach(function (g) {
             var rows = g.rows.filter(Boolean).map(function (r) {
-                return '<div class="lsd-row"><span>' + esc(r[0]) + '</span><b' + (r[2] ? ' class="is-' + r[2] + '"' : '') + '>' + esc(has(r[1]) ? r[1] : '—') + '</b></div>';
+                return '<div class="lsd-row"><span>' + esc(T(r[0])) + '</span><b' + (r[2] ? ' class="is-' + r[2] + '"' : '') + '>' + esc(has(r[1]) ? r[1] : '—') + '</b></div>';
             }).join('');
             gh += '<div class="lsd-group" data-g="' + g.key + '">' +
                 '<button type="button" class="lsd-group-h" aria-expanded="false">' +
@@ -178,18 +179,18 @@
         // documents (only what the learner record already has)
         var docs = [];
         if (has(d.id_proof_file)) {
-            var proofName = +d.id_proof_name === 1 ? 'Aadhaar card' : (+d.id_proof_name === 2 ? 'Driving licence' : 'ID proof');
+            var proofName = T(+d.id_proof_name === 1 ? 'Aadhaar card' : (+d.id_proof_name === 2 ? 'Driving licence' : 'ID proof'));
             docs.push({ name: proofName, url: asset(d.id_proof_file) });
         }
         if (docs.length) {
-            $m.find('[data-lsd="docsCount"]').text('· ' + docs.length + (docs.length === 1 ? ' file' : ' files'));
+            $m.find('[data-lsd="docsCount"]').text('· ' + T(docs.length === 1 ? ':num file' : ':num files', { num: docs.length }));
             $m.find('[data-lsd="docs"]').html(docs.map(function (x) {
                 var ext2 = (String(x.url).split('?')[0].split('.').pop() || '').toUpperCase().slice(0, 4);
                 var img = /JPE?G|PNG|WEBP|GIF/.test(ext2);
                 return '<div class="lsd-doc"><span class="lsd-doc-ic ' + (img ? 'is-img' : '') + '">' + ic(img ? 'image' : 'file-text') + '</span>' +
-                    '<span class="lsd-doc-t"><b>' + esc(x.name) + '</b><small>Learner document</small></span>' +
-                    '<span class="lsd-doc-f"><em>' + esc(ext2 || 'FILE') + '</em><a href="' + esc(x.url) + '" target="_blank" rel="noopener" aria-label="View">' + ic('eye') + '</a>' +
-                    '<a href="' + esc(x.url) + '" download aria-label="Download">' + ic('download') + '</a></span></div>';
+                    '<span class="lsd-doc-t"><b>' + esc(x.name) + '</b><small>' + T('Learner document') + '</small></span>' +
+                    '<span class="lsd-doc-f"><em>' + esc(ext2 || 'FILE') + '</em><a href="' + esc(x.url) + '" target="_blank" rel="noopener" aria-label="' + esc(T('View')) + '">' + ic('eye') + '</a>' +
+                    '<a href="' + esc(x.url) + '" download aria-label="' + esc(T('Download')) + '">' + ic('download') + '</a></span></div>';
             }).join(''));
             $m.find('[data-lsd="docsWrap"]').prop('hidden', false);
         }
@@ -198,8 +199,8 @@
         if (lt && (has(lt.total_amount) || has(lt.paid_amount))) {
             var pend = parseFloat(lt.pending_amount) > 0 || +lt.is_paid === 0;
             var amt = has(lt.paid_amount) && +lt.paid_amount > 0 ? lt.paid_amount : lt.total_amount;
-            $m.find('[data-lsd="tx"]').html('<div class="lsd-txc' + (pend ? ' is-pend' : '') + '"><span class="lsd-txc-top"><span class="lsd-txc-ic">' + ic(pend ? 'clock-alert' : 'indian-rupee') + '</span><em>' + (pend ? 'Pending' : 'Paid') + '</em></span>' +
-                '<b>' + money(amt) + '</b><span>' + esc(d.plan_name || 'Plan fee') + '</span><small>' + esc(has(lt.paid_date) ? fmtDate(lt.paid_date) : 'Not paid yet') + ' · ' + esc(mode) + '</small></div>');
+            $m.find('[data-lsd="tx"]').html('<div class="lsd-txc' + (pend ? ' is-pend' : '') + '"><span class="lsd-txc-top"><span class="lsd-txc-ic">' + ic(pend ? 'clock-alert' : 'indian-rupee') + '</span><em>' + T(pend ? 'Pending' : 'Paid') + '</em></span>' +
+                '<b>' + money(amt) + '</b><span>' + esc(d.plan_name || T('Plan fee')) + '</span><small>' + esc(has(lt.paid_date) ? fmtDate(lt.paid_date) : T('Not paid yet')) + ' · ' + esc(mode) + '</small></div>');
             $m.find('[data-lsd="txWrap"]').prop('hidden', false);
         }
 
@@ -207,21 +208,21 @@
         $m.find('[data-lsd="mavatar"]').attr('class', $av.attr('class') + ' lsd-av--xl').html($av.html());
         $m.find('[data-lsd="mname"]').text(d.name || '—');
         $m.find('[data-lsd="muid"]').text(d.learner_no || '—');
-        var mp = '<span class="lsd-pill is-' + st.tone + '">' + esc(+d.frozen_status === 1 || nonExp ? st.text : (st.tone === 'ok' ? 'Active' : st.text)) + '</span>';
+        var mp = '<span class="lsd-pill is-' + st.tone + '">' + esc(T(+d.frozen_status === 1 || nonExp ? st.text : (st.tone === 'ok' ? 'Active' : st.text))) + '</span>';
         if (!nonExp && +d.frozen_status !== 1 && has(d.plan_end_date)) mp += '<span class="lsd-pill is-mut">' + ic('alarm-clock') + esc(strip(d.seat_status) || leftTxt) + ' · ' + fmtDate(d.plan_end_date) + '</span>';
-        if (due > 0) mp += '<span class="lsd-pill is-bad"><i class="lsd-blink"></i>Fee due ' + money(due) + '</span>';
-        if (adv > 0) mp += '<span class="lsd-pill is-adv">' + ic('wallet') + 'Advance ' + money(adv) + '</span>';
+        if (due > 0) mp += '<span class="lsd-pill is-bad"><i class="lsd-blink"></i>' + T('Fee due :amount', { amount: money(due) }) + '</span>';
+        if (adv > 0) mp += '<span class="lsd-pill is-adv">' + ic('wallet') + T('Advance :amount', { amount: money(adv) }) + '</span>';
         $m.find('[data-lsd="mpills"]').html(mp);
         var tiles = [
-            ['Seat', general ? 'General' : seatsTxt], ['Shift', shifts ? shifts.length + ' shifts' : d.plan_type_name], ['Plan', d.plan_name],
-            ['Valid till', +d.frozen_status === 1 ? 'Frozen' : (nonExp ? 'No expiry' : fmtDate(d.plan_end_date))],
-            ['Plan fee', isNaN(fee) ? '—' : money(fee)], due > 0 ? ['Balance', money(due) + ' due', 'bad'] : (adv > 0 ? ['Advance', money(adv), 'adv'] : ['Balance', +d.is_paid === 1 ? 'All paid' : '—', +d.is_paid === 1 ? 'ok' : ''])
+            ['Seat', general ? T('General') : seatsTxt], ['Shift', shifts ? T(':num shifts', { num: shifts.length }) : d.plan_type_name], ['Plan', d.plan_name],
+            ['Valid till', +d.frozen_status === 1 ? T('Frozen') : (nonExp ? T('No expiry') : fmtDate(d.plan_end_date))],
+            ['Plan fee', isNaN(fee) ? '—' : money(fee)], due > 0 ? ['Balance', T(':amount due', { amount: money(due) }), 'bad'] : (adv > 0 ? ['Advance', money(adv), 'adv'] : ['Balance', +d.is_paid === 1 ? T('All paid') : '—', +d.is_paid === 1 ? 'ok' : ''])
         ];
-        $m.find('[data-lsd="tiles"]').html(tiles.map(function (x) { return '<div class="lsd-tile"><span>' + esc(x[0]) + '</span><b' + (x[2] ? ' class="is-' + x[2] + '"' : '') + '>' + esc(has(x[1]) ? x[1] : '—') + '</b></div>'; }).join(''));
+        $m.find('[data-lsd="tiles"]').html(tiles.map(function (x) { return '<div class="lsd-tile"><span>' + esc(T(x[0])) + '</span><b' + (x[2] ? ' class="is-' + x[2] + '"' : '') + '>' + esc(has(x[1]) ? x[1] : '—') + '</b></div>'; }).join(''));
         $m.find('[data-lsd="mshiftsCount"]').text(shifts ? '· ' + shifts.length : '');
         $m.find('[data-lsd="mshifts"]').html(shifts ? shifts.map(function (s, i) {
             return '<div class="lsd-shiftrow"><span class="lsd-shiftno">' + (i + 1) + '</span>' +
-                '<span class="lsd-shiftt"><b>' + esc(s.shift) + '</b><small>' + esc(['Seat ' + s.seat, s.time].filter(has).join(' · ')) + '</small></span>' +
+                '<span class="lsd-shiftt"><b>' + esc(s.shift) + '</b><small>' + esc([T('Seat :no', { no: s.seat }), s.time].filter(has).join(' · ')) + '</small></span>' +
                 '<b>' + money(s.price) + '</b></div>';
         }).join('') : '');
         $m.find('[data-lsd="mshiftsWrap"]').prop('hidden', !shifts);
@@ -234,9 +235,9 @@
             var amt2 = has(lt.paid_amount) && +lt.paid_amount > 0 ? lt.paid_amount : lt.total_amount;
             var how = +lt.payment_mode === 1 || +d.payment_mode === 1 ? 'Paid online' : (+lt.payment_mode === 2 || +d.payment_mode === 2 ? 'Paid in cash' : 'Pay later');
             payHtml += '<div class="lsd-payrow"><span class="lsd-payic ' + (pend2 ? 'is-bad' : '') + '">' + ic(pend2 ? 'clock-alert' : (/online/i.test(how) ? 'smartphone' : 'banknote')) + '</span>' +
-                '<span class="lsd-payt"><b>' + (pend2 ? 'Payment pending' : how) + '</b><small>' + esc(has(lt.paid_date) ? fmtDate(lt.paid_date) : 'Not paid yet') + (has(lt.transaction_id) ? ' · #' + esc(lt.transaction_id) : '') + '</small></span><b>' + money(amt2) + '</b></div>';
+                '<span class="lsd-payt"><b>' + T(pend2 ? 'Payment pending' : how) + '</b><small>' + esc(has(lt.paid_date) ? fmtDate(lt.paid_date) : T('Not paid yet')) + (has(lt.transaction_id) ? ' · #' + esc(lt.transaction_id) : '') + '</small></span><b>' + money(amt2) + '</b></div>';
         }
-        $m.find('[data-lsd="pay"]').html(payHtml || '<div class="lsd-payempty">No payments recorded yet.</div>');
+        $m.find('[data-lsd="pay"]').html(payHtml || '<div class="lsd-payempty">' + T('No payments recorded yet.') + '</div>');
         $m.find('[data-lsd="full"]').attr('href', $m.attr('data-profile-url').replace('__ID__', d.id || d.learner_id)).prop('hidden', false);
 
         loading(false);
@@ -272,7 +273,7 @@
     $(document).ajaxError(function (e, xhr, settings) {
         if (pendingId && String(settings.url || '').indexOf('booking-info') > -1) {
             pendingId = null; loading(false);
-            $('#modalOpContainer').html('<div class="lsd-ops-loading">Could not load this learner. Please try again.</div>');
+            $('#modalOpContainer').html('<div class="lsd-ops-loading">' + T('Could not load this learner. Please try again.') + '</div>');
         }
     });
 

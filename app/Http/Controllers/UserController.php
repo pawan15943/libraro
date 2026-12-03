@@ -69,7 +69,7 @@ class UserController extends Controller
             'current_password' => 'required',
             'new_password' => 'required|min:8|confirmed|different:current_password',
         ], [
-            'new_password.different' => 'The new password must be different from the current one.',
+            'new_password.different' => __('The new password must be different from the current one.'),
             'new_password.confirmed' => "The two new passwords don't match.",
         ]);
 
@@ -79,7 +79,7 @@ class UserController extends Controller
 
         // Check if the current password matches
         if (!Hash::check($request->current_password, $user->password)) {
-            return redirect()->back()->withErrors(['current_password' => 'Current password is incorrect.']);
+            return redirect()->back()->withErrors(['current_password' => __('Current password is incorrect.')]);
             
         }
 
@@ -89,7 +89,7 @@ class UserController extends Controller
        
         $user->save();
 
-        return redirect()->back()->with('success', 'Password updated successfully');
+        return redirect()->back()->with('success', __('Password updated successfully'));
     }
 
     public function changePasswordView()

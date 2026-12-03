@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="{{ asset('public/css/settlement-modal.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ asset('public/css/settlement-modal.css') }}?v={{ @filemtime(public_path('css/settlement-modal.css')) }}">
 <link rel="stylesheet" href="{{ asset('public/css/lb-opmodal.css') }}?v={{ @filemtime(public_path('css/lb-opmodal.css')) }}">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -37,7 +37,7 @@
     }
     function lbmFire(opts, tone) {
         return Swal.fire(Object.assign({
-            buttonsStyling: false, reverseButtons: true, showCancelButton: true, cancelButtonText: 'Cancel', focusCancel: true,
+            buttonsStyling: false, reverseButtons: true, showCancelButton: true, cancelButtonText: lpT('Cancel'), focusCancel: true,
             customClass: {
                 popup: 'lbm', icon: 'lbm-icon', title: 'lbm-title', htmlContainer: 'lbm-body', actions: 'lbm-acts',
                 confirmButton: 'lbm-btn ' + (tone === 'primary' ? 'is-primary' : 'is-danger'), cancelButton: 'lbm-btn',
@@ -50,37 +50,37 @@
         return `
             <div class="lbm-grid">
                 <div class="lbm-f is-full">
-                    <label>Refund</label>
+                    <label>${lpT('Refund')}</label>
                     <select class="lbm-in refundChoice">
-                        <option value="">Choose</option>
-                        <option value="with_refund">Refund money</option>
-                        <option value="without_refund">No refund</option>
+                        <option value="">${lpT('Choose')}</option>
+                        <option value="with_refund">${lpT('Refund money')}</option>
+                        <option value="without_refund">${lpT('No refund')}</option>
                     </select>
                 </div>
                 <div class="lbm-f refundAmountDiv" style="display:none;">
-                    <label>Total refund</label>
+                    <label>${lpT('Total refund')}</label>
                     <input type="text" class="lbm-in paybleRefund" value="${paybleRefund ?? ''}" readonly>
                 </div>
                 <div class="lbm-f refundAmountDiv" style="display:none;">
-                    <label>Refund now</label>
-                    <input type="text" placeholder="Amount" class="lbm-in refundAmount digit-only" inputmode="numeric" maxlength="4">
+                    <label>${lpT('Refund now')}</label>
+                    <input type="text" placeholder="${lpT('Amount')}" class="lbm-in refundAmount digit-only" inputmode="numeric" maxlength="4">
                 </div>
                 <div class="lbm-f refundAmountDiv" style="display:none;">
-                    <label>Refund later</label>
-                    <input type="text" placeholder="Amount" class="lbm-in pendingRefund digit-only" inputmode="numeric" maxlength="4">
+                    <label>${lpT('Refund later')}</label>
+                    <input type="text" placeholder="${lpT('Amount')}" class="lbm-in pendingRefund digit-only" inputmode="numeric" maxlength="4">
                 </div>
                 <div class="lbm-f refundAmountDiv" style="display:none;">
-                    <label>Payment mode</label>
+                    <label>${lpT('Payment mode')}</label>
                     <select class="lbm-in refundPaymentMode">
-                        <option value="">Select payment mode</option>
-                        <option value="1">Online</option>
-                        <option value="2">Offline</option>
-                        <option value="3">Pay Later</option>
+                        <option value="">${lpT('Select payment mode')}</option>
+                        <option value="1">${lpT('Online')}</option>
+                        <option value="2">${lpT('Offline')}</option>
+                        <option value="3">${lpT('Pay Later')}</option>
                     </select>
                 </div>
                 <div class="lbm-f is-full refundAmountDiv" style="display:none;">
-                    <label>Remark</label>
-                    <textarea class="lbm-in refundRemark" rows="3" placeholder="Optional"></textarea>
+                    <label>${lpT('Remark')}</label>
+                    <textarea class="lbm-in refundRemark" rows="3" placeholder="${lpT('Optional')}"></textarea>
                 </div>
             </div>`;
     }
@@ -89,20 +89,20 @@
         if (!(amount > 0)) return '';
         var inr = '₹' + Math.round(amount).toLocaleString('en-IN');
         return `
-            <div class="lbm-note is-ok" style="text-align:left"><b>Advance ${inr}</b> — this learner paid ${inr} more than their bills. Give it back or waive it.</div>
+            <div class="lbm-note is-ok" style="text-align:left"><b>${lpT('Advance :amount', {amount: inr})}</b> — ${lpT('this learner paid :amount more than their bills. Give it back or waive it.', {amount: inr})}</div>
             <div class="lbm-grid">
                 <div class="lbm-f">
-                    <label>Advance ${inr}</label>
+                    <label>${lpT('Advance :amount', {amount: inr})}</label>
                     <select class="lbm-in advanceAction">
-                        <option value="refund">Refund ${inr}</option>
-                        <option value="waive">Waive (keep it)</option>
+                        <option value="refund">${lpT('Refund :amount', {amount: inr})}</option>
+                        <option value="waive">${lpT('Waive (keep it)')}</option>
                     </select>
                 </div>
                 <div class="lbm-f advanceModeDiv">
-                    <label>Refund mode</label>
+                    <label>${lpT('Refund mode')}</label>
                     <select class="lbm-in advanceMode">
-                        <option value="2">Offline (cash)</option>
-                        <option value="1">Online</option>
+                        <option value="2">${lpT('Offline (cash)')}</option>
+                        <option value="1">${lpT('Online')}</option>
                     </select>
                 </div>
             </div>`;
@@ -112,8 +112,8 @@
         if (!d || !(d.amount > 0)) return '';
         var inr = '₹' + Number(d.amount).toLocaleString('en-IN', { maximumFractionDigits: 2 });
         return `
-            <div class="lbm-note is-warn" style="text-align:left;margin-bottom:14px"><b>Orders ${inr} unpaid</b> — this learner has not paid for ${d.count} ${d.count === 1 ? 'order' : 'orders'} (tea, snacks, print…). It stays in Order Reports to collect.
-                ${d.link ? `<a href="${d.link}" target="_blank" rel="noopener">Collect it now</a>` : ''}</div>`;
+            <div class="lbm-note is-warn" style="text-align:left;margin-bottom:14px"><b>${lpT('Orders :amount unpaid', {amount: inr})}</b> — ${d.count === 1 ? lpT('this learner has not paid for :count order (tea, snacks, print…). It stays in Order Reports to collect.', {count: d.count}) : lpT('this learner has not paid for :count orders (tea, snacks, print…). It stays in Order Reports to collect.', {count: d.count})}
+                ${d.link ? `<a href="${d.link}" target="_blank" rel="noopener">${lpT('Collect it now')}</a>` : ''}</div>`;
     }
     function lbmAdvanceValue() {
         var $a = $(Swal.getPopup()).find('.advanceAction');
@@ -147,20 +147,22 @@
     function showSettlementRequired(xhr, learnerId, learnerDetailId, actionText) {
         const message = getAjaxMessage(xhr, `Please settle this learner before ${actionText}.`);
         const needsSettlement = /pending amount|extra amount|settle/i.test(message || '');
+        // shown text: the translated copy when the caller built one, else the (server) message through lpT
+        const shownMessage = xhr?.lpMessage || (xhr?.responseJSON?.message || xhr?.responseJSON?.error ? lpT(message) : lpT('Please settle this learner before :action.', {action: lpT(actionText)}));
 
         if (!needsSettlement) {
-            Swal.fire('Error!', message, 'error');
+            Swal.fire(lpT('Error!'), shownMessage, 'error');
             return;
         }
 
         lbmFire({
-            title: 'Settle the account first',
+            title: lpT('Settle the account first'),
             iconHtml: lbmIcon('wallet', 'is-info'),
             html: `
-                <div class="lbm-note is-bad">${message}</div>
-                <p class="lbm-text">Settle the pending or extra amount, then you can ${actionText} as usual.</p>
+                <div class="lbm-note is-bad">${shownMessage}</div>
+                <p class="lbm-text">${lpT('Settle the pending or extra amount, then you can :action as usual.', {action: lpT(actionText)})}</p>
             `,
-            confirmButtonText: 'Settle now'
+            confirmButtonText: lpT('Settle now')
         }, 'primary').then((result) => {
             if (result.isConfirmed) {
                 openLearnerSettlement(learnerId, learnerDetailId);
@@ -216,7 +218,8 @@
                 showSettlementRequired({
                     responseJSON: {
                         message: `This member has a pending amount(${netAmount}). Please settle it before delete`
-                    }
+                    },
+                    lpMessage: lpT('This member has a pending amount (:amount). Please settle it before delete', {amount: netAmount})
                 }, id, learnerDetail, 'delete');
                 return false;
             }
@@ -226,20 +229,20 @@
                 advanceAmt = Math.abs(netAmount);
             }
         } catch (xhr) {
-            Swal.fire('Error!', getAjaxMessage(xhr, 'Unable to check learner settlement details.'), 'error');
+            Swal.fire(lpT('Error!'), lpT(getAjaxMessage(xhr, 'Unable to check learner settlement details.')), 'error');
             return false;
         }
 
         lbmFire({
-            title: 'Delete this booking?',
+            title: lpT('Delete this booking?'),
             iconHtml: lbmIcon('trash'),
             html: `
-                <p class="lbm-text">The learner moves to <b>Learner History</b>. You can bring them back from there any time.</p>
+                <p class="lbm-text">${lpT('The learner moves to :history. You can bring them back from there any time.', {history: '<b>' + lpT('Learner History') + '</b>'})}</p>
                 ${lbmOrderDuesFields(orderDues)}
                 ${lbmAdvanceFields(advanceAmt)}
                 ${lbmRefundFields(paybleRefund)}
             `,
-            confirmButtonText: 'Delete',
+            confirmButtonText: lpT('Delete'),
             didOpen: lbmRefundToggle,
             preConfirm: () => {
                 const refundChoice = $('.refundChoice').val();
@@ -247,7 +250,7 @@
 
                 // ⭐ REQUIRED VALIDATION — at least ONE must be selected
                 if (!refundChoice) {
-                    Swal.showValidationMessage('Choose refund or no refund.');
+                    Swal.showValidationMessage(lpT('Choose refund or no refund.'));
                     return false;
                 }
                 let refundValue = $('.refundAmount').val();
@@ -259,15 +262,15 @@
 
 
                 if (isRefund && (refundValue === "" || isNaN(refundAmount) || refundAmount < 0 || refundAmount > paybleRefund)) {
-                    Swal.showValidationMessage('Please enter a valid refund amount');
+                    Swal.showValidationMessage(lpT('Please enter a valid refund amount'));
                     return false;
                 }
                 if (isRefund && refundAmount !== paybleRefund && (pendingRefund < 0 || (pendingRefund+refundAmount) > paybleRefund)) {
-                    Swal.showValidationMessage('Please enter a valid pending refund amount');
+                    Swal.showValidationMessage(lpT('Please enter a valid pending refund amount'));
                     return false;
                 }
                 if (isRefund && !paymentMode) {
-                    Swal.showValidationMessage('Please choose payment mode');
+                    Swal.showValidationMessage(lpT('Please choose payment mode'));
                     return false;
                 }
 
@@ -301,7 +304,7 @@
                     },
                     success: function (response) {
                         console.log(response);
-                        Swal.fire('Deleted!', 'Learner has been deleted.', 'success').then(() => {
+                        Swal.fire(lpT('Deleted!'), lpT('Learner has been deleted.'), 'success').then(() => {
                             lpAfterOp();
                         });
                     },
@@ -324,24 +327,24 @@
         var newValue = seat;
         var oldValue = seat;
         lbmFire({
-            title: 'Delete for good?',
+            title: lpT('Delete for good?'),
             iconHtml: lbmIcon('trash'),
             html: `
-                <div class="lbm-note is-bad">This removes the learner from the system. It can't be undone.</div>
+                <div class="lbm-note is-bad">${lpT("This removes the learner from the system. It can't be undone.")}</div>
                 <div class="lbm-f is-full">
-                    <label>Past payments</label>
+                    <label>${lpT('Past payments')}</label>
                     <select class="lbm-in deleteAllChoice">
-                        <option value="">Choose</option>
-                        <option value="1">Delete the payments and their revenue</option>
-                        <option value="0">Delete the payments, keep the revenue</option>
+                        <option value="">${lpT('Choose')}</option>
+                        <option value="1">${lpT('Delete the payments and their revenue')}</option>
+                        <option value="0">${lpT('Delete the payments, keep the revenue')}</option>
                     </select>
                 </div>
             `,
-            confirmButtonText: 'Delete for good',
+            confirmButtonText: lpT('Delete for good'),
             preConfirm: () => {
                 const choice = $('.deleteAllChoice').val();
                 if (choice === '') {
-                    Swal.showValidationMessage('Choose what happens to the past payments.');
+                    Swal.showValidationMessage(lpT('Choose what happens to the past payments.'));
                     return false;
                 }
                 return { deleteAll: +choice, learnerDetail: learnerDetail };
@@ -359,8 +362,8 @@
                     },
                     success: function (response) {
                         Swal.fire({
-                            title: 'Deleted!',
-                            text: 'Learner has been Permanent deleted successfully.',
+                            title: lpT('Deleted!'),
+                            text: lpT('Learner has been Permanent deleted successfully.'),
                             icon: 'success',
                             timer: 1500,
                             showConfirmButton: false
@@ -369,7 +372,7 @@
                         });
                     },
                     error: function (xhr) {
-                        Swal.fire('Error!', 'An error occurred while deleting the learner.', 'error');
+                        Swal.fire(lpT('Error!'), lpT('An error occurred while deleting the learner.'), 'error');
                     }
                 });
             }
@@ -410,7 +413,8 @@
                 showSettlementRequired({
                     responseJSON: {
                         message: `This member has a pending amount(${netAmount}). Please settle it before close`
-                    }
+                    },
+                    lpMessage: lpT('This member has a pending amount (:amount). Please settle it before close', {amount: netAmount})
                 }, learner_id, learnerDetail, 'close');
                 return false;
             }
@@ -420,20 +424,20 @@
                 advanceAmt = Math.abs(netAmount);
             }
         } catch (xhr) {
-            Swal.fire('Error!', getAjaxMessage(xhr, 'Unable to check learner settlement details.'), 'error');
+            Swal.fire(lpT('Error!'), lpT(getAjaxMessage(xhr, 'Unable to check learner settlement details.')), 'error');
             return false;
         }
        
         lbmFire({
-            title: 'Close this seat?',
+            title: lpT('Close this seat?'),
             iconHtml: lbmIcon('door-closed'),
             html: `
-                <p class="lbm-text">The plan ends today and the seat becomes free for others.</p>
+                <p class="lbm-text">${lpT('The plan ends today and the seat becomes free for others.')}</p>
                 ${lbmOrderDuesFields(orderDues)}
                 ${lbmAdvanceFields(advanceAmt)}
                 ${lbmRefundFields(paybleRefund)}
             `,
-            confirmButtonText: 'Close seat',
+            confirmButtonText: lpT('Close seat'),
             didOpen: lbmRefundToggle,
             preConfirm: () => {
                const isRefund = $('.refundChoice').val() === 'with_refund';
@@ -446,19 +450,19 @@
 
                  // ⭐ REQUIRED VALIDATION — at least ONE must be selected
                 if (!isRefund && !withoutRefundSelected) {
-                    Swal.showValidationMessage('Choose refund or no refund.');
+                    Swal.showValidationMessage(lpT('Choose refund or no refund.'));
                     return false;
                 }
                 if (isRefund && (refundValue === "" || isNaN(refundAmount) || refundAmount < 0 || refundAmount > paybleRefund)) {
-                    Swal.showValidationMessage('Please enter a valid refund amount');
+                    Swal.showValidationMessage(lpT('Please enter a valid refund amount'));
                     return false;
                 }
                 if (isRefund && refundAmount !== paybleRefund && (pendingRefund < 0 || (pendingRefund+refundAmount) > paybleRefund)) {
-                    Swal.showValidationMessage('Please enter a valid pending refund amount');
+                    Swal.showValidationMessage(lpT('Please enter a valid pending refund amount'));
                     return false;
                 }
                 if (isRefund && !paymentMode) {
-                    Swal.showValidationMessage('Please choose payment mode');
+                    Swal.showValidationMessage(lpT('Please choose payment mode'));
                     return false;
                 }
 
@@ -492,7 +496,7 @@
                         advance_mode: result.value.advance.advance_mode
                     },
                     success: function (response) {
-                         Swal.fire('Closed!', response.success, 'success').then(() => {
+                         Swal.fire(lpT('Closed!'), lpT(response.success), 'success').then(() => {
                             lpAfterOp();
                         });
                     },
@@ -518,13 +522,13 @@
         var url = "{{ route('learners.restore') }}"; // POST route for restore
 
         Swal.fire({
-            title: 'Are you sure?',
-            text: "You are about to restore this learner record.",
+            title: lpT('Are you sure?'),
+            text: lpT("You are about to restore this learner record."),
             iconHtml: '<i class="fas fa-trash-restore fa-3x" style="color:#3085d6;font-size:40px;"></i>',
             showCancelButton: true,
             confirmButtonColor: '#28a745',
             cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes, restore it!',
+            confirmButtonText: lpT('Yes, restore it!'),
         }).then((result) => {
             if (result.isConfirmed) {
                 $.ajax({
@@ -537,8 +541,8 @@
                     success: function (response) {
                         if (response.success) {
                             Swal.fire({
-                                title: 'Restored!',
-                                text: response.message,
+                                title: lpT('Restored!'),
+                                text: lpT(response.message),
                                 icon: 'success',
                                 timer: 1500,
                                 showConfirmButton: false
@@ -547,14 +551,14 @@
                             });
                         } else {
                             Swal.fire({
-                                title: 'Warning!',
-                                text: response.message,
+                                title: lpT('Warning!'),
+                                text: lpT(response.message),
                                 icon: 'warning'
                             });
                         }
                     },
                     error: function (xhr) {
-                        Swal.fire('Error!', 'An error occurred while restoring the learner.', 'error');
+                        Swal.fire(lpT('Error!'), lpT('An error occurred while restoring the learner.'), 'error');
                     }
                 });
             }
@@ -564,7 +568,7 @@
         // Get Plan Type seatwise at All Forms wherever is needed
         function getTypeSeatwise(seatId, selectedPlanTypeId = null) {
             
-            $('#plan_type_id').empty().append('<option value="">Loading shifts...</option>');
+            $('#plan_type_id').empty().append('<option value="">' + lpT('Loading shifts...') + '</option>');
             $.ajax({
                 url: '{{ route('gettypeSeatwise') }}',
                 type: 'GET',
@@ -579,7 +583,7 @@
                     if (html && html.length > 0) {
                         let selectedVal = selectedPlanTypeId || null;
 
-                        $("#plan_type_id").append('<option value="">Choose Shift</option>');
+                        $("#plan_type_id").append('<option value="">' + lpT('Choose Shift') + '</option>');
 
                         let hasMatchingShift = false;
                         $.each(html, function(index, planType) {
@@ -603,16 +607,16 @@
                         }
                     } else {
                         if (seatId) {
-                            $("#plan_type_id").append('<option value="">No shifts available for this seat</option>');
+                            $("#plan_type_id").append('<option value="">' + lpT('No shifts available for this seat') + '</option>');
                         } else {
-                            $("#plan_type_id").append('<option value="">No shifts available</option>');
+                            $("#plan_type_id").append('<option value="">' + lpT('No shifts available') + '</option>');
                         }
                         $("#plan_type_id").val('').trigger('change');
                     }
                 },
                 error: function(xhr, status, error) {
                     console.error("AJAX error:", status, error); // Log any errors
-                    $("#plan_type_id").empty().append('<option value="">Choose Shift</option>');
+                    $("#plan_type_id").empty().append('<option value="">' + lpT('Choose Shift') + '</option>');
                 }
             });
            
@@ -681,7 +685,7 @@
         }
 
         if (!hasPayLaterOption) {
-            $paymentMode.append('<option value="3">Pay Later</option>');
+            $paymentMode.append('<option value="3">' + lpT('Pay Later') + '</option>');
         }
     }
 
@@ -712,7 +716,7 @@
         }
 
         if (!hasPayLaterOption) {
-            $paymentMode.append('<option value="3">Pay Later</option>');
+            $paymentMode.append('<option value="3">' + lpT('Pay Later') + '</option>');
         }
     }
 
@@ -751,13 +755,13 @@
 
         if (!(pendingAmount < 0)) window.lpExtraAs('#seatAllotmentForm', 0, effectivePaid);
         if(pendingAmount > 0){
-            $('#pending_amt').html('₹' + Math.round(pendingAmount).toLocaleString('en-IN') + ' stays due · pick the date');
+            $('#pending_amt').html(lpT(':amount stays due · pick the date', {amount: '₹' + Math.round(pendingAmount).toLocaleString('en-IN')}));
         }else if (pendingAmount < 0) {
             // paid more than the bill: the learner's advance, or a higher price when picked (docs/LEARNER_ADVANCE.md)
             const asPrice = window.lpExtraAs('#seatAllotmentForm', -pendingAmount, effectivePaid) === 'price';
             $('#pending_amt').html(asPrice
-                ? '<span class="lb-adv-chip">Price ₹' + Math.round(paidAmount).toLocaleString('en-IN') + '</span> for this plan'
-                : '<span class="lb-adv-chip">₹' + Math.round(-pendingAmount).toLocaleString('en-IN') + ' advance</span> adjusts on the next renewal');
+                ? '<span class="lb-adv-chip">' + lpT('Price :amount', {amount: '₹' + Math.round(paidAmount).toLocaleString('en-IN')}) + '</span> ' + lpT('for this plan')
+                : '<span class="lb-adv-chip">' + lpT(':amount advance', {amount: '₹' + Math.round(-pendingAmount).toLocaleString('en-IN')}) + '</span> ' + lpT('adjusts on the next renewal'));
         }else{
             $('#pending_amt').html('');
         }
@@ -805,7 +809,7 @@
                 $("#error-message").hide();
             } else {
                 $("#plan_price_id").val("");
-                $("#pending_amt").html("No Plan Price Added Yet.");
+                $("#pending_amt").html(lpT("No Plan Price Added Yet."));
                 $("#paid_amount").val("");
             }
         }
@@ -850,12 +854,12 @@
 
         function applyDays(res) {
             if (res.fixedBillingDate == 'true') {
-                $('#chargeable_days').text('Billed for ' + res.chargeable_days + ' Days');
-                $('#chargeable_days10').text('Billed for ' + res.chargeable_days + ' Days');
+                $('#chargeable_days').text(lpT('Billed for :count Days', {count: res.chargeable_days}));
+                $('#chargeable_days10').text(lpT('Billed for :count Days', {count: res.chargeable_days}));
             }
             if (res.fixedBillingDate == 'false') {
                 $('#plan_end_date_edit').val(res.end_date);
-                $('#end_date_show').text('End date ' + res.end_date );
+                $('#end_date_show').text(lpT('End date :date', {date: res.end_date})).attr('data-date', res.end_date);
             }
         }
 
@@ -891,11 +895,11 @@
         if (!$t.length) return;
         if (!shifts || !shifts.length) { $t.empty(); return; }
         var esc = function (v) { return $('<i>').text(v == null ? '' : v).html(); };
-        var h = '<div class="lp-carry" data-carry-shifts><b>Extra shifts in this booking</b>';
+        var h = '<div class="lp-carry" data-carry-shifts><b>' + lpT('Extra shifts in this booking') + '</b>';
         shifts.forEach(function (s) {
-            h += '<label class="lp-carry-row"><input type="checkbox" name="drop_slot_ids[]" value="' + esc(s.id) + '"><span>Remove · Seat ' + esc(s.seat) + ' · ' + esc(s.shift) + '</span></label>';
+            h += '<label class="lp-carry-row"><input type="checkbox" name="drop_slot_ids[]" value="' + esc(s.id) + '"><span>' + lpT('Remove') + ' · ' + lpT('Seat') + ' ' + esc(s.seat) + ' · ' + esc(s.shift) + '</span></label>';
         });
-        $t.html(h + '<small>Kept shifts continue with this booking and are included in the plan price.</small></div>');
+        $t.html(h + '<small>' + lpT('Kept shifts continue with this booking and are included in the plan price.') + '</small></div>');
     }
     // Operation pages: the "Shifts in this booking" box (learner/partials/extra-shifts-carry) sits
     // under the plan price row, follows the main shift select, and the select can't take a shift
@@ -927,7 +931,7 @@
             var $o = $(this);
             if ($o.attr('data-label') === undefined) $o.attr('data-label', $o.text().trim());
             var clash = v !== main && kept.some(function (pt) { return carryOverlap(times[v], times[pt]); });
-            $o.prop('disabled', clash).text($o.attr('data-label') + (clash ? ' (overlaps a shift in this booking)' : ''));
+            $o.prop('disabled', clash).text($o.attr('data-label') + (clash ? ' (' + lpT('overlaps a shift in this booking') + ')' : ''));
         });
     }
     $(function () {
@@ -935,7 +939,7 @@
         if (!$box.length) return;
         var $row = $('#plan_price10').closest('.row');
         if ($row.length) $box.insertAfter($row);
-        $('label[for="plan_price10"]').contents().filter(function () { return this.nodeType === 3 && this.nodeValue.trim(); }).first().replaceWith('Plan Price (all shifts) ');
+        $('label[for="plan_price10"]').contents().filter(function () { return this.nodeType === 3 && this.nodeValue.trim(); }).first().replaceWith(lpT('Plan Price (all shifts)') + ' ');
         paintCarryShifts();
     });
     $(document).on('change', 'select#plan_type_id10', paintCarryShifts);
@@ -969,7 +973,7 @@
                 $("#error-message").hide();
             } else {
                 $("#plan_price10").val("");
-                $("#pending_amt10").html("No Plan Price Added Yet.");
+                $("#pending_amt10").html(lpT("No Plan Price Added Yet."));
                 $("#total_amount10").val("");
             }
         }
@@ -1015,17 +1019,17 @@
     window.lpCheckPlanForm = function () {
         var type = $('input[name="payment_type"]').val();
         var diffFlow = type === 'CHANGE PLAN' || type === 'EDIT';
-        if ($('#plan_id10').length && !$('#plan_id10').val() && type !== 'EDIT') return ['plan_id10', 'Choose a plan.'];
-        if ($('#plan_type_id10').length && !$('#plan_type_id10').val() && type !== 'EDIT') return ['plan_type_id10', 'Choose a shift.'];
-        if (!(parseFloat($('#plan_price10').val()) > 0) && $('#plan_price10').length && type !== 'EDIT') return ['plan_price10', 'This plan has no price for the chosen shift. Set its price first.'];
-        if (!$('#payment_mode10').val()) return ['payment_mode10', 'Choose the payment mode.'];
+        if ($('#plan_id10').length && !$('#plan_id10').val() && type !== 'EDIT') return ['plan_id10', lpT('Choose a plan.')];
+        if ($('#plan_type_id10').length && !$('#plan_type_id10').val() && type !== 'EDIT') return ['plan_type_id10', lpT('Choose a shift.')];
+        if (!(parseFloat($('#plan_price10').val()) > 0) && $('#plan_price10').length && type !== 'EDIT') return ['plan_price10', lpT('This plan has no price for the chosen shift. Set its price first.')];
+        if (!$('#payment_mode10').val()) return ['payment_mode10', lpT('Choose the payment mode.')];
         if (diffFlow) {
             var total = parseFloat($('#total_amount10').val()) || 0, prev = parseFloat($('#previous_amount10').val()) || 0;
-            if (Math.round(total - prev) !== 0 && !$('#refund_pay_timing10').val()) return ['refund_pay_timing10', 'Choose when to settle the difference.'];
+            if (Math.round(total - prev) !== 0 && !$('#refund_pay_timing10').val()) return ['refund_pay_timing10', lpT('Choose when to settle the difference.')];
             if ($('#pending_amt_error').attr('data-over') === '1') return ['diffrence_amount10', $('#pending_amt_error').text()];
         } else {
             var paid = $('#total_amount10').val();
-            if ($('#payment_mode10').val() !== '3' && (paid === '' || isNaN(parseFloat(paid)))) return ['total_amount10', 'Enter the amount being collected now.'];
+            if ($('#payment_mode10').val() !== '3' && (paid === '' || isNaN(parseFloat(paid)))) return ['total_amount10', lpT('Enter the amount being collected now.')];
         }
         return null;
     };
@@ -1102,7 +1106,7 @@
                 .attr('data-sign', sign)
                 .attr('data-full-diff', difference)
                 .val(Math.round(Math.abs(difference)));
-            $('#diffrence_amount_label10').text((difference < 0 ? "Amount to Refund" : "Amount to pay") + " *");
+            $('#diffrence_amount_label10').text((difference < 0 ? lpT("Amount to Refund") : lpT("Amount to pay")) + " *");
 
             // Pay Later ignores the diffrence amount and defers the whole gap (see
             // LearnerOperationService), so keep Pending in sync even though the
@@ -1137,13 +1141,13 @@
         }
 
         if (difference < 0) {
-            $('#pending_amt10').prev('label').text("Pending Refund Amount *");
-            $('#refund_pay_timing_label10').text("When do you want to refund this amount *");
-            $('#refund_pay_timing10 option[value="now"]').text('Refund now'); $('#refund_pay_timing10 option[value="later"]').text('Refund later');
+            $('#pending_amt10').prev('label').text(lpT("Pending Refund Amount") + " *");
+            $('#refund_pay_timing_label10').text(lpT("When do you want to refund this amount") + " *");
+            $('#refund_pay_timing10 option[value="now"]').text(lpT('Refund now')); $('#refund_pay_timing10 option[value="later"]').text(lpT('Refund later'));
         } else {
-            $('#pending_amt10').prev('label').text("Pending Amount *");
-            $('#refund_pay_timing_label10').text("When do you want to pay this amount *");
-            $('#refund_pay_timing10 option[value="now"]').text('Pay now'); $('#refund_pay_timing10 option[value="later"]').text('Pay later');
+            $('#pending_amt10').prev('label').text(lpT("Pending Amount") + " *");
+            $('#refund_pay_timing_label10').text(lpT("When do you want to pay this amount") + " *");
+            $('#refund_pay_timing10 option[value="now"]').text(lpT('Pay now')); $('#refund_pay_timing10 option[value="later"]').text(lpT('Pay later'));
         }
     }
 
@@ -1201,7 +1205,7 @@
 
         $('#pending_amt_error').attr('data-over', overLimit ? '1' : '');
         if (overLimit) {
-            $('#pending_amt_error').html('Can\'t be more than ₹' + Math.round(Math.abs(planPrice + lockerAmount - discountAmount - previous_amount10)).toLocaleString('en-IN') + ' — the difference for the new plan.');
+            $('#pending_amt_error').html(lpT("Can't be more than :amount — the difference for the new plan.", {amount: '₹' + Math.round(Math.abs(planPrice + lockerAmount - discountAmount - previous_amount10)).toLocaleString('en-IN')}));
             $('#due_date10').attr('readonly', 'readonly').prop('readonly', true);
             if ($('#due_date10')[0] && $('#due_date10')[0]._flatpickr) {
                 $('#due_date10')[0]._flatpickr.set('clickOpens', false);
@@ -1210,7 +1214,7 @@
             const extraPaid = (paymentType === 'CHANGE PLAN' || paymentType === 'EDIT') ? 0 : Math.max(0, (parseFloat(paid_val) || 0) - effectivePaid);
             const extraPrice = extraPaid > 0 && $('#total_amount10').closest('form').find('[data-extra-as]:not([hidden]) input[name="extra_as"]:checked').val() === 'price';
             $('#pending_amt_error').html(extraPaid > 0
-                ? '<span class="lb-adv-chip">' + (extraPrice ? 'Price ₹' + Math.round(effectivePaid + extraPaid).toLocaleString('en-IN') : '₹' + Math.round(extraPaid).toLocaleString('en-IN') + ' advance') + '</span>'
+                ? '<span class="lb-adv-chip">' + (extraPrice ? lpT('Price :amount', {amount: '₹' + Math.round(effectivePaid + extraPaid).toLocaleString('en-IN')}) : lpT(':amount advance', {amount: '₹' + Math.round(extraPaid).toLocaleString('en-IN')})) + '</span>'
                 : '');
             if(pendingAmount != 0 || getOperationPaymentMode() === '3'){
                 $('#due_date10').removeAttr('readonly').prop('readonly', false);
@@ -1225,13 +1229,13 @@
             }
         }
         if (pendingAmount < 0) {
-        $('#pending_amt10').prev('label').text("Pending Refund Amount *");
-        $('#refund_pay_timing_label10').text("When do you want to refund this amount *");
-            $('#refund_pay_timing10 option[value="now"]').text('Refund now'); $('#refund_pay_timing10 option[value="later"]').text('Refund later');
+        $('#pending_amt10').prev('label').text(lpT("Pending Refund Amount") + " *");
+        $('#refund_pay_timing_label10').text(lpT("When do you want to refund this amount") + " *");
+            $('#refund_pay_timing10 option[value="now"]').text(lpT('Refund now')); $('#refund_pay_timing10 option[value="later"]').text(lpT('Refund later'));
         } else {
-            $('#pending_amt10').prev('label').text("Pending Amount *");
-            $('#refund_pay_timing_label10').text("When do you want to pay this amount *");
-            $('#refund_pay_timing10 option[value="now"]').text('Pay now'); $('#refund_pay_timing10 option[value="later"]').text('Pay later');
+            $('#pending_amt10').prev('label').text(lpT("Pending Amount") + " *");
+            $('#refund_pay_timing_label10').text(lpT("When do you want to pay this amount") + " *");
+            $('#refund_pay_timing10 option[value="now"]').text(lpT('Pay now')); $('#refund_pay_timing10 option[value="later"]').text(lpT('Pay later'));
         }
         calculatePaylaterVisibilityForOperationForm(pendingAmount);
 
@@ -1257,7 +1261,7 @@
             var new_seat_id = $(this).val();
             var user_id = $('#user_id').val();
             var plan_type_id = $('#swap_plan_type_id').val();
-            $('#swap_status').html('<span style="color: #64748b; font-size: 0.88rem;"><i class="fa-solid fa-spinner fa-spin me-1"></i> Checking seat availability...</span>');
+            $('#swap_status').html('<span style="color: #64748b; font-size: 0.88rem;"><i class="fa-solid fa-spinner fa-spin me-1"></i> ' + lpT('Checking seat availability...') + '</span>');
             
             if (new_seat_id && user_id) {
                 $.ajax({
@@ -1275,21 +1279,21 @@
                     dataType: 'json',
                     success: function(html) {
                         if(html == 1) {
-                            $('#swap_status').html('<h4 style="color:green !important;">Seat is Available to swap.</h4>');
+                            $('#swap_status').html('<h4 style="color:green !important;">' + lpT('Seat is Available to swap.') + '</h4>');
                             if (typeof window.setSubmitButtonState === 'function') {
                                 window.setSubmitButtonState(true);
                             } else {
                                 $("#swapsubmit").prop('disabled', false).removeAttr('disabled').css({ 'pointer-events': 'auto', 'opacity': '1', 'cursor': 'pointer' });
                             }
                         }else if(html == 2) {
-                            $('#swap_status').html('<h4 style="color:red !important;">Seat is already booked for future, currently not available to swap.</h4>');
+                            $('#swap_status').html('<h4 style="color:red !important;">' + lpT('Seat is already booked for future, currently not available to swap.') + '</h4>');
                             if (typeof window.setSubmitButtonState === 'function') {
                                 window.setSubmitButtonState(false);
                             } else {
                                 $("#swapsubmit").prop('disabled', true).attr('disabled', 'disabled').css({ 'pointer-events': 'none', 'opacity': '0.5', 'cursor': 'not-allowed' });
                             }
                         }else {
-                            $('#swap_status').html('<h4 style="color:red !important;">Not Available</h4>');
+                            $('#swap_status').html('<h4 style="color:red !important;">' + lpT('Not Available') + '</h4>');
                             if (typeof window.setSubmitButtonState === 'function') {
                                 window.setSubmitButtonState(false);
                             } else {
@@ -1298,7 +1302,7 @@
                         }
                     },
                     error: function() {
-                        $('#swap_status').html('<h4 style="color:red !important;">Error checking seat availability.</h4>');
+                        $('#swap_status').html('<h4 style="color:red !important;">' + lpT('Error checking seat availability.') + '</h4>');
                         if (typeof window.setSubmitButtonState === 'function') {
                             window.setSubmitButtonState(false);
                         } else {
@@ -1308,8 +1312,8 @@
                 });
             } else {
                 var searchInput = document.getElementById('seat_search_input');
-                if (searchInput && searchInput.value.trim().toLowerCase() === 'general seat') {
-                    $('#swap_status').html('<h4 style="color:green !important;">General Seat (Unreserved) is selected.</h4>');
+                if (searchInput && (searchInput.value.trim().toLowerCase() === 'general seat' || searchInput.value.trim().toLowerCase() === lpT('General Seat').toLowerCase())) {
+                    $('#swap_status').html('<h4 style="color:green !important;">' + lpT('General Seat (Unreserved) is selected.') + '</h4>');
                     if (typeof window.setSubmitButtonState === 'function') {
                         window.setSubmitButtonState(true);
                     } else {
@@ -1354,7 +1358,7 @@
             var currentBranch = @json(getCurrentBranch());
           
             if (!currentBranch || currentBranch == 0) {
-                alert("Please select a branch first.");
+                alert(lpT("Please select a branch first."));
                 return false; 
             }
             
@@ -1378,7 +1382,7 @@
                 var seatDisplay = seatDisplayMap[seatNo] ?? seatNo;
                 $('#seat_no').val(seatNo);
                 $('#seat_id').val(seatId);
-                $('#seat_no_head').text('Book Seat No.: ' + seatDisplay);
+                $('#seat_no_head').text(lpT('Book Seat No.:') + ' ' + seatDisplay).attr('data-seat', seatDisplay);
                 $('#general_seat').val('no').trigger('change');
                 // Hide the seat select fields (visually only)
                 $('#seat_id').closest('.col-lg-6').hide();
@@ -1386,12 +1390,12 @@
 
             } else if (toggleHiddenFields.includes('12')) {
 
-                $('#seat_no_head').text('Booking Form');
+                $('#seat_no_head').text(lpT('Booking Form')).removeAttr('data-seat');
                 $('#general_seat').val('no').trigger('change');
 
             } else {
 
-                $('#seat_no_head').text('Booking Form');
+                $('#seat_no_head').text(lpT('Booking Form')).removeAttr('data-seat');
                 @can('has-permission', 'General Seat Booking')
                     $('#general_seat').val('yes').trigger('change');
                 @else
@@ -1431,7 +1435,7 @@
                 if (currentSeat) {
                     getTypeSeatwise(currentSeat);
                 } else {
-                    $('#plan_type_id').empty().append('<option value="">Choose Seat First</option>');
+                    $('#plan_type_id').empty().append('<option value="">' + lpT('Choose Seat First') + '</option>');
                 }
             } else {
                 $('#seat_id').val('').prop('disabled', true);
@@ -1448,7 +1452,7 @@
             if (newSeatId) {
                 getTypeSeatwise(newSeatId);
             } else {
-                $('#plan_type_id').empty().append('<option value="">Choose Seat First</option>');
+                $('#plan_type_id').empty().append('<option value="">' + lpT('Choose Seat First') + '</option>');
             }
             $('#paid_amount').val("");
         });
@@ -1603,7 +1607,7 @@
 
                 if (window.seatChoices) {
                     var choiceList = [
-                        { value: '', label: 'Choose Seat No.', selected: !currentVal, disabled: false }
+                        { value: '', label: lpT('Choose Seat No.'), selected: !currentVal, disabled: false }
                     ];
                     seats.forEach(function(s) {
                         choiceList.push({
@@ -1618,7 +1622,7 @@
                         window.seatChoices.setChoiceByValue(currentVal);
                     }
                 } else {
-                    $select.empty().append('<option value="">Choose Seat No.</option>');
+                    $select.empty().append('<option value="">' + lpT('Choose Seat No.') + '</option>');
                     seats.forEach(function(s) {
                         var isSel = String(s.main) === currentVal ? ' selected' : '';
                         $select.append('<option value="' + s.main + '"' + isSel + '>' + s.display + '</option>');
@@ -1723,35 +1727,35 @@
 
 
         if (!name) {
-            errors.name = 'Full Name is required.';
+            errors.name = lpT('Full Name is required.');
         }
 
         if (!mobile) {
-            errors.mobile = 'Mobile number is required.';
+            errors.mobile = lpT('Mobile number is required.');
         } else if (!/^\d{10}$/.test(mobile)) {
-            errors.mobile = 'Mobile number must be exactly 10 digits.';
+            errors.mobile = lpT('Mobile number must be exactly 10 digits.');
         }
 
         if (email) {
             if (!/^[\w.-]+@([\w-]+\.)+[\w-]{2,4}$/.test(email)) {
-                errors.email = 'Please enter a valid email address.';
+                errors.email = lpT('Please enter a valid email address.');
             }
         }
 
         if (!plan_id) {
-            errors.plan_id3 = 'Plan is required.';
+            errors.plan_id3 = lpT('Plan is required.');
         }
 
         if (!plan_type_id) {
-            errors.plan_type_id = 'Plan Type is required.';
+            errors.plan_type_id = lpT('Plan Type is required.');
         }
 
         if (!plan_start_date) {
-            errors.plan_start_date = 'Plan Start Date is required.';
+            errors.plan_start_date = lpT('Plan Start Date is required.');
         }
 
         if (!payment_mode) {
-            errors.payment_mode = 'Payment Mode is required.';
+            errors.payment_mode = lpT('Payment Mode is required.');
         }
 
         const effectiveTotal = (plan_price_value + locker_amount - discount_amount);
@@ -1759,21 +1763,21 @@
 
         if (payment_mode === '3') {
             if (pendingFromUi !== 0) {
-                errors.pending_amt = 'For Pay Later, pending amount must not be sent from request.';
+                errors.pending_amt = lpT('For Pay Later, pending amount must not be sent from request.');
             }
 
             if (!$('#due_date').prop('disabled') && !due_date) {
-                errors.due_date = 'Due Date is required when Payment Mode is Pay Later.';
+                errors.due_date = lpT('Due Date is required when Payment Mode is Pay Later.');
             }
         } else {
             if (paidAmountRaw === '' || isNaN(paid_amount)) {
-                errors.paid_amount = 'Final Payable Amount is required.';
+                errors.paid_amount = lpT('Final Payable Amount is required.');
             }
 
             // more than the total is the learner's advance (docs/LEARNER_ADVANCE.md), not an error
 
             if (!errors.paid_amount && !$('#due_date').prop('disabled') && !due_date && (paid_amount != effectiveTotal)) {
-                errors.due_date = 'Due Date is required.';
+                errors.due_date = lpT('Due Date is required.');
             }
         }
 
@@ -1819,11 +1823,11 @@
                     window.location.href = response.done_url;
                 } else if (response.success) {
                     Swal.fire({
-                        title: 'Success!',
-                        text: 'Form submission successful',
+                        title: lpT('Success!'),
+                        text: lpT('Form submission successful'),
                         icon: 'success',
                         timer: 2000,
-                        confirmButtonText: 'OK'
+                        confirmButtonText: lpT('OK')
                     }).then(() => {
                         // Seat map / members list refresh their own data over AJAX; other pages reload as before
                         if (typeof window.lpRefresh === 'function') {
@@ -1872,7 +1876,7 @@
                         });
                     }
                 } else {
-                    $("#error-message").text('Something went wrong. Please try again.').show();
+                    $("#error-message").text(lpT('Something went wrong. Please try again.')).show();
                     $("#success-message").hide();
                 }
             }
@@ -2031,7 +2035,7 @@
         }
 
         if (timing === 'later') {
-            $paymentMode.html('<option value="3" selected>Pay Later</option>');
+            $paymentMode.html('<option value="3" selected>' + lpT('Pay Later') + '</option>');
         } else if (timing === 'now') {
             // Keep the current selection if it's still valid for "Now"
             // (Online/Offline) - e.g. on page load after a validation
@@ -2039,9 +2043,9 @@
             const currentMode = $paymentMode.val();
             const preserved = (currentMode === '1' || currentMode === '2') ? currentMode : '';
             $paymentMode.html(
-                '<option value="">Select Payment Mode</option>' +
-                '<option value="1"' + (preserved === '1' ? ' selected' : '') + '>Online</option>' +
-                '<option value="2"' + (preserved === '2' ? ' selected' : '') + '>Offline</option>'
+                '<option value="">' + lpT('Select Payment Mode') + '</option>' +
+                '<option value="1"' + (preserved === '1' ? ' selected' : '') + '>' + lpT('Online') + '</option>' +
+                '<option value="2"' + (preserved === '2' ? ' selected' : '') + '>' + lpT('Offline') + '</option>'
             );
         }
     }
@@ -2121,7 +2125,7 @@
                             $("#plan_type_id_renew").append('<option value="' + key + '">' + value + '</option>');
                         });
                     } else {
-                        $("#plan_type_id_renew").append('<option value="">Choose</option>');
+                        $("#plan_type_id_renew").append('<option value="">' + lpT('Choose') + '</option>');
                     }
                     
 
@@ -2136,7 +2140,7 @@
                     }
                     if (html[6] && html[6].fixedBillingDate==true) {
                         
-                        $("#chargeable_days_renew").text('Billed for ' + html[6].chargeable_days + ' Days');  
+                        $("#chargeable_days_renew").text(lpT('Billed for :count Days', {count: html[6].chargeable_days}));  
                     }
 
                     if(html[3]){
@@ -2186,23 +2190,23 @@
             });
         } else {
             $("#plan_type_id_renew").empty();
-            $("#plan_type_id_renew").append('<option value="">Choose Shift</option>');
+            $("#plan_type_id_renew").append('<option value="">' + lpT('Choose Shift') + '</option>');
         }
     }
     // Unified Helper to populate Seat Modal (seatAllotmentModal2) info fields
     function populateSeatModalInfo(html) {
-        var proof = 'Other';
+        var proof = lpT('Other');
         if (html.id_proof_name == 1) {
-            proof = 'Aadhar';
+            proof = lpT('Aadhar');
         } else if (html.id_proof_name == 2) {
-            proof = 'Driving License';
+            proof = lpT('Driving License');
         }
 
-        var paymentmode = 'Pay Later';
+        var paymentmode = lpT('Pay Later');
         if (html.payment_mode == 1) {
-            paymentmode = 'Online';
+            paymentmode = lpT('Online');
         } else if (html.payment_mode == 2) {
-            paymentmode = 'Offline';
+            paymentmode = lpT('Offline');
         }
 
         function safeFormatDate(dStr) {
@@ -2239,11 +2243,11 @@
         
         var timingStr = '—';
         if (html.hours && html.start_time && html.end_time) {
-            timingStr = html.hours + ' Hours (' + html.start_time + ' to ' + html.end_time + ')';
+            timingStr = lpT(':hours Hours (:from to :to)', {hours: html.hours, from: html.start_time, to: html.end_time});
         } else if (html.start_time && html.end_time) {
-            timingStr = html.start_time + ' to ' + html.end_time;
+            timingStr = lpT(':from to :to', {from: html.start_time, to: html.end_time});
         } else if (html.hours) {
-            timingStr = html.hours + ' Hours';
+            timingStr = lpT(':hours Hours', {hours: html.hours});
         }
         $('#planTiming').text(timingStr);
 
@@ -2258,7 +2262,7 @@
         }
         // Multi-shift booking: list every seat and shift
         if (html.multi_shifts) {
-            subText = html.multi_count + ' shifts: ' + html.multi_shifts + (html.plan_name ? ' (' + html.plan_name + ')' : '');
+            subText = lpT(':count shifts:', {count: html.multi_count}) + ' ' + html.multi_shifts + (html.plan_name ? ' (' + html.plan_name + ')' : '');
             $('#seat_name').text(html.multi_seats || html.seat_no || '');
         }
         $('#subscriptionDisplay').text(subText);
@@ -2267,14 +2271,14 @@
         var durationText = '—';
         if (sDate && eDate) {
             if (html.frozen_status == 1) {
-                durationText = sDate + ' to Frozen';
+                durationText = lpT(':from to Frozen', {from: sDate});
             } else {
-                durationText = sDate + ' to ' + eDate;
+                durationText = lpT(':from to :to', {from: sDate, to: eDate});
             }
         } else if (sDate) {
-            durationText = 'From ' + sDate;
+            durationText = lpT('From :date', {date: sDate});
         } else if (eDate) {
-            durationText = 'Until ' + eDate;
+            durationText = lpT('Until :date', {date: eDate});
         }
         $('#planDurationDisplay').text(durationText);
 
@@ -2287,7 +2291,7 @@
     // Used in View Details Popup on Seat Assignment Page
     $(document).on('click', '.second_popup', function() {
         $('#upgrade, #modalBtnRenew, #modalBtnUpgradePlan, #modalBtnChangePlan, #modalBtnEditPlan, #headerEditPlanBtn, #modalBtnSettlement, #modalBtnReactive').hide();
-        $('#modalOpContainer').html('<div class="py-2 text-center text-muted small w-100" id="modalOpLoadingPlaceholder"><i class="fa-solid fa-spinner fa-spin me-1"></i> Loading actions...</div>');
+        $('#modalOpContainer').html('<div class="py-2 text-center text-muted small w-100" id="modalOpLoadingPlaceholder"><i class="fa-solid fa-spinner fa-spin me-1"></i> ' + lpT('Loading actions...') + '</div>');
         $('#subscriptionDisplay, #planDurationDisplay, #planPriceModeDisplay, #planTiming').html('<i class="fa-solid fa-spinner fa-spin text-muted" style="font-size: 0.72rem;"></i>');
         var userId = $(this).data('userid');
         var seatId = $(this).data('id');
@@ -2323,13 +2327,13 @@
 
                     if(html.seat_no){
                         $('#seat_details_info').html(
-                            'Booking Details of Seat No. : ' +
+                            lpT('Booking Details of Seat No. :') + ' ' +
                             html.floor_seat_no + 
                             ' <span class="badge rounded-pill bg-danger">' + html.overdue + '</span> ' +
                             '<span class="badge rounded-pill" style="background-color: #18225f; color: #ffffff;">' + html.pending + '</span>'
                         );
                     }else{
-                        $('#seat_details_info').text('Booking Details of Seat No. : General');
+                        $('#seat_details_info').text(lpT('Booking Details of Seat No. :') + ' ' + lpT('General'));
                     }
                     
                     $('#extendday').html(html.seat_status);
@@ -2375,9 +2379,9 @@
         );
         if(seat_no){
             const seatDisplay = seatDisplayMap[seat_no] ?? seat_no;
-                $('#seat_number_upgrades').text('Renew Seat No.: '  + seatDisplay);
+                $('#seat_number_upgrades').text(lpT('Renew Seat No.:') + ' '  + seatDisplay);
         }else{
-                $('#seat_number_upgrades').text('Renew Seat No.: GEN');
+                $('#seat_number_upgrades').text(lpT('Renew Seat No.:') + ' GEN');
         }
         
         $.ajax({
@@ -2395,7 +2399,7 @@
                 console.log(html);
                 $('#learner_uid').text(html.learner_no);
                 $('#learner_name').text(html.name);
-                $('#learner_mobilepop').text(html.mobile || 'Not provided');
+                $('#learner_mobilepop').text(html.mobile || lpT('Not provided'));
                 lrnWho(html);
                 // $('#learner_email').text(html.email);
                 $('#no_expiry_renew').val(html.no_expiry ? '1' : '0');
@@ -2435,7 +2439,7 @@
                     console.log(html);
                     $('#learner_uid').text(html.learner_no);
                     $('#learner_name').text(html.name);
-                    $('#learner_mobilepop').text(html.mobile || 'Not provided');
+                    $('#learner_mobilepop').text(html.mobile || lpT('Not provided'));
                     lrnWho(html);
                     // $('#learner_email').text(html.email);
                     $('#no_expiry_renew').val(html.no_expiry ? '1' : '0');
@@ -2462,9 +2466,9 @@
         );
         if(seat_no){
                 const seatDisplay = seatDisplayMap[seat_no] ?? seat_no;
-                $('#seat_number_upgrades').text('Renew Seat No.: '  + seatDisplay);
+                $('#seat_number_upgrades').text(lpT('Renew Seat No.:') + ' '  + seatDisplay);
         }else{
-                $('#seat_number_upgrades').text('Renew Seat No.: GEN');
+                $('#seat_number_upgrades').text(lpT('Renew Seat No.:') + ' GEN');
         }
         
         fetchPlanTypesRenew(seat_no, user_id,learner_detail_id);
@@ -2484,16 +2488,16 @@
 
         if (!plan_id) {
             // errors.plan_id = 'Plan is required.';
-            errors.plan_id2 = 'Plan is required.';
+            errors.plan_id2 = lpT('Plan is required.');
         }
 
         if (!plan_type_id) {
-            errors.plan_type_id_renew = 'Plan Type is required.';
+            errors.plan_type_id_renew = lpT('Plan Type is required.');
             // errors.plan_type_id = 'Plan Type is required.';
         }
 
         if (!plan_price_id) {
-            errors.plan_price_id2 = 'Price is required.';
+            errors.plan_price_id2 = lpT('Price is required.');
             // errors.plan_price_id = 'Price is required.';
 
         }
@@ -2523,9 +2527,9 @@
             formData.delete('due_date');
         } else {
             if (renewPaymentMode === '3' && !renewDueDate) {
-                errors.due_date2 = 'Due Date is required when Payment Mode is Pay Later.';
+                errors.due_date2 = lpT('Due Date is required when Payment Mode is Pay Later.');
             } else if (renewHasPending && !renewDueDate) {
-                errors.due_date2 = 'Due Date is required when there is a pending amount.';
+                errors.due_date2 = lpT('Due Date is required when there is a pending amount.');
             }
         }
 
@@ -2565,9 +2569,9 @@
                 if (response.status) {
                     Swal.fire({
                         icon: 'success',
-                        title: 'Success!',
-                        text: 'Renew successful',
-                        confirmButtonText: 'OK'
+                        title: lpT('Success!'),
+                        text: lpT('Renew successful'),
+                        confirmButtonText: lpT('OK')
                     }).then((result) => {
                         
                         $('#seatAllotmentModal3').modal('hide');
@@ -2617,8 +2621,8 @@
                   
                         Swal.fire({
                             icon: 'warning',
-                            title: 'Renewal Blocked',
-                            text: xhr.responseJSON.message
+                            title: lpT('Renewal Blocked'),
+                            text: lpT(xhr.responseJSON.message)
                             }).then((result) => {
                         
                                 $('#seatAllotmentModal3').modal('hide');
@@ -2628,8 +2632,8 @@
                    
                         Swal.fire({
                             icon: 'error',
-                            title: 'Error!',
-                            text: 'Something went wrong. Please try again.'
+                            title: lpT('Error!'),
+                            text: lpT('Something went wrong. Please try again.')
                             }).then((result) => {
                         
                                 $('#seatAllotmentModal3').modal('hide');
@@ -2687,7 +2691,7 @@
                                 $("#plan_type_id2").append('<option value="' + key + '">' + value + '</option>');
                             });
                         } else {
-                            $("#plan_type_id2").append('<option value="">Choose</option>');
+                            $("#plan_type_id2").append('<option value="">' + lpT('Choose') + '</option>');
                         }
                        
 
@@ -2731,7 +2735,7 @@
                 });
             } else {
                 $("#plan_type_id2").empty();
-                $("#plan_type_id2").append('<option value="">Choose Shift</option>');
+                $("#plan_type_id2").append('<option value="">' + lpT('Choose Shift') + '</option>');
             }
         }
 
@@ -2765,7 +2769,7 @@
                             } else {
                                 
                                  $("#plan_price").val("");
-                                $("#pending_amt").html("No Plan Price Added Yet.");
+                                $("#pending_amt").html(lpT("No Plan Price Added Yet."));
                                 $("#paid_amount").val("");
                             }
                         }
@@ -2807,7 +2811,7 @@
                             } else {
                                 
                                  $("#plan_price_id2").val("");
-                                $("#pending_amt").html("No Plan Price Added Yet.");
+                                $("#pending_amt").html(lpT("No Plan Price Added Yet."));
                                 $("#paid_amount").val("");
                             }
                         }
@@ -2987,7 +2991,7 @@
                 });
             } else {
                 $("#updated_plan_price_id").empty();
-                $("#updated_plan_price_id").append('<option value="">Select Plan Price</option>');
+                $("#updated_plan_price_id").append('<option value="">' + lpT('Select Plan Price') + '</option>');
             }
         });
 
@@ -3036,7 +3040,7 @@
                     }
                 },
                 error: function(xhr) {
-                    alert('Error fetching transaction details.');
+                    alert(lpT('Error fetching transaction details.'));
                 }
               });
           }
@@ -3097,7 +3101,7 @@
         // View Booked Seat Details on Seat Assignment Page
         $(document).on('click', '.second_popup_without_seat', function() {
             $('#upgrade, #modalBtnRenew, #modalBtnUpgradePlan, #modalBtnChangePlan, #modalBtnEditPlan, #headerEditPlanBtn, #modalBtnSettlement, #modalBtnReactive').hide();
-            $('#modalOpContainer').html('<div class="py-2 text-center text-muted small w-100" id="modalOpLoadingPlaceholder"><i class="fa-solid fa-spinner fa-spin me-1"></i> Loading actions...</div>');
+            $('#modalOpContainer').html('<div class="py-2 text-center text-muted small w-100" id="modalOpLoadingPlaceholder"><i class="fa-solid fa-spinner fa-spin me-1"></i> ' + lpT('Loading actions...') + '</div>');
             $('#subscriptionDisplay, #planDurationDisplay, #planPriceModeDisplay, #planTiming').html('<i class="fa-solid fa-spinner fa-spin text-muted" style="font-size: 0.72rem;"></i>');
             var userId = $(this).data('userid');
             $('#user_id').val(userId);
@@ -3127,13 +3131,13 @@
                        
                         if(html.seat_no){
                              $('#seat_details_info').html(
-                                'Booking Details of Seat No. : ' +
+                                lpT('Booking Details of Seat No. :') + ' ' +
                                 html.seat_no + 
                                 ' <span class="badge rounded-pill bg-danger">' + html.overdue + '</span> ' +
                                 '<span class="badge rounded-pill" style="background-color: #18225f; color: #ffffff;">' + html.pending + '</span>'
                             );
                         }else{
-                            $('#seat_details_info').text('Booking Details of Seat No. : General');
+                            $('#seat_details_info').text(lpT('Booking Details of Seat No. :') + ' ' + lpT('General'));
                         }
 
                         $('#extendday').html(html.seat_status);
@@ -3287,11 +3291,11 @@
             var eDate = formatSafe(endDateStr || html.plan_end_date);
             var durationText = '—';
             if (sDate && eDate) {
-                durationText = sDate + ' to ' + eDate;
+                durationText = lpT(':from to :to', {from: sDate, to: eDate});
             } else if (sDate) {
-                durationText = 'From ' + sDate;
+                durationText = lpT('From :date', {date: sDate});
             } else if (eDate) {
-                durationText = 'Until ' + eDate;
+                durationText = lpT('Until :date', {date: eDate});
             }
             $('#planDurationDisplay').text(durationText);
 
@@ -3434,13 +3438,13 @@
                 .data('status', isFrozen ? 1 : 0);
 
             if (isFrozen) {
-                $('#modalBtnFreeze .op-icon-label').text('Unfreeze');
+                $('#modalBtnFreeze .op-icon-label').text(lpT('Unfreeze'));
                 $('#modalBtnFreeze .op-icon-circle').html('<i class="fa-solid fa-pause"></i>');
-                $('#modalBtnFreeze').attr('title', 'Unfreeze Plan');
+                $('#modalBtnFreeze').attr('title', lpT('Unfreeze Plan'));
             } else {
-                $('#modalBtnFreeze .op-icon-label').text('Freeze');
+                $('#modalBtnFreeze .op-icon-label').text(lpT('Freeze'));
                 $('#modalBtnFreeze .op-icon-circle').html('<i class="fa-solid fa-snowflake"></i>');
-                $('#modalBtnFreeze').attr('title', 'Freeze Plan');
+                $('#modalBtnFreeze').attr('title', lpT('Freeze Plan'));
             }
 
             // Settlement button data attributes
@@ -3840,30 +3844,30 @@
         if (d.profile_picture) $ava.append($('<img alt="">').attr('src', '{{ asset('') }}' + String(d.profile_picture).replace(/^\/+/, '')));
         else $ava.text(ini);
         var seat = d.floor_seat_no || d.seat_no;
-        $m.find('[data-lrn="seat"] span').text(seat ? 'Seat ' + seat : 'General seat');
+        $m.find('[data-lrn="seat"] span').text(seat ? lpT('Seat') + ' ' + seat : lpT('General seat'));
         $m.find('[data-lrn="planname"]').text(d.plan_name || '—');
         $m.find('[data-lrn="shift"]').text(d.plan_type_name || '—');
         var nonExp = +d.no_expiry === 1, end = d.plan_end_date ? new Date(String(d.plan_end_date).slice(0, 10) + 'T00:00:00') : null;
         var $st = $m.find('[data-lrn="status"]');
         $m.find('[data-lrn-row="till"]').prop('hidden', !end && !nonExp);
-        $m.find('[data-lrn="till"]').text(nonExp ? 'No expiry' : (end ? 'Till ' + end.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''));
+        $m.find('[data-lrn="till"]').text(nonExp ? lpT('No expiry') : (end ? lpT('Till :date', {date: end.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}) : ''));
         // status chip: same wording as the operation pages (learner/partials/member-card): head · detail
         var put = function (tone, icon, head, sub) {
             $st.prop('hidden', false).removeClass('is-ok is-bad is-warn').addClass(tone);
             $st.find('b').text(head); $st.find('> span').text(sub || '').prop('hidden', !sub);
             $st.find('use').attr('href', String($st.find('use').attr('href') || '').replace(/#i-.*$/, '#i-' + icon));
         };
-        if (nonExp || !end) { if (nonExp) put('is-ok', 'circle-check', 'Non-expiry seat', ''); else $st.prop('hidden', true); return; }
+        if (nonExp || !end) { if (nonExp) put('is-ok', 'circle-check', lpT('Non-expiry seat'), ''); else $st.prop('hidden', true); return; }
         var today = new Date(); today.setHours(0, 0, 0, 0);
         var left = Math.round((end - today) / 86400000);
         var ext = parseInt($m.find('.lrn-who').attr('data-extend'), 10) || 0, extLeft = left + ext;
-        var dd = function (n) { return n + (n === 1 ? ' day' : ' days'); };
-        if (left < 0 && extLeft > 0) put('is-warn', 'clock', 'Extension', dd(extLeft) + ' left');
-        else if (left < 0 && extLeft === 0) put('is-warn', 'clock', 'Extension ends today', '');
-        else if (left < 0) put('is-bad', 'circle-x', 'Expired', dd(Math.abs(left)) + ' ago');
-        else if (left === 0) put('is-warn', 'clock', 'Expires today', '');
-        else if (left <= 5) put('is-warn', 'clock', 'Expires', 'in ' + dd(left));
-        else put('is-ok', 'circle-check', 'Active', 'Expires in ' + dd(left));
+        var dd = function (n) { return n === 1 ? lpT(':count day', {count: n}) : lpT(':count days', {count: n}); };
+        if (left < 0 && extLeft > 0) put('is-warn', 'clock', lpT('Extension'), lpT(':days left', {days: dd(extLeft)}));
+        else if (left < 0 && extLeft === 0) put('is-warn', 'clock', lpT('Extension ends today'), '');
+        else if (left < 0) put('is-bad', 'circle-x', lpT('Expired'), lpT(':days ago', {days: dd(Math.abs(left))}));
+        else if (left === 0) put('is-warn', 'clock', lpT('Expires today'), '');
+        else if (left <= 5) put('is-warn', 'clock', lpT('Expires'), lpT('in :days', {days: dd(left)}));
+        else put('is-ok', 'circle-check', lpT('Active'), lpT('Expires in :days', {days: dd(left)}));
     }
 
     // Renew popup bill: plan + locker − discount + earlier dues = total payable; footer shows what is paid now
@@ -3875,7 +3879,7 @@
         $m.find('[data-lrn="prev"]').text('+ ' + inr(prev)); $m.find('[data-lrn-row="prev"]').prop('hidden', !(prev > 0));
         $m.find('[data-lrn="total"]').text(inr(total));
         var later = $m.find('select[name="payment_mode"]').val() === '3';
-        $m.find('[data-lrn="footK"]').text(later ? 'Pay later' : (paid < total ? 'Paying now · ' + inr(total - paid) + ' due' : 'Paying now'));
+        $m.find('[data-lrn="footK"]').text(later ? lpT('Pay later') : (paid < total ? lpT('Paying now') + ' · ' + lpT(':amount due', {amount: inr(total - paid)}) : lpT('Paying now')));
         $m.find('[data-lrn="footV"]').text(inr(later ? total : paid));
     }
 
@@ -3904,11 +3908,11 @@
 
         if (!(pendingAmount < 0)) window.lpExtraAs('#seatAllotmentModal3', 0, effectivePaid);
         if (pendingAmount > 0) {
-            $('#pending_amt2').html('₹' + Math.round(pendingAmount).toLocaleString('en-IN') + ' stays due (pay later)');
+            $('#pending_amt2').html(lpT(':amount stays due (pay later)', {amount: '₹' + Math.round(pendingAmount).toLocaleString('en-IN')}));
         } else if (pendingAmount < 0) {
             // paid more than the bill: an advance, or a higher price when picked (docs/LEARNER_ADVANCE.md)
             const asPrice = window.lpExtraAs('#seatAllotmentModal3', -pendingAmount, effectivePaid) === 'price';
-            $('#pending_amt2').html('<span class="lb-adv-chip">' + (asPrice ? 'Price ₹' + Math.round(paidAmount).toLocaleString('en-IN') : '₹' + Math.round(-pendingAmount).toLocaleString('en-IN') + ' advance') + '</span>' + (asPrice ? ' for this plan' : ' for the next renewal'));
+            $('#pending_amt2').html('<span class="lb-adv-chip">' + (asPrice ? lpT('Price :amount', {amount: '₹' + Math.round(paidAmount).toLocaleString('en-IN')}) : lpT(':amount advance', {amount: '₹' + Math.round(-pendingAmount).toLocaleString('en-IN')})) + '</span> ' + (asPrice ? lpT('for this plan') : lpT('for the next renewal')));
         } else {
             $('#pending_amt2').html('');
         }
@@ -3963,9 +3967,9 @@
         
 
         if(pendingAmount > 0){
-            $('#pending_amt3').html('Pending Amount: ' + pendingAmount);
+            $('#pending_amt3').html(lpT('Pending Amount') + ': ' + pendingAmount);
         }else if (pendingAmount < 0) {
-            $('#pending_amt3').html('High price not allowed.' + pendingAmount);
+            $('#pending_amt3').html(lpT('High price not allowed.') + pendingAmount);
         }else{
             $('#pending_amt3').html('');
         }
@@ -4004,9 +4008,9 @@
         const pendingAmount2 = effectivePaid2-inputamt;
       
         if(pendingAmount2 > 0){
-            $('#pending_amt4').html('Pending Amount: ' + pendingAmount2);
+            $('#pending_amt4').html(lpT('Pending Amount') + ': ' + pendingAmount2);
         }else if (pendingAmount2 < 0) {
-            $('#pending_amt4').html('High price not allowed.' + pendingAmount2);
+            $('#pending_amt4').html(lpT('High price not allowed.') + pendingAmount2);
         }else{
             $('#pending_amt4').html('');
         }
@@ -4044,7 +4048,7 @@ function loadLearnerMobiles(learnerId,mobileId) {
 
             // --- CASE 1: No mobile found ---
             if (!res.mobiles || res.mobiles.length === 0) {
-                mobileSelect.append(`<option value="">No Mobile Found</option>`);
+                mobileSelect.append(`<option value="">${lpT('No Mobile Found')}</option>`);
                 mobileSelect.prop('disabled', true);
                 return;
             }
@@ -4059,14 +4063,14 @@ function loadLearnerMobiles(learnerId,mobileId) {
             }
 
             // --- CASE 3: Multiple numbers available ---
-            mobileSelect.append(`<option value="">Select Mobile</option>`);
+            mobileSelect.append(`<option value="">${lpT('Select Mobile')}</option>`);
             var x = 0;
             res.mobiles.forEach(function (m) {
                 x++;
                 if(x===1){
-                mobileSelect.append(`<option value="${m}">${'+91-'+m+' (primary-mobile)'}</option>`);
+                mobileSelect.append(`<option value="${m}">${'+91-'+m+' (' + lpT('primary-mobile') + ')'}</option>`);
                 } else{
-                mobileSelect.append(`<option value="${m}">${'+91-'+m+' (parent-number)'}</option>`);
+                mobileSelect.append(`<option value="${m}">${'+91-'+m+' (' + lpT('parent-number') + ')'}</option>`);
                 }
             });
         }
@@ -4129,8 +4133,8 @@ $('#waba_template_select').on('change', function () {
 
      let errors = {};
 
-    if (!template_id) errors.template_id = ["Please select a template."];
-    if (!learner_idm) errors.learner_idm = ["Invalid learner ID."];
+    if (!template_id) errors.template_id = [lpT("Please select a template.")];
+    if (!learner_idm) errors.learner_idm = [lpT("Invalid learner ID.")];
 
     if (Object.keys(errors).length > 0) {
         showFormErrors2(errors);
@@ -4162,10 +4166,10 @@ $('#sendWabaMessage').on('click', function (e) {
 
     let errors = {};
 
-    if (!templateId) errors.template_id = ["Please select a template."];
-    if (!mobileNo) errors.mobileNo = ["Please select mobile number."];
-    if (!message) errors.message = ["Message cannot be empty."];
-    if (!learner_id) errors.learner_id = ["Invalid learner ID."];
+    if (!templateId) errors.template_id = [lpT("Please select a template.")];
+    if (!mobileNo) errors.mobileNo = [lpT("Please select mobile number.")];
+    if (!message) errors.message = [lpT("Message cannot be empty.")];
+    if (!learner_id) errors.learner_id = [lpT("Invalid learner ID.")];
 
     if (Object.keys(errors).length > 0) {
         showFormErrors2(errors);
@@ -4183,7 +4187,7 @@ $('#sendWabaMessage').on('click', function (e) {
             mobileNo: mobileNo,
         },
         success: function (res) {
-            toastr.success("Message sent successfully!");
+            toastr.success(lpT("Message sent successfully!"));
 
             $('#wabaSendModel').modal('hide');
 
@@ -4198,7 +4202,7 @@ $('#sendWabaMessage').on('click', function (e) {
             if (xhr.status === 422) {
                 showFormErrors2(xhr.responseJSON.errors);
             } else {
-                toastr.error("Something went wrong!");
+                toastr.error(lpT("Something went wrong!"));
             }
         }
     });
@@ -4221,8 +4225,8 @@ $('#text_template_select').on('change', function () {
 
      let errors = {};
 
-    if (!template_id) errors.template_id = ["Please select a template."];
-    if (!learner_id) errors.learner_id = ["Invalid learner ID."];
+    if (!template_id) errors.template_id = [lpT("Please select a template.")];
+    if (!learner_id) errors.learner_id = [lpT("Invalid learner ID.")];
 
     if (Object.keys(errors).length > 0) {
         showFormErrors2(errors);
@@ -4253,10 +4257,10 @@ $('#sendTextMessage').on('click', function (e) {
 
     let errors = {};
 
-    if (!templateId) errors.template_id = ["Please select a template."];
-    if (!mobileNo) errors.mobileNo = ["Please select mobile number."];
-    if (!message) errors.message = ["Message cannot be empty."];
-    if (!learner_id) errors.learner_id = ["Invalid learner ID."];
+    if (!templateId) errors.template_id = [lpT("Please select a template.")];
+    if (!mobileNo) errors.mobileNo = [lpT("Please select mobile number.")];
+    if (!message) errors.message = [lpT("Message cannot be empty.")];
+    if (!learner_id) errors.learner_id = [lpT("Invalid learner ID.")];
 
     if (Object.keys(errors).length > 0) {
         showFormErrors2(errors);
@@ -4274,7 +4278,7 @@ $('#sendTextMessage').on('click', function (e) {
             mobileNo: mobileNo,
         },
         success: function (res) {
-            toastr.success("Message sent successfully!");
+            toastr.success(lpT("Message sent successfully!"));
 
             $('#textSendModel').modal('hide');
 
@@ -4289,7 +4293,7 @@ $('#sendTextMessage').on('click', function (e) {
             if (xhr.status === 422) {
                 showFormErrors(xhr.responseJSON.errors);
             } else {
-                toastr.error("Something went wrong!");
+                toastr.error(lpT("Something went wrong!"));
             }
         }
     });
@@ -4312,13 +4316,13 @@ $(document).on('click', '.giftDaysBtn', function () {
             let existingDays = res.total_gift_days ?? 0;
 
             lbmFire({
-                title: "Gift days",
-                html: '<p class="lbm-text">Free days added to this learner’s plan. Change the total to add or take back days' + (existingDays > 0 ? ' (now ' + existingDays + ', 0 removes them all)' : '') + '.</p>',
+                title: lpT("Gift days"),
+                html: '<p class="lbm-text">' + (existingDays > 0 ? lpT('Free days added to this learner’s plan. Change the total to add or take back days (now :count, 0 removes them all).', {count: existingDays}) : lpT('Free days added to this learner’s plan. Change the total to add or take back days.')) + '</p>',
                 input: 'number',
-                inputLabel: 'Total gift days',
+                inputLabel: lpT('Total gift days'),
                 inputValue: existingDays,   // PREFILL VALUE HERE
-                inputPlaceholder: 'e.g. 5',
-                confirmButtonText: 'Save',
+                inputPlaceholder: lpT('e.g. 5'),
+                confirmButtonText: lpT('Save'),
                 inputAttributes: {
                     min: 0,
                     step: 1,
@@ -4340,15 +4344,15 @@ $(document).on('click', '.giftDaysBtn', function () {
                 preConfirm: (value) => {
                     const v = Number(String(value).trim());
                     if (String(value).trim() === '' || !Number.isInteger(v)) {
-                        Swal.showValidationMessage('Enter the number of days.');
+                        Swal.showValidationMessage(lpT('Enter the number of days.'));
                         return false;
                     }
                     if (v < 0) {
-                        Swal.showValidationMessage('Gift days cannot be less than 0.');
+                        Swal.showValidationMessage(lpT('Gift days cannot be less than 0.'));
                         return false;
                     }
                     if (v === Number(existingDays)) {
-                        Swal.showValidationMessage('No change: the total is already ' + existingDays + '.');
+                        Swal.showValidationMessage(lpT('No change: the total is already :count.', {count: existingDays}));
                         return false;
                     }
                     return v;
@@ -4368,8 +4372,8 @@ $(document).on('click', '.giftDaysBtn', function () {
                         success: function (response) {
                             Swal.fire({
                                 icon: "success",
-                                title: "Gift Days Updated!",
-                                text: response.message
+                                title: lpT("Gift Days Updated!"),
+                                text: lpT(response.message)
                             }).then(() => {
                                 lpAfterOp();
                             });
@@ -4377,8 +4381,8 @@ $(document).on('click', '.giftDaysBtn', function () {
                         error: function (xhr) {
                             Swal.fire({
                                 icon: "error",
-                                title: "Error",
-                                text: (xhr.responseJSON && (xhr.responseJSON.message || (xhr.responseJSON.errors && Object.values(xhr.responseJSON.errors)[0][0]))) || "Something went wrong!"
+                                title: lpT("Error"),
+                                text: lpT((xhr.responseJSON && (xhr.responseJSON.message || (xhr.responseJSON.errors && Object.values(xhr.responseJSON.errors)[0][0]))) || "Something went wrong!")
                             });
                         }
                     });
@@ -4399,18 +4403,18 @@ $(document).on('click', '.freezDaysBtn', function () {
     let learner_id = $(this).data('learner_id');
 
     let title = status == 0 
-        ? "Freeze this plan?"
-        : "Unfreeze this plan?";
+        ? lpT("Freeze this plan?")
+        : lpT("Unfreeze this plan?");
 
     let text = status == 0 
-        ? "The plan pauses from today. The days it stays frozen are added to the end date when you unfreeze it."
-        : "The plan starts again from today. The frozen days are added to the plan end date.";
+        ? lpT("The plan pauses from today. The days it stays frozen are added to the end date when you unfreeze it.")
+        : lpT("The plan starts again from today. The frozen days are added to the plan end date.");
 
     lbmFire({
         title: title,
         html: '<p class="lbm-text">' + text + '</p>',
         iconHtml: lbmIcon(status == 0 ? 'snowflake' : 'sun', 'is-ice'),
-        confirmButtonText: status == 0 ? "Freeze plan" : "Unfreeze plan"
+        confirmButtonText: status == 0 ? lpT("Freeze plan") : lpT("Unfreeze plan")
     }, 'primary').then((result) => {
 
         if (result.isConfirmed) {
@@ -4427,8 +4431,8 @@ $(document).on('click', '.freezDaysBtn', function () {
                 success: function (response) {
                     Swal.fire({
                         icon: "success",
-                        title: "Success",
-                        text: response.message
+                        title: lpT("Success"),
+                        text: lpT(response.message)
                     }).then(() => {
                         lpAfterOp();
                     });
@@ -4436,8 +4440,8 @@ $(document).on('click', '.freezDaysBtn', function () {
                 error: function () {
                     Swal.fire({
                         icon: "error",
-                        title: "Error",
-                        text: "Something went wrong!"
+                        title: lpT("Error"),
+                        text: lpT("Something went wrong!")
                     });
                 }
             });

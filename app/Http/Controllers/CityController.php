@@ -44,9 +44,9 @@ class CityController extends Controller
             'state_id' => 'required',
         ],
         [
-            'city_name.required' => 'City Field is required',
+            'city_name.required' => __('City Field is required'),
            
-            'state_id.required' => 'State Field is required',
+            'state_id.required' => __('State Field is required'),
         ]);
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()]);
@@ -109,10 +109,10 @@ class CityController extends Controller
    
         if ($city) {
             $city->delete();
-            return response()->json(['success' => true, 'message' => 'City deleted successfully']);
+            return response()->json(['success' => true, 'message' => __('City deleted successfully')]);
            
         } else {
-            return response()->json(['error' => true, 'message' => 'City not deleted.... ']);
+            return response()->json(['error' => true, 'message' => __('City not deleted.... ')]);
         }
     
        

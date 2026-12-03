@@ -90,7 +90,7 @@ public function index(Request $request, RenewTransactionDeleteService $service)
             'transaction' => $transaction,
             'validation' => [
                 'ok' => $isValid,
-                'message' => $isValid ? null : $service::VALIDATION_MESSAGE,
+                'message' => $isValid ? null : __($service::VALIDATION_MESSAGE),
             ]
         ];
     }
@@ -217,14 +217,14 @@ public function index(Request $request, RenewTransactionDeleteService $service)
         if (!$transactionModel) {
             return redirect()
                 ->back()
-                ->with('error', 'Transaction not found.');
+                ->with('error', __('Transaction not found.'));
         }
 
         $postedLearner = (int) $request->input('learner_id', 0);
         if ($postedLearner === 0 || $postedLearner !== (int) $transactionModel->learner_id) {
             return redirect()
                 ->back()
-                ->with('error', 'Learner does not match this transaction.');
+                ->with('error', __('Learner does not match this transaction.'));
         }
 
         $this->assertLearnerInScope($transactionModel->learner_id);
@@ -239,7 +239,7 @@ public function index(Request $request, RenewTransactionDeleteService $service)
 
         return redirect()
             ->route('create.renew.delete.index', $request->only(['search']))
-            ->with('success', 'Renew transaction deleted successfully.');
+            ->with('success', __('Renew transaction deleted successfully.'));
     }
 
     private function assertLearnerInScope(int $learnerId): void

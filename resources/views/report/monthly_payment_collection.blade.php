@@ -1,11 +1,11 @@
 @extends('report.layout')
 
-@section('title', 'Cash book')
-@section('rpt-name', 'Cash book')
-@section('rpt-desc', 'Day-by-day money in and money out — fees, expenses and refunds in one ledger.')
+@section('title', __('Cash book'))
+@section('rpt-name', __('Cash book'))
+@section('rpt-desc', __('Day-by-day money in and money out — fees, expenses and refunds in one ledger.'))
 
 @section('rpt-actions')
-    <button type="button" class="lp-btn lp-btn--ghost" data-rpt-csv="cash-book"><x-lb-icon name="download" />Export</button>
+    <button type="button" class="lp-btn lp-btn--ghost" data-rpt-csv="cash-book"><x-lb-icon name="download" />{{ __('Export') }}</button>
 @endsection
 
 @section('rpt-filters')
@@ -15,23 +15,23 @@
         <input type="hidden" name="flow" value="{{ request('flow', 'all') }}">
         <input type="hidden" name="start_date" value="{{ request('start_date') }}">
         <input type="hidden" name="end_date" value="{{ request('end_date') }}">
-        <div class="lpg-seg" role="group" aria-label="Show">
-            <button type="button" class="lpg-seg-b" data-set="flow=all">Everything</button>
-            <button type="button" class="lpg-seg-b" data-set="flow=credit">Money in</button>
-            <button type="button" class="lpg-seg-b" data-set="flow=expense">Expenses</button>
-            <button type="button" class="lpg-seg-b" data-set="flow=refund">Refunds</button>
+        <div class="lpg-seg" role="group" aria-label="{{ __('Show') }}">
+            <button type="button" class="lpg-seg-b" data-set="flow=all">{{ __('Everything') }}</button>
+            <button type="button" class="lpg-seg-b" data-set="flow=credit">{{ __('Money in') }}</button>
+            <button type="button" class="lpg-seg-b" data-set="flow=expense">{{ __('Expenses') }}</button>
+            <button type="button" class="lpg-seg-b" data-set="flow=refund">{{ __('Refunds') }}</button>
         </div>
         <label class="lpg-field is-select">
-            <select name="payment_mode" aria-label="Payment mode">
-                <option value="">All modes</option>
-                @foreach(['ONLINE' => 'Online', 'OFFLINE' => 'Offline / cash', 'PAYLATER' => 'Pay later'] as $k => $label)
+            <select name="payment_mode" aria-label="{{ __('Payment mode') }}">
+                <option value="">{{ __('All modes') }}</option>
+                @foreach(['ONLINE' => __('Online'), 'OFFLINE' => __('Offline / cash'), 'PAYLATER' => __('Pay later')] as $k => $label)
                     <option value="{{ $k }}" @selected(request('payment_mode') === $k)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
         <label class="lpg-search">
             <x-lb-icon name="search" />
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Search name, seat or note" autocomplete="off">
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search name, seat or note') }}" autocomplete="off">
         </label>
     </form>
 @endsection

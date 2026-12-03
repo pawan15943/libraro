@@ -39,7 +39,7 @@
     @csrf
     <div class="row">
         <div class="mb-4 col-lg-6">
-            <label>Select Branche<span class="text-danger">*</span></label>
+            <label>{{ __('Select Branche') }}<span class="text-danger">*</span></label>
 
             <select name="branch_ids" id="my-select" class="form-select" >
 
@@ -59,13 +59,13 @@
                 <table class="table table-bordered">
                     <thead>
                         <tr>
-                            <th style="width: 20%">Operation</th>
+                            <th style="width: 20%">{{ __('Operation') }}</th>
                             
                              @if(wabaNotificationActive())
-                            <th style="width: 40%">WABA (WhatsApp)</th>
+                            <th style="width: 40%">{{ __('WABA (WhatsApp)') }}</th>
                             @endif
                              @if(textNotificationActive())
-                            <th style="width: 40%">Text (SMS)</th>
+                            <th style="width: 40%">{{ __('Text (SMS)') }}</th>
                             @endif
                         </tr>
                     </thead>
@@ -82,11 +82,11 @@
                             <td>
                                 <div class="form-check form-switch mb-1">
                                     <input type="checkbox" class="form-check-input waba-toggle" data-op="{{ $opName }}"  {{ !empty(array_intersect(array_column($templateList->where('type','waba')->toArray(), 'template_id'), $oldWaba ?? [])) ? 'checked' : '' }}>
-                                    <label>Enable</label>
+                                    <label>{{ __('Enable') }}</label>
                                 </div>
 
                                 <select class="form-control waba-select" name="settings[{{ $opName }}][waba_template_id]" id="waba_select_{{ $opName }}" {{ empty(array_intersect(array_column($templateList->where('type','waba')->toArray(), 'template_id'), $oldWaba ?? [])) ? 'disabled' : '' }}>
-                                    <option value="">Select WABA Template</option>
+                                    <option value="">{{ __('Select WABA Template') }}</option>
                                     @foreach($templateList as $t)
                                     @if($t->type == 'waba')
                                     <option value="{{ $t->template_id }}" data-message="{{ $t->template_message }}" {{ in_array($t->template_id, $oldWaba ?? []) ? 'selected' : '' }}>
@@ -111,17 +111,17 @@
                                 @endphp
                                 @if($hasReminderTemplate)
                                 <select name="message_time[{{ $opName }}][]" class="form-control my-select" multiple>
-                                    <option value="">Select Message Time</option>
-                                    <option value="1_before">1 day before</option>
-                                    <option value="2_before">2 days before</option>
-                                    <option value="3_before">3 days before</option>
-                                    <option value="4_before">4 days before</option>
-                                    <option value="5_before">5 days before</option>
-                                    <option value="1_after">1 day after</option>
-                                    <option value="2_after">2 days after</option>
-                                    <option value="3_after">3 days after</option>
-                                    <option value="4_after">4 days after</option>
-                                    <option value="5_after">5 days after</option>
+                                    <option value="">{{ __('Select Message Time') }}</option>
+                                    <option value="1_before">{{ trans_choice(':count day before|:count days before', 1, ['count' => 1]) }}</option>
+                                    <option value="2_before">{{ trans_choice(':count day before|:count days before', 2, ['count' => 2]) }}</option>
+                                    <option value="3_before">{{ trans_choice(':count day before|:count days before', 3, ['count' => 3]) }}</option>
+                                    <option value="4_before">{{ trans_choice(':count day before|:count days before', 4, ['count' => 4]) }}</option>
+                                    <option value="5_before">{{ trans_choice(':count day before|:count days before', 5, ['count' => 5]) }}</option>
+                                    <option value="1_after">{{ trans_choice(':count day after|:count days after', 1, ['count' => 1]) }}</option>
+                                    <option value="2_after">{{ trans_choice(':count day after|:count days after', 2, ['count' => 2]) }}</option>
+                                    <option value="3_after">{{ trans_choice(':count day after|:count days after', 3, ['count' => 3]) }}</option>
+                                    <option value="4_after">{{ trans_choice(':count day after|:count days after', 4, ['count' => 4]) }}</option>
+                                    <option value="5_after">{{ trans_choice(':count day after|:count days after', 5, ['count' => 5]) }}</option>
                                 </select>
                                 @endif
 
@@ -132,11 +132,11 @@
                             <td>
                                 <div class="form-check form-switch mb-1">
                                     <input type="checkbox" class="form-check-input text-toggle" data-op="{{ $opName }}" {{ !empty(array_intersect(array_column($templateList->where('type','text')->toArray(), 'template_id'), $oldText ?? [])) ? 'checked' : '' }}>
-                                    <label>Enable</label>
+                                    <label>{{ __('Enable') }}</label>
                                 </div>
 
                                 <select class="form-control text-select" name="settings[{{ $opName }}][text_template_id]" id="text_select_{{ $opName }}" {{ empty(array_intersect(array_column($templateList->where('type','text')->toArray(), 'template_id'), $oldText ?? [])) ? 'disabled' : '' }}>
-                                    <option value="">Select Text Template</option>
+                                    <option value="">{{ __('Select Text Template') }}</option>
                                     @foreach($templateList as $t)
                                     @if($t->type == 'text')
                                     <option value="{{ $t->template_id }}" data-message="{{ $t->template_message }}" {{ in_array($t->template_id, $oldText ?? []) ? 'selected' : '' }}>
@@ -160,17 +160,17 @@
                                 @endphp 
                                 @if($hasReminderTemplate)
                                 <select name="message_time[{{ $opName }}][]" class="form-control my-select" multiple>
-                                    <option value="">Select Message Time</option>
-                                    <option value="1_before">1 day before</option>
-                                    <option value="2_before">2 days before</option>
-                                    <option value="3_before">3 days before</option>
-                                    <option value="4_before">4 days before</option>
-                                    <option value="5_before">5 days before</option>
-                                    <option value="1_after">1 day after</option>
-                                    <option value="2_after">2 days after</option>
-                                    <option value="3_after">3 days after</option>
-                                    <option value="4_after">4 days after</option>
-                                    <option value="5_after">5 days after</option>
+                                    <option value="">{{ __('Select Message Time') }}</option>
+                                    <option value="1_before">{{ trans_choice(':count day before|:count days before', 1, ['count' => 1]) }}</option>
+                                    <option value="2_before">{{ trans_choice(':count day before|:count days before', 2, ['count' => 2]) }}</option>
+                                    <option value="3_before">{{ trans_choice(':count day before|:count days before', 3, ['count' => 3]) }}</option>
+                                    <option value="4_before">{{ trans_choice(':count day before|:count days before', 4, ['count' => 4]) }}</option>
+                                    <option value="5_before">{{ trans_choice(':count day before|:count days before', 5, ['count' => 5]) }}</option>
+                                    <option value="1_after">{{ trans_choice(':count day after|:count days after', 1, ['count' => 1]) }}</option>
+                                    <option value="2_after">{{ trans_choice(':count day after|:count days after', 2, ['count' => 2]) }}</option>
+                                    <option value="3_after">{{ trans_choice(':count day after|:count days after', 3, ['count' => 3]) }}</option>
+                                    <option value="4_after">{{ trans_choice(':count day after|:count days after', 4, ['count' => 4]) }}</option>
+                                    <option value="5_after">{{ trans_choice(':count day after|:count days after', 5, ['count' => 5]) }}</option>
                                 </select>
                                 @endif
 
@@ -192,7 +192,7 @@
     <div class="row my-4">
         <div class="col-lg-3">
             <button type="submit" class="btn btn-primary button">
-                Save
+                {{ __('Save') }}
             </button>
         </div>
     </div>
@@ -202,7 +202,7 @@
 <script>
     $(document).ready(function() {
         $('#branch_id').select2({
-            placeholder: "Select branches"
+            placeholder: lpT("Select branches")
             , allowClear: true
         });
     });

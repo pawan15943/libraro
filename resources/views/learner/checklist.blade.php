@@ -14,9 +14,9 @@
 <div class="lpg">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb">Members<x-lb-icon name="chevron-right" /><span>ID cards</span></div>
-            <h1>Print ID cards</h1>
-            <p>Pick the members you want cards for, choose one or both sides, and print them in one go.</p>
+            <div class="lpg-crumb">{{ __('Members') }}<x-lb-icon name="chevron-right" /><span>{{ __('ID cards') }}</span></div>
+            <h1>{{ __('Print ID cards') }}</h1>
+            <p>{{ __('Pick the members you want cards for, choose one or both sides, and print them in one go.') }}</p>
         </div>
     </header>
 
@@ -27,15 +27,15 @@
             <div class="lpg-tools lck-tools">
                 <label class="lpg-search">
                     <x-lb-icon name="search" />
-                    <input type="search" id="lckSearch" placeholder="Search name, UID or mobile" autocomplete="off">
+                    <input type="search" id="lckSearch" placeholder="{{ __('Search name, UID or mobile') }}" autocomplete="off">
                 </label>
                 <label class="lck-all">
-                    <span class="lck-box"><input type="checkbox" id="select_all" aria-label="Select all shown"><i></i></span>
-                    Select all
+                    <span class="lck-box"><input type="checkbox" id="select_all" aria-label="{{ __('Select all shown') }}"><i></i></span>
+                    {{ __('Select all') }}
                 </label>
             </div>
 
-            <h2 class="lpg-sec">Active members <span class="lpg-n" id="lckShown">{{ count($learners) }}</span><em>{{ $ckPaid }} paid · {{ count($learners) - $ckPaid }} unpaid</em></h2>
+            <h2 class="lpg-sec">{{ __('Active members') }} <span class="lpg-n" id="lckShown">{{ count($learners) }}</span><em>{{ __(':n paid', ['n' => $ckPaid]) }} · {{ __(':n unpaid', ['n' => count($learners) - $ckPaid]) }}</em></h2>
 
             <div class="lpg-list" id="lckList">
                 @foreach($learners as $learner)
@@ -53,36 +53,36 @@
                         <span class="lck-cols">
                             <span>{{ $learner->learner_no }}</span>
                             <span>+91 {{ $learner->mobile }}</span>
-                            <span title="Father’s name">{{ $learner->father_name ?: '—' }}</span>
-                            <span class="lpg-tag {{ $learner->is_paid == 1 ? 'is-ok' : 'is-bad' }}">{{ $learner->is_paid == 1 ? 'Paid' : 'Unpaid' }}</span>
+                            <span title="{{ __('Father’s name') }}">{{ $learner->father_name ?: '—' }}</span>
+                            <span class="lpg-tag {{ $learner->is_paid == 1 ? 'is-ok' : 'is-bad' }}">{{ $learner->is_paid == 1 ? __('Paid') : __('Unpaid') }}</span>
                             <span>{{ $ckEnd }}</span>
                         </span>
                         <span class="lpg-row-r">
-                            <span class="lpg-tag {{ $learner->is_paid == 1 ? 'is-ok' : 'is-bad' }}">{{ $learner->is_paid == 1 ? 'Paid' : 'Unpaid' }}</span>
-                            <small style="font-size:12px;color:var(--lp-mut2)">Till {{ $ckEnd }}</small>
+                            <span class="lpg-tag {{ $learner->is_paid == 1 ? 'is-ok' : 'is-bad' }}">{{ $learner->is_paid == 1 ? __('Paid') : __('Unpaid') }}</span>
+                            <small style="font-size:12px;color:var(--lp-mut2)">{{ __('Till :date', ['date' => $ckEnd]) }}</small>
                         </span>
                     </label>
                 @endforeach
                 <div class="lpg-empty" id="lckNone" hidden style="border:0;border-radius:0">
                     <span><x-lb-icon name="search" /></span>
-                    <b>No members match</b>
-                    <p>Try a different name, UID or mobile number.</p>
+                    <b>{{ __('No members match') }}</b>
+                    <p>{{ __('Try a different name, UID or mobile number.') }}</p>
                 </div>
             </div>
 
             <div class="lck-bar">
                 <div class="lck-bar-t">
-                    <b><span id="selectedCountBadge">0</span> selected</b>
-                    <small>Next: pick design, colour and sides, then print</small>
+                    <b><span id="selectedCountBadge">0</span> {{ __('selected') }}</b>
+                    <small>{{ __('Next: pick design, colour and sides, then print') }}</small>
                 </div>
-                <button type="submit" class="lp-btn" id="lckPrint" disabled><x-lb-icon name="id-card" />Make ID cards</button>
+                <button type="submit" class="lp-btn" id="lckPrint" disabled><x-lb-icon name="id-card" />{{ __('Make ID cards') }}</button>
             </div>
         </form>
     @else
         <div class="lpg-empty">
             <span><x-lb-icon name="id-card" /></span>
-            <b>No active members yet</b>
-            <p>ID cards can be printed for members with an active seat in this branch.</p>
+            <b>{{ __('No active members yet') }}</b>
+            <p>{{ __('ID cards can be printed for members with an active seat in this branch.') }}</p>
         </div>
     @endif
 </div>
@@ -139,7 +139,7 @@
         form.addEventListener('submit', function (e) {
             if (!form.querySelector('.select_one:checked')) {
                 e.preventDefault();
-                if (window.toastr) toastr.warning('Select at least one member to print.');
+                if (window.toastr) toastr.warning(lpT('Select at least one member to print.'));
             }
         });
         sync();

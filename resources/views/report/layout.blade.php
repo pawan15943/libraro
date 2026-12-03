@@ -11,13 +11,13 @@
     <header class="lpg-head">
         <div class="lpg-head-t">
             <div class="lpg-crumb">
-                <a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" />
+                <a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" />
                 @hasSection('rpt-crumb')
                     @yield('rpt-crumb')
                 @elseif($__env->hasSection('rpt-hub'))
-                    <span>Reports</span>
+                    <span>{{ __('Reports') }}</span>
                 @else
-                    <a href="{{ route('reports.hub') }}">Reports</a><x-lb-icon name="chevron-right" /><span>@yield('rpt-name')</span>
+                    <a href="{{ route('reports.hub') }}">{{ __('Reports') }}</a><x-lb-icon name="chevron-right" /><span>@yield('rpt-name')</span>
                 @endif
             </div>
             <h1>@yield('rpt-name')</h1>

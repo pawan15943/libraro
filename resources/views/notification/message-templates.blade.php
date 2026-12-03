@@ -31,9 +31,9 @@
 <div class="lpg">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Message templates</span></div>
-            <h1>Message templates</h1>
-            <p>Edit the reminder, payment and birthday messages your members get. Tap a variable to drop it into the message.</p>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Message templates') }}</span></div>
+            <h1>{{ __('Message templates') }}</h1>
+            <p>{{ __('Edit the reminder, payment and birthday messages your members get. Tap a variable to drop it into the message.') }}</p>
         </div>
     </header>
 
@@ -73,11 +73,11 @@
 
                             <div class="lmt-body">
                                 <div class="lmt-edit">
-                                    <label class="lmt-label" for="mt_{{ $key }}_{{ $index }}">Message <span class="lpg-count" data-count>0 / {{ $max }}</span></label>
-                                    <textarea class="lmt-ta" id="mt_{{ $key }}_{{ $index }}" name="templates[{{ $index }}][template_message]" rows="5" maxlength="{{ $max }}" placeholder="Write the message…">{{ old('templates.' . $index . '.template_message', $template->template_message) }}</textarea>
+                                    <label class="lmt-label" for="mt_{{ $key }}_{{ $index }}">{{ __('Message') }} <span class="lpg-count" data-count>0 / {{ $max }}</span></label>
+                                    <textarea class="lmt-ta" id="mt_{{ $key }}_{{ $index }}" name="templates[{{ $index }}][template_message]" rows="5" maxlength="{{ $max }}" placeholder="{{ __('Write the message…') }}">{{ old('templates.' . $index . '.template_message', $template->template_message) }}</textarea>
                                     <div class="lmt-meter"><i></i></div>
 
-                                    <div class="lmt-vars-h"><x-lb-icon name="sparkles" />Variables — tap to insert</div>
+                                    <div class="lmt-vars-h"><x-lb-icon name="sparkles" />{{ __('Variables — tap to insert') }}</div>
                                     <div class="lmt-vars">
                                         @foreach($template->variables as $var)
                                             @php $varTag = '{{' . $var . '}}'; @endphp
@@ -90,7 +90,7 @@
                                 </div>
 
                                 <div class="lmt-prev" aria-live="polite">
-                                    <div class="lmt-prev-h"><x-lb-icon name="eye" />Preview with example details</div>
+                                    <div class="lmt-prev-h"><x-lb-icon name="eye" />{{ __('Preview with example details') }}</div>
                                     <div class="lmt-bubble"><span data-preview></span><time>{{ now()->format('h:i A') }}</time></div>
                                 </div>
                             </div>
@@ -98,8 +98,8 @@
                     @endforeach
 
                     <div class="lpg-save">
-                        <p>{{ $key === 'waba' ? 'Send yourself a test reminder before bulk sending.' : 'SMS messages can be up to ' . $max . ' characters.' }}</p>
-                        <button type="submit" class="lp-btn"><x-lb-icon name="check" />Save {{ $label }}</button>
+                        <p>{{ $key === 'waba' ? __('Send yourself a test reminder before bulk sending.') : __('SMS messages can be up to :max characters.', ['max' => $max]) }}</p>
+                        <button type="submit" class="lp-btn"><x-lb-icon name="check" />{{ __('Save :channel', ['channel' => $label]) }}</button>
                     </div>
                 </form>
             </div>
@@ -132,7 +132,7 @@
             var out = esc(ta.value).replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, function (m, name) {
                 return '<mark title="' + esc(m) + '">' + esc(samples[name] !== undefined ? samples[name] : m) + '</mark>';
             });
-            card.querySelector('[data-preview]').innerHTML = out || '<span class="lmt-empty">Your message will appear here.</span>';
+            card.querySelector('[data-preview]').innerHTML = out || '<span class="lmt-empty">' + lpT('Your message will appear here.') + '</span>';
         }
 
         function fit(ta) {
@@ -159,7 +159,7 @@
                 var tag = btn.dataset.var;
                 var max = parseInt(ta.getAttribute('maxlength'), 10) || 700;
                 if (ta.value.length + tag.length > max) {
-                    if (window.lpToast) window.lpToast('Message is already at the ' + max + ' character limit');
+                    if (window.lpToast) window.lpToast(lpT('Message is already at the :max character limit', {max: max}));
                     return;
                 }
                 var s = ta.selectionStart != null ? ta.selectionStart : ta.value.length;

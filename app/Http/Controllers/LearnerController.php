@@ -400,7 +400,7 @@ class LearnerController extends Controller
 
             return response()->json([
                 'success'=>false,
-                'message'=>'Something went wrong while creating learner!'
+                'message'=>__('Something went wrong while creating learner!')
             ],500);
         }
     }
@@ -408,7 +408,7 @@ class LearnerController extends Controller
     public function changePlanUpdate(LearnerOperationRequest $request, LearnerOperationService $service)
     {
         if (!Gate::allows('has-permission', 'Change Plan')) {
-            return redirect()->back()->with('error', 'You do not have permission to renew the seat.');
+            return redirect()->back()->with('error', __('You do not have permission to renew the seat.'));
         }
 
      
@@ -499,7 +499,7 @@ class LearnerController extends Controller
         // same permissions as the Renew / Upgrade buttons in the action menu
         $needs = ($request->payment_type ?? 'RENEW') === 'UPGRADE' ? 'Upgrade Seat Plan' : 'Renew Seat';
         if (! Gate::allows('has-permission', $needs)) {
-            $msg = 'You do not have permission to ' . ($needs === 'Renew Seat' ? 'renew' : 'upgrade') . ' the seat.';
+            $msg = $needs === 'Renew Seat' ? __('You do not have permission to renew the seat.') : __('You do not have permission to upgrade the seat.');
             return $request->expectsJson() ? response()->json(['status' => false, 'message' => $msg], 403) : redirect()->back()->with('error', $msg);
         }
 
@@ -564,7 +564,7 @@ class LearnerController extends Controller
       public function reactiveLearner(LearnerOperationRequest $request, LearnerOperationService $service)
     {
         if (! Gate::allows('has-permission', 'Reactive Seat')) {
-            $msg = 'You do not have permission to reactivate the seat.';
+            $msg = __('You do not have permission to reactivate the seat.');
             return $request->expectsJson() ? response()->json(['status' => false, 'message' => $msg], 403) : redirect()->back()->with('error', $msg);
         }
 
@@ -605,7 +605,7 @@ class LearnerController extends Controller
 
             return redirect()
                 ->route('learners')
-                ->with('success','Learner updated successfully');
+                ->with('success',__('Learner updated successfully'));
         }
 
         $dto->operation = 'EDIT';
@@ -619,12 +619,12 @@ class LearnerController extends Controller
         if(!empty($result['start_date_blocked'])){
             return redirect()
                 ->route('learners')
-                ->with('success','Learner updated successfully. Start date could not be updated due to seat availability.');
+                ->with('success',__('Learner updated successfully. Start date could not be updated due to seat availability.'));
         }
 
         return redirect()
             ->route('learners')
-            ->with('success','Learner updated successfully');
+            ->with('success',__('Learner updated successfully'));
     }
 
      //learner  update
@@ -1259,7 +1259,7 @@ class LearnerController extends Controller
         $tranDetail = LearnerTransaction::find($request->learner_transaction_id);
 
         if (!$tranDetail) {
-            return redirect()->route('learners')->with('error', 'Transaction not found.');
+            return redirect()->route('learners')->with('error', __('Transaction not found.'));
         }
         $due_date = null;
 
@@ -1282,7 +1282,7 @@ class LearnerController extends Controller
         $this->learnerTransactionActivity($activityData);
 
 
-        return redirect()->route('learners')->with('success', 'Payment successfully recorded.');
+        return redirect()->route('learners')->with('success', __('Payment successfully recorded.'));
     }
    
     // custome validation
@@ -1298,7 +1298,7 @@ class LearnerController extends Controller
         $total_hour      = Hour::first()?->hour ?? 0;
 
         if ($total_hour === 0) {
-            return ['error' => true, 'message' => 'Total available hours not set.'];
+            return ['error' => true, 'message' => __('Total available hours not set.')];
         }
 
         $hours = PlanType::where('id', $plan_type_id)->value('slot_hours') ?? 0;
@@ -1326,18 +1326,18 @@ class LearnerController extends Controller
             if ($check['error'] === true) {
                 return [
                     'error'   => true,
-                    'message' => $check['message'] ?? 'Seat is not available'
+                    'message' => $check['message'] ?? __('Seat is not available')
                 ];
             }
         }
 
         // 🔹 Payment validations
         if (($paid_amount > $effectivePaid) || ($paid_amount == 0)) {
-            return ['error' => true, 'message' => 'Paid amount is not valid'];
+            return ['error' => true, 'message' => __('Paid amount is not valid')];
         }
 
         if (($pending_amount > 0) && (!$due_date)) {
-            return ['error' => true, 'message' => 'Due date is required'];
+            return ['error' => true, 'message' => __('Due date is required')];
         }
 
         $is_paid = in_array($payment_mode, [1, 2]) ? 1 : 0;
@@ -1394,7 +1394,7 @@ class LearnerController extends Controller
         if (!$customer) {
             return response()->json([
                 'success' => false,
-                'message' => 'Learner not found.'
+                'message' => __('Learner not found.')
             ], 404);
         }
 
@@ -1406,7 +1406,7 @@ class LearnerController extends Controller
         if (!$learner_detail) {
             return response()->json([
                 'success' => false,
-                'message' => 'Learner detail not found or inactive.'
+                'message' => __('Learner detail not found or inactive.')
             ], 404);
         }
         $start_date = Carbon::parse($learner_detail->plan_end_date)->addDay();
@@ -1480,10 +1480,10 @@ class LearnerController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Learner updated successfully!',
+                'message' => __('Learner updated successfully!'),
             ], 200);
         } else {
-            return redirect()->back()->with('success', 'Learner updated successfully!');
+            return redirect()->back()->with('success', __('Learner updated successfully!'));
         }
     }
 
@@ -1588,7 +1588,7 @@ class LearnerController extends Controller
     {
         // custom start / end dates are a Pro plan feature
         if (!libraryPlanAllows('Custom Plan Dates')) {
-            return response()->json(['success' => false, 'message' => 'Custom plan dates are part of the Pro plan. Upgrade your plan to use them.'], 403);
+            return response()->json(['success' => false, 'message' => __('Custom plan dates are part of the Pro plan. Upgrade your plan to use them.')], 403);
         }
         try {
             $plan = $customPlans->resolve(getLibraryId(), $request->input('plan_start_date'), $request->input('custom_end_date'));
@@ -1752,7 +1752,7 @@ class LearnerController extends Controller
         $template = PlanType::where('id', $request->input('plan_type_id'))->first();
 
         if (!$branchId || !$template || !$template->isTimedTemplate()) {
-            return response()->json(['success' => false, 'message' => 'Shift not found.'], 404);
+            return response()->json(['success' => false, 'message' => __('Shift not found.')], 404);
         }
 
         $seatNo = (int) $request->input('seat_no');
@@ -2191,7 +2191,7 @@ class LearnerController extends Controller
                         ($startTime < $bookingEndTime && $endTime > $bookingStartTime) ||
                         ($endTime > $bookingStartTime && $startTime < $bookingEndTime)
                     ) {
-                        return redirect()->back()->with('error', 'The selected plan type overlaps with an existing booking.');
+                        return redirect()->back()->with('error', __('The selected plan type overlaps with an existing booking.'));
                     }
                 }
             }
@@ -2201,7 +2201,7 @@ class LearnerController extends Controller
             $total_hour = $first_record ? $first_record->hour : 0;
 
             if ($total_hour === 0) {
-                return redirect()->back()->with('error', 'Total available hours not set.');
+                return redirect()->back()->with('error', __('Total available hours not set.'));
             }
 
             // Calculate total hours booked on this seat
@@ -2209,7 +2209,7 @@ class LearnerController extends Controller
 
             // Check if the selected plan type exceeds available hours
             if ($hours > ($total_hour - ($total_cust_hour - $customer->hours))) {
-                return redirect()->back()->with('error', 'You cannot select this plan type as it exceeds the available hours.');
+                return redirect()->back()->with('error', __('You cannot select this plan type as it exceeds the available hours.'));
             } else {
                 $plan_type = $request->plan_type_id;
             }
@@ -2277,10 +2277,10 @@ class LearnerController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Learner updated successfully!',
+                'message' => __('Learner updated successfully!'),
             ], 200);
         } else {
-            return redirect()->route('learners')->with('success', 'Learner updated successfully.');
+            return redirect()->route('learners')->with('success', __('Learner updated successfully.'));
         }
     }
     // Members list statuses that list past bookings (historyQuery) or upcoming ones (future bookings)
@@ -2378,13 +2378,13 @@ class LearnerController extends Controller
             $this->dataUpdate();
             return response()->json([
                 'success' => true,
-                'message' => 'Learner statuses recalculated and synchronized successfully!'
+                'message' => __('Learner statuses recalculated and synchronized successfully!')
             ]);
         } catch (\Exception $e) {
             \Log::error("Sync Learner Status Error: " . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to sync learner statuses.'
+                'message' => __('Failed to sync learner statuses.')
             ], 500);
         }
     }
@@ -2741,7 +2741,7 @@ class LearnerController extends Controller
         $customer = $this->fetchCustomerData($customerId, false, $status = 1, $detailStatus = 1, $perPage = 10, $paginate = false);
 
         if (! $customer) {
-            return redirect()->back()->with('error', 'Learner not found.');
+            return redirect()->back()->with('error', __('Learner not found.'));
         }
 
         $branchId = $customer->branch_id ?? getCurrentBranch();
@@ -2888,9 +2888,9 @@ class LearnerController extends Controller
         try {
             $swapService->swap($request->learner_id, $request->seat_id);
 
-            return redirect()->route('learners')->with('success', 'Seat swapped successfully!');
+            return redirect()->route('learners')->with('success', __('Seat swapped successfully!'));
         } catch (Exception $e) {
-            return redirect()->back()->with('error', 'Seat swap failed: '.$e->getMessage());
+            return redirect()->back()->with('error', __('Seat swap failed: :reason', ['reason' => $e->getMessage()]));
         }
     }
 
@@ -3089,7 +3089,7 @@ class LearnerController extends Controller
 
         $this->learnerStatusUpdate($customer->id);
         // $this->dataUpdate();
-        return redirect()->route('learners')->with('success', 'Learner updated successfully.');
+        return redirect()->route('learners')->with('success', __('Learner updated successfully.'));
     }
 
     public function learnerLog(Request $request)
@@ -3155,7 +3155,7 @@ class LearnerController extends Controller
             $opName = (string) $validatedData['operation'];
             if (in_array($opName, $serverHandledOperations, true) || str_contains(strtolower($opName), 'payment')) {
                 // Handled server-side or payment tracked in financial transactions; skip duplicate/stray log
-                return response()->json(['success' => true, 'message' => 'Operation handled server-side']);
+                return response()->json(['success' => true, 'message' => __('Operation handled server-side')]);
             }
 
             // Check if this operation was already logged for this learner within 5 seconds
@@ -3166,7 +3166,7 @@ class LearnerController extends Controller
                 ->exists();
 
             if ($alreadyLogged) {
-                return response()->json(['success' => true, 'message' => 'Duplicate log ignored']);
+                return response()->json(['success' => true, 'message' => __('Duplicate log ignored')]);
             }
 
             // learner_id + operation + created_at is unique; if another log write for the
@@ -3195,13 +3195,13 @@ class LearnerController extends Controller
             ]);
 
             Log::info('Data inserted successfully');
-            return response()->json(['success' => true, 'message' => 'Change logged successfully']);
+            return response()->json(['success' => true, 'message' => __('Change logged successfully')]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             Log::error('Validation Error:', $e->errors());
-            return response()->json(['success' => false, 'message' => 'Validation error', 'errors' => $e->errors()]);
+            return response()->json(['success' => false, 'message' => __('Validation error'), 'errors' => $e->errors()]);
         } catch (\Exception $e) {
             Log::error('Insertion Error:', ['message' => $e->getMessage()]);
-            return response()->json(['success' => false, 'message' => 'Database insertion error']);
+            return response()->json(['success' => false, 'message' => __('Database insertion error')]);
         }
     }
 
@@ -3256,7 +3256,7 @@ class LearnerController extends Controller
         // Send via WhatsApp
         // $whatsappService = new WhatsAppService();
         // $whatsappService->sendMessageWithAttachment($user->phone, $filePath);
-        return redirect()->back()->with('success', 'Learner Id Card Generate successfully!');
+        return redirect()->back()->with('success', __('Learner Id Card Generate successfully!'));
     }
 
 
@@ -3583,7 +3583,7 @@ class LearnerController extends Controller
             $formattedTime = ($type === 'in' ? $inTimeFormatted : $outTimeFormatted) 
                 ?: Carbon::parse($date . ' ' . ($request->filled('custom_time') ? $request->custom_time : now()->format('H:i:s')))->format('h:i A');
 
-            $message = 'Attendance of ' . ($learner->name ?? 'Learner') . ' (' . strtoupper($type) . ' at ' . $formattedTime . ') saved successfully!';
+            $message = __('Attendance of :name (:kind at :time) saved successfully!', ['name' => $learner->name ?? 'Learner', 'kind' => strtoupper($type), 'time' => $formattedTime]);
             return response()->json([
                 'present' => true,
                 'message' => $message,
@@ -3598,7 +3598,7 @@ class LearnerController extends Controller
                 'out_time_raw' => $outTimeRaw,
             ]);
         } else {
-            $message = 'Attendance of ' . ($learner->name ?? 'Learner') . ' marked Absent!';
+            $message = __('Attendance of :name marked Absent!', ['name' => $learner->name ?? 'Learner']);
             return response()->json([
                 'absent' => true,
                 'message' => $message,
@@ -4056,7 +4056,7 @@ class LearnerController extends Controller
         $transaction = LearnerTransaction::find($transaction_id);
 
         if (!$transaction) {
-            return response()->json(['error' => 'Transaction not found'], 404);
+            return response()->json(['error' => __('Transaction not found')], 404);
         }
 
         $learnerDetail = $transaction->learner_detail_id;
@@ -4209,8 +4209,8 @@ class LearnerController extends Controller
             return response()->json([
                 'status' => false,
                 'success' => false,
-                'message' => 'Pending amount or refund amount is required when adjust is false.',
-                'error' => 'Pending amount or refund amount is required when adjust is false.',
+                'message' => __('Pending amount or refund amount is required when adjust is false.'),
+                'error' => __('Pending amount or refund amount is required when adjust is false.'),
             ], 422);
         }
 
@@ -4248,7 +4248,7 @@ class LearnerController extends Controller
             ->exists();
 
         if (!$learnerExists) {
-            return response()->json(['status' => false, 'message' => 'Learner not found.'], 404);
+            return response()->json(['status' => false, 'message' => __('Learner not found.')], 404);
         }
 
         $allTransactions = LearnerTransaction::with(['learnerDetail:id,payment_mode'])
@@ -4392,12 +4392,12 @@ class LearnerController extends Controller
             ->first();
 
         if (! $activity) {
-            return redirect()->back()->with('error', 'Activity not found.');
+            return redirect()->back()->with('error', __('Activity not found.'));
         }
 
         $activity->delete();
 
-        return redirect()->back()->with('success', 'Transaction activity deleted successfully.');
+        return redirect()->back()->with('success', __('Transaction activity deleted successfully.'));
     }
 
     public function destroyTransaction($transaction)
@@ -4408,7 +4408,7 @@ class LearnerController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
 
-        return redirect()->back()->with('success', 'Transaction deleted successfully.');
+        return redirect()->back()->with('success', __('Transaction deleted successfully.'));
     }
 
     /**
@@ -4460,11 +4460,11 @@ class LearnerController extends Controller
 
         if ($learnerId) {
             return redirect()->route('learners.transactions', $learnerId)
-                ->with('success', 'Transaction updated successfully.');
+                ->with('success', __('Transaction updated successfully.'));
         }
 
         return redirect()->route('learners.transactions.edit', $transaction)
-            ->with('success', 'Transaction updated successfully.');
+            ->with('success', __('Transaction updated successfully.'));
     }
 
     public function pendingPaymentStore(Request $request)
@@ -4479,22 +4479,22 @@ class LearnerController extends Controller
             'due_date'=>'nullable'
 
         ], [
-            'amount_to_pay.min' => 'Enter an amount of at least 1.',
+            'amount_to_pay.min' => __('Enter an amount of at least 1.'),
         ]);
 
         // what is really pending (the form's total can be stale or changed)
         $realPending = (float) LearnerTransaction::where('learner_id', $request->learner_id)->where('pending_amount', '>', 0)->sum('pending_amount');
         if ($realPending <= 0) {
-            return redirect()->back()->with('error', 'This learner has no pending amount.');
+            return redirect()->back()->with('error', __('This learner has no pending amount.'));
         }
         if ((float) $request->amount_to_pay > $realPending) {
-            return redirect()->back()->with('error', 'Amount is more than the pending amount (₹' . rtrim(rtrim(number_format($realPending, 2, '.', ''), '0'), '.') . ').');
+            return redirect()->back()->with('error', __('Amount is more than the pending amount (₹:amount).', ['amount' => rtrim(rtrim(number_format($realPending, 2, '.', ''), '0'), '.')]));
         }
         $request->merge(['total_pending' => $realPending]);
 
         if ((float) $request->total_pending != (float) $request->amount_to_pay && !$request->due_date) {
 
-            return redirect()->back()->with('error', ' Due date is required');
+            return redirect()->back()->with('error', __(' Due date is required'));
         }
         if ($request->due_date) {
             $due_dat = $request->due_date;
@@ -4507,10 +4507,10 @@ class LearnerController extends Controller
 
             $this->updateLearnerTransactionPayment($request->learner_id,$request->amount_to_pay, $request->total_pending, $request->payment_mode, $due_dat);
 
-            return redirect()->route('learners')->with('success', 'Payment successfully recorded.');
+            return redirect()->route('learners')->with('success', __('Payment successfully recorded.'));
         } catch (\Exception $e) {
             \Log::error('Payment Error: ' . $e->getMessage());
-            return redirect()->route('learners')->withErrors(['error' => 'An error occurred while processing the payment.']);
+            return redirect()->route('learners')->withErrors(['error' => __('An error occurred while processing the payment.')]);
         }
     }
    
@@ -4536,15 +4536,15 @@ class LearnerController extends Controller
             'fees'          => 'required|numeric|min:1',
             'payment_mode'  => 'required',
         ], [
-            'payment_for.required_if' => 'Write what this payment is for, e.g. Exam form fee.',
-            'learner_id.required'   => 'Learner ID is required.',
-            'learner_id.exists'     => 'Learner transaction record not found.',
-            'payment_type.required' => 'Please select a payment type.',
-            'payment_type.in'       => 'Selected payment type is invalid.',
-            'fees.required'         => 'Please enter fees amount.',
-            'fees.numeric'          => 'Fees must be a valid number.',
-            'fees.min'              => 'Fees must be at least 1.',
-            'payment_mode.required' => 'Please select a payment mode.',
+            'payment_for.required_if' => __('Write what this payment is for, e.g. Exam form fee.'),
+            'learner_id.required'   => __('Learner ID is required.'),
+            'learner_id.exists'     => __('Learner transaction record not found.'),
+            'payment_type.required' => __('Please select a payment type.'),
+            'payment_type.in'       => __('Selected payment type is invalid.'),
+            'fees.required'         => __('Please enter fees amount.'),
+            'fees.numeric'          => __('Fees must be a valid number.'),
+            'fees.min'              => __('Fees must be at least 1.'),
+            'payment_mode.required' => __('Please select a payment mode.'),
         ]);
 
         $response = $service->handleLearnerOtherPayment($request);
@@ -4579,7 +4579,7 @@ class LearnerController extends Controller
         $learnerIds = array_filter((array) $request->input('learner_ids', []));
 
         if (empty($learnerIds)) {
-            return back()->with('error', 'Please select at least one learner.');
+            return back()->with('error', __('Please select at least one learner.'));
         }
 
         // One card per member: the plan running today, else the latest active (status 1) booking.
@@ -4594,7 +4594,7 @@ class LearnerController extends Controller
             ->values();
 
         if ($learner_details->isEmpty()) {
-            return redirect()->route('learner.checklist')->with('error', 'None of the selected members has an active plan.');
+            return redirect()->route('learner.checklist')->with('error', __('None of the selected members has an active plan.'));
         }
 
         $branch = Branch::where('id', getCurrentBranch())->with('city', 'state')->first();
@@ -5069,13 +5069,13 @@ class LearnerController extends Controller
             if (! $ld) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Learner detail not found.',
+                    'message' => __('Learner detail not found.'),
                 ], 404);
             }
             if ($learnerId && (int) $ld->learner_id !== $learnerId) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Learner detail does not match learner_id.',
+                    'message' => __('Learner detail does not match learner_id.'),
                 ], 422);
             }
             $learnerId = (int) $ld->learner_id;
@@ -5094,7 +5094,7 @@ class LearnerController extends Controller
         if (! $isDeleted) {
             return response()->json([
                 'success' => false,
-                'message' => 'This learner is not deleted, so there is nothing to restore.',
+                'message' => __('This learner is not deleted, so there is nothing to restore.'),
             ], 422);
         }
 
@@ -5120,7 +5120,7 @@ class LearnerController extends Controller
             'learner_id' => 'required|integer',
             'gift_days' => 'required|integer|min:0|max:3650',
         ], [
-            'gift_days.min' => 'Gift days cannot be less than 0.',
+            'gift_days.min' => __('Gift days cannot be less than 0.'),
         ]);
 
         $result = $this->learnerGiftDaysService->assign(
@@ -5171,7 +5171,7 @@ class LearnerController extends Controller
         if (! $learnerId && $detailId) {
             $d = LearnerDetail::find($detailId);
             if (! $d) {
-                return response()->json(['status' => false, 'message' => 'Learner detail not found.'], 404);
+                return response()->json(['status' => false, 'message' => __('Learner detail not found.')], 404);
             }
             $learnerId = (int) $d->learner_id;
         }
@@ -5210,13 +5210,13 @@ class LearnerController extends Controller
 
         // ✅ Safety check
         if (!$transaction || !$transaction->is_paid) {
-            abort(404, 'Receipt not found');
+            abort(404, __('Receipt not found'));
         }
 
         $user = Learner::find($transaction->learner_id);
 
         if (!$user) {
-            abort(404, 'Learner not found');
+            abort(404, __('Learner not found'));
         }
 
         $learnerDetail = LearnerDetail::withoutGlobalScopes()
@@ -5224,7 +5224,7 @@ class LearnerController extends Controller
             ->find($transaction->learner_detail_id);
 
         if (!$learnerDetail) {
-            abort(404, 'Learner detail not found');
+            abort(404, __('Learner detail not found'));
         }
 
         $library = Library::leftJoin('branches', 'libraries.id', '=', 'branches.library_id')

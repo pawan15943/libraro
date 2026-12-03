@@ -65,8 +65,8 @@ class OrderSettingsController extends Controller
             'upload_types' => ['required', 'string', 'max:100', 'regex:/^\s*[a-z0-9]{2,5}(\s*,\s*[a-z0-9]{2,5})*\s*$/i'],
             'upload_max_mb' => 'required|integer|min:1|max:25',
         ], [
-            'escalation_minutes.gte' => 'Escalation must come after (or with) the first reminder.',
-            'upload_types.regex' => 'List file types separated by commas, e.g. pdf, jpg, png.',
+            'escalation_minutes.gte' => __('Escalation must come after (or with) the first reminder.'),
+            'upload_types.regex' => __('List file types separated by commas, e.g. pdf, jpg, png.'),
         ]);
 
         $flags = [];
@@ -76,10 +76,10 @@ class OrderSettingsController extends Controller
         }
 
         if (! $flags['mode_seat'] && ! $flags['mode_table'] && ! $flags['mode_counter']) {
-            throw ValidationException::withMessages(['mode_seat' => 'Keep at least one order mode on.']);
+            throw ValidationException::withMessages(['mode_seat' => __('Keep at least one order mode on.')]);
         }
         if (! $flags['pay_online'] && ! $flags['pay_offline'] && ! $flags['pay_later']) {
-            throw ValidationException::withMessages(['pay_online' => 'Keep at least one payment method on.']);
+            throw ValidationException::withMessages(['pay_online' => __('Keep at least one payment method on.')]);
         }
 
         // only this branch's learners can be on the pay-later list
@@ -109,7 +109,7 @@ class OrderSettingsController extends Controller
             'upload_max_mb' => (int) $data['upload_max_mb'],
         ]);
 
-        return back()->with('success', $settings->is_enabled ? 'Settings saved. Learners can order now.' : 'Settings saved. Ordering is off for learners.');
+        return back()->with('success', $settings->is_enabled ? __('Settings saved. Learners can order now.') : __('Settings saved. Ordering is off for learners.'));
     }
 
     /** Learner search for the pay-later list (this branch only). */
@@ -148,7 +148,7 @@ class OrderSettingsController extends Controller
         }
         $labels = array_values(array_unique($labels));
         if (! $labels) {
-            throw ValidationException::withMessages(['labels' => 'Enter table numbers, e.g. 1-10 or T1, T2.']);
+            throw ValidationException::withMessages(['labels' => __('Enter table numbers, e.g. 1-10 or T1, T2.')]);
         }
 
         $have = OrderTable::where('branch_id', $branchId)->pluck('label')->map(fn ($l) => mb_strtolower($l))->all();
@@ -162,7 +162,7 @@ class OrderSettingsController extends Controller
             $added++;
         }
 
-        return back()->with('success', $added ? $added.' table'.($added > 1 ? 's' : '').' added.' : 'Those tables are already there.');
+        return back()->with('success', $added ? trans_choice(':count table added.|:count tables added.', $added, ['count' => $added]) : __('Those tables are already there.'));
     }
 
     public function tableToggle(int $id)
@@ -170,13 +170,13 @@ class OrderSettingsController extends Controller
         $table = OrderTable::where('library_id', getLibraryId())->where('branch_id', getCurrentBranch())->findOrFail($id);
         $table->update(['is_active' => ! $table->is_active]);
 
-        return back()->with('success', 'Table '.$table->label.($table->is_active ? ' is open.' : ' is closed.'));
+        return back()->with('success', $table->is_active ? __('Table :label is open.', ['label' => $table->label]) : __('Table :label is closed.', ['label' => $table->label]));
     }
 
     public function tableDestroy(int $id)
     {
         OrderTable::where('library_id', getLibraryId())->where('branch_id', getCurrentBranch())->findOrFail($id)->delete();
 
-        return back()->with('success', 'Table removed.');
+        return back()->with('success', __('Table removed.'));
     }
 }

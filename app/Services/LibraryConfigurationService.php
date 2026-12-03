@@ -266,7 +266,14 @@ class LibraryConfigurationService
             if (array_key_exists('working_days', $validated)) {
                 $branch->working_days = $validated['working_days']; // allow null also
             }
-                    
+
+            // Simple start: a library's very first branch begins with only the basic options
+            // (FeatureToggles::basicHidden); a later new branch of such a library copies its first branch.
+            // Libraries that registered before Simple start (simple_start = 0) are left exactly as they were.
+            if (!$existingBranch) {
+                \App\Support\SimpleStart::prepareNewBranch($branch, $libraryId, $branchCount);
+            }
+
             $branch->save();
 
             /* =========================
@@ -379,9 +386,9 @@ class LibraryConfigurationService
            
          
             if ($existingBranch){
-                $message='Branch updated successfully.';
+                $message=__('Branch updated successfully.');
             }else{
-                $message='Branch added successfully.';
+                $message=__('Branch added successfully.');
             }
              
             Library::where('id', $libraryId,)->update([
@@ -416,7 +423,7 @@ class LibraryConfigurationService
 
             $branch = Branch::find($branchId);
              if (!$branch) {
-                throw new \Exception('Invalid branch.');
+                throw new \Exception(__('Invalid branch.'));
             }
             $libraryId=$branch->library_id;
             $library = Library::find($libraryId);
@@ -428,7 +435,7 @@ class LibraryConfigurationService
                 ->first();
 
             if (!$plan) {
-                throw new \Exception('Ops, System not found any plan to proceed for shifts.');
+                throw new \Exception(__('Ops, System not found any plan to proceed for shifts.'));
             }
             
 
@@ -491,7 +498,7 @@ class LibraryConfigurationService
             }
 
             if (!$branchRecord) {
-                throw new \Exception('Library operating hours are not configured for this branch.');
+                throw new \Exception(__('Library operating hours are not configured for this branch.'));
             }
 
             $operatingMinutes = (int) round(((float) $branchRecord->hour) * 60);
@@ -500,7 +507,7 @@ class LibraryConfigurationService
             $libraryWindow = BranchHoursService::windowOf((int) $branchRecord->hour, $branchRecord->open_time ?? null);
 
             if ((float) $branchRecord->hour !== 24.0 && $totalCoveredMinutes > $operatingMinutes) {
-                throw new \Exception('Shift timing exceeds library hours.');
+                throw new \Exception(__('Shift timing exceeds library hours.'));
             }
 
             /* ================= CREATE / UPDATE ================= */
@@ -515,7 +522,7 @@ class LibraryConfigurationService
                 $currentId = $currentId !== null && $currentId !== '' ? (int) $currentId : null;
 
                 if ($currentId && !isset($existingPlanTypesById[$currentId])) {
-                    throw new \Exception('Invalid shift selected.');
+                    throw new \Exception(__('Invalid shift selected.'));
                 }
 
                 $planTypeName = match ((int)$row['day_type_id']) {
@@ -585,7 +592,14 @@ class LibraryConfigurationService
                 if ($mode !== PlanType::MODE_FIXED && !libraryPlanAllows('Advanced Shifts')) {
                     $wasMode = $currentId ? ($existingPlanTypesById[$currentId]->booking_mode ?: PlanType::MODE_FIXED) : null;
                     if ($wasMode !== $mode) {
-                        throw new \Exception('Advanced shifts (duration, direct and flexible) are part of the Pro plan. Upgrade your plan to use them.');
+                        throw new \Exception(__('Advanced shifts (duration, direct and flexible) are part of the Pro plan. Upgrade your plan to use them.'));
+                    }
+                }
+                // switched off on More features (Simple start): same rule, a shift already on one may stay
+                if ($mode !== PlanType::MODE_FIXED && \App\Support\FeatureToggles::hidden('adv_shifts')) {
+                    $wasMode = $currentId ? ($existingPlanTypesById[$currentId]->booking_mode ?: PlanType::MODE_FIXED) : null;
+                    if ($wasMode !== $mode) {
+                        throw new \Exception(__('Advanced shifts are switched off. Switch them on in More features to use them.'));
                     }
                 }
 
@@ -635,7 +649,7 @@ class LibraryConfigurationService
                 } else {
 
                     if (isset($timePairs['non_custom'][$currentDayType])) {
-                        throw new \Exception('Duplicate shift detected.');
+                        throw new \Exception(__('Duplicate shift detected.'));
                     }
 
                     $timePairs['non_custom'][$currentDayType] = true;
@@ -703,7 +717,7 @@ class LibraryConfigurationService
                     $planType = $existingPlanTypesById[$shiftId];
 
                     if (!$planType) {
-                        throw new \Exception('Invalid shift selected.');
+                        throw new \Exception(__('Invalid shift selected.'));
                     }
 
                     $timingChanged =
@@ -839,7 +853,7 @@ class LibraryConfigurationService
             
             return [
                 'status' => true,
-                'message' => 'Library shifts saved successfully.',
+                'message' => __('Library shifts saved successfully.'),
                 'setup' => (!$isAccountAlreadyActive && $isFirstTimeSetup && $isCreating && !$isUpdating) ? 'completed' : '',
             ];
 

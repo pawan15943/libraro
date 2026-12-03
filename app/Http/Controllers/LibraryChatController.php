@@ -19,7 +19,7 @@ class LibraryChatController extends Controller
     /** Owner = the `library` guard. Staff (library_user) are refused. */
     private function libraryId(): int
     {
-        abort_unless(Auth::guard('library')->check(), 403, 'Only the library owner can use chat.');
+        abort_unless(Auth::guard('library')->check(), 403, __('Only the library owner can use chat.'));
 
         return (int) Auth::guard('library')->id();
     }
@@ -75,7 +75,7 @@ class LibraryChatController extends Controller
     {
         $lib = $this->libraryId();
         $jwk = (array) $request->input('jwk', []);
-        abort_unless($this->chat->validJwk($jwk), 422, 'Invalid key.');
+        abort_unless($this->chat->validJwk($jwk), 422, __('Invalid key.'));
 
         return response()->json(['me' => $this->chat->keyPayload($this->chat->registerKey('library', $lib, $jwk))]);
     }
@@ -97,7 +97,7 @@ class LibraryChatController extends Controller
         $lib = $this->libraryId();
         $l = $this->learnerOf($learner);
         $jwk = (array) $request->input('jwk', []);
-        abort_unless($this->chat->validJwk($jwk), 422, 'Invalid key.');
+        abort_unless($this->chat->validJwk($jwk), 422, __('Invalid key.'));
         $mine = $this->chat->registerKey('library', $lib, $jwk);
         $thread = $this->chat->threadFor($l);
 

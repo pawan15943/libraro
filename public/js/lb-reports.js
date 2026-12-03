@@ -11,6 +11,7 @@
  */
 (function () {
     'use strict';
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     var body = function () { return document.getElementById('rptBody'); };
     var timer = null, inflight = null;
@@ -131,7 +132,7 @@
             try { rows.push(JSON.parse(el.dataset.csv)); } catch (err) {}
         });
         if (!rows.length) {
-            if (window.Swal) Swal.fire({ icon: 'info', title: 'Nothing to export', text: 'There are no rows for the current filters.' });
+            if (window.Swal) Swal.fire({ icon: 'info', title: T('Nothing to export'), text: T('There are no rows for the current filters.') });
             return;
         }
         var cols = Object.keys(rows[0]);

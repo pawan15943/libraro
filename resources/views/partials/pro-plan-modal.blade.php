@@ -12,16 +12,16 @@
 @if($ppPitch)
 <div class="pp-overlay" id="ppModal" hidden role="dialog" aria-modal="true" aria-labelledby="ppTitle">
     <div class="pp-sheet">
-        <button type="button" class="pp-x" data-pp-close aria-label="Close"><x-lb-icon name="x" /></button>
+        <button type="button" class="pp-x" data-pp-close aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
         <span class="pp-gem"><x-lb-icon name="gem" /></span>
-        <h3 id="ppTitle" class="pp-title" data-pp-feature>This option</h3>
-        <p class="pp-text">This option is available in the <b>Pro plan</b>.</p>
+        <h3 id="ppTitle" class="pp-title" data-pp-feature>{{ __('This option') }}</h3>
+        <p class="pp-text">{!! __('This option is available in the :plan.', ['plan' => '<b>'.e(__('Pro plan')).'</b>']) !!}</p>
         @if($ppOwner)
-            <a href="{{ route('subscriptions.choosePlan', ['action' => 'upgrade']) }}" class="pp-cta"><x-lb-icon name="gem" />Upgrade to Pro</a>
+            <a href="{{ route('subscriptions.choosePlan', ['action' => 'upgrade']) }}" class="pp-cta"><x-lb-icon name="gem" />{{ __('Upgrade to Pro') }}</a>
         @else
-            <p class="pp-staff">Ask your library owner to upgrade to Pro.</p>
+            <p class="pp-staff">{{ __('Ask your library owner to upgrade to Pro.') }}</p>
         @endif
-        <button type="button" class="pp-later" data-pp-close>Maybe later</button>
+        <button type="button" class="pp-later" data-pp-close>{{ __('Maybe later') }}</button>
     </div>
 </div>
 <style>
@@ -63,7 +63,7 @@
     var featureEl = modal.querySelector('[data-pp-feature]');
     var lastFocus = null;
     function open(feature) {
-        featureEl.textContent = feature || 'This option';
+        featureEl.textContent = lpT(feature || 'This option');
         lastFocus = document.activeElement;
         modal.hidden = false;
         document.documentElement.style.overflow = 'hidden';

@@ -14,6 +14,7 @@
 (function () {
     'use strict';
     if (window.OdDialog) return;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     var open = null;
 
@@ -47,17 +48,17 @@
             '<div class="odd-back" data-odd-x></div>' +
             '<div class="odd-card">' +
                 '<span class="odd-ic">' + icon(o.icon || (tone === 'bad' ? 'circle-alert' : 'circle-check')) + '</span>' +
-                '<h3 id="oddTitle">' + esc(o.title || 'Are you sure?') + '</h3>' +
+                '<h3 id="oddTitle">' + esc(o.title || T('Are you sure?')) + '</h3>' +
                 (o.text ? '<p class="odd-text">' + esc(o.text) + '</p>' : '') +
-                (inp ? '<label class="odd-f"><span>' + esc(inp.label || '') + (inp.required ? ' <i>*</i>' : ' <em>(optional)</em>') + '</span>' +
+                (inp ? '<label class="odd-f"><span>' + esc(inp.label || '') + (inp.required ? ' <i>*</i>' : ' <em>(' + T('optional') + ')</em>') + '</span>' +
                     (inp.multiline
                         ? '<textarea rows="3" maxlength="' + (inp.max || 255) + '" placeholder="' + esc(inp.placeholder || '') + '"></textarea>'
                         : '<input type="text" maxlength="' + (inp.max || 255) + '" placeholder="' + esc(inp.placeholder || '') + '" autocomplete="off">') +
                     '</label>' : '') +
                 (inp && o.chips && o.chips.length ? '<div class="odd-chips">' + o.chips.map(function (c) { return '<button type="button" data-odd-chip>' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
                 '<div class="odd-btns">' +
-                    (o.cancel === false ? '' : '<button type="button" class="odd-btn is-ghost" data-odd-x>' + esc(o.cancel || 'Go back') + '</button>') +
-                    '<button type="button" class="odd-btn is-' + tone + '" data-odd-ok>' + esc(o.ok || 'OK') + '</button>' +
+                    (o.cancel === false ? '' : '<button type="button" class="odd-btn is-ghost" data-odd-x>' + esc(o.cancel || T('Go back')) + '</button>') +
+                    '<button type="button" class="odd-btn is-' + tone + '" data-odd-ok>' + esc(o.ok || T('OK')) + '</button>' +
                 '</div>' +
             '</div>';
         document.body.appendChild(el);

@@ -64,6 +64,44 @@
 :root[data-lp-theme="dark"] .vz-save[data-state="bad"] { color: #fca5a5; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .3); }
 @keyframes vz-spin { to { transform: rotate(360deg); } }
 
+/* ---- quick start: Simple start / Show everything ---- */
+.vz-mode {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px;
+    padding: 14px 16px 14px 20px; border-radius: 18px;
+    background: var(--vz-card); border: 1px solid var(--vz-line);
+}
+.vz-mode-t { flex: 1; min-width: 240px; }
+.vz-mode-t b { display: block; font-size: 14px; font-weight: 700; color: var(--vz-ink); }
+.vz-mode-t p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--vz-mut); }
+.vz-mode-btns { display: inline-flex; gap: 8px; flex: none; }
+.vz-mode-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 16px;
+    border-radius: 12px; border: 1px solid var(--vz-line); background: var(--vz-card); color: var(--vz-ink);
+    font-size: 13.5px; font-weight: 650; white-space: nowrap; cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+}
+.vz-mode-btn .lb-i { width: 16px; height: 16px; color: var(--vz-acc); }
+.vz-mode-btn:hover { border-color: var(--vz-acc); color: var(--vz-acc); }
+.vz-mode-btn.is-on { background: var(--vz-soft); border-color: var(--vz-acc); color: var(--vz-acc); }
+.vz-mode-btn:focus-visible, .vz-mode-ask button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--vz-soft2), 0 0 0 1px var(--vz-acc2); }
+.vz-mode-ask {
+    flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 10px 12px; border-radius: 12px; background: var(--vz-soft2);
+    font-size: 13px; font-weight: 600; color: var(--vz-ink);
+}
+.vz-mode-ask span { flex: 1; min-width: 160px; }
+.vz-mode-ask button {
+    height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 650; cursor: pointer;
+    border: 1px solid var(--vz-line); background: var(--vz-card); color: var(--vz-ink);
+}
+.vz-mode-ask .vz-mode-yes { border-color: transparent; background: linear-gradient(135deg, #14b8a6, #0ea5e9); color: #fff; }
+
+/* "works inside X, which is hidden" */
+.vz-item-t small.vz-needs { display: flex; align-items: flex-start; gap: 5px; margin-top: 6px; font-size: 12px; color: #b45309; }
+.vz-item-t small.vz-needs .lb-i { width: 13px; height: 13px; margin-top: 2px; }
+.vz-item-t small.vz-needs[hidden] { display: none; }
+:root[data-lp-theme="dark"] .vz-item-t small.vz-needs { color: #fbbf24; }
+
 /* ---- search + filter ---- */
 .vz-bar { display: flex; gap: 10px; align-items: center; }
 .vz-search {
@@ -177,11 +215,16 @@
     .vz-hero-stats { width: 100%; }
     .vz-stat { flex: 1; min-width: 0; padding: 6px 8px; }
     .vz-stat b { font-size: 18px; }
-    .vz-save { margin-left: auto; }
+    .vz-hero-stats { flex-wrap: wrap; }
+    .vz-save { flex-basis: 100%; justify-content: center; }
+    .vz-mode { padding: 14px; }
+    .vz-mode-t { min-width: 0; flex-basis: 100%; }
+    .vz-mode-btns { width: 100%; }
+    .vz-mode-btn { flex: 1; min-width: 0; height: auto; min-height: 40px; padding: 8px 10px; white-space: normal; text-align: center; line-height: 1.25; }
     .vz-bar { flex-direction: column; align-items: stretch; }
     .vz-search { flex: none; }
     .vz-filter { width: 100%; }
-    .vz-filter button { flex: 1; padding: 0 8px; }
+    .vz-filter button { flex: 1; min-width: 0; padding: 6px 8px; height: auto; min-height: 34px; white-space: normal; line-height: 1.2; }
     .vz-cats { top: 56px; }
     .vz-group { border-radius: 18px; }
     .vz-group-h { flex-wrap: wrap; padding: 14px; }

@@ -92,11 +92,11 @@
 
                 <div class="channel-box">
 
-                    <h4 class="text-center mb-3">{{ ucfirst($channel) }} Subscription</h4>
+                    <h4 class="text-center mb-3">{{ __(':channel Subscription', ['channel' => ucfirst($channel)]) }}</h4>
 
                     <div class="subscription-card text-center">
                         <div style="opacity: 0.7; font-size:14px;">
-                            ₹0.15/{{ $channelUpper }} (Original)
+                            ₹0.15/{{ $channelUpper }} ({{ __('Original') }})
                         </div>
 
                         <div style="font-size:32px; font-weight:700;">
@@ -104,11 +104,11 @@
                         </div>
 
                         <div style="opacity: 0.8;">
-                            Minimum credits to purchase: {{ $channelPlans->min('amount') }}
+                            {{ __('Minimum credits to purchase: :min', ['min' => $channelPlans->min('amount')]) }}
                         </div>
                     </div>
 
-                    <p class="mt-4 mb-2">How many {{ ucfirst($channel) }} credits?</p>
+                    <p class="mt-4 mb-2">{{ __('How many :channel credits?', ['channel' => ucfirst($channel)]) }}</p>
 
                     <div class="d-flex mb-3 channel-buttons" data-channel="{{ $channelId }}">
 
@@ -128,8 +128,8 @@
                     <input type="hidden" name="{{ $channelId }}_plan_id" id="{{ $channelId }}_plan_id">
 
                     <ul class="plan-features2">
-                        <li>{{ $channelUpper }} credits will be added</li>
-                        <li>Credits have no separate validity — use anytime</li>
+                        <li>{{ __(':channel credits will be added', ['channel' => $channelUpper]) }}</li>
+                        <li>{{ __('Credits have no separate validity — use anytime') }}</li>
                     </ul>
 
                 </div>
@@ -142,20 +142,20 @@
         <div class="row justify-content-center">
             <div class="col-lg-4">
                 <div class="card p-4 my-3">
-                    <h4 class="mb-4">Your Order Summary</h4>
+                    <h4 class="mb-4">{{ __('Your Order Summary') }}</h4>
 
-                    <p>Total Credits: <strong id="totalCredits">0</strong></p>
-                    <p>Total Amount: <strong id="totalAmount">₹0</strong></p>
+                    <p>{{ __('Total Credits:') }} <strong id="totalCredits">0</strong></p>
+                    <p>{{ __('Total Amount:') }} <strong id="totalAmount">₹0</strong></p>
                     <input type="hidden" name="total_amount" id="total_amount_pay">
 
                     <div class="mt-3">
-                        <strong>Selected Plans</strong>
+                        <strong>{{ __('Selected Plans') }}</strong>
                         <ul id="selectedPlans" class="summary-plan-list">
-                            <li class="text-muted">No plans selected</li>
+                            <li class="text-muted">{{ __('No plans selected') }}</li>
                         </ul>
                     </div>
 
-                    <button type="submit" class="pay-btn">Pay</button>
+                    <button type="submit" class="pay-btn">{{ __('Pay') }}</button>
                 </div>
             </div>
         </div>
@@ -238,11 +238,11 @@
             const selEl = document.getElementById('selectedPlans');
             selEl.innerHTML = '';
             if (selected.length === 0) {
-                selEl.innerHTML = '<li class="text-muted">No plans selected</li>';
+                selEl.innerHTML = '<li class="text-muted">' + lpT('No plans selected') + '</li>';
             } else {
                 selected.forEach(s => {
                     const li = document.createElement('li');
-                    li.innerHTML = '<strong>' + (s.planName || 'Plan') + '</strong> (' + s.channel.replace('_', ' ') + ') — ' + s.credits + ' credits — ₹' + parseFloat(s.price).toFixed(2);
+                    li.innerHTML = '<strong>' + (s.planName || lpT('Plan')) + '</strong> (' + s.channel.replace('_', ' ') + ') — ' + lpT(':n credits', {n: s.credits}) + ' — ₹' + parseFloat(s.price).toFixed(2);
                     selEl.appendChild(li);
                 });
             }

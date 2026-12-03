@@ -215,6 +215,9 @@ body.lp .library-dashbaord .sidebar.lp-sb.w-120 { width: 0 !important; border-ri
 .lp-nav-item > span.lp-nav-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp-nav-item .lp-chev { width: 16px; height: 16px; color: var(--lp-mut3); transition: transform .25s var(--lp-ease); }
 .lp-nav-item[aria-expanded="true"] .lp-chev { transform: rotate(180deg); }
+/* More features: last item, set apart by a hairline */
+.lp-nav > li.lp-nav-more { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--lp-soft2); }
+.lp-nav-more .lp-nav-item:not(.is-on) .lp-nav-ic { color: var(--lp-acc-ink); }
 .lp-nav-kids { list-style: none; margin: 2px 0 6px 21px !important; padding: 0 0 0 12px !important; border-left: 1.5px solid var(--lp-line); display: flex; flex-direction: column; gap: 2px; }
 .lp-nav-kids a {
     width: 100%; min-height: 38px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px;

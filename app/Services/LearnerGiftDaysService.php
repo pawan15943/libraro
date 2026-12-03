@@ -33,7 +33,7 @@ class LearnerGiftDaysService
         if (! $learner) {
             return [
                 'ok' => false,
-                'message' => 'Learner not found',
+                'message' => __('Learner not found'),
                 'status_code' => 200,
             ];
         }
@@ -41,7 +41,7 @@ class LearnerGiftDaysService
         if ((int) $learner->frozen_status === 1) {
             return [
                 'ok' => false,
-                'message' => 'Cannot assign gift days while learner is frozen',
+                'message' => __('Cannot assign gift days while learner is frozen'),
                 'status_code' => 200,
             ];
         }
@@ -57,7 +57,7 @@ class LearnerGiftDaysService
         if (! $student) {
             return [
                 'ok' => false,
-                'message' => 'Learner detail not found',
+                'message' => __('Learner detail not found'),
                 'status_code' => 200,
             ];
         }
@@ -69,14 +69,14 @@ class LearnerGiftDaysService
             && getPlanStatusDetails($student->plan_end_date, getExtendDays($learner->branch_id))['diff_extend_day'] < 0) {
             return [
                 'ok' => false,
-                'message' => 'This plan has expired. Reactivate the learner first, then add gift days.',
+                'message' => __('This plan has expired. Reactivate the learner first, then add gift days.'),
                 'status_code' => 422,
             ];
         }
 
         $newGiftDays = (int) $newGiftDays;
         if ($newGiftDays < 0) {
-            return ['ok' => false, 'message' => 'Gift days cannot be less than 0.', 'status_code' => 422];
+            return ['ok' => false, 'message' => __('Gift days cannot be less than 0.'), 'status_code' => 422];
         }
 
         $gift = DB::table('learner_gift_days')
@@ -84,7 +84,7 @@ class LearnerGiftDaysService
             ->first();
 
         if (! $gift && $newGiftDays === 0) {
-            return ['ok' => false, 'message' => 'Enter more than 0 gift days.', 'status_code' => 422];
+            return ['ok' => false, 'message' => __('Enter more than 0 gift days.'), 'status_code' => 422];
         }
 
         if (! $gift) {
@@ -112,7 +112,7 @@ class LearnerGiftDaysService
 
             return [
                 'ok' => true,
-                'message' => $newGiftDays.' Gift Days added successfully',
+                'message' => __(':num Gift Days added successfully', ['num' => $newGiftDays]),
             ];
         }
 
@@ -121,7 +121,7 @@ class LearnerGiftDaysService
         if ($oldTotal === $newGiftDays) {
             return [
                 'ok' => false,
-                'message' => 'No change: this learner already has '.$newGiftDays.' gift days.',
+                'message' => __('No change: this learner already has :num gift days.', ['num' => $newGiftDays]),
                 'status_code' => 422,
             ];
         }
@@ -132,7 +132,7 @@ class LearnerGiftDaysService
             if ($student->plan_start_date && $newEnd->lt(Carbon::parse($student->plan_start_date))) {
                 return [
                     'ok' => false,
-                    'message' => 'That takes back too many days: the plan would end before it starts ('.Carbon::parse($student->plan_start_date)->format('d M Y').').',
+                    'message' => __('That takes back too many days: the plan would end before it starts (:date).', ['date' => Carbon::parse($student->plan_start_date)->format('d M Y')]),
                     'status_code' => 422,
                 ];
             }
@@ -173,7 +173,7 @@ class LearnerGiftDaysService
 
         return [
             'ok' => true,
-            'message' => 'Gift days updated successfully! Current Total: '.$newGiftDays,
+            'message' => __('Gift days updated successfully! Current Total: :num', ['num' => $newGiftDays]),
         ];
     }
 }

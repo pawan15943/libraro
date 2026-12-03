@@ -1,6 +1,6 @@
 @extends('layouts.library')
 
-@section('title', isset($branch) ? 'Edit branch' : 'Add branch')
+@section('title', isset($branch) ? __('Edit branch') : __('Add branch'))
 
 @push('lp-styles')
 <link rel="stylesheet" href="{{ asset('public/css/lb-opform.css') }}?v={{ @filemtime(public_path('css/lb-opform.css')) }}">
@@ -14,7 +14,7 @@
     $isEdit = isset($branch);
     $images = $images ?? [];
     $selectedFeatures = array_map('intval', (array) old('features', $isEdit ? ($branch->features ?? []) : []));
-    $branchTitle = $isEdit ? ($branch->display_name ?: $branch->name) : 'New branch';
+    $branchTitle = $isEdit ? ($branch->display_name ?: $branch->name) : __('New branch');
     $initials = collect(explode(' ', trim((string) $branchTitle)))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'B';
     $logo = $isEdit && $branch->library_logo ? asset('public/' . $branch->library_logo) : null;
     $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -36,12 +36,12 @@
     <header class="lpg-head">
         <div class="lpg-head-t">
             <div class="lpg-crumb">
-                <a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" />
-                <a href="{{ route('branch.list') }}">Branches</a><x-lb-icon name="chevron-right" />
-                <span>{{ $isEdit ? 'Edit' : 'Add' }}</span>
+                <a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" />
+                <a href="{{ route('branch.list') }}">{{ __('Branches') }}</a><x-lb-icon name="chevron-right" />
+                <span>{{ $isEdit ? __('Edit') : __('Add') }}</span>
             </div>
-            <h1>{{ $isEdit ? 'Edit branch' : 'Add a new branch' }}</h1>
-            <p>{{ $isEdit ? 'Contact details, address and the listing learners see when they find your library online.' : 'Basic details, seats and plans for the new branch. You can complete the listing after it is created.' }}</p>
+            <h1>{{ $isEdit ? __('Edit branch') : __('Add a new branch') }}</h1>
+            <p>{{ $isEdit ? __('Contact details, address and the listing learners see when they find your library online.') : __('Basic details, seats and plans for the new branch. You can complete the listing after it is created.') }}</p>
         </div>
     </header>
 
@@ -49,7 +49,7 @@
         <div class="lbr-alert" role="alert">
             <x-lb-icon name="circle-alert" />
             <div>
-                <b>{{ $errors->count() === 1 ? '1 field needs attention' : $errors->count() . ' fields need attention' }}</b>
+                <b>{{ trans_choice(':count field needs attention|:count fields need attention', $errors->count(), ['count' => $errors->count()]) }}</b>
                 <p>{{ $errors->first() }}</p>
             </div>
         </div>
@@ -65,7 +65,7 @@
             <aside class="lbr-side">
                 <section class="lpg-card lbr-id">
                     <div class="lbr-id-top">
-                        <button type="button" class="lbr-logo" id="logoPick" aria-label="Change library logo">
+                        <button type="button" class="lbr-logo" id="logoPick" aria-label="{{ __('Change library logo') }}">
                             <span class="lbr-logo-in">
                                 <img id="logoImg" src="{{ $logo ?? '' }}" alt="" @unless($logo) hidden @endunless onerror="this.hidden=true;this.removeAttribute('src');document.getElementById('logoInitials').hidden=false;">
                                 <b id="logoInitials" @if($logo) hidden @endif>{{ $initials }}</b>
@@ -75,14 +75,14 @@
                         <input type="file" class="d-none" name="library_logo" id="fileInput" accept="image/jpeg,image/png,image/webp">
                         <h3 id="idTitle" title="{{ $branchTitle }}">{{ $branchTitle }}</h3>
                         <span class="lbr-id-sub"><x-lb-icon name="hash" />{{ $branch->name }}</span>
-                        <button type="button" class="lbr-logo-btn" onclick="document.getElementById('logoPick').click()"><x-lb-icon name="upload" />{{ $logo ? 'Change logo' : 'Upload logo' }}</button>
+                        <button type="button" class="lbr-logo-btn" onclick="document.getElementById('logoPick').click()"><x-lb-icon name="upload" />{{ $logo ? __('Change logo') : __('Upload logo') }}</button>
                         {{-- id keeps it visible (lb-clean.css hides plain notes); it shows logo errors too --}}
-                        <p class="lbr-logo-note" id="logoNote">250 × 250 px · JPG, PNG or WEBP</p>
+                        <p class="lbr-logo-note" id="logoNote">{{ __('250 × 250 px · JPG, PNG or WEBP') }}</p>
                         @error('library_logo')<p class="lef-err">{{ $message }}</p>@enderror
                     </div>
                     <div class="lbr-side-save">
-                        <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />Save changes</button>
-                        <a href="{{ route('branch.list') }}" class="lbr-cancel">Cancel</a>
+                        <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />{{ __('Save changes') }}</button>
+                        <a href="{{ route('branch.list') }}" class="lbr-cancel">{{ __('Cancel') }}</a>
                     </div>
                 </section>
             </aside>
@@ -94,31 +94,31 @@
                 <section class="lef-sec" id="sec-basics">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Branch details</h4></div>
+                        <div><h4>{{ __('Branch details') }}</h4></div>
                     </div>
                     <div class="lef-grid">
                         <div class="lef-f{{ $bad('name') }}">
-                            <label for="name">Branch name <i>*</i>@if($isEdit)<span>Locked</span>@endif</label>
+                            <label for="name">{{ __('Branch name') }} <i>*</i>@if($isEdit)<span>{{ __('Locked') }}</span>@endif</label>
                             <div class="lef-in">
                                 <x-lb-icon name="{{ $isEdit ? 'lock' : 'building' }}" />
-                                <input type="text" id="name" name="name" value="{{ old('name', $branch->name ?? '') }}" placeholder="e.g. Main Road" maxlength="255" @if($isEdit) readonly @endif>
+                                <input type="text" id="name" name="name" value="{{ old('name', $branch->name ?? '') }}" placeholder="{{ __('e.g. Main Road') }}" maxlength="255" @if($isEdit) readonly @endif>
                             </div>
                             @error('name')<p class="lef-err">{{ $message }}</p>@enderror
                         </div>
 
                         @if($isEdit)
                         <div class="lef-f{{ $bad('display_name') }}">
-                            <label for="display_name">Display name <i>*</i></label>
+                            <label for="display_name">{{ __('Display name') }} <i>*</i></label>
                             <div class="lef-in">
                                 <x-lb-icon name="tag" />
-                                <input type="text" id="display_name" name="display_name" value="{{ old('display_name', $branch->display_name ?? '') }}" placeholder="Name shown on your listing" maxlength="255">
+                                <input type="text" id="display_name" name="display_name" value="{{ old('display_name', $branch->display_name ?? '') }}" placeholder="{{ __('Name shown on your listing') }}" maxlength="255">
                             </div>
                             @error('display_name')<p class="lef-err">{{ $message }}</p>@enderror
                         </div>
                         @endif
 
                         <div class="lef-f{{ $bad('email') }}">
-                            <label for="email">Email <i>*</i></label>
+                            <label for="email">{{ __('Email') }} <i>*</i></label>
                             <div class="lef-in">
                                 <x-lb-icon name="mail" />
                                 <input type="email" id="email" name="email" value="{{ old('email', $branch->email ?? '') }}" placeholder="branch@example.com" autocomplete="email" inputmode="email">
@@ -127,16 +127,16 @@
                         </div>
 
                         <div class="lef-f{{ $bad('mobile') }}">
-                            <label for="mobile">WhatsApp number <i>*</i></label>
+                            <label for="mobile">{{ __('WhatsApp number') }} <i>*</i></label>
                             <div class="lef-in">
                                 <span class="lef-pre">+91</span>
-                                <input type="text" id="mobile" name="mobile" class="digit-only" maxlength="10" inputmode="numeric" value="{{ old('mobile', $branch->mobile ?? '') }}" placeholder="10 digit number" autocomplete="tel-national">
+                                <input type="text" id="mobile" name="mobile" class="digit-only" maxlength="10" inputmode="numeric" value="{{ old('mobile', $branch->mobile ?? '') }}" placeholder="{{ __('10 digit number') }}" autocomplete="tel-national">
                             </div>
                             @error('mobile')<p class="lef-err">{{ $message }}</p>@enderror
                         </div>
 
                         <div class="lef-f{{ $bad('founder_day') }}">
-                            <label for="founder_day">Founded on @unless($isEdit)<i>*</i>@endunless</label>
+                            <label for="founder_day">{{ __('Founded on') }} @unless($isEdit)<i>*</i>@endunless</label>
                             <div class="lef-in">
                                 <x-lb-icon name="cake" />
                                 <input type="date" id="founder_day" name="founder_day" value="{{ old('founder_day', $branch->founder_day ?? '') }}" max="{{ now()->format('Y-m-d') }}">
@@ -145,12 +145,12 @@
                         </div>
 
                         <div class="lef-f{{ $bad('upi_id') }}">
-                            <label for="upi_id">UPI ID <span>optional</span></label>
+                            <label for="upi_id">UPI ID <span>{{ __('optional') }}</span></label>
                             <div class="lef-in">
                                 <x-lb-icon name="wallet" />
                                 <input type="text" id="upi_id" name="upi_id" value="{{ old('upi_id', $branch->upi_id ?? '') }}" placeholder="name@bank" autocapitalize="off" spellcheck="false">
                             </div>
-                            @error('upi_id')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">Learners pay you online at this UPI ID when they book or renew a seat by QR or your listing.</p>@enderror
+                            @error('upi_id')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Learners pay you online at this UPI ID when they book or renew a seat by QR or your listing.') }}</p>@enderror
                         </div>
                     </div>
                 </section>
@@ -160,53 +160,53 @@
                 <section class="lef-sec" id="sec-profile">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Profile</h4></div>
+                        <div><h4>{{ __('Profile') }}</h4></div>
                     </div>
 
                     <div class="lef-f{{ $bad('working_days') }}">
-                        <label>Open on</label>
-                        <div class="lbr-days" id="dayChips" role="group" aria-label="Working days">
+                        <label>{{ __('Open on') }}</label>
+                        <div class="lbr-days" id="dayChips" role="group" aria-label="{{ __('Working days') }}">
                             @foreach($days as $d)
-                                <button type="button" class="lbr-day" data-day="{{ $d }}" aria-pressed="false">{{ substr($d, 0, 3) }}</button>
+                                <button type="button" class="lbr-day" data-day="{{ $d }}" aria-pressed="false">{{ __(substr($d, 0, 3)) }}</button>
                             @endforeach
-                            <button type="button" class="lbr-day lbr-day--all" id="dayAll">Every day</button>
+                            <button type="button" class="lbr-day lbr-day--all" id="dayAll">{{ __('Every day') }}</button>
                         </div>
                         <div class="lef-in lbr-days-text">
                             <x-lb-icon name="calendar-days" />
-                            <input type="text" id="working_days" name="working_days" value="{{ old('working_days', $branch->working_days ?? 'Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday') }}" placeholder="e.g. Monday to Saturday, 6 AM to 10 PM" maxlength="255">
+                            <input type="text" id="working_days" name="working_days" value="{{ old('working_days', $branch->working_days ?? 'Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday') }}" placeholder="{{ __('e.g. Monday to Saturday, 6 AM to 10 PM') }}" maxlength="255">
                         </div>
                         @error('working_days')<p class="lef-err">{{ $message }}</p>@enderror
                     </div>
 
                     <div class="lef-f{{ $bad('description') }}">
-                        <label for="description">About your library <span id="descCount"></span></label>
+                        <label for="description">{{ __('About your library') }} <span id="descCount"></span></label>
                         <div class="lef-in is-area">
-                            <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="When you started, the atmosphere, facilities and what makes your library a good place to study.">{{ old('description', $branch->description ?? '') }}</textarea>
+                            <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="{{ __('When you started, the atmosphere, facilities and what makes your library a good place to study.') }}">{{ old('description', $branch->description ?? '') }}</textarea>
                         </div>
                         @error('description')<p class="lef-err">{{ $message }}</p>@enderror
                     </div>
 
                     <div class="lef-grid">
                         <div class="lef-f{{ $bad('library_category') }}">
-                            <label>Category</label>
-                            <div class="lbr-seg" role="radiogroup" aria-label="Library category">
+                            <label>{{ __('Category') }}</label>
+                            <div class="lbr-seg" role="radiogroup" aria-label="{{ __('Library category') }}">
                                 @if($category && !in_array($category, ['Public', 'Private']))
                                     <label><input type="radio" name="library_category" value="{{ $category }}" checked><span>{{ $category }}</span></label>
                                 @endif
                                 @foreach(['Public' => 'users', 'Private' => 'lock'] as $c => $ic)
-                                    <label><input type="radio" name="library_category" value="{{ $c }}" @checked($category === $c)><span><x-lb-icon name="{{ $ic }}" />{{ $c }}</span></label>
+                                    <label><input type="radio" name="library_category" value="{{ $c }}" @checked($category === $c)><span><x-lb-icon name="{{ $ic }}" />{{ __($c) }}</span></label>
                                 @endforeach
                             </div>
                             @error('library_category')<p class="lef-err">{{ $message }}</p>@enderror
                         </div>
 
                         <div class="lef-f{{ $bad('fixed_billing_date') }}">
-                            <label for="fixed_billing_date">Fixed billing date <span>optional</span></label>
+                            <label for="fixed_billing_date">{{ __('Fixed billing date') }} <span>{{ __('optional') }}</span></label>
                             <div class="lef-in">
                                 <x-lb-icon name="calendar-check" />
-                                <input type="text" id="fixed_billing_date" name="fixed_billing_date" class="digit-only" maxlength="2" inputmode="numeric" value="{{ old('fixed_billing_date', $branch->fixed_billing_date ?? '') }}" placeholder="Day of month, 1 to 31">
+                                <input type="text" id="fixed_billing_date" name="fixed_billing_date" class="digit-only" maxlength="2" inputmode="numeric" value="{{ old('fixed_billing_date', $branch->fixed_billing_date ?? '') }}" placeholder="{{ __('Day of month, 1 to 31') }}">
                             </div>
-                            @error('fixed_billing_date')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">Fill it to take fees on this date every month</p>@enderror
+                            @error('fixed_billing_date')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Fill it to take fees on this date every month') }}</p>@enderror
                         </div>
                     </div>
 
@@ -217,22 +217,22 @@
                 <section class="lef-sec" id="sec-address">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Address</h4></div>
+                        <div><h4>{{ __('Address') }}</h4></div>
                     </div>
 
                     <div class="lef-f{{ $bad('library_address') }}">
-                        <label for="library_address">Full address with landmark <i>*</i></label>
+                        <label for="library_address">{{ __('Full address with landmark') }} <i>*</i></label>
                         <div class="lef-in is-area">
-                            <textarea id="library_address" name="library_address" rows="3" placeholder="Building, street, area and a landmark near you">{{ old('library_address', $branch->library_address ?? '') }}</textarea>
+                            <textarea id="library_address" name="library_address" rows="3" placeholder="{{ __('Building, street, area and a landmark near you') }}">{{ old('library_address', $branch->library_address ?? '') }}</textarea>
                         </div>
                         @error('library_address')<p class="lef-err">{{ $message }}</p>@enderror
                     </div>
 
                     <div class="lef-grid lbr-grid-3">
                         <div class="lef-f lbr-choice{{ $bad('state_id') }}">
-                            <label for="state_id">State @if($isEdit)<i>*</i>@endif</label>
+                            <label for="state_id">{{ __('State') }} @if($isEdit)<i>*</i>@endif</label>
                             <select name="state_id" id="state_id">
-                                <option value="">Select state</option>
+                                <option value="">{{ __('Select state') }}</option>
                                 @foreach($states as $value)
                                     <option value="{{ $value->id }}" @selected(old('state_id', $branch->state_id ?? '') == $value->id)>{{ $value->state_name }}</option>
                                 @endforeach
@@ -241,18 +241,18 @@
                         </div>
 
                         <div class="lef-f lbr-choice{{ $bad('city_id') }}">
-                            <label for="city_id">City @if($isEdit)<i>*</i>@endif</label>
+                            <label for="city_id">{{ __('City') }} @if($isEdit)<i>*</i>@endif</label>
                             <select name="city_id" id="city_id">
-                                <option value="">Select city</option>
+                                <option value="">{{ __('Select city') }}</option>
                             </select>
                             @error('city_id')<p class="lef-err">{{ $message }}</p>@enderror
                         </div>
 
                         <div class="lef-f{{ $bad('library_zip') }}">
-                            <label for="library_zip">PIN code @if($isEdit)<i>*</i>@endif</label>
+                            <label for="library_zip">{{ __('PIN code') }} @if($isEdit)<i>*</i>@endif</label>
                             <div class="lef-in">
                                 <x-lb-icon name="hash" />
-                                <input type="text" id="library_zip" name="library_zip" class="digit-only" maxlength="6" inputmode="numeric" value="{{ old('library_zip', $branch->library_zip ?? '') }}" placeholder="6 digits">
+                                <input type="text" id="library_zip" name="library_zip" class="digit-only" maxlength="6" inputmode="numeric" value="{{ old('library_zip', $branch->library_zip ?? '') }}" placeholder="{{ __('6 digits') }}">
                             </div>
                             @error('library_zip')<p class="lef-err">{{ $message }}</p>@enderror
                         </div>
@@ -263,7 +263,7 @@
                 <section class="lef-sec" id="sec-timing">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Library timing</h4></div>
+                        <div><h4>{{ __('Library timing') }}</h4></div>
                     </div>
                     @include('lb.partials.open-hours', ['skin' => 'lef', 'open' => $branchTimes[0] ?? '', 'close' => $branchTimes[1] ?? '', 'allDay' => $branchAllDay, 'canAllDay' => $canAllDay])
                 </section>
@@ -273,39 +273,39 @@
                 <section class="lef-sec" id="sec-seats">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Seats &amp; rules</h4></div>
+                        <div><h4>{{ __('Seats & rules') }}</h4></div>
                     </div>
                     <div class="lef-grid">
                         <div class="lef-f{{ $bad('seats') }}">
-                            <label for="seats">Number of seats <i>*</i></label>
+                            <label for="seats">{{ __('Number of seats') }} <i>*</i></label>
                             <div class="lef-in">
                                 <x-lb-icon name="armchair" />
-                                <input type="text" id="seats" name="seats" class="digit-only" inputmode="numeric" maxlength="4" value="{{ old('seats') }}" placeholder="e.g. 60">
+                                <input type="text" id="seats" name="seats" class="digit-only" inputmode="numeric" maxlength="4" value="{{ old('seats') }}" placeholder="{{ __('e.g. 60') }}">
                             </div>
                             @error('seats')<p class="lef-err">{{ $message }}</p>@enderror
                         </div>
 
 
                         <div class="lef-f{{ $bad('locker_amount') }}">
-                            <label for="locker_amount">Locker fee <i>*</i></label>
+                            <label for="locker_amount">{{ __('Locker fee') }} <i>*</i></label>
                             <div class="lef-in">
                                 <span class="lef-pre">₹</span>
                                 <input type="text" id="locker_amount" name="locker_amount" class="digit-only" inputmode="numeric" value="{{ old('locker_amount') }}" placeholder="0">
                             </div>
-                            @error('locker_amount')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">Enter 0 if you don't offer lockers.</p>@enderror
+                            @error('locker_amount')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Enter 0 if you don\'t offer lockers.') }}</p>@enderror
                         </div>
 
                         <div class="lef-f{{ $bad('extend_days') }}">
-                            <label for="extend_days">Grace days after expiry <i>*</i></label>
+                            <label for="extend_days">{{ __('Grace days after expiry') }} <i>*</i></label>
                             <div class="lef-in">
                                 <x-lb-icon name="hourglass" />
-                                <input type="text" id="extend_days" name="extend_days" class="digit-only" inputmode="numeric" maxlength="2" value="{{ old('extend_days') }}" placeholder="e.g. 3">
+                                <input type="text" id="extend_days" name="extend_days" class="digit-only" inputmode="numeric" maxlength="2" value="{{ old('extend_days') }}" placeholder="{{ __('e.g. 3') }}">
                             </div>
-                            @error('extend_days')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">Days a learner can keep the seat after the plan ends.</p>@enderror
+                            @error('extend_days')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Days a learner can keep the seat after the plan ends.') }}</p>@enderror
                         </div>
 
                         <div class="lef-f{{ $bad('token_money') }}">
-                            <label for="token_money">Token money <span>Optional</span></label>
+                            <label for="token_money">{{ __('Token money') }} <span>{{ __('Optional') }}</span></label>
                             <div class="lef-in">
                                 <span class="lef-pre">₹</span>
                                 <input type="text" id="token_money" name="token_money" class="digit-only" inputmode="numeric" value="{{ old('token_money') }}" placeholder="0">
@@ -319,34 +319,34 @@
                 <section class="lef-sec" id="sec-plans">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Plans &amp; floors</h4></div>
+                        <div><h4>{{ __('Plans & floors') }}</h4></div>
                     </div>
                     @php $oldPlans = (array) old('plans', []); @endphp
                     <div class="lef-grid">
                         <div class="lef-f lbr-choice{{ $bad('plans') }}">
-                            <label for="duration">Plans <i>*</i></label>
+                            <label for="duration">{{ __('Plans') }} <i>*</i></label>
                             <select id="duration" name="plans[]" multiple>
-                                <optgroup label="Months">
-                                    @for($i = 1; $i <= 12; $i++)<option value="{{ $i }} MONTH" @selected(in_array("$i MONTH", $oldPlans))>{{ $i }} MONTH</option>@endfor
+                                <optgroup label="{{ __('Months') }}">
+                                    @for($i = 1; $i <= 12; $i++)<option value="{{ $i }} MONTH" @selected(in_array("$i MONTH", $oldPlans))>{{ __(':n MONTH', ['n' => $i]) }}</option>@endfor
                                 </optgroup>
-                                <optgroup label="Weeks">
-                                    @for($i = 1; $i <= 4; $i++)<option value="{{ $i }} WEEK" @selected(in_array("$i WEEK", $oldPlans))>{{ $i }} WEEK</option>@endfor
+                                <optgroup label="{{ __('Weeks') }}">
+                                    @for($i = 1; $i <= 4; $i++)<option value="{{ $i }} WEEK" @selected(in_array("$i WEEK", $oldPlans))>{{ __(':n WEEK', ['n' => $i]) }}</option>@endfor
                                 </optgroup>
-                                <optgroup label="Days">
-                                    @for($i = 1; $i <= 31; $i++)<option value="{{ $i }} DAY" @selected(in_array("$i DAY", $oldPlans))>{{ $i }} DAY</option>@endfor
+                                <optgroup label="{{ __('Days') }}">
+                                    @for($i = 1; $i <= 31; $i++)<option value="{{ $i }} DAY" @selected(in_array("$i DAY", $oldPlans))>{{ __(':n DAY', ['n' => $i]) }}</option>@endfor
                                 </optgroup>
                             </select>
-                            @error('plans')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">Pick at least one monthly plan.</p>@enderror
+                            @error('plans')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Pick at least one monthly plan.') }}</p>@enderror
                         </div>
 
                         <div class="lef-f{{ $bad('monthdays') }}">
-                            <label for="monthdays">One month counts as</label>
+                            <label for="monthdays">{{ __('One month counts as') }}</label>
                             <div class="lef-in is-select">
                                 <x-lb-icon name="calendar-days" />
                                 <select name="monthdays" id="monthdays">
-                                    <option value="">Calendar month</option>
-                                    <option value="30" @selected(old('monthdays') == 30)>30 days</option>
-                                    <option value="28" @selected(old('monthdays') == 28)>28 days</option>
+                                    <option value="">{{ __('Calendar month') }}</option>
+                                    <option value="30" @selected(old('monthdays') == 30)>{{ __(':n days', ['n' => 30]) }}</option>
+                                    <option value="28" @selected(old('monthdays') == 28)>{{ __(':n days', ['n' => 28]) }}</option>
                                 </select>
                             </div>
                             @error('monthdays')<p class="lef-err">{{ $message }}</p>@enderror
@@ -354,28 +354,28 @@
                     </div>
 
                     <div class="lbr-floors-h">
-                        <b>Floors</b><span>Optional</span>
-                        <button type="button" class="lef-btn-soft lbr-add" id="addFloor"><x-lb-icon name="plus" />Add floor</button>
+                        <b>{{ __('Floors') }}</b><span>{{ __('Optional') }}</span>
+                        <button type="button" class="lef-btn-soft lbr-add" id="addFloor"><x-lb-icon name="plus" />{{ __('Add floor') }}</button>
                     </div>
                     <div id="floorWrapper">
                         @foreach(old('floors', [['name' => '', 'from' => '', 'to' => '']]) as $i => $floor)
                             <div class="floor-block lbr-floor">
                                 <div class="lef-f{{ $bad("floors.$i.name") }}">
-                                    <label>Floor name</label>
-                                    <div class="lef-in"><input type="text" name="floors[{{ $i }}][name]" value="{{ $floor['name'] ?? '' }}" placeholder="e.g. Ground"></div>
+                                    <label>{{ __('Floor name') }}</label>
+                                    <div class="lef-in"><input type="text" name="floors[{{ $i }}][name]" value="{{ $floor['name'] ?? '' }}" placeholder="{{ __('e.g. Ground') }}"></div>
                                     @error("floors.$i.name")<p class="lef-err">{{ $message }}</p>@enderror
                                 </div>
                                 <div class="lef-f{{ $bad("floors.$i.from") }}">
-                                    <label>Seat from</label>
+                                    <label>{{ __('Seat from') }}</label>
                                     <div class="lef-in"><input type="number" min="1" inputmode="numeric" name="floors[{{ $i }}][from]" value="{{ $floor['from'] ?? '' }}" placeholder="1"></div>
                                     @error("floors.$i.from")<p class="lef-err">{{ $message }}</p>@enderror
                                 </div>
                                 <div class="lef-f{{ $bad("floors.$i.to") }}">
-                                    <label>Seat to</label>
+                                    <label>{{ __('Seat to') }}</label>
                                     <div class="lef-in"><input type="number" min="1" inputmode="numeric" name="floors[{{ $i }}][to]" value="{{ $floor['to'] ?? '' }}" placeholder="50"></div>
                                     @error("floors.$i.to")<p class="lef-err">{{ $message }}</p>@enderror
                                 </div>
-                                <button type="button" class="lbr-x remove-floor" aria-label="Remove floor"><x-lb-icon name="trash" /></button>
+                                <button type="button" class="lbr-x remove-floor" aria-label="{{ __('Remove floor') }}"><x-lb-icon name="trash" /></button>
                             </div>
                         @endforeach
                     </div>
@@ -387,7 +387,7 @@
                 <section class="lef-sec" id="sec-map">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Location on map</h4></div>
+                        <div><h4>{{ __('Location on map') }}</h4></div>
                     </div>
 
                     <div class="lbr-loc">
@@ -399,47 +399,47 @@
                                 $mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($mapQuery ?: 'library');
                             @endphp
                             <div class="lbr-gmap">
-                                <a href="{{ $mapsUrl }}" target="_blank" rel="noopener" class="lef-btn-soft lbr-gmap-open noLoader"><x-lb-icon name="map-pin" />Open Google Maps<x-lb-icon name="external-link" /></a>
+                                <a href="{{ $mapsUrl }}" target="_blank" rel="noopener" class="lef-btn-soft lbr-gmap-open noLoader"><x-lb-icon name="map-pin" />{{ __('Open Google Maps') }}<x-lb-icon name="external-link" /></a>
                                 <details class="lbr-gmap-how">
-                                    <summary><x-lb-icon name="info" />How to get the embed code</summary>
+                                    <summary><x-lb-icon name="info" />{{ __('How to get the embed code') }}</summary>
                                     <ol>
-                                        <li>Tap <b>Open Google Maps</b> and find your library on the map.</li>
-                                        <li>Click your library, then <b>Share</b>.</li>
-                                        <li>Open the <b>Embed a map</b> tab and tap <b>Copy HTML</b>.</li>
-                                        <li>Paste it in the box below. A preview shows if it's right.</li>
+                                        <li>{!! __('Tap :btn and find your library on the map.', ['btn' => '<b>' . e(__('Open Google Maps')) . '</b>']) !!}</li>
+                                        <li>{!! __('Click your library, then :btn.', ['btn' => '<b>' . e(__('Share')) . '</b>']) !!}</li>
+                                        <li>{!! __('Open the :tab tab and tap :btn.', ['tab' => '<b>' . e(__('Embed a map')) . '</b>', 'btn' => '<b>' . e(__('Copy HTML')) . '</b>']) !!}</li>
+                                        <li>{{ __('Paste it in the box below. A preview shows if it\'s right.') }}</li>
                                     </ol>
-                                    <p>On the phone app there is no embed option: open Google Maps in a computer browser, or use <b>Use my current location</b> below.</p>
+                                    <p>{!! __('On the phone app there is no embed option: open Google Maps in a computer browser, or use :btn below.', ['btn' => '<b>' . e(__('Use my current location')) . '</b>']) !!}</p>
                                 </details>
                             </div>
                             <div class="lef-f{{ $bad('google_map') }}">
-                                <label for="google_map">Google Maps embed code</label>
+                                <label for="google_map">{{ __('Google Maps embed code') }}</label>
                                 <div class="lef-in is-area">
-                                    <textarea id="google_map" name="google_map" rows="3" spellcheck="false" placeholder='Google Maps → Share → Embed a map → Copy HTML, then paste here'>{{ old('google_map', $branch->google_map ?? '') }}</textarea>
+                                    <textarea id="google_map" name="google_map" rows="3" spellcheck="false" placeholder="{{ __('Google Maps → Share → Embed a map → Copy HTML, then paste here') }}">{{ old('google_map', $branch->google_map ?? '') }}</textarea>
                                 </div>
                                 @error('google_map')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint" id="mapHint"></p>@enderror
                             </div>
-                            <div class="lbr-map" id="mapPreview" hidden><iframe title="Map preview" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+                            <div class="lbr-map" id="mapPreview" hidden><iframe title="{{ __('Map preview') }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
                         </div>
 
-                        <div class="lbr-or"><span>or</span></div>
+                        <div class="lbr-or"><span>{{ __('or') }}</span></div>
 
                         <div class="lbr-loc-opt">
                             
                             <div class="lef-grid">
                                 <div class="lef-f{{ $bad('latitude') }}">
-                                    <label for="latitude">Latitude</label>
+                                    <label for="latitude">{{ __('Latitude') }}</label>
                                     <div class="lef-in"><x-lb-icon name="locate-fixed" /><input type="text" id="latitude" name="latitude" class="lbr-coord" inputmode="decimal" value="{{ old('latitude', $branch->latitude ?? '') }}" placeholder="e.g. 26.9124"></div>
                                     @error('latitude')<p class="lef-err">{{ $message }}</p>@enderror
                                 </div>
                                 <div class="lef-f{{ $bad('longitude') }}">
-                                    <label for="longitude">Longitude</label>
+                                    <label for="longitude">{{ __('Longitude') }}</label>
                                     <div class="lef-in"><x-lb-icon name="locate-fixed" /><input type="text" id="longitude" name="longitude" class="lbr-coord" inputmode="decimal" value="{{ old('longitude', $branch->longitude ?? '') }}" placeholder="e.g. 75.7873"></div>
                                     @error('longitude')<p class="lef-err">{{ $message }}</p>@enderror
                                 </div>
                             </div>
                             <div class="lbr-loc-acts">
-                                <button type="button" class="lef-btn-soft" id="useLocation"><x-lb-icon name="locate-fixed" />Use my current location</button>
-                                <a href="#" target="_blank" rel="noopener" class="lef-btn-soft" id="checkLocation" hidden><x-lb-icon name="external-link" />Check on Google Maps</a>
+                                <button type="button" class="lef-btn-soft" id="useLocation"><x-lb-icon name="locate-fixed" />{{ __('Use my current location') }}</button>
+                                <a href="#" target="_blank" rel="noopener" class="lef-btn-soft" id="checkLocation" hidden><x-lb-icon name="external-link" />{{ __('Check on Google Maps') }}</a>
                             </div>
                             <p class="lef-hint" id="locHint"></p>
                         </div>
@@ -450,8 +450,8 @@
                 <section class="lef-sec" id="sec-amenities">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Amenities</h4></div>
-                        <span class="lef-sec-badge" id="amenityCount">0 selected</span>
+                        <div><h4>{{ __('Amenities') }}</h4></div>
+                        <span class="lef-sec-badge" id="amenityCount">{{ __(':n selected', ['n' => 0]) }}</span>
                     </div>
                     <div class="lbr-amen">
                         @foreach($features as $feature)
@@ -471,29 +471,29 @@
                 <section class="lef-sec" id="sec-photos">
                     <div class="lef-sec-h">
                         <span class="lbr-no">{{ ++$secNo }}</span>
-                        <div><h4>Photos</h4></div>
+                        <div><h4>{{ __('Photos') }}</h4></div>
                         <span class="lef-sec-badge" id="photoCount">0 / 4</span>
                     </div>
-                    <p class="lef-hint lbr-size" id="photoSize"><x-lb-icon name="image" />Up to 4 photos · each is cut to <b>1200 × 800 px</b> (landscape) when you add it · tap a photo to view it</p>
+                    <p class="lef-hint lbr-size" id="photoSize"><x-lb-icon name="image" />{!! __('Up to 4 photos · each is cut to :size (landscape) when you add it · tap a photo to view it', ['size' => '<b>1200 × 800 px</b>']) !!}</p>
                     <div class="lbr-photos" id="photoGrid">
                         @foreach($images as $img)
                             <figure class="lbr-ph" data-existing="{{ $img }}">
-                                <img src="{{ asset('public/' . $img) }}" alt="Library photo" loading="lazy">
-                                <button type="button" class="lbr-ph-x" aria-label="Remove photo"><x-lb-icon name="x" /></button>
+                                <img src="{{ asset('public/' . $img) }}" alt="{{ __('Library photo') }}" loading="lazy">
+                                <button type="button" class="lbr-ph-x" aria-label="{{ __('Remove photo') }}"><x-lb-icon name="x" /></button>
                             </figure>
                         @endforeach
                         <label class="lbr-ph-add" id="photoAdd" tabindex="0">
                             <x-lb-icon name="upload" />
-                            <b>Add photos</b>
-                            <span>or drop them here</span>
+                            <b>{{ __('Add photos') }}</b>
+                            <span>{{ __('or drop them here') }}</span>
                             <input type="file" class="d-none" name="library_images[]" id="libraryImages" multiple accept="image/jpeg,image/png,image/webp">
                         </label>
                     </div>
                     <p class="lef-err" id="fileUploadError" @unless($errors->has('library_images') || $errors->has('library_images.*')) hidden @endunless>{{ $errors->first('library_images') ?: $errors->first('library_images.*') }}</p>
                     <div id="deletedImages"></div>
-                    <dialog class="lbr-viewer" id="photoViewer" aria-label="Photo">
-                        <button type="button" class="lbr-viewer-x" data-close aria-label="Close"><x-lb-icon name="x" /></button>
-                        <img alt="Library photo">
+                    <dialog class="lbr-viewer" id="photoViewer" aria-label="{{ __('Photo') }}">
+                        <button type="button" class="lbr-viewer-x" data-close aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
+                        <img alt="{{ __('Library photo') }}">
                     </dialog>
                 </section>
                 @endif
@@ -501,9 +501,9 @@
         </div>
 
         <div class="lpg-save lbr-save {{ $isEdit ? 'lbr-save--mobile' : '' }}">
-            <p id="saveNote">{{ $isEdit ? 'Changes show on your listing as soon as you save.' : 'You can add the map, amenities and photos after creating the branch.' }}</p>
-            <a href="{{ route('branch.list') }}" class="lp-btn lp-btn--ghost">Cancel</a>
-            <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />{{ $isEdit ? 'Save changes' : 'Create branch' }}</button>
+            <p id="saveNote">{{ $isEdit ? __('Changes show on your listing as soon as you save.') : __('You can add the map, amenities and photos after creating the branch.') }}</p>
+            <a href="{{ route('branch.list') }}" class="lp-btn lp-btn--ghost">{{ __('Cancel') }}</a>
+            <button type="submit" class="lp-btn"><x-lb-icon name="circle-check" />{{ $isEdit ? __('Save changes') : __('Create branch') }}</button>
         </div>
     </form>
 </div>
@@ -519,7 +519,7 @@ $(function () {
             var list = [];
             $.each(cities, function (id, name) { list.push({ value: id, label: name, selected: String(selectedCity) === String(id) }); });
             cityChoices.clearStore();
-            cityChoices.setChoices([{ value: '', label: 'Select city', placeholder: true }].concat(list), 'value', 'label', true);
+            cityChoices.setChoices([{ value: '', label: lpT('Select city'), placeholder: true }].concat(list), 'value', 'label', true);
             ready();
         });
     }
@@ -601,8 +601,8 @@ $(function () {
         if (mapHint) {
             mapHint.className = 'lef-hint' + (mapBox.value.trim() && !src ? ' is-warn' : '');
             mapHint.textContent = mapBox.value.trim() && !src
-                ? 'This doesn\'t look like a Google Maps embed. Use Share → Embed a map → Copy HTML.'
-                : (src ? 'Looks good. This is how the map will appear.' : '');
+                ? lpT('This doesn\'t look like a Google Maps embed. Use Share → Embed a map → Copy HTML.')
+                : (src ? lpT('Looks good. This is how the map will appear.') : '');
         }
     }
     mapBox.addEventListener('input', paintMap); paintMap();
@@ -626,24 +626,24 @@ $(function () {
     paintCoords();
     document.getElementById('useLocation').addEventListener('click', function () {
         var btn = this;
-        if (!navigator.geolocation) { locHint.textContent = 'Your browser can\'t share location. Type the coordinates instead.'; return; }
-        btn.classList.add('is-busy'); locHint.textContent = 'Finding your location…';
+        if (!navigator.geolocation) { locHint.textContent = lpT('Your browser can\'t share location. Type the coordinates instead.'); return; }
+        btn.classList.add('is-busy'); locHint.textContent = lpT('Finding your location…');
         navigator.geolocation.getCurrentPosition(function (pos) {
             btn.classList.remove('is-busy');
             lat.value = pos.coords.latitude.toFixed(6);
             lng.value = pos.coords.longitude.toFixed(6);
             [lat, lng].forEach(function (i) { i.dispatchEvent(new Event('input', { bubbles: true })); });
-            locHint.textContent = 'Location added (accurate to about ' + Math.round(pos.coords.accuracy) + ' m). Check it on Google Maps.';
+            locHint.textContent = lpT('Location added (accurate to about :dist m). Check it on Google Maps.', {dist: Math.round(pos.coords.accuracy)});
         }, function () {
             btn.classList.remove('is-busy');
-            locHint.textContent = 'Couldn\'t get your location. Allow location access, or type the coordinates.';
+            locHint.textContent = lpT('Couldn\'t get your location. Allow location access, or type the coordinates.');
         }, { enableHighAccuracy: true, timeout: 15000 });
     });
 
     /* ---------- Amenities count ---------- */
     function countAmen() {
         var n = form.querySelectorAll('input[name="features[]"]:checked').length;
-        document.getElementById('amenityCount').textContent = n + ' selected';
+        document.getElementById('amenityCount').textContent = lpT(':n selected', {n: n});
     }
     form.addEventListener('change', function (e) { if (e.target.name === 'features[]') countAmen(); });
     countAmen();
@@ -670,14 +670,14 @@ $(function () {
         var file = logoInput.files[0];
         logoMsg(logoDefault);
         if (!file) return;
-        if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1) { logoInput.value = ''; logoMsg('Use a JPG, PNG or WEBP image.', true); return; }
+        if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1) { logoInput.value = ''; logoMsg(lpT('Use a JPG, PNG or WEBP image.'), true); return; }
         if (!window.lpCrop || typeof DataTransfer === 'undefined') return;   // old browser: upload as chosen
-        window.lpCrop(file, { width: 250, height: 250, title: 'Crop logo' }).then(function (cut) { return cut ? underLimit(cut) : null; }).then(function (out) {
+        window.lpCrop(file, { width: 250, height: 250, title: lpT('Crop logo') }).then(function (cut) { return cut ? underLimit(cut) : null; }).then(function (out) {
             if (!out) { logoInput.value = ''; logoMsg(logoDefault); return; }
             var dt = new DataTransfer(); dt.items.add(out); logoInput.files = dt.files;
             logoImg.src = URL.createObjectURL(out); logoImg.hidden = false;
             document.getElementById('logoInitials').hidden = true;
-            logoMsg('New logo ready. Save to apply.');
+            logoMsg(lpT('New logo ready. Save to apply.'));
         });
     });
 
@@ -697,7 +697,7 @@ $(function () {
         fresh.forEach(function (f, i) {
             var fig = document.createElement('figure');
             fig.className = 'lbr-ph is-new'; fig.setAttribute('data-new', i);
-            fig.innerHTML = '<img alt="New photo"><span class="lbr-ph-tag">New</span><button type="button" class="lbr-ph-x" aria-label="Remove photo">×</button>';
+            fig.innerHTML = '<img alt="' + lpT('New photo') + '"><span class="lbr-ph-tag">' + lpT('New') + '</span><button type="button" class="lbr-ph-x" aria-label="' + lpT('Remove photo') + '">×</button>';
             fig.querySelector('img').src = URL.createObjectURL(f);
             grid.insertBefore(fig, add);
         });
@@ -711,8 +711,8 @@ $(function () {
     function addFiles(list) {
         var room = MAX - grid.querySelectorAll('.lbr-ph').length, skipped = '', queue = [];
         Array.prototype.forEach.call(list, function (f) {
-            if (['image/jpeg', 'image/png', 'image/webp'].indexOf(f.type) === -1) { skipped = '"' + f.name + '" isn\'t a JPG, PNG or WEBP image.'; return; }
-            if (room <= 0) { skipped = 'Only ' + MAX + ' photos are allowed. Remove one to add another.'; return; }
+            if (['image/jpeg', 'image/png', 'image/webp'].indexOf(f.type) === -1) { skipped = lpT('":file" isn\'t a JPG, PNG or WEBP image.', {file: f.name}); return; }
+            if (room <= 0) { skipped = lpT('Only :max photos are allowed. Remove one to add another.', {max: MAX}); return; }
             queue.push(f); room--;
         });
         photoMsg(skipped);
@@ -720,7 +720,7 @@ $(function () {
             var f = queue.shift();
             if (!f) { syncPicker(); paintPhotos(); return; }
             if (!window.lpCrop) { fresh.push(f); next(); return; }
-            window.lpCrop(f, { width: PHOTO_W, height: PHOTO_H, title: 'Crop photo (' + PHOTO_W + ' × ' + PHOTO_H + ')', quality: .82 }).then(function (cut) {
+            window.lpCrop(f, { width: PHOTO_W, height: PHOTO_H, title: lpT('Crop photo') + ' (' + PHOTO_W + ' × ' + PHOTO_H + ')', quality: .82 }).then(function (cut) {
                 if (cut) { fresh.push(cut); syncPicker(); paintPhotos(); }
                 next();
             });

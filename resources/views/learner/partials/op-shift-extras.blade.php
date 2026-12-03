@@ -28,11 +28,11 @@
     <div class="los-timing" data-os-timing hidden>
         <div class="los-row">
             <div>
-                <label class="form-label" for="osShiftStart">Shift starts at <span class="required-star">*</span></label>
+                <label class="form-label" for="osShiftStart">{{ __('Shift starts at') }} <span class="required-star">*</span></label>
                 <input type="text" class="form-control" name="shift_start_time" id="osShiftStart" data-lb-time value="{{ old('shift_start_time') }}" disabled>
             </div>
             <div>
-                <label class="form-label" for="osShiftEnd">Shift ends at <span class="required-star">*</span></label>
+                <label class="form-label" for="osShiftEnd">{{ __('Shift ends at') }} <span class="required-star">*</span></label>
                 <input type="text" class="form-control" name="shift_end_time" id="osShiftEnd" data-lb-time value="{{ old('shift_end_time') }}" disabled>
             </div>
         </div>
@@ -41,8 +41,8 @@
     </div>
     @endif
     <div class="los-add" data-os-add hidden>
-        <span class="form-label">Add more shifts <em class="los-opt">Optional · same seat</em></span>
-        <div class="lop-chips is-grid" data-os-list role="group" aria-label="Add more shifts"></div>
+        <span class="form-label">{{ __('Add more shifts') }} <em class="los-opt">{{ __('Optional · same seat') }}</em></span>
+        <div class="lop-chips is-grid" data-os-list role="group" aria-label="{{ __('Add more shifts') }}"></div>
         @error('extra_shifts')<span class="invalid-feedback d-block" role="alert"><strong>{{ $message }}</strong></span>@enderror
     </div>
     <div data-os-inputs></div>

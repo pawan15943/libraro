@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     var $ = window.jQuery;
     var csrf = root.dataset.csrf;
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     // Modals are moved to <body> so no parent overflow/transform can clip them.
     var modals = {};
@@ -48,10 +49,10 @@ document.addEventListener('DOMContentLoaded', function () {
         toast.innerHTML =
             '<span class="cm-toast-icon"><i class="fa-solid ' + TOASTS[kind].icon + '"></i></span>' +
             '<div class="cm-toast-body"><p class="cm-toast-title"></p><p class="cm-toast-text"></p></div>' +
-            '<button type="button" class="cm-toast-close" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>' +
+            '<button type="button" class="cm-toast-close" aria-label="' + T('Dismiss') + '"><i class="fa-solid fa-xmark"></i></button>' +
             '<span class="cm-toast-timer"></span>';
-        toast.querySelector('.cm-toast-title').textContent = TOASTS[kind].title;
-        toast.querySelector('.cm-toast-text').textContent = message;
+        toast.querySelector('.cm-toast-title').textContent = T(TOASTS[kind].title);
+        toast.querySelector('.cm-toast-text').textContent = T(message);
 
         var remove = function () {
             if (toast.classList.contains('is-leaving')) {
@@ -115,10 +116,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 notify('success', message);
                 refreshPanes();
             }, function (message) {
-                alertBox.textContent = message;
+                alertBox.textContent = T(message);
                 alertBox.classList.remove('d-none');
                 button.disabled = false;
-                button.textContent = 'Try again';
+                button.textContent = T('Try again');
             });
         };
         instance.show();
@@ -284,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (busy) {
             button.dataset.label = button.innerHTML;
             button.disabled = true;
-            button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving...';
+            button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> ' + T('Saving...');
         } else {
             button.disabled = false;
             button.innerHTML = button.dataset.label || button.innerHTML;
@@ -339,21 +340,21 @@ document.addEventListener('DOMContentLoaded', function () {
         var statusBtn = event.target.closest('[data-cm-status]');
         if (statusBtn) {
             hideTooltip(statusBtn);
-            var name = statusBtn.dataset.name || 'this record';
+            var name = statusBtn.dataset.name || T('this record');
             var activating = statusBtn.dataset.state === 'inactive';
             confirmAction(activating ? {
                 tone: 'success',
-                title: 'Activate \u201c' + name + '\u201d?',
-                text: 'It will be available again in bookings and selection lists.',
-                confirmLabel: 'Activate',
-                busyLabel: 'Activating...',
+                title: T('Activate \u201c:name\u201d?', { name: name }),
+                text: T('It will be available again in bookings and selection lists.'),
+                confirmLabel: T('Activate'),
+                busyLabel: T('Activating...'),
                 run: function () { return sendDelete(statusBtn.dataset.cmStatus, statusBtn.dataset.id, 'soft'); }
             } : {
                 tone: 'warning',
-                title: 'Deactivate \u201c' + name + '\u201d?',
-                text: 'It will be hidden from bookings and selection lists. Existing records stay as they are, and you can activate it again anytime.',
-                confirmLabel: 'Deactivate',
-                busyLabel: 'Deactivating...',
+                title: T('Deactivate \u201c:name\u201d?', { name: name }),
+                text: T('It will be hidden from bookings and selection lists. Existing records stay as they are, and you can activate it again anytime.'),
+                confirmLabel: T('Deactivate'),
+                busyLabel: T('Deactivating...'),
                 run: function () { return sendDelete(statusBtn.dataset.cmStatus, statusBtn.dataset.id, 'soft'); }
             });
             return;
@@ -363,10 +364,10 @@ document.addEventListener('DOMContentLoaded', function () {
             hideTooltip(deleteBtn);
             confirmAction({
                 tone: 'danger',
-                title: 'Delete \u201c' + (deleteBtn.dataset.name || 'this record') + '\u201d?',
-                text: 'This permanently removes it and can not be undone. If learners or bookings use it, deactivate it instead.',
-                confirmLabel: 'Delete',
-                busyLabel: 'Deleting...',
+                title: T('Delete \u201c:name\u201d?', { name: deleteBtn.dataset.name || T('this record') }),
+                text: T('This permanently removes it and can not be undone. If learners or bookings use it, deactivate it instead.'),
+                confirmLabel: T('Delete'),
+                busyLabel: T('Deleting...'),
                 run: function () { return sendDelete(deleteBtn.dataset.cmDelete, deleteBtn.dataset.id, 'permanent'); }
             });
         }
@@ -414,7 +415,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 missing.forEach(function (field) {
                     var label = form.querySelector('label[for="' + field.id + '"]');
                     var errors = {};
-                    errors[field.name] = (label ? label.textContent.replace('*', '').trim() : 'This field') + ' is required.';
+                    errors[field.name] = T(':field is required.', { field: label ? label.textContent.replace('*', '').trim() : T('This field') });
                     showFieldErrors(form, errors);
                 });
                 missing[0].focus();
@@ -434,21 +435,21 @@ document.addEventListener('DOMContentLoaded', function () {
             }).done(function (response) {
                 if (response && response.success) {
                     bootstrap.Modal.getOrCreateInstance(modals[key]).hide();
-                    notify('success', form.dataset.mode === 'edit' ? 'Updated successfully.' : 'Added successfully.');
+                    notify('success', form.dataset.mode === 'edit' ? T('Updated successfully.') : T('Added successfully.'));
                     refreshPanes();
                 } else if (response && response.errors) {
                     showFieldErrors(form, response.errors);
                 } else {
-                    showFormError(form, (response && response.message) || 'Something went wrong.');
+                    showFormError(form, (response && response.message) || T('Something went wrong.'));
                 }
             }).fail(function (xhr) {
                 var json = xhr.responseJSON || {};
                 if (xhr.status === 422 && json.errors) {
                     showFieldErrors(form, json.errors);
                 } else if (xhr.status === 419) {
-                    showFormError(form, 'Your session has expired. Please refresh the page.');
+                    showFormError(form, T('Your session has expired. Please refresh the page.'));
                 } else {
-                    showFormError(form, firstMessage(xhr, 'Something went wrong. Please try again.'));
+                    showFormError(form, firstMessage(xhr, T('Something went wrong. Please try again.')));
                 }
             }).always(function () {
                 setBusy(form, false);
@@ -496,9 +497,9 @@ document.addEventListener('DOMContentLoaded', function () {
             wrap.classList.remove('d-none');
             months = months > 0 ? months : 1;
             select.innerHTML =
-                '<option value="">' + (months === 1 ? 'Calendar wise' : months + ' Months (Calendar wise)') + '</option>' +
-                '<option value="' + (28 * months) + '">' + (28 * months) + ' Days</option>' +
-                '<option value="' + (30 * months) + '">' + (30 * months) + ' Days</option>';
+                '<option value="">' + (months === 1 ? T('Calendar wise') : T(':num Months (Calendar wise)', { num: months })) + '</option>' +
+                '<option value="' + (28 * months) + '">' + T(':num Days', { num: 28 * months }) + '</option>' +
+                '<option value="' + (30 * months) + '">' + T(':num Days', { num: 30 * months }) + '</option>';
             // older plans keep one month's days (28 / 30) on a longer plan: show it as the plan total
             if (months > 1 && (String(selected) === '28' || String(selected) === '30')) {
                 selected = parseInt(selected, 10) * months;
@@ -572,7 +573,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (record && record.day_type_id !== null && shiftForm.day_type_id.value !== String(record.day_type_id)) {
                 var option = document.createElement('option');
                 option.value = record.day_type_id;
-                option.textContent = record.custom_plan_type || 'Current shift';
+                option.textContent = record.custom_plan_type || T('Current shift');
                 option.dataset.temporary = '1';
                 shiftForm.day_type_id.appendChild(option);
                 shiftForm.day_type_id.value = String(record.day_type_id);
@@ -633,11 +634,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var state = card.querySelector('.cm-toggle-state');
         card.classList.toggle('is-hidden', input.checked);
         state.querySelector('i').className = 'fa-solid ' + (input.checked ? 'fa-eye-slash' : 'fa-eye');
-        state.querySelector('span').textContent = input.checked ? 'Hidden' : 'Visible';
+        state.querySelector('span').textContent = input.checked ? T('Hidden') : T('Visible');
         var section = card.closest('.cm-toggle-section');
         var total = section.querySelectorAll('.cm-toggle-input').length;
         var hiddenCount = section.querySelectorAll('.cm-toggle-input:checked').length;
-        section.querySelector('.cm-toggle-count').textContent = total + ' options \u00b7 ' + hiddenCount + ' hidden';
+        section.querySelector('.cm-toggle-count').textContent = T(':total options \u00b7 :num hidden', { total: total, num: hiddenCount });
     }
     root.addEventListener('change', function (event) {
         var input = event.target;
@@ -680,7 +681,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (target) {
             target.click();
         } else {
-            notify('error', 'This record can not be edited right now.');
+            notify('error', T('This record can not be edited right now.'));
         }
     } else if (activePane && params.has('add')) {
         var addButton = activePane.querySelector('[data-cm-add]');

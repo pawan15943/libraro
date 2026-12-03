@@ -84,7 +84,7 @@ class OrderPaymentService
             $o = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
             $p = OrderPayment::withoutGlobalScopes()->where('order_id', $o->id)->where('kind', 'payment')->lockForUpdate()->findOrFail($paymentId);
             if ($p->status !== 'pending') {
-                throw ValidationException::withMessages(['payment' => 'This payment was already '.($p->status === 'verified' ? 'approved' : 'rejected').'.']);
+                throw ValidationException::withMessages(['payment' => $p->status === 'verified' ? __('This payment was already approved.') : __('This payment was already rejected.')]);
             }
             [$type, $id] = OrderActivity::actor();
             $p->update(['status' => $approve ? 'verified' : 'failed', 'verified_at' => now(), 'note' => $note ? mb_substr($note, 0, 255) : $p->note,
@@ -109,29 +109,29 @@ class OrderPaymentService
     public function recordPayment(Order $order, float $amount, string $method, ?string $ref = null, ?string $note = null): Order
     {
         if (! isset(self::COUNTER_METHODS[$method])) {
-            throw ValidationException::withMessages(['method' => 'Choose how the learner paid.']);
+            throw ValidationException::withMessages(['method' => __('Choose how the learner paid.')]);
         }
         $ref = $ref !== null ? (trim($ref) ?: null) : null;
 
         return DB::transaction(function () use ($order, $amount, $method, $ref, $note) {
             $o = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
             if (in_array($o->status, [Order::CANCELLED, Order::REJECTED], true)) {
-                throw ValidationException::withMessages(['amount' => 'This order is '.strtolower($o->statusLabel()).'; nothing to collect.']);
+                throw ValidationException::withMessages(['amount' => __('This order is :status; nothing to collect.', ['status' => strtolower($o->statusLabel())])]);
             }
             // a UPI screenshot is waiting: approving it later would count the same money twice
             if (OrderPayment::withoutGlobalScopes()->where('order_id', $o->id)->where('kind', 'payment')->where('status', 'pending')->exists()) {
-                throw ValidationException::withMessages(['amount' => 'The learner sent a UPI screenshot for this order. Approve it or mark it not received first.']);
+                throw ValidationException::withMessages(['amount' => __('The learner sent a UPI screenshot for this order. Approve it or mark it not received first.')]);
             }
             $due = $o->dueAmount();
             $amount = round($amount, 2);
             if ($due <= 0) {
-                throw ValidationException::withMessages(['amount' => 'This order is already paid.']);
+                throw ValidationException::withMessages(['amount' => __('This order is already paid.')]);
             }
             if ($amount <= 0 || $amount > $due + 0.001) {
-                throw ValidationException::withMessages(['amount' => 'Enter an amount from ₹1 to ₹'.number_format($due, 2).'.']);
+                throw ValidationException::withMessages(['amount' => __('Enter an amount from ₹1 to ₹:max.', ['max' => number_format($due, 2)])]);
             }
             if ($ref && OrderPayment::withoutGlobalScopes()->where('order_id', $o->id)->where('kind', 'payment')->where('txn_ref', $ref)->exists()) {
-                throw ValidationException::withMessages(['ref' => 'This reference is already recorded for this order.']);
+                throw ValidationException::withMessages(['ref' => __('This reference is already recorded for this order.')]);
             }
             [$type, $id] = OrderActivity::actor();
             OrderPayment::withoutGlobalScopes()->create([
@@ -159,10 +159,10 @@ class OrderPaymentService
             $refundable = $this->refundable($o);
             $amount = round($amount, 2);
             if ($refundable <= 0) {
-                throw ValidationException::withMessages(['amount' => 'Nothing to refund on this order.']);
+                throw ValidationException::withMessages(['amount' => __('Nothing to refund on this order.')]);
             }
             if ($amount <= 0 || $amount > $refundable + 0.001) {
-                throw ValidationException::withMessages(['amount' => 'Enter an amount from ₹1 to ₹'.number_format($refundable, 2).'.']);
+                throw ValidationException::withMessages(['amount' => __('Enter an amount from ₹1 to ₹:max.', ['max' => number_format($refundable, 2)])]);
             }
             [$type, $id] = OrderActivity::actor();
             OrderPayment::withoutGlobalScopes()->create([
@@ -238,7 +238,7 @@ class OrderPaymentService
                     : 'This order has nothing to pay now.']);
             }
             if ($utr && OrderPayment::withoutGlobalScopes()->where('order_id', $order->id)->where('kind', 'payment')->where('txn_ref', $utr)->exists()) {
-                throw ValidationException::withMessages(['utr' => 'This UTR was already sent for this order.']);
+                throw ValidationException::withMessages(['utr' => __('This UTR was already sent for this order.')]);
             }
 
             $path = $screenshot->store('ordering/'.$order->branch_id.'/payments', 'local');

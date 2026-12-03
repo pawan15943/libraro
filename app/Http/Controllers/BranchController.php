@@ -198,7 +198,7 @@ class BranchController extends Controller
         if ($exists) {
             return back()
                 ->withInput()
-                ->withErrors(['name' => 'This branch name already exists in this library.']);
+                ->withErrors(['name' => __('This branch name already exists in this library.')]);
         }
 
    
@@ -290,6 +290,10 @@ class BranchController extends Controller
         $branch->google_map = $request->google_map;
         $branch->slug = $slug;
 
+        // Simple start libraries: a new branch starts with the same options as the first branch
+        $libId = (int) getLibraryId();
+        \App\Support\SimpleStart::prepareNewBranch($branch, $libId, Branch::where('library_id', $libId)->count());
+
         $branch->save();
          // Save hour and seats in the hour table
         Hour::create([
@@ -374,7 +378,7 @@ class BranchController extends Controller
             }
         }
         DB::commit();
-        return redirect()->route('branch.list')->with('success', 'Branch added successfully.');
+        return redirect()->route('branch.list')->with('success', __('Branch added successfully.'));
 
         } catch (\Exception $e) {
 
@@ -393,18 +397,18 @@ class BranchController extends Controller
     public function toggleHigherPrice(Request $request, $id)
     {
         if (! extraAsPricePermitted()) {
-            return response()->json(['status' => false, 'message' => 'You don\'t have permission to change this.'], 403);
+            return response()->json(['status' => false, 'message' => __('You don\'t have permission to change this.')], 403);
         }
         $branch = Branch::where('library_id', getLibraryId())->find($id);
         if (! $branch) {
-            return response()->json(['status' => false, 'message' => 'Branch not found.'], 404);
+            return response()->json(['status' => false, 'message' => __('Branch not found.')], 404);
         }
         $on = $request->boolean('on');
         $branch->update(['allow_higher_price' => $on ? 1 : 0]);
 
         return response()->json(['status' => true, 'on' => $on, 'message' => $on
-            ? 'Higher price is on: when a learner pays more, you can keep it as advance or charge it as the price.'
-            : 'Higher price is off: money above the bill is always kept as advance.']);
+            ? __('Higher price is on: when a learner pays more, you can keep it as advance or charge it as the price.')
+            : __('Higher price is off: money above the bill is always kept as advance.')]);
     }
 
     public function update(Request $request, $id)
@@ -446,7 +450,7 @@ class BranchController extends Controller
         $branch = $id ? Branch::where('library_id', getLibraryId())->find($id) : null;
 
         if (!$branch) {
-            return redirect()->back()->with('error', 'Branch not found.');
+            return redirect()->back()->with('error', __('Branch not found.'));
         }
 
         // Library timing: every saved shift and current booking has to fit the new hours
@@ -466,7 +470,7 @@ class BranchController extends Controller
         $existingImages = $this->branchImages($branch);
         $remainingImages = array_values(array_diff($existingImages, (array) $request->input('deleted_images', [])));
         if (count($remainingImages) + count($request->file('library_images', [])) > 4) {
-            return back()->withInput()->withErrors(['library_images' => 'You can keep up to 4 photos. Remove one before adding another.']);
+            return back()->withInput()->withErrors(['library_images' => __('You can keep up to 4 photos. Remove one before adding another.')]);
         }
 
         if ($request->hasFile('library_images')) {
@@ -518,7 +522,7 @@ class BranchController extends Controller
             BranchHoursService::forget($branch->id);
         }
 
-        return redirect()->route('branch.list')->with('success', 'Profile updated successfully!');
+        return redirect()->route('branch.list')->with('success', __('Profile updated successfully!'));
     }
 
     /**
@@ -529,7 +533,7 @@ class BranchController extends Controller
     {
         $branch = Branch::where('library_id', getLibraryId())->find($id);
         if (!$branch) {
-            return response()->json(['success' => false, 'message' => 'Branch not found.'], 404);
+            return response()->json(['success' => false, 'message' => __('Branch not found.')], 404);
         }
 
         $hours = BranchHoursService::fromInput($request->all(), Gate::allows('has-permission', 'All Day'));
@@ -547,7 +551,7 @@ class BranchController extends Controller
         );
         BranchHoursService::forget($branch->id);
 
-        return response()->json(['success' => true, 'message' => 'Operating hours saved.', 'redirect' => route('branch.list')]);
+        return response()->json(['success' => true, 'message' => __('Operating hours saved.'), 'redirect' => route('branch.list')]);
     }
 
     /**
@@ -580,10 +584,10 @@ class BranchController extends Controller
 
         if ($multipleBranches && $notCurrentBranch) {
             $branch->delete();
-            return redirect()->route('branch.list')->with('success', 'Branch deleted successfully.');
+            return redirect()->route('branch.list')->with('success', __('Branch deleted successfully.'));
         }
 
-        return redirect()->route('branch.list')->with('error', 'Cannot delete this branch. It is either the only branch or the current active branch of the library.');
+        return redirect()->route('branch.list')->with('error', __('Cannot delete this branch. It is either the only branch or the current active branch of the library.'));
     }
 
     public function branchConfigurForm($id = null)

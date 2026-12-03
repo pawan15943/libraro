@@ -26,6 +26,10 @@ $finalHiddenName = DB::table('toggle_features')->whereIn('id', $finalHidden)
 // Orders links the owner hid on Show / Hide Options (category "Orders"), plus every page of a feature
 // switched off there (App\Support\FeatureToggles: attendance, reports, chat, quiz …)
 $lpHiddenUrls = array_merge(\App\Services\Ordering\OrderingVisibility::hiddenMenuUrls(), \App\Support\FeatureToggles::hiddenRoutes());
+// all-branches P&L only means something with two or more branches
+if (count($branches ?? []) < 2) {
+    $lpHiddenUrls[] = 'reports.branches';
+}
 
 $lib = getLibrary();
 $isPlanExpired = (!$inExtension_lib && (!empty($is_expire) || empty($is_renew_comp) || empty($checkSub) || optional($lib)->status != 1 || optional($lib)->is_paid != 1));
@@ -35,6 +39,7 @@ $lpMenuIcon = function ($menu) {
     $hay = strtolower(($menu->name ?? '') . ' ' . ($menu->icon ?? '') . ' ' . ($menu->url ?? ''));
     $map = [
         // new groups first: 'setup library' would otherwise match 'library'
+        'reports.branches' => 'building',
         'ordering' => 'coffee', 'setup' => 'sliders-horizontal', 'staff' => 'users-round', 'advanced' => 'settings', 'settings' => 'settings', 'subscription' => 'gem',
         'learners' => 'graduation-cap', 'chat' => 'message-circle',
         'dashboard' => 'layout-dashboard', 'attendance' => 'clipboard-check', 'report' => 'chart-column',
@@ -53,7 +58,7 @@ $lpLibName = optional($lib)->library_name ?: ($user->library_name ?? 'Libraro');
 $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
 @endphp
 
-<aside class="sidebar scroll lp-sb" id="lpSidebar" aria-label="Main menu">
+<aside class="sidebar scroll lp-sb" id="lpSidebar" aria-label="{{ __('Main menu') }}">
     <script>try { if (window.innerWidth > 991 && localStorage.getItem('lp-sbc') === '1') document.currentScript.parentNode.classList.add('w-120'); } catch (e) {}</script>
     <div class="lp-sb-inner">
         <div class="lp-sb-head">
@@ -61,8 +66,8 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                 <span class="lp-sb-word" aria-label="Libraro">LIBRARO</span>
                 <span class="lp-sb-name" title="{{ $lpLibName }}">{{ $lpLibName }}</span>
             </span>
-            <span class="lp-sb-role">{{ $lpRole }}</span>
-            <button type="button" class="lp-sb-close" id="sidebar_mob" aria-label="Close menu"><x-lb-icon name="x" /></button>
+            <span class="lp-sb-role">{{ __($lpRole) }}</span>
+            <button type="button" class="lp-sb-close" id="sidebar_mob" aria-label="{{ __('Close menu') }}"><x-lb-icon name="x" /></button>
         </div>
 
         {{-- first-time setup: only the setup steps (Choose plan → Branch → Shift); the menus come after --}}
@@ -75,7 +80,7 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                     'shift' => ['Shift', 'clock-3', 'library.configration'],
                 ];
             @endphp
-            <p class="lp-setup-h">Set up your library</p>
+            <p class="lp-setup-h">{{ __('Set up your library') }}</p>
             <ul class="lp-nav lp-setup-nav">
                 @foreach($lpSetupItems as $key => [$label, $icon, $routeName])
                     @php
@@ -86,11 +91,11 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                     <li>
                         @if($isNow)
                             <a class="lp-nav-item is-on" href="{{ route($routeName) }}" aria-current="step">
-                                <span class="lp-nav-ic"><x-lb-icon :name="$icon" /></span><span class="lp-nav-t">{{ $label }}</span><em class="lp-setup-n">{{ $n }}</em>
+                                <span class="lp-nav-ic"><x-lb-icon :name="$icon" /></span><span class="lp-nav-t">{{ __($label) }}</span><em class="lp-setup-n">{{ $n }}</em>
                             </a>
                         @else
                             <span class="lp-nav-item lp-setup-item {{ $isDone ? 'is-done' : 'is-locked' }}" aria-disabled="true">
-                                <span class="lp-nav-ic"><x-lb-icon :name="$isDone ? 'circle-check' : $icon" /></span><span class="lp-nav-t">{{ $label }}</span>
+                                <span class="lp-nav-ic"><x-lb-icon :name="$isDone ? 'circle-check' : $icon" /></span><span class="lp-nav-t">{{ __($label) }}</span>
                                 @unless($isDone)<x-lb-icon name="lock" class="lp-setup-lock" />@endunless
                             </span>
                         @endif
@@ -139,7 +144,7 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                                 data-bs-toggle="collapse" data-bs-target="#menu_{{ $menu->id }}"
                                 aria-expanded="{{ $isSubmenuActive ? 'true' : 'false' }}" aria-controls="menu_{{ $menu->id }}">
                                 <span class="lp-nav-ic">@if($lpIcon)<x-lb-icon :name="$lpIcon" />@else<i class="{{ $menu->icon }}"></i>@endif</span>
-                                <span class="lp-nav-t">{{ $menu->name }}@if($lpParentLocked)<span class="lp-pro-badge"><x-lb-icon name="gem" />Pro</span>@endif</span>
+                                <span class="lp-nav-t">{{ __($menu->name) }}@if($lpParentLocked)<span class="lp-pro-badge"><x-lb-icon name="gem" />Pro</span>@endif</span>
                                 <x-lb-icon name="chevron-down" class="lp-chev" />
                             </button>
                             <div class="collapse {{ $isSubmenuActive ? 'show' : '' }}" id="menu_{{ $menu->id }}" data-bs-parent="#lpNav">
@@ -147,39 +152,49 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                                     @foreach($menu->children as $submenu)
                                         @if($lpKids->contains('id', $submenu->id))
                                         <li>
-                                            <a href="{{ route($submenu->url) }}" class="{{ $current_route == $submenu->url ? 'is-on active' : '' }}" @if($current_route == $submenu->url) aria-current="page" @endif>{{ $submenu->name }}</a>
+                                            <a href="{{ route($submenu->url) }}" class="{{ $current_route == $submenu->url ? 'is-on active' : '' }}" @if($current_route == $submenu->url) aria-current="page" @endif>{{ __($submenu->name) }}</a>
                                         </li>
                                         @elseif($lpLocked->contains('id', $submenu->id))
                                         <li>
-                                            <a href="javascript:;" class="is-pro-locked" data-pro-lock="{{ $submenu->name }}">{{ $submenu->name }}<span class="lp-pro-badge"><x-lb-icon name="gem" />Pro</span></a>
+                                            <a href="javascript:;" class="is-pro-locked" data-pro-lock="{{ $submenu->name }}">{{ __($submenu->name) }}<span class="lp-pro-badge"><x-lb-icon name="gem" />Pro</span></a>
                                         </li>
                                         @endif
                                     @endforeach
                                 </ul>
                             </div>
                         @elseif($lpParentLocked)
-                            <a class="lp-nav-item is-pro-locked" href="javascript:;" data-pro-lock="{{ $menu->name }}">
+                            <a class="lp-nav-item is-pro-locked" href="javascript:;" data-pro-lock="{{ __($menu->name) }}">
                                 <span class="lp-nav-ic">@if($lpIcon)<x-lb-icon :name="$lpIcon" />@else<i class="{{ $menu->icon }}"></i>@endif</span>
-                                <span class="lp-nav-t">{{ $menu->name }}<span class="lp-pro-badge"><x-lb-icon name="gem" />Pro</span></span>
+                                <span class="lp-nav-t">{{ __($menu->name) }}<span class="lp-pro-badge"><x-lb-icon name="gem" />Pro</span></span>
                             </a>
                         @else
                             <a class="lp-nav-item {{ $isMenuActive ? 'is-on' : '' }}" href="{{ $menu->url ? route($menu->url) : '#' }}" @if($isMenuActive) aria-current="page" @endif>
                                 <span class="lp-nav-ic">@if($lpIcon)<x-lb-icon :name="$lpIcon" />@else<i class="{{ $menu->icon }}"></i>@endif</span>
-                                <span class="lp-nav-t">{{ $menu->name }}</span>
-                                @if ($menu->url === 'chat.index')<em data-lc-badge hidden title="Chats with new messages">0</em>@endif
+                                <span class="lp-nav-t">{{ __($menu->name) }}</span>
+                                @if ($menu->url === 'chat.index')<em data-lc-badge hidden title="{{ __('Chats with new messages') }}">0</em>@endif
                             </a>
                         @endif
                     </li>
                     @endif
                 @endif
             @endforeach
+            {{-- More features: always at the end of the menu, opens Show / Hide Options (switch modules on / off).
+                 Owners of a Simple start library get it on every plan (App\Support\FeatureToggles::canManage). --}}
+            @if($user && !$isPlanExpired && $iscomp && \App\Support\FeatureToggles::canManage())
+            <li class="lp-nav-more">
+                <a class="lp-nav-item {{ $current_route === 'toggle.feature' ? 'is-on' : '' }}" href="{{ route('toggle.feature') }}" @if($current_route === 'toggle.feature') aria-current="page" @endif>
+                    <span class="lp-nav-ic"><x-lb-icon name="circle-plus" /></span>
+                    <span class="lp-nav-t">{{ __('More features') }}</span>
+                </a>
+            </li>
+            @endif
         </ul>
         @endif
 
         <div class="lp-sb-foot">
             <div class="lp-help">
-                <b><x-lb-icon name="headset" />Need help?</b>
-                <p>Talk to the Libraro team, 9 am – 8 pm.</p>
+                <b><x-lb-icon name="headset" />{{ __('Need help?') }}</b>
+                <p>{{ __('Talk to the Libraro team, 9 am – 8 pm.') }}</p>
                 <a href="tel:+918114479678"><x-lb-icon name="phone" />+91 81144 79678</a>
             </div>
         </div>

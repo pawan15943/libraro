@@ -48,10 +48,10 @@
     {{-- Member + date switcher --}}
     <header class="lat-head">
         <div class="lat-head-top">
-            <a href="{{ $dlBack }}" class="lat-back" title="Monthly calendar" aria-label="Monthly calendar"><x-lb-icon name="arrow-left" /></a>
-            <div class="lat-crumb"><a href="{{ $dlBack }}">Attendance</a><x-lb-icon name="chevron-right" /><span>{{ $dlDate->format('d M') }}</span></div>
+            <a href="{{ $dlBack }}" class="lat-back" title="{{ __('Monthly calendar') }}" aria-label="{{ __('Monthly calendar') }}"><x-lb-icon name="arrow-left" /></a>
+            <div class="lat-crumb"><a href="{{ $dlBack }}">{{ __('Attendance') }}</a><x-lb-icon name="chevron-right" /><span>{{ $dlDate->format('d M') }}</span></div>
             @if(!empty($isToday))
-                <span class="lal-live"><i></i>Live today</span>
+                <span class="lal-live"><i></i>{{ __('Live today') }}</span>
             @endif
         </div>
         <div class="lat-member">
@@ -63,21 +63,21 @@
                     @if(!empty($membershipTag))
                         <span class="lat-tag"><x-lb-icon name="armchair" />{{ $membershipTag }}</span>
                     @endif
-                    <span class="lat-tag"><x-lb-icon name="clock" />{{ $shiftDurationText }} shift</span>
+                    <span class="lat-tag"><x-lb-icon name="clock" />{{ __(':len shift', ['len' => $shiftDurationText]) }}</span>
                 </div>
             </div>
         </div>
 
         <div class="lal-switch">
-            <a href="{{ $hasPrev ? $dlDayUrl($prevDate) : '#' }}" class="lat-nav {{ $hasPrev ? '' : 'is-off' }}" @if(!$hasPrev) aria-disabled="true" tabindex="-1" @endif title="Previous day" aria-label="Previous day"><x-lb-icon name="chevron-left" /></a>
-            <label class="lal-date" title="Pick a date">
+            <a href="{{ $hasPrev ? $dlDayUrl($prevDate) : '#' }}" class="lat-nav {{ $hasPrev ? '' : 'is-off' }}" @if(!$hasPrev) aria-disabled="true" tabindex="-1" @endif title="{{ __('Previous day') }}" aria-label="{{ __('Previous day') }}"><x-lb-icon name="chevron-left" /></a>
+            <label class="lal-date" title="{{ __('Pick a date') }}">
                 <x-lb-icon name="calendar-days" />
                 <span><b>{{ $dlDate->format('D, d M Y') }}</b></span>
-                <input type="date" id="lalDate" value="{{ $date }}" min="{{ $minDate }}" max="{{ $maxDate }}" aria-label="Pick a date">
+                <input type="date" id="lalDate" value="{{ $date }}" min="{{ $minDate }}" max="{{ $maxDate }}" aria-label="{{ __('Pick a date') }}">
             </label>
-            <a href="{{ $hasNext ? $dlDayUrl($nextDate) : '#' }}" class="lat-nav {{ $hasNext ? '' : 'is-off' }}" @if(!$hasNext) aria-disabled="true" tabindex="-1" @endif title="Next day" aria-label="Next day"><x-lb-icon name="chevron-right" /></a>
+            <a href="{{ $hasNext ? $dlDayUrl($nextDate) : '#' }}" class="lat-nav {{ $hasNext ? '' : 'is-off' }}" @if(!$hasNext) aria-disabled="true" tabindex="-1" @endif title="{{ __('Next day') }}" aria-label="{{ __('Next day') }}"><x-lb-icon name="chevron-right" /></a>
             @if(empty($isToday))
-                <a href="{{ $dlDayUrl($todayDate ?? date('Y-m-d')) }}" class="lal-today">Today</a>
+                <a href="{{ $dlDayUrl($todayDate ?? date('Y-m-d')) }}" class="lal-today">{{ __('Today') }}</a>
             @endif
         </div>
     </header>
@@ -109,57 +109,57 @@
     {{-- Numbers --}}
     <div class="lal-kpis">
         <div class="lal-kpi">
-            <span><x-lb-icon name="log-in" />First in</span>
+            <span><x-lb-icon name="log-in" />{{ __('First in') }}</span>
             <b>{{ $inTimeText }}</b>
-            <small>{{ $hasPunchIn ? $inLocation : 'Not recorded' }}</small>
+            <small>{{ $hasPunchIn ? $inLocation : __('Not recorded') }}</small>
         </div>
         <div class="lal-kpi {{ !empty($missingPunchOut) ? 'is-warn' : '' }}">
-            <span><x-lb-icon name="log-out" />Last out</span>
+            <span><x-lb-icon name="log-out" />{{ __('Last out') }}</span>
             <b>{{ $outTimeText }}</b>
             <small>
-                @if(!empty($isInside)) In library now
+                @if(!empty($isInside)) {{ __('In library now') }}
                 @elseif($hasPunchOut) {{ $outLocation }}
-                @elseif(!empty($missingPunchOut)) Checkout missing
-                @else Not recorded
+                @elseif(!empty($missingPunchOut)) {{ __('Checkout missing') }}
+                @else {{ __('Not recorded') }}
                 @endif
             </small>
         </div>
         <div class="lal-kpi">
-            <span><x-lb-icon name="clock" />Shift</span>
+            <span><x-lb-icon name="clock" />{{ __('Shift') }}</span>
             <b>{{ $shiftDurationText }}</b>
-            <small>{{ $shiftName ?: 'Allowed time' }}</small>
+            <small>{{ $shiftName ?: __('Allowed time') }}</small>
         </div>
         <div class="lal-kpi {{ !empty($hasOvertime) ? 'is-bad' : '' }}">
-            <span><x-lb-icon name="timer" />Overstay</span>
-            <b>{{ !empty($hasOvertime) ? '+' . $overtimeText : 'None' }}</b>
-            <small>{{ !empty($hasOvertime) ? 'Beyond shift' : 'Within shift' }}</small>
+            <span><x-lb-icon name="timer" />{{ __('Overstay') }}</span>
+            <b>{{ !empty($hasOvertime) ? '+' . $overtimeText : __('None') }}</b>
+            <small>{{ !empty($hasOvertime) ? __('Beyond shift') : __('Within shift') }}</small>
         </div>
     </div>
 
     @if(!empty($hasOvertime))
         <div class="lal-alert">
             <x-lb-icon name="clock-alert" />
-            <p>Stayed <b>{{ $durationText }}</b> against a <b>{{ $shiftDurationText }}</b> shift{{ $shiftName ? ' (' . $shiftName . ')' : '' }} — <b>+{{ $overtimeText }}</b> extra.</p>
+            <p>{!! __('Stayed :dur against a :len shift:sn — :over extra.', ['dur' => '<b>' . e($durationText) . '</b>', 'len' => '<b>' . e($shiftDurationText) . '</b>', 'sn' => $shiftName ? ' (' . e($shiftName) . ')' : '', 'over' => '<b>+' . e($overtimeText) . '</b>']) !!}</p>
         </div>
     @endif
 
     {{-- Manual punch --}}
     <section class="lat-card lal-act">
         <div class="lal-act-h">
-            <h2>{{ !empty($isToday) ? 'Mark attendance' : 'Manual adjustment' }}</h2>
-            <span>{{ !empty($isToday) ? 'Records the current time' : 'For ' . $dateLabel }}</span>
+            <h2>{{ !empty($isToday) ? __('Mark attendance') : __('Manual adjustment') }}</h2>
+            <span>{{ !empty($isToday) ? __('Records the current time') : __('For :day', ['day' => $dateLabel]) }}</span>
         </div>
         <div class="lal-act-btns">
-            <button type="button" class="lal-punch is-in" data-punch="in"><x-lb-icon name="log-in" /><span><b>Punch in</b><small>Record entry</small></span></button>
-            <button type="button" class="lal-punch is-out" data-punch="out"><x-lb-icon name="log-out" /><span><b>Punch out</b><small>Record exit</small></span></button>
+            <button type="button" class="lal-punch is-in" data-punch="in"><x-lb-icon name="log-in" /><span><b>{{ __('Punch in') }}</b><small>{{ __('Record entry') }}</small></span></button>
+            <button type="button" class="lal-punch is-out" data-punch="out"><x-lb-icon name="log-out" /><span><b>{{ __('Punch out') }}</b><small>{{ __('Record exit') }}</small></span></button>
         </div>
     </section>
 
     {{-- Timeline --}}
     <section class="lat-card lal-tl">
         <div class="lal-act-h">
-            <h2>Punch timeline</h2>
-            <span>{{ count($punches) }} {{ count($punches) === 1 ? 'event' : 'events' }}</span>
+            <h2>{{ __('Punch timeline') }}</h2>
+            <span>{{ trans_choice(':count event|:count events', count($punches), ['count' => count($punches)]) }}</span>
         </div>
 
         @if(count($punches) > 0)
@@ -167,7 +167,7 @@
                 @foreach($punches as $punch)
                     @php $isIn = $punch['type'] === 'IN'; @endphp
                     @if(!empty($punch['session_duration']))
-                        <li class="lal-gap"><x-lb-icon name="timer" />Stayed {{ $punch['session_duration'] }}</li>
+                        <li class="lal-gap"><x-lb-icon name="timer" />{{ __('Stayed :dur', ['dur' => $punch['session_duration']]) }}</li>
                     @endif
                     <li class="lal-ev {{ $isIn ? 'is-in' : 'is-out' }}">
                         <span class="lal-ev-dot"><x-lb-icon name="{{ $isIn ? 'log-in' : 'log-out' }}" /></span>
@@ -182,19 +182,19 @@
                     <li class="lal-ev is-now">
                         <span class="lal-ev-dot"><i></i></span>
                         <div class="lal-ev-t">
-                            <b>Studying now</b>
-                            <small>In since {{ $inTimeText }} · {{ $durationText }} so far</small>
+                            <b>{{ __('Studying now') }}</b>
+                            <small>{{ __('In since :time · :dur so far', ['time' => $inTimeText, 'dur' => $durationText]) }}</small>
                         </div>
-                        <button type="button" class="lal-now-out" data-punch="out">Punch out</button>
+                        <button type="button" class="lal-now-out" data-punch="out">{{ __('Punch out') }}</button>
                     </li>
                 @endif
             </ol>
         @else
             <div class="lal-none">
                 <span class="lal-none-ic"><x-lb-icon name="calendar-x" /></span>
-                <b>No punches on {{ $dateLabel }}</b>
-                <p>{{ $learnerName }} has no entry or exit on this day, so it counts as absent.</p>
-                <button type="button" class="lal-now-out is-in" data-punch="in"><x-lb-icon name="plus" />Add a punch in</button>
+                <b>{{ __('No punches on :day', ['day' => $dateLabel]) }}</b>
+                <p>{{ __(':name has no entry or exit on this day, so it counts as absent.', ['name' => $learnerName]) }}</p>
+                <button type="button" class="lal-now-out is-in" data-punch="in"><x-lb-icon name="plus" />{{ __('Add a punch in') }}</button>
             </div>
         @endif
     </section>
@@ -224,8 +224,8 @@
  * Punch In / Out via AJAX with SweetAlert2 confirmation
  */
 function triggerAttendancePunch(punchType) {
-    var actionName = (punchType === 'in') ? 'Punch in' : 'Punch out';
-    var actionVerb = (punchType === 'in') ? 'record entry' : 'record exit';
+    var actionName = (punchType === 'in') ? lpT('Punch in') : lpT('Punch out');
+    var actionVerb = (punchType === 'in') ? lpT('record entry') : lpT('record exit');
     var dateLabel = @json($dateLabel);
     var learnerName = @json($learnerName);
     var $buttons = $('[data-punch]');
@@ -233,7 +233,7 @@ function triggerAttendancePunch(punchType) {
     function fail(msg) {
         $buttons.prop('disabled', false).removeClass('is-busy');
         if (typeof Swal !== 'undefined') {
-            Swal.fire({ icon: 'error', title: 'Could not save', text: msg, confirmButtonColor: '#1d3c86' });
+            Swal.fire({ icon: 'error', title: lpT('Could not save'), text: msg, confirmButtonColor: '#1d3c86' });
         } else if (typeof toastr !== 'undefined') {
             toastr.error(msg);
         } else {
@@ -259,15 +259,15 @@ function triggerAttendancePunch(punchType) {
             success: function (response) {
                 if (response.success || response.status || response.present || response.absent) {
                     if (typeof toastr !== 'undefined') {
-                        toastr.success(actionName + ' recorded');
+                        toastr.success(lpT(':action recorded', {action: actionName}));
                     }
                     setTimeout(function () { window.location.reload(); }, 400);
                 } else {
-                    fail(response.message || ('Could not record ' + actionName.toLowerCase()));
+                    fail(response.message || lpT('Could not record :action', {action: actionName.toLowerCase()}));
                 }
             },
             error: function (xhr) {
-                var msg = 'Failed to record attendance.';
+                var msg = lpT('Failed to record attendance.');
                 if (xhr.responseJSON && xhr.responseJSON.message) {
                     msg = xhr.responseJSON.message;
                 } else if (xhr.responseJSON && xhr.responseJSON.errors) {
@@ -282,19 +282,19 @@ function triggerAttendancePunch(punchType) {
     if (typeof Swal !== 'undefined') {
         Swal.fire({
             title: actionName + '?',
-            html: 'This will <strong>' + actionVerb + '</strong> for <strong>' + $('<div>').text(learnerName).html() + '</strong> on <strong>' + dateLabel + '</strong>.',
+            html: lpT('This will :action for :name on :day.', {action: '<strong>' + actionVerb + '</strong>', name: '<strong>' + $('<div>').text(learnerName).html() + '</strong>', day: '<strong>' + dateLabel + '</strong>'}),
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: (punchType === 'in' ? '#00793d' : '#1d3c86'),
             cancelButtonColor: '#7b7c83',
-            confirmButtonText: 'Yes, ' + actionName.toLowerCase(),
-            cancelButtonText: 'Cancel'
+            confirmButtonText: lpT('Yes, :action', {action: actionName.toLowerCase()}),
+            cancelButtonText: lpT('Cancel')
         }).then(function (result) {
             if (result.isConfirmed) {
                 proceedWithPunch();
             }
         });
-    } else if (confirm(actionName + ' for ' + learnerName + ' on ' + dateLabel + '?')) {
+    } else if (confirm(lpT(':action for :name on :day?', {action: actionName, name: learnerName, day: dateLabel}))) {
         proceedWithPunch();
     }
 }

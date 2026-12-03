@@ -29,7 +29,7 @@ class LibraryLifecycleService
 
         if (!$expense) {
 
-            throw new \Exception('Expense not found');
+            throw new \Exception(__('Expense not found'));
         }
 
         $particular = $expense->name;
@@ -139,7 +139,7 @@ class LibraryLifecycleService
 
         return [
 
-            'message' => 'Expense updated successfully'
+            'message' => __('Expense updated successfully')
         ];
     }
 
@@ -147,7 +147,7 @@ class LibraryLifecycleService
 
     return [
 
-        'message' => 'Expense created successfully'
+        'message' => __('Expense created successfully')
     ];
 }
 }

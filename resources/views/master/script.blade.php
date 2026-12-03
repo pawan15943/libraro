@@ -113,7 +113,7 @@
                         field.after(`<span class="invalid-feedback" role="alert"><strong>${value[0]}</strong></span>`);
                     });
                 } else {
-                    alert('An unexpected error occurred.');
+                    alert(@json(__('An unexpected error occurred.')));
                 }
             }
 
@@ -161,7 +161,7 @@
                         $('#type').val(response.Plan.type);
                         
 
-                        $('#savePlanBtn').text('Update Plan');
+                        $('#savePlanBtn').text(@json(__('Update Plan')));
                     }
             
                     if(response.PlanType){
@@ -184,7 +184,7 @@
                         }
 
 
-                        $('#savePlanTypeBtn').text('Update Plan Type');
+                        $('#savePlanTypeBtn').text(@json(__('Update Plan Type')));
                          
                     }
 
@@ -236,7 +236,7 @@
             var $row = $(this).closest('tr'); // Get the closest table row to update it later
             console.log(dataTable);
             // Show a confirmation dialog
-            if (confirm('Are you sure you want to change the status?')) {
+            if (confirm(@json(__('Are you sure you want to change the status?')))) {
                 $.ajax({
                     url: url,
                     type: 'DELETE',
@@ -256,13 +256,13 @@
                                 : '<i class="fas fa-check"></i>');
 
                             // Optionally, update the status in another column
-                            $row.find('.status-column').text(response.data_status === 'activated' ? 'Active' : 'Inactive');
+                            $row.find('.status-column').text(response.data_status === 'activated' ? @json(__('Active')) : @json(__('Inactive')));
                         } else {
-                            alert('Error: ' + response.message);
+                            alert(@json(__('Error:')) + ' ' + response.message);
                         }
                     },
                     error: function(xhr) {
-                        alert('Error: ' + xhr.responseText);
+                        alert(@json(__('Error:')) + ' ' + xhr.responseText);
                     }
                 });
             }
@@ -282,13 +282,13 @@
         let row = $('#row-' + dataId); 
         let deleteType = btn.hasClass('active-deactive') ? 'soft' : 'permanent';
         Swal.fire({
-            title: 'Are you sure?',
-            text: `you want to change the status?`,
+            title: @json(__('Are you sure?')),
+            text: @json(__('you want to change the status?')),
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#3085d6',
             cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes'
+            confirmButtonText: @json(__('Yes'))
         }).then((result) => {
             if (result.isConfirmed) {
                 $.ajax({
@@ -302,23 +302,23 @@
                     success: function (response) {
                         Swal.fire({
                             icon: 'success',
-                            title: 'Changed!',
+                            title: @json(__('Changed!')),
                             text: response.message,
-                            confirmButtonText: 'OK'
+                            confirmButtonText: @json(__('OK'))
                         }).then(() => {
                             location.reload();
                         });
 
                     },
                     error: function (xhr) {
-                          let errorMessage = 'Something went wrong while deleting.';
+                          let errorMessage = @json(__('Something went wrong while deleting.'));
 
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             errorMessage = xhr.responseJSON.message;
                         }
                         Swal.fire({
                             icon: 'error',
-                            title: 'Error!',
+                            title: @json(__('Error!')),
                             text:  errorMessage
                         });
                     }

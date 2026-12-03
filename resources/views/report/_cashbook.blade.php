@@ -7,35 +7,35 @@
 @endphp
 
 <div class="rpt-step">
-    <button type="button" class="lpg-ibtn" data-month="{{ $prevMonthDate->format('Y-n') }}" aria-label="Previous month"><x-lb-icon name="chevron-left" /></button>
+    <button type="button" class="lpg-ibtn" data-month="{{ $prevMonthDate->format('Y-n') }}" aria-label="{{ __('Previous month') }}"><x-lb-icon name="chevron-left" /></button>
     <b>{{ request('start_date') ? $fromDate->format('j M') . ' – ' . $toDate->format('j M Y') : $fromDate->format('F Y') }}</b>
-    <button type="button" class="lpg-ibtn" data-month="{{ $nextMonthDate->format('Y-n') }}" aria-label="Next month" @disabled($isCurrentMonth || $isFutureMonth)><x-lb-icon name="chevron-right" /></button>
+    <button type="button" class="lpg-ibtn" data-month="{{ $nextMonthDate->format('Y-n') }}" aria-label="{{ __('Next month') }}" @disabled($isCurrentMonth || $isFutureMonth)><x-lb-icon name="chevron-right" /></button>
 </div>
 
 <div class="rpt-kpis">
     <div class="rpt-kpi is-ok">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="trending-up" /></span></div>
-        <span>Money in</span>
+        <span>{{ __('Money in') }}</span>
         <b>{{ rptInr($totalCollection) }}</b>
-        <small>{{ $inflowCount }} receipts · {{ rptInr($avgDay) }}/active day</small>
+        <small>{{ __(':num receipts · :amount/active day', ['num' => $inflowCount, 'amount' => rptInr($avgDay)]) }}</small>
     </div>
     <div class="rpt-kpi is-warn">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="receipt" /></span></div>
-        <span>Expenses</span>
+        <span>{{ __('Expenses') }}</span>
         <b>{{ rptInr($totalExpense) }}</b>
-        <small>{{ $expenseCount }} {{ \Illuminate\Support\Str::plural('entry', $expenseCount) }}</small>
+        <small>{{ trans_choice(':count entry|:count entries', $expenseCount, ['count' => $expenseCount]) }}</small>
     </div>
     <div class="rpt-kpi is-bad">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="rotate-ccw" /></span></div>
-        <span>Refunds &amp; adjustments</span>
+        <span>{{ __('Refunds & adjustments') }}</span>
         <b>{{ rptInr($totalDr - $totalExpense) }}</b>
-        <small>{{ $refundCount }} {{ \Illuminate\Support\Str::plural('refund', $refundCount) }}</small>
+        <small>{{ trans_choice(':count refund|:count refunds', $refundCount, ['count' => $refundCount]) }}</small>
     </div>
     <div class="rpt-kpi {{ $net >= 0 ? 'is-violet' : 'is-bad' }}">
         <div class="rpt-kpi-top"><span class="rpt-kpi-ic"><x-lb-icon name="scale" /></span></div>
-        <span>Net balance</span>
+        <span>{{ __('Net balance') }}</span>
         <b>{{ rptInr($net) }}</b>
-        <small>money in − money out</small>
+        <small>{{ __('money in − money out') }}</small>
     </div>
 </div>
 
@@ -46,17 +46,17 @@
             <i class="c-off" style="width: {{ round($cashCollection / $mixTotal * 100, 2) }}%"></i>
         </div>
         <div class="rpt-mix-key">
-            <span><i class="c-on"></i>Online / UPI <b>{{ rptInr($onlineCollection) }}</b> · {{ round($onlineCollection / $mixTotal * 100) }}%</span>
-            <span><i class="c-off"></i>Cash in hand <b>{{ rptInr($cashCollection) }}</b> · {{ round($cashCollection / $mixTotal * 100) }}%</span>
+            <span><i class="c-on"></i>{{ __('Online / UPI') }} <b>{{ rptInr($onlineCollection) }}</b> · {{ round($onlineCollection / $mixTotal * 100) }}%</span>
+            <span><i class="c-off"></i>{{ __('Cash in hand') }} <b>{{ rptInr($cashCollection) }}</b> · {{ round($cashCollection / $mixTotal * 100) }}%</span>
         </div>
     </div>
 @endif
 
 @if($net < 0)
-    <p class="rpt-insight is-warn"><x-lb-icon name="clock-alert" /><span>More money went out than came in this period ({{ rptInr(abs($net)) }}). Check the expense entries below.</span></p>
+    <p class="rpt-insight is-warn"><x-lb-icon name="clock-alert" /><span>{{ __('More money went out than came in this period (:amount). Check the expense entries below.', ['amount' => rptInr(abs($net))]) }}</span></p>
 @endif
 
-<div class="rpt-sec">Ledger <span class="lpg-n">{{ $m['count'] }}</span><span class="rpt-sec-r">{{ $m['activeDays'] }} active {{ \Illuminate\Support\Str::plural('day', $m['activeDays']) }}</span></div>
+<div class="rpt-sec">{{ __('Ledger') }} <span class="lpg-n">{{ $m['count'] }}</span><span class="rpt-sec-r">{{ trans_choice(':count active day|:count active days', $m['activeDays'], ['count' => $m['activeDays']]) }}</span></div>
 
 @forelse($groupedTransactions as $date => $rows)
     @php
@@ -66,8 +66,8 @@
     @endphp
     <section class="rpt-list rpt-day">
         <div class="rpt-day-h">
-            <b>{{ $d->isToday() ? 'Today' : ($d->isYesterday() ? 'Yesterday' : $d->format('D, j M')) }}</b>
-            <span>{{ count($rows) }} {{ \Illuminate\Support\Str::plural('entry', count($rows)) }}</span>
+            <b>{{ $d->isToday() ? __('Today') : ($d->isYesterday() ? __('Yesterday') : $d->format('D, j M')) }}</b>
+            <span>{{ trans_choice(':count entry|:count entries', count($rows), ['count' => count($rows)]) }}</span>
             <em class="{{ $in - $out >= 0 ? 'is-ok' : 'is-bad' }}">{{ $in - $out >= 0 ? '+' : '' }}{{ rptInr($in - $out) }}</em>
         </div>
         @foreach($rows as $row)
@@ -91,8 +91,8 @@
                         @if($seat)<span class="rpt-seat"><x-lb-icon name="armchair" />{{ $seat }}</span>@endif
                     </div>
                     <small>
-                        <span>{{ $what }}</span>
-                        <span>{{ $mode }}</span>
+                        <span>{{ __($what) }}</span>
+                        <span>{{ __($mode) }}</span>
                         @if(!$isExp && $row->particular)<span>{{ \Illuminate\Support\Str::limit($row->particular, 40) }}</span>@endif
                     </small>
                 </div>
@@ -105,7 +105,7 @@
 @empty
     <div class="lpg-empty">
         <span><x-lb-icon name="receipt-text" /></span>
-        <b>No entries for this period</b>
-        <p>Use the arrows to see another month.</p>
+        <b>{{ __('No entries for this period') }}</b>
+        <p>{{ __('Use the arrows to see another month.') }}</p>
     </div>
 @endforelse

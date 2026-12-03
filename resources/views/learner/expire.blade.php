@@ -22,15 +22,14 @@ $diffInDays = $today->diffInDays($endDate, false);
             <div class="actions">
                 <div class="upper-box">
                     <div class="d-flex">
-                    <h4 class="mb-3">Leraners Info</h4>
+                    <h4 class="mb-3">{{ __('Leraners Info') }}</h4>
                     <a href="javascript:void(0);" class="go-back"
-                    onclick="window.history.back();">Go
-                    Back <i class="fa-solid fa-backward pl-2"></i></a>
+                    onclick="window.history.back();">{{ __('Go Back') }} <i class="fa-solid fa-backward pl-2"></i></a>
                     </div>
                     <div class="row g-4">
                         <div class="col-lg-6 col-6">
-                            <label for="">Seat Owner Name <span>*</span></label>
-                            <input type="text" class="form-control @error('name') is-invalid @enderror char-only" placeholder="Full Name" name="name" id="name" value="{{ old('name', $customer->name) }}" >
+                            <label for="">{{ __('Seat Owner Name') }} <span>*</span></label>
+                            <input type="text" class="form-control @error('name') is-invalid @enderror char-only" placeholder="{{ __('Full Name') }}" name="name" id="name" value="{{ old('name', $customer->name) }}" >
                             @error('name')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -38,8 +37,8 @@ $diffInDays = $today->diffInDays($endDate, false);
                             @enderror
                         </div>
                         <div class="col-lg-6 col-6">
-                            <label for="">DOB <span>*</span></label>
-                            <input type="date" class="form-control @error('dob') is-invalid @enderror" placeholder="DOB" name="dob" id="dob" value="{{ old('dob', $customer->dob) }}" >
+                            <label for="">{{ __('DOB') }} <span>*</span></label>
+                            <input type="date" class="form-control @error('dob') is-invalid @enderror" placeholder="{{ __('DOB') }}" name="dob" id="dob" value="{{ old('dob', $customer->dob) }}" >
                             @error('dob')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -47,8 +46,8 @@ $diffInDays = $today->diffInDays($endDate, false);
                             @enderror
                         </div>
                         <div class="col-lg-6 col-6">
-                            <label for="">Mobile Number <span>*</span></label>
-                            <input type="text" class="form-control @error('mobile') is-invalid @enderror digit-only" maxlength="10" minlength="10" placeholder="Mobile Number" name="mobile" id="mobile" value="{{ old('mobile', $customer->mobile) }}" >
+                            <label for="">{{ __('Mobile Number') }} <span>*</span></label>
+                            <input type="text" class="form-control @error('mobile') is-invalid @enderror digit-only" maxlength="10" minlength="10" placeholder="{{ __('Mobile Number') }}" name="mobile" id="mobile" value="{{ old('mobile', $customer->mobile) }}" >
                             @error('mobile')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -56,8 +55,8 @@ $diffInDays = $today->diffInDays($endDate, false);
                             @enderror
                         </div>
                         <div class="col-lg-6 col-6">
-                            <label for="">Email Id <span>*</span></label>
-                            <input type="email" class="form-control @error('email') is-invalid @enderror" placeholder="Email Id" name="email" id="email" value="{{ old('email', $customer->email) }}" >
+                            <label for="">{{ __('Email Id') }} <span>*</span></label>
+                            <input type="email" class="form-control @error('email') is-invalid @enderror" placeholder="{{ __('Email Id') }}" name="email" id="email" value="{{ old('email', $customer->email) }}" >
                             @error('email')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -67,10 +66,10 @@ $diffInDays = $today->diffInDays($endDate, false);
                     </div>
                 </div>
                 <div class="action-box">
-                    <h4 class="mb-4">Actionables</h4>
+                    <h4 class="mb-4">{{ __('Actionables') }}</h4>
                     <div class="row g-4">
                             <div class="col-lg-6 col-6">
-                                <label for="">Start Date <span>*</span></label>
+                                <label for="">{{ __('Start Date') }} <span>*</span></label>
                                 <input type="date" class="form-control " name="plan_start_date" value="{{ old('plan_start_date', $customer->plan_start_date) }}" >
                                 @error('plan_start_date')
                                 <span class="invalid-feedback" role="alert">
@@ -79,7 +78,7 @@ $diffInDays = $today->diffInDays($endDate, false);
                                 @enderror
                             </div>
                             <div class="col-lg-6 col-6">
-                                <label for="">End Date <span>*</span></label>
+                                <label for="">{{ __('End Date') }} <span>*</span></label>
                                 <input type="date" class="form-control " name="plan_end_date" value="{{ old('plan_end_date', $customer->plan_end_date) }}" >
                                 @error('plan_end_date')
                                 <span class="invalid-feedback" role="alert">
@@ -90,7 +89,7 @@ $diffInDays = $today->diffInDays($endDate, false);
                     </div>
                     <div class="row mt-3">
                         <div class="col-lg-3">
-                            <input type="submit" class="btn btn-primary btn-block button" id="submit" value="Update Seat Info" autocomplete="off">
+                            <input type="submit" class="btn btn-primary btn-block button" id="submit" value="{{ __('Update Seat Info') }}" autocomplete="off">
                         </div>
                     </div>
                 </div>
@@ -98,11 +97,11 @@ $diffInDays = $today->diffInDays($endDate, false);
         </div>
         <div class="col-lg-3 order-1 order-md-2">
             <div class="seat--info">
-                <span class="d-block">Seat No : {{ $customer->seat_no}}</span>
-                <img src="{{ asset($customer->image) }}" alt="Seat" class="seat py-3">
+                <span class="d-block">{{ __('Seat No') }} : {{ $customer->seat_no}}</span>
+                <img src="{{ asset($customer->image) }}" alt="{{ __('Seat') }}" class="seat py-3">
                 <p>{{ $customer->plan_name}}</p>
-                <button>Booked for <b>{{ $customer->plan_type_name}}</b></button>
-                <span class="text-success">Plan Expires in {{$diffInDays}} Days</span>
+                <button>{{ __('Booked for') }} <b>{{ $customer->plan_type_name}}</b></button>
+                <span class="text-success">{{ __('Plan Expires in :count Days', ['count' => $diffInDays]) }}</span>
             </div>
         </div>
     </div>

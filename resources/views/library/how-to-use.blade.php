@@ -17,11 +17,11 @@
 <div class="lpg lpg--narrow lhu" id="lhu">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>How Libraro works</span></div>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('How Libraro works') }}</span></div>
             <h1><span data-lang="en">How Libraro works</span><span data-lang="hi" hidden>Libraro कैसे चलाएं</span></h1>
             <p class="lhu-sub"><span data-lang="en">Every feature of your panel, step by step.</span><span data-lang="hi" hidden>आपके पैनल का हर फ़ीचर, स्टेप-बाय-स्टेप।</span></p>
         </div>
-        <div class="lpg-seg lhu-lang" role="group" aria-label="Language">
+        <div class="lpg-seg lhu-lang" role="group" aria-label="{{ __('Language') }}">
             <button type="button" class="lpg-seg-b is-on" data-lang-btn="en" aria-pressed="true">English</button>
             <button type="button" class="lpg-seg-b" data-lang-btn="hi" aria-pressed="false">हिन्दी</button>
         </div>
@@ -34,7 +34,7 @@
         </label>
 
         {{-- Topic chips: one swipeable row --}}
-        <div class="lhu-cats" id="lhuCats" role="tablist" aria-label="Topics">
+        <div class="lhu-cats" id="lhuCats" role="tablist" aria-label="{{ __('Topics') }}">
             <button type="button" class="lhu-cat is-on" data-cat="all" role="tab" aria-selected="true">
                 <span data-lang="en">All</span><span data-lang="hi" hidden>सभी</span><em>{{ $howtoUseContent->count() }}</em>
             </button>
@@ -95,7 +95,7 @@
     @else
         <div class="lpg-empty">
             <span><x-lb-icon name="book-open" /></span>
-            <b>No guides yet</b>
+            <b>{{ __('No guides yet') }}</b>
         </div>
     @endif
 </div>

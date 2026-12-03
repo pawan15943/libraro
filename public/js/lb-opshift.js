@@ -8,6 +8,7 @@
    Markup: learner/partials/op-shift-extras. */
 (function () {
     'use strict';
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
 
     function q(sel, root) { return sel ? (root || document).querySelector(sel) : null; }
     function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
@@ -111,18 +112,18 @@
             syncEnd();
             var anyTime = o && String(o.getAttribute('data-s') || '').slice(0, 5) === '00:00' && String(o.getAttribute('data-e') || '').slice(0, 5) === '00:00';
             var w = o ? (label(o.getAttribute('data-s')) + ' – ' + label(o.getAttribute('data-e'))) : '';
-            tNote.textContent = (m === 'duration' ? num(o.getAttribute('data-hours')) + ' hr shift. ' : 'Set the time and the price. ') + (anyTime ? 'Any time of the day.' : (w.trim() !== '–' ? 'Allowed ' + w + '.' : ''));
+            tNote.textContent = (m === 'duration' ? T(':hrs hr shift.', { hrs: num(o.getAttribute('data-hours')) }) + ' ' : T('Set the time and the price.') + ' ') + (anyTime ? T('Any time of the day.') : (w.trim() !== '–' ? T('Allowed :range.', { range: w }) : ''));
         }
 
         /* ---- added shifts ---- */
         function blocked(c) {
-            if (!c.free) return 'Not free';
-            if (String(c.id) === mainId()) return 'Main shift';
+            if (!c.free) return T('Not free');
+            if (String(c.id) === mainId()) return T('Main shift');
             var t = times[c.id], main = mainTimes();
-            if (main && overlap(t, main)) return 'Overlaps main shift';
-            if (keptTimes().some(function (k) { return overlap(t, k); })) return 'Overlaps a kept shift';
+            if (main && overlap(t, main)) return T('Overlaps main shift');
+            if (keptTimes().some(function (k) { return overlap(t, k); })) return T('Overlaps a kept shift');
             var other = picked.filter(function (v) { return v !== String(c.id); });
-            if (other.some(function (v) { return overlap(t, times[v]); })) return 'Overlaps an added shift';
+            if (other.some(function (v) { return overlap(t, times[v]); })) return T('Overlaps an added shift');
             return '';
         }
         function writeInputs() {
@@ -147,7 +148,7 @@
             if (addBox.hidden) return;
             list.innerHTML = rows.map(function (c) {
                 var on = picked.indexOf(String(c.id)) >= 0, why = on ? '' : blocked(c);
-                var sub = on ? (prices[c.id] == null ? 'Loading price…' : c.time + ' · ₹' + num(prices[c.id]).toLocaleString('en-IN')) : (why || c.time);
+                var sub = on ? (prices[c.id] == null ? T('Loading price…') : c.time + ' · ₹' + num(prices[c.id]).toLocaleString('en-IN')) : (why || c.time);
                 return '<button type="button" class="lop-chip' + (on ? ' is-on' : '') + '" data-os-v="' + esc(c.id) + '" aria-pressed="' + on + '"' + (why ? ' disabled' : '') + '><span>' + esc(c.name) + '<small>' + esc(sub) + '</small></span></button>';
             }).join('');
         }
@@ -183,8 +184,8 @@
                         var m = o.getAttribute('data-mode') || 'fixed', okSeat = m === 'flexible' ? !numbered : (m === 'fixed' ? true : numbered);
                         var on = okSeat && (m === 'flexible' || !!free[o.value]);
                         o.disabled = !on;
-                        if (m === 'fixed') o.setAttribute('data-sub', on ? (o.getAttribute('data-time') || '') : 'Not free');
-                        else if (!okSeat) o.setAttribute('data-sub', numbered ? 'General seat only' : 'Numbered seat only');
+                        if (m === 'fixed') o.setAttribute('data-sub', on ? (o.getAttribute('data-time') || '') : T('Not free'));
+                        else if (!okSeat) o.setAttribute('data-sub', numbered ? T('General seat only') : T('Numbered seat only'));
                     });
                     if (opt() && opt().disabled) { sel.value = ''; fire(sel); }
                     cands.forEach(function (c) { c.free = !!free[String(c.id)]; });

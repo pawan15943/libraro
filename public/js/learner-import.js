@@ -8,6 +8,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     var root = document.getElementById('learnerImport');
     var form = document.getElementById('liForm');
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
     if (!root) {
         return;
     }
@@ -88,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (icon) {
                     icon.className = 'fa-solid fa-check';
                 }
-                showToast('Copied "' + text + '"');
+                showToast(T('Copied ":text"', { text: text }));
                 setTimeout(function () {
                     button.classList.remove('is-copied');
                     if (icon) {
@@ -96,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }, 1400);
             }).catch(function () {
-                showToast('Could not copy. Select the name and copy it.');
+                showToast(T('Could not copy. Select the name and copy it.'));
             });
         });
     });
@@ -232,19 +233,19 @@ document.addEventListener('DOMContentLoaded', function () {
         submit.disabled = true;
 
         if (!/\.csv$/i.test(file.name)) {
-            addCheck('bad', 'This is not a .csv file. Save the sheet as CSV (Comma delimited) and choose it again.');
+            addCheck('bad', T('This is not a .csv file. Save the sheet as CSV (Comma delimited) and choose it again.'));
             setStep(2);
             return;
         }
 
         var reader = new FileReader();
         reader.onerror = function () {
-            addCheck('bad', 'The file could not be read. Please choose it again.');
+            addCheck('bad', T('The file could not be read. Please choose it again.'));
         };
         reader.onload = function () {
             var rows = parseCsv(String(reader.result).replace(/^﻿/, ''));
             if (rows.length === 0) {
-                addCheck('bad', 'The file is empty.');
+                addCheck('bad', T('The file is empty.'));
                 return;
             }
 
@@ -267,26 +268,26 @@ document.addEventListener('DOMContentLoaded', function () {
             var ok = true;
             if (missing.length) {
                 ok = false;
-                addCheck('bad', 'Missing column' + (missing.length > 1 ? 's' : '') + ': ' + missing.join(', ') + '. Copy the header row from the sample file.');
+                addCheck('bad', T(missing.length > 1 ? 'Missing columns: :list. Copy the header row from the sample file.' : 'Missing column: :list. Copy the header row from the sample file.', { list: missing.join(', ') }));
             } else {
-                addCheck('ok', 'All required columns are present.');
+                addCheck('ok', T('All required columns are present.'));
             }
 
             if (learners === 0) {
                 ok = false;
-                addCheck('bad', 'No learner rows found below the header.');
+                addCheck('bad', T('No learner rows found below the header.'));
             } else {
-                addCheck('ok', learners + ' learner' + (learners > 1 ? 's' : '') + ' found.');
+                addCheck('ok', T(learners > 1 ? ':num learners found.' : ':num learner found.', { num: learners }));
             }
 
             if (badRows.length) {
                 ok = false;
-                addCheck('bad', 'Row' + (badRows.length > 1 ? 's ' : ' ') + badRows.slice(0, 8).join(', ') + (badRows.length > 8 ? '…' : '') +
-                    ' ha' + (badRows.length > 1 ? 've' : 's') + ' a different number of columns than the header. Remove extra commas there.');
+                addCheck('bad', T(badRows.length > 1 ? 'Rows :list have a different number of columns than the header. Remove extra commas there.' : 'Row :list has a different number of columns than the header. Remove extra commas there.',
+                    { list: badRows.slice(0, 8).join(', ') + (badRows.length > 8 ? '…' : '') }));
             }
 
             if (ok) {
-                addCheck('warn', 'Plan, shift and date values are checked during import; rows with mistakes will be listed for you.');
+                addCheck('warn', T('Plan, shift and date values are checked during import; rows with mistakes will be listed for you.'));
             }
 
             renderPreview(rows);
@@ -331,7 +332,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         submit.disabled = true;
-        submit.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> <span>Importing learners...</span>';
+        submit.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> <span>' + T('Importing learners...') + '</span>';
         document.getElementById('liFileRemove').disabled = true;
     });
 });

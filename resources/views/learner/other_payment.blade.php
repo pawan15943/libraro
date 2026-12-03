@@ -13,36 +13,36 @@ if ($planEndDate) {
     $diffExtendDay = $today->diffInDays($inextendDate, false);
 
     if ($diffInDays < 0 && $diffExtendDay < 0) {
-        $statusText = 'Expired ' . abs($diffInDays) . ' days ago';
+        $statusText = __('Expired :count days ago', ['count' => abs($diffInDays)]);
         $statusClass = 'status-expired';
         $statusIcon = 'fa-solid fa-circle-xmark';
     } elseif ($diffInDays < 0 && $diffExtendDay > 0) {
-        $statusText = 'Extension: ' . abs($diffExtendDay) . ' days left';
+        $statusText = __('Extension: :count days left', ['count' => abs($diffExtendDay)]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock-rotate-left';
     } elseif ($diffInDays < 0 && $diffExtendDay == 0) {
-        $statusText = 'Extension ends today';
+        $statusText = __('Extension ends today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 0) {
-        $statusText = 'Expires today';
+        $statusText = __('Expires today');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-triangle-exclamation';
     } elseif ($diffInDays == 1) {
-        $statusText = 'Expires in 1 day';
+        $statusText = __('Expires in 1 day');
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } elseif ($diffInDays <= 5) {
-        $statusText = 'Expires in ' . $diffInDays . ' days';
+        $statusText = __('Expires in :count days', ['count' => $diffInDays]);
         $statusClass = 'status-warning';
         $statusIcon = 'fa-solid fa-clock';
     } else {
-        $statusText = 'Active (Expires in ' . $diffInDays . ' days)';
+        $statusText = __('Active (Expires in :count days)', ['count' => $diffInDays]);
         $statusClass = 'status-active';
         $statusIcon = 'fa-solid fa-circle-check';
     }
 } else {
-    $statusText = 'Active';
+    $statusText = __('Active');
     $statusClass = 'status-active';
     $statusIcon = 'fa-solid fa-circle-check';
 }
@@ -52,7 +52,7 @@ $class = $planDetails['class'];
 @endphp
 
 {{-- Scoped CSS for Learner Other Payment Module --}}
-@php $opIcon = 'hand-coins'; $opKicker = 'Other payment'; $opTitle = 'Collect an extra payment from :name'; @endphp
+@php $opIcon = 'hand-coins'; $opKicker = __('Other payment'); $opTitle = __('Collect an extra payment from :name'); @endphp
 <link rel="stylesheet" href="{{ asset('public/css/lb-swap.css') }}?v={{ @filemtime(public_path('css/lb-swap.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opform.css') }}?v={{ @filemtime(public_path('css/lb-opform.css')) }}" />
 <link rel="stylesheet" href="{{ asset('public/css/lb-opplan.css') }}?v={{ @filemtime(public_path('css/lb-opplan.css')) }}" />
@@ -79,8 +79,8 @@ $class = $planDetails['class'];
                             <i class="fa-solid fa-credit-card"></i>
                         </div>
                         <div>
-                            <h4 class="payment-header-title plan-header-title">Other Payment</h4>
-                            <p class="payment-header-subtitle plan-header-subtitle">Collect extra payment, token money, or pending refund fee.</p>
+                            <h4 class="payment-header-title plan-header-title">{{ __('Other Payment') }}</h4>
+                            <p class="payment-header-subtitle plan-header-subtitle">{{ __('Collect extra payment, token money, or pending refund fee.') }}</p>
                         </div>
                     </div>
                 </div>
@@ -88,23 +88,23 @@ $class = $planDetails['class'];
                     <div class="payment-tip-box plan-tip-box">
                         <i class="fa-solid fa-gem"></i>
                         <div>
-                            <strong>Note :</strong> If you want to take any extra payment from a student, use this option. It will add the payment to your revenue.
+                            <strong>{{ __('Note') }} :</strong> {{ __('If you want to take any extra payment from a student, use this option. It will add the payment to your revenue.') }}
                         </div>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="payment_type">Payment Type <span class="required-star">*</span></label>
+                            <label class="form-label" for="payment_type">{{ __('Payment Type') }} <span class="required-star">*</span></label>
                             <select name="payment_type" id="payment_type" class="form-select @error('payment_type') is-invalid @enderror"
                                     data-token="{{ $tokenMoney }}" data-refund="{{ $customer->pending_refund }}">
-                                <option value="">Select Payment</option>
+                                <option value="">{{ __('Select Payment') }}</option>
                                 @if(!$customer->token_money)
-                                <option value="token_money" {{ old('payment_type') == 'token_money' ? 'selected' : '' }}>Token Money</option>
+                                <option value="token_money" {{ old('payment_type') == 'token_money' ? 'selected' : '' }}>{{ __('Token Money') }}</option>
                                 @endif
                                 @if($customer->pending_refund)
-                                <option value="pending_refund" {{ old('payment_type') == 'pending_refund' ? 'selected' : '' }}>Refund Amt. to Pay</option>
+                                <option value="pending_refund" {{ old('payment_type') == 'pending_refund' ? 'selected' : '' }}>{{ __('Refund Amt. to Pay') }}</option>
                                 @endif
-                                <option value="miscellaneous" {{ old('payment_type') == 'miscellaneous' ? 'selected' : '' }}>Other fee (write what for)</option>
+                                <option value="miscellaneous" {{ old('payment_type') == 'miscellaneous' ? 'selected' : '' }}>{{ __('Other fee (write what for)') }}</option>
                             </select>
                             <span class="invalid-feedback d-block" id="payment_type_error" style="{{ $errors->has('payment_type') ? '' : 'display: none !important;' }}">
                                 <strong>{{ $errors->first('payment_type') }}</strong>
@@ -113,16 +113,16 @@ $class = $planDetails['class'];
 
                         {{-- other fee: what it is for — shown in transactions, receipts and reports --}}
                         <div class="col-12 form-group op-for" id="paymentForCol" @if(old('payment_type') !== 'miscellaneous') hidden @endif>
-                            <label class="form-label" for="payment_for">What is this payment for? <span class="required-star">*</span></label>
-                            <input type="text" class="form-control @error('payment_for') is-invalid @enderror" name="payment_for" id="payment_for" value="{{ old('payment_for') }}" maxlength="80" placeholder="e.g. Exam form fee" autocomplete="off" list="paymentForList">
+                            <label class="form-label" for="payment_for">{{ __('What is this payment for?') }} <span class="required-star">*</span></label>
+                            <input type="text" class="form-control @error('payment_for') is-invalid @enderror" name="payment_for" id="payment_for" value="{{ old('payment_for') }}" maxlength="80" placeholder="{{ __('e.g. Exam form fee') }}" autocomplete="off" list="paymentForList">
                             <datalist id="paymentForList">
                                 @foreach(\App\Models\LearnerTransactionActivity::where('payment_type', 'MISCELLANEOUS')->whereNotIn('particular', ['Paid By Trans', 'System', 'SETTLEMENT'])->select('particular')->groupBy('particular')->orderByRaw('COUNT(*) DESC')->limit(12)->pluck('particular') as $pf)
                                     <option value="{{ $pf }}">
                                 @endforeach
                             </datalist>
-                            <div class="op-for-chips" role="group" aria-label="Common fees">
+                            <div class="op-for-chips" role="group" aria-label="{{ __('Common fees') }}">
                                 @foreach(['Registration fee', 'ID card fee', 'Locker key deposit', 'Late fee', 'Printing', 'Exam form fee'] as $pf)
-                                    <button type="button" class="op-for-chip" data-for="{{ $pf }}">{{ $pf }}</button>
+                                    <button type="button" class="op-for-chip" data-for="{{ $pf }}">{{ __($pf) }}</button>
                                 @endforeach
                             </div>
                             <span class="invalid-feedback d-block" id="payment_for_error" style="{{ $errors->has('payment_for') ? '' : 'display: none !important;' }}">
@@ -131,19 +131,19 @@ $class = $planDetails['class'];
                         </div>
 
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="fees">Fees <span class="required-star">*</span></label>
-                            <input type="text" class="form-control @error('fees') is-invalid @enderror" placeholder="Enter Fees" name="fees" id="fees" value="{{ old('fees') }}" maxlength="5" inputmode="numeric" autocomplete="off">
+                            <label class="form-label" for="fees">{{ __('Fees') }} <span class="required-star">*</span></label>
+                            <input type="text" class="form-control @error('fees') is-invalid @enderror" placeholder="{{ __('Enter Fees') }}" name="fees" id="fees" value="{{ old('fees') }}" maxlength="5" inputmode="numeric" autocomplete="off">
                             <span class="invalid-feedback d-block" id="fees_error" style="{{ $errors->has('fees') ? '' : 'display: none !important;' }}">
                                 <strong>{{ $errors->first('fees') }}</strong>
                             </span>
                         </div>
 
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="other_payment_mode">Payment Mode <span class="required-star">*</span></label>
+                            <label class="form-label" for="other_payment_mode">{{ __('Payment Mode') }} <span class="required-star">*</span></label>
                             <select name="payment_mode" id="other_payment_mode" class="form-select @error('payment_mode') is-invalid @enderror">
-                                <option value="">Select Payment Mode</option>
-                                <option value="1" {{ (old('payment_mode') == '1' || old('payment_mode') == 'Online') ? 'selected' : '' }}>Online</option>
-                                <option value="2" {{ (old('payment_mode') == '2' || old('payment_mode') == 'Offline') ? 'selected' : '' }}>Offline</option>
+                                <option value="">{{ __('Select Payment Mode') }}</option>
+                                <option value="1" {{ (old('payment_mode') == '1' || old('payment_mode') == 'Online') ? 'selected' : '' }}>{{ __('Online') }}</option>
+                                <option value="2" {{ (old('payment_mode') == '2' || old('payment_mode') == 'Offline') ? 'selected' : '' }}>{{ __('Offline') }}</option>
                             </select>
                             <span class="invalid-feedback d-block" id="payment_mode_error" style="{{ $errors->has('payment_mode') ? '' : 'display: none !important;' }}">
                                 <strong>{{ $errors->first('payment_mode') }}</strong>
@@ -156,14 +156,14 @@ $class = $planDetails['class'];
             {{-- 3. ACTION BUTTON BAR (CANCEL REMOVED, PRIMARY PILL BUTTON) --}}
             <div class="form-action-bar">
                 <button type="submit" class="btn-submit-operation btn-submit-payment" id="paymentsubmit">
-                    <i class="fa-solid fa-credit-card"></i> Make Payment
+                    <i class="fa-solid fa-credit-card"></i> {{ __('Make Payment') }}
                 </button>
             </div>
         </form>
     
             </div>
         </div>
-        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="Summary"></aside>
+        <aside class="lop-aside" id="lopAside" aria-live="polite" aria-label="{{ __('Summary') }}"></aside>
     </div>
 </div>
 <script src="{{ asset('public/js/lb-opplan.js') }}?v={{ @filemtime(public_path('js/lb-opplan.js')) }}" defer></script>
@@ -262,7 +262,7 @@ $(document).ready(function () {
         // Validate Payment Type
         if (!paymentType) {
             $form.find('#payment_type').addClass('is-invalid');
-            $('#payment_type_error').show().find('strong').text('Please select a payment type.');
+            $('#payment_type_error').show().find('strong').text(lpT('Please select a payment type.'));
             hasError = true;
         } else {
             $form.find('#payment_type').removeClass('is-invalid');
@@ -272,18 +272,18 @@ $(document).ready(function () {
         // Validate what an other fee is for
         if (paymentType === 'miscellaneous' && !($form.find('#payment_for').val() || '').trim()) {
             $form.find('#payment_for').addClass('is-invalid');
-            $('#payment_for_error').show().find('strong').text('Write what this payment is for, e.g. Exam form fee.');
+            $('#payment_for_error').show().find('strong').text(lpT('Write what this payment is for, e.g. Exam form fee.'));
             hasError = true;
         }
 
         // Validate Fees
         if (!fees) {
             $form.find('#fees').addClass('is-invalid');
-            $('#fees_error').show().find('strong').text('Please enter fees amount.');
+            $('#fees_error').show().find('strong').text(lpT('Please enter fees amount.'));
             hasError = true;
         } else if (isNaN(fees) || parseInt(fees, 10) <= 0) {
             $form.find('#fees').addClass('is-invalid');
-            $('#fees_error').show().find('strong').text('Fees must be a valid number greater than 0.');
+            $('#fees_error').show().find('strong').text(lpT('Fees must be a valid number greater than 0.'));
             hasError = true;
         } else {
             $form.find('#fees').removeClass('is-invalid');
@@ -293,7 +293,7 @@ $(document).ready(function () {
         // Validate Payment Mode
         if (!paymentMode) {
             $form.find('#other_payment_mode').addClass('is-invalid');
-            $('#payment_mode_error').show().find('strong').text('Please select a payment mode.');
+            $('#payment_mode_error').show().find('strong').text(lpT('Please select a payment mode.'));
             hasError = true;
         } else {
             $form.find('#other_payment_mode').removeClass('is-invalid');

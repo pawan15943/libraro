@@ -134,7 +134,7 @@ class BranchHoursService
     {
         if (filter_var($input['all_day'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
             if (!$canAllDay) {
-                return ['error' => 'Your plan doesn\'t include a 24 hour library. Set the open and close time.', 'field' => 'open_time'];
+                return ['error' => __('Your plan doesn\'t include a 24 hour library. Set the open and close time.'), 'field' => 'open_time'];
             }
 
             return ['hour' => 24, 'open_time' => null];
@@ -143,22 +143,22 @@ class BranchHoursService
         $open = self::toMinutes($input['open_time'] ?? null);
         $close = self::toMinutes($input['close_time'] ?? null);
         if ($open === null) {
-            return ['error' => 'Choose when the library opens.', 'field' => 'open_time'];
+            return ['error' => __('Choose when the library opens.'), 'field' => 'open_time'];
         }
         if ($close === null) {
-            return ['error' => 'Choose when the library closes.', 'field' => 'close_time'];
+            return ['error' => __('Choose when the library closes.'), 'field' => 'close_time'];
         }
         if ($open === $close) {
-            return ['error' => $canAllDay ? 'Open and close can\'t be the same time. Tick "Open 24 hours" for a library that never closes.' : 'Open and close can\'t be the same time.', 'field' => 'close_time'];
+            return ['error' => $canAllDay ? __('Open and close can\'t be the same time. Tick "Open 24 hours" for a library that never closes.') : __('Open and close can\'t be the same time.'), 'field' => 'close_time'];
         }
 
         $minutes = $close > $open ? $close - $open : $close + self::DAY - $open;
         if ($minutes % 60 !== 0) {
-            return ['error' => 'Keep the library open for full hours, e.g. 6:30 AM – 10:30 PM.', 'field' => 'close_time'];
+            return ['error' => __('Keep the library open for full hours, e.g. 6:30 AM – 10:30 PM.'), 'field' => 'close_time'];
         }
         $hour = intdiv($minutes, 60);
         if ($hour < self::MIN_HOURS) {
-            return ['error' => 'The library must be open at least ' . self::MIN_HOURS . ' hours a day (now ' . $hour . ' hrs).', 'field' => 'close_time'];
+            return ['error' => __('The library must be open at least :min hours a day (now :now hrs).', ['min' => self::MIN_HOURS, 'now' => $hour]), 'field' => 'close_time'];
         }
 
         return ['hour' => $hour, 'open_time' => self::fromMinutes($open)];

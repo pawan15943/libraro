@@ -41,6 +41,8 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            // library panel language (owner's choice on Library settings)
+            \App\Http\Middleware\SetPanelLanguage::class,
             // signed-in pages: no indexing / translation, and bots copying the portal are slowed down
             \App\Http\Middleware\ProtectPortalPages::class,
             \App\Http\Middleware\LoadMenus::class,

@@ -3,7 +3,7 @@
      Params: $proLabel, $proIcon (Font Awesome class), $proFeature (shown in the modal). Uses the
      including partial's $isModalAction / $isMobileAction. --}}
 @if(!empty($isModalAction))
-    <a href="javascript:;" class="modal-op-item is-pro-locked" data-pro-lock="{{ $proFeature ?? $proLabel }}" title="{{ $proLabel }} · Pro plan">
+    <a href="javascript:;" class="modal-op-item is-pro-locked" data-pro-lock="{{ $proFeature ?? $proLabel }}" title="{{ __(':label · Pro plan', ['label' => $proLabel]) }}">
         <div class="op-icon-circle shadow-sm"><i class="{{ $proIcon }}"></i></div>
         <span class="op-icon-label">{{ $proLabel }}</span>
     </a>
@@ -16,7 +16,7 @@
     </div>
 @else
     <li>
-        <a href="javascript:;" class="action-btn is-pro-locked" data-pro-lock="{{ $proFeature ?? $proLabel }}" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ $proLabel }} · Pro plan">
+        <a href="javascript:;" class="action-btn is-pro-locked" data-pro-lock="{{ $proFeature ?? $proLabel }}" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ __(':label · Pro plan', ['label' => $proLabel]) }}">
             <i class="{{ $proIcon }}"></i>
         </a>
     </li>

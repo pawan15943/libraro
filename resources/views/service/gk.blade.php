@@ -2,16 +2,16 @@
 
 @section('content')
 <div class="card mb-4">
-    <h4 class="mb-4">{{ isset($data) ? 'Edit ' : 'Create ' }}</h4>
+    <h4 class="mb-4">{{ isset($data) ? __('Edit') : __('Create') }}</h4>
     <form>
     {{-- <form action="{{ isset($data) ? route('day-dashboard.store', $data->id) : route('day-dashboard.store') }}" method="POST" enctype="multipart/form-data"> --}}
         @csrf
            <!-- Type -->
         <div class="col-lg-4 mb-3">
-            <label>Type</label>
+            <label>{{ __('Type') }}</label>
             <select name="type" class="form-control">
-                <option value="">Select</option>
-                @foreach(['gk'=>'GK Question','daily_news'=>'Daily News','english_word'=>'English Word','quotes'=>'Quotes','reasoning'=>'Reasoning'] as $k=>$v)
+                <option value="">{{ __('Select') }}</option>
+                @foreach(['gk'=>__('GK Question'),'daily_news'=>__('Daily News'),'english_word'=>__('English Word'),'quotes'=>__('Quotes'),'reasoning'=>__('Reasoning')] as $k=>$v)
                     <option value="{{ $k }}" {{ old('type',$data->type ?? '')==$k?'selected':'' }}>
                         {{ $v }}
                     </option>
@@ -21,13 +21,13 @@
 
         <!-- Date -->
         <div class="col-lg-4 mb-3">
-            <label>Date</label>
+            <label>{{ __('Date') }}</label>
             <input type="date" name="content_date" class="form-control"
                 value="{{ old('content_date',$data->content_date ?? '') }}">
         </div>
      
         <div class="col-lg-12 mb-4">
-            <label for="page_content">Content</label>
+            <label for="page_content">{{ __('Content') }}</label>
             <textarea 
                 id="editor" 
                 name="page_content" 
@@ -45,7 +45,7 @@
         
         <div class="col-lg-3">
             <button type="submit" class="btn btn-primary button">
-                {{ isset($data) ? 'Update' : 'Save' }}
+                {{ isset($data) ? __('Update') : __('Save') }}
             </button>
         </div>
        
@@ -79,7 +79,7 @@
 <script>
     $(document).ready(function() {
         $('#categories_id').select2({
-            placeholder: "Select Categories",
+            placeholder: @json(__('Select Categories')),
             allowClear: true
         });
     });

@@ -58,7 +58,7 @@ class DataController extends Controller
         Menu::create(
            $request->all()
         );
-        return redirect()->back()->with('success', 'Data created successfully.');
+        return redirect()->back()->with('success', __('Data created successfully.'));
     }
     public function update(Request $request, Menu $menu)
     {
@@ -79,10 +79,10 @@ class DataController extends Controller
         // Update the menu with the new data
         try {
             $update = $menu->update($validatedData);
-            return redirect()->route('menu.create')->with('success', 'Menu updated successfully.');
+            return redirect()->route('menu.create')->with('success', __('Menu updated successfully.'));
         } catch (\Exception $e) {
             Log::error('Update Failed: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to update the menu.');
+            return redirect()->back()->with('error', __('Failed to update the menu.'));
         }
 
  
@@ -124,7 +124,7 @@ class DataController extends Controller
         SubMenu::create(
            $request->all()
         );
-        return redirect()->back()->with('success', 'Data created successfully.');
+        return redirect()->back()->with('success', __('Data created successfully.'));
     }
     
 
@@ -145,7 +145,7 @@ class DataController extends Controller
 
         // Check if the SubMenu instance is found
         if (!$submenu) {
-            return redirect()->back()->with('error', 'SubMenu not found.');
+            return redirect()->back()->with('error', __('SubMenu not found.'));
         }
 
         // Log the submenu before update
@@ -159,13 +159,13 @@ class DataController extends Controller
             Log::info('SubMenu After Update: ', $submenu->fresh() ? $submenu->fresh()->toArray() : 'SubMenu not found after update');
         } catch (\Exception $e) {
             Log::error('Update Failed: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to update the submenu.');
+            return redirect()->back()->with('error', __('Failed to update the submenu.'));
         }
 
         if ($update) {
-            return redirect()->route('submenu.create')->with('success', 'SubMenu updated successfully.');
+            return redirect()->route('submenu.create')->with('success', __('SubMenu updated successfully.'));
         } else {
-            return redirect()->back()->with('error', 'SubMenu not updated successfully.');
+            return redirect()->back()->with('error', __('SubMenu not updated successfully.'));
         }
     }
 
@@ -177,7 +177,7 @@ class DataController extends Controller
         $modelClass = 'App\\Models\\' . $request->dataTable; // Dynamically build the model class name
 
             if (!class_exists($modelClass)) {
-                return response()->json(['status' => 'error', 'message' => 'Invalid model'], 400);
+                return response()->json(['status' => 'error', 'message' => __('Invalid model')], 400);
             }
 
             $data = $modelClass::withTrashed()->find($id);
@@ -194,7 +194,7 @@ class DataController extends Controller
                 return response()->json(['status' => 'success', 'message' => 'Data successfully ' . $status, 'data_status' => $status]);
             }else{
                 
-            } return response()->json(['status' => 'error', 'message' => 'Data not found'], 404);
+            } return response()->json(['status' => 'error', 'message' => __('Data not found')], 404);
         
     }
 

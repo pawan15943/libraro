@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="lp-html" translate="no">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="lp-html" translate="no">
 
 <head>
     <link rel="preload" href="{{ asset('public/fonts/geist/Geist-Variable.woff2') }}" as="font" type="font/woff2" crossorigin>
@@ -8,6 +8,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@800&text=LIBRAO&display=swap">
+    {{-- panel language (Library settings): the script's Noto font after Geist, which only covers Latin --}}
+    @if($lpLangFont = \App\Support\PanelLanguage::font())
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ str_replace(' ', '+', $lpLangFont) }}:wght@400..800&display=swap">
+    <style>html.lp-html { --lp-font: 'Geist', '{{ $lpLangFont }}', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; }</style>
+    @endif
     <meta charset="UTF-8">
     {{-- signed-in portal: never indexed or machine-translated; lp-ref traces a copied page to the account (portal:watermark) --}}
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -65,7 +70,7 @@
         rel="stylesheet" />
     <!-- Bootstrap Toggle CSS -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-toggle/2.2.2/css/bootstrap-toggle.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('public/css/library-style.css') }}">
+    <link rel="stylesheet" href="{{ asset('public/css/library-style.css') }}?v={{ @filemtime(public_path('css/library-style.css')) }}">
     <link rel="icon" href="{{ asset('public/img/favicon.ico') }}" type="image/x-icon">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="format-detection" content="telephone=no">
@@ -80,6 +85,29 @@
     {{-- clean pages: explanatory lines hidden, counts/shifts/filters behind icons --}}
     <link rel="stylesheet" href="{{ asset('public/css/lb-clean.css') }}?v={{ @filemtime(public_path('css/lb-clean.css')) }}">
     <script src="{{ asset('public/js/lb-viewtoggle.js') }}?v={{ @filemtime(public_path('js/lb-viewtoggle.js')) }}" defer></script>
+    <script>
+    // Panel language: lang/{locale}.json for scripts. lpT('English text', {name: 'Asha'}) returns the
+    // translation (or the English text when there is none), with :name placeholders filled in.
+    window.LP_LANG = @json(app()->getLocale());
+    @if($lpLangJs = \App\Support\PanelLanguage::scriptUrl())
+    </script>
+    <script src="{{ $lpLangJs }}"></script>
+    <script>
+    @else
+    window.LP_T = @json((object) \App\Support\PanelLanguage::dictionary());
+    @endif
+    window.LP_T = window.LP_T || {};
+    window.lpT = function (s, rep) {
+        s = s == null ? '' : String(s);
+        var key = s.trim(), t = window.LP_T[key];
+        // server messages come with or without a closing full stop
+        if (t === undefined && /[.!]$/.test(key)) t = window.LP_T[key.slice(0, -1)];
+        if (t === undefined && key && !/[.!]$/.test(key)) t = window.LP_T[key + '.'];
+        t = t === undefined ? s : t;
+        if (rep) Object.keys(rep).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { t = t.split(':' + k).join(rep[k]); });
+        return t;
+    };
+    </script>
 </head>
 
 <body class="lp" data-ref="{{ portalWatermark() }}">
@@ -136,7 +164,7 @@
                     @endunless
                     @if (session('error'))
                     <div class="alert alert-danger">
-                        {{ session('error') }}
+                        {{ __((string) session('error')) }}
                     </div>
                     @endif
                     @if (session('success'))
@@ -998,9 +1026,10 @@
     <script>
     (function () {
         var host = document.getElementById('lpToastHost');
-        // window.lpToast('Saved', 'success' | 'error' | 'info', ms)
+        // window.lpToast('Saved', 'success' | 'error' | 'info', ms) — the message is translated (lpT)
         window.lpToast = function (msg, type, ms) {
             if (!host || !msg) return;
+            msg = window.lpT(msg);
             type = type || 'success';
             var t = document.createElement('div');
             t.className = 'lp-toast is-' + type;

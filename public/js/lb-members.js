@@ -26,18 +26,22 @@
     });
 
     // List layout: a few of each member's menu actions become one-tap icons (same links, same handlers)
-    var QUICK = [/^view$/i, /^edit$/i, /^delete$/i, /^receipt$/i, /^attendance$/i, /^swap$/i, /^other pay$/i, /^id card$/i];
+    // matched by the item's data-act (learner-actions partial); items without one by their English or translated label
+    var QUICK = [['view', 'View'], ['edit', 'Edit'], ['delete', 'Delete'], ['receipt', 'Receipt'], ['attendance', 'Attendance'], ['swap', 'Swap'], ['other-pay', 'Other Pay'], ['id-card', 'ID Card']];
     function buildQuick() {
+        var tr = window.lpT || function (s) { return s; };
         $('#learnerCardsList .lml-card').each(function () {
             var $q = $(this).find('.lml-quick');
             if ($q.data('built')) return;
             $q.data('built', 1);
             if (window.lpStyleOps) window.lpStyleOps(this);
             var $items = $(this).find('.lml-acts-grid .mobile-action-item');
-            QUICK.forEach(function (re) {
+            QUICK.forEach(function (qa) {
                 $items.each(function () {
                     var label = $.trim($(this).find('.mobile-action-label').text());
-                    if (!re.test(label)) return;
+                    var act = this.getAttribute('data-act');
+                    var low = label.toLowerCase();
+                    if (act ? act !== qa[0] : (low !== qa[1].toLowerCase() && low !== String(tr(qa[1])).toLowerCase())) return;
                     var $a = $(this).find('.action-btn').first();
                     if (!$a.length) return false;
                     var $c = $a.clone(false).removeAttr('id').addClass('lml-qbtn').attr({ title: label, 'aria-label': label });

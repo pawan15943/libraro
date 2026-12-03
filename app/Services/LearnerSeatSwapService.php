@@ -36,12 +36,12 @@ class LearnerSeatSwapService
                 ->first();
 
             if (! $customer) {
-                throw new Exception('Learner not found.');
+                throw new Exception(__('Learner not found.'));
             }
 
             // the action menu hides Swap on a frozen plan; keep a direct request in line with it
             if ((int) ($customer->frozen_status ?? 0) === 1) {
-                throw new Exception('This plan is frozen. Unfreeze it first, then swap the seat.');
+                throw new Exception(__('This plan is frozen. Unfreeze it first, then swap the seat.'));
             }
 
             $newSeatId = $seatId;
@@ -52,7 +52,7 @@ class LearnerSeatSwapService
                 $totalSeats = (int) (Hour::withoutGlobalScopes()->where('branch_id', $branchId)->value('seats') ?? 0);
 
                 if (! is_numeric($newSeatNo) || (int) $newSeatNo < 1 || ($totalSeats > 0 && (int) $newSeatNo > $totalSeats)) {
-                    throw new Exception("Seat #{$newSeatNo} does not exist in this library branch (Total seats: {$totalSeats}).");
+                    throw new Exception(__('Seat #:num does not exist in this library branch (Total seats: :total).', ['num' => $newSeatNo, 'total' => $totalSeats]));
                 }
 
                 $seatAvailability = app(SeatAvailabilityService::class);
@@ -63,9 +63,9 @@ class LearnerSeatSwapService
                 );
 
                 if ($statusCode === 2) {
-                    throw new Exception('Seat is already booked for future, currently not available to swap.');
+                    throw new Exception(__('Seat is already booked for future, currently not available to swap.'));
                 } elseif ($statusCode === 0) {
-                    throw new Exception('The new seat is not available to swap.');
+                    throw new Exception(__('The new seat is not available to swap.'));
                 }
             }
 

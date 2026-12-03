@@ -10,12 +10,12 @@
             <table class="table text-center datatable" id="datatable">
                 <thead>
                     <tr>
-                        <th>S.No</th>
-                        <th>Learner Name</th>
-                        <th>Title</th>
-                        <th>Description</th>
-                        <th>Status</th>
-                        <th>Response</th>
+                        <th>{{ __('S.No') }}</th>
+                        <th>{{ __('Learner Name') }}</th>
+                        <th>{{ __('Title') }}</th>
+                        <th>{{ __('Description') }}</th>
+                        <th>{{ __('Status') }}</th>
+                        <th>{{ __('Response') }}</th>
                         
                     </tr>
                 </thead>
@@ -31,12 +31,12 @@
                         <td> {{$value->title}}</td>
                         <td> {{$value->description}}</td>
                         <td>@if($value->status==1)
-                            <span class="text-success">Resolved</span>
+                            <span class="text-success">{{ __('Resolved') }}</span>
                             @else
-                            <span class="text-danger">Pending</span>
+                            <span class="text-danger">{{ __('Pending') }}</span>
                             @endif
                         </td>
-                        <td>{{$value->response ?? 'NA'}}</td>
+                        <td>{{$value->response ?? __('NA')}}</td>
                       
                         
                         

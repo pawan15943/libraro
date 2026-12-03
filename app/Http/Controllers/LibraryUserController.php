@@ -117,7 +117,7 @@ class LibraryUserController extends Controller
 
          $branches = Branch::where('library_id', getLibraryId())->orderByDesc('status')->orderBy('name')->get();
          if ($branches->isEmpty()) {
-             return redirect()->route('branch.create')->with('error', 'No branch found. Please create a branch first before adding users.');
+             return redirect()->route('branch.create')->with('error', __('No branch found. Please create a branch first before adding users.'));
          }
 
          $roles = Role::where('guard_name', 'library_user')->get();
@@ -131,7 +131,7 @@ class LibraryUserController extends Controller
         if (empty($activeBranches)) {
             return response()->json([
                 'success' => false,
-                'message' => 'No active branch found. Please create and activate a branch first before adding users.',
+                'message' => __('No active branch found. Please create and activate a branch first before adding users.'),
             ], 422);
         }
 
@@ -149,7 +149,7 @@ class LibraryUserController extends Controller
         $id = $request->filled('id') ? (int) $request->id : null;
         // only this library's own staff can be edited
         if ($id && !LibraryUser::where('library_id', getLibraryId())->whereKey($id)->exists()) {
-            return response()->json(['success' => false, 'message' => 'This staff member was not found.'], 404);
+            return response()->json(['success' => false, 'message' => __('This staff member was not found.')], 404);
         }
         $emailChanged = !$id || strtolower((string) LibraryUser::where('library_id', getLibraryId())->whereKey($id)->value('email')) !== $request->email;
 
@@ -169,25 +169,25 @@ class LibraryUserController extends Controller
             'profile_picture' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:1024',
         ],
         [
-            'name.required' => 'Enter their name.',
-            'email.required' => 'Enter their email. They sign in with it.',
-            'email.email' => 'Enter a valid email, e.g. name@example.com.',
-            'email.unique' => 'This email is already used by another account. Use a different one.',
-            'mobile.required' => 'Enter their mobile number.',
-            'mobile.digits' => 'Enter a 10 digit mobile number.',
-            'mobile.regex' => 'This doesn\'t look like a mobile number. It should start with 6, 7, 8 or 9.',
-            'password.required' => 'Set a password for them.',
-            'password.min' => 'Use at least 6 characters.',
-            'password.confirmed' => 'The two passwords do not match.',
-            'password_confirmation.required' => 'Type the password again.',
-            'branch.required' => 'Please select at least one branch.',
-            'branch.min' => 'Please select at least one branch.',
-            'branch.*.in' => 'The selected branch is invalid or inactive.',
-            'role.required' => 'Choose a role.',
-            'role.exists' => 'Choose a role from the list.',
-            'profile_picture.image' => 'The photo must be a JPG, PNG or WEBP image.',
-            'profile_picture.mimes' => 'The photo must be a JPG, PNG or WEBP image.',
-            'profile_picture.max' => 'The photo must be 1 MB or smaller.',
+            'name.required' => __('Enter their name.'),
+            'email.required' => __('Enter their email. They sign in with it.'),
+            'email.email' => __('Enter a valid email, e.g. name@example.com.'),
+            'email.unique' => __('This email is already used by another account. Use a different one.'),
+            'mobile.required' => __('Enter their mobile number.'),
+            'mobile.digits' => __('Enter a 10 digit mobile number.'),
+            'mobile.regex' => __('This doesn\'t look like a mobile number. It should start with 6, 7, 8 or 9.'),
+            'password.required' => __('Set a password for them.'),
+            'password.min' => __('Use at least 6 characters.'),
+            'password.confirmed' => __('The two passwords do not match.'),
+            'password_confirmation.required' => __('Type the password again.'),
+            'branch.required' => __('Please select at least one branch.'),
+            'branch.min' => __('Please select at least one branch.'),
+            'branch.*.in' => __('The selected branch is invalid or inactive.'),
+            'role.required' => __('Choose a role.'),
+            'role.exists' => __('Choose a role from the list.'),
+            'profile_picture.image' => __('The photo must be a JPG, PNG or WEBP image.'),
+            'profile_picture.mimes' => __('The photo must be a JPG, PNG or WEBP image.'),
+            'profile_picture.max' => __('The photo must be 1 MB or smaller.'),
         ]
         );
 
@@ -218,7 +218,7 @@ class LibraryUserController extends Controller
             $user = LibraryUser::updateOrCreate(['id' => $id], $data);
 
             if (!$user) {
-                throw new \Exception('User creation failed');
+                throw new \Exception(__('User creation failed'));
             }
 
              // ✅ Assign role instead of permissions
@@ -234,7 +234,7 @@ class LibraryUserController extends Controller
             return response()->json([
                 'success' => true,
                 'redirect' => $isNew ? route('library-users.permissions', ['user' => $user->id, 'new' => 1]) : route('library-users.index'),
-                'message' => $isNew ? $user->name . ' is added. Now choose what they can do.' : 'Staff details saved.',
+                'message' => $isNew ? __(':name is added. Now choose what they can do.', ['name' => $user->name]) : __('Staff details saved.'),
             ]);
 
         } catch (\Exception $e) {
@@ -245,7 +245,7 @@ class LibraryUserController extends Controller
             return response()->json([
                 'success' => false,
                 'redirect'=>route('library-users.index'),
-                'message' => 'Something went wrong. Please try again later.',
+                'message' => __('Something went wrong. Please try again later.'),
             ], 500);
         }
     }
@@ -277,7 +277,7 @@ class LibraryUserController extends Controller
         $ids = array_values(array_intersect(array_map('intval', (array) $request->input('permissions', [])), $allowed));
         $user->permissions()->sync($ids);
 
-        return redirect()->route('library-users.index')->with('success', 'Permission saved for ' . $user->name . '.');
+        return redirect()->route('library-users.index')->with('success', __('Permission saved for :name.', ['name' => $user->name]));
     }
 
      public function toggleStatus($id)
@@ -288,7 +288,7 @@ class LibraryUserController extends Controller
 
          return response()->json([
              'status' => (int) $user->status,
-             'message' => $user->status ? $user->name . ' can sign in again.' : $user->name . ' can no longer sign in.',
+             'message' => $user->status ? __(':name can sign in again.', ['name' => $user->name]) : __(':name can no longer sign in.', ['name' => $user->name]),
          ]);
      }
      

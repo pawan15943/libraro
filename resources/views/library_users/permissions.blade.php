@@ -25,20 +25,20 @@
     <header class="lpg-head">
         <div class="lpg-head-t">
             <div class="lpg-crumb">
-                <a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" />
-                <a href="{{ route('library-users.index') }}">Staff</a><x-lb-icon name="chevron-right" />
-                <span>Permission</span>
+                <a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" />
+                <a href="{{ route('library-users.index') }}">{{ __('Staff') }}</a><x-lb-icon name="chevron-right" />
+                <span>{{ __('Permission') }}</span>
             </div>
-            <h1>What can {{ $first }} do?</h1>
-            <p>Turn on only what they need. Changes apply the next time they open a page.</p>
+            <h1>{{ __('What can :name do?', ['name' => $first]) }}</h1>
+            <p>{{ __('Turn on only what they need. Changes apply the next time they open a page.') }}</p>
         </div>
     </header>
 
     @if($isNew)
-        <ol class="lpg-steps lst-flow" aria-label="Steps">
-            <li class="is-done"><span><i>1</i>Details</span></li>
-            <li class="is-on"><span><i>2</i>Permission</span></li>
-            <li><span><i>3</i>Share sign in</span></li>
+        <ol class="lpg-steps lst-flow" aria-label="{{ __('Steps') }}">
+            <li class="is-done"><span><i>1</i>{{ __('Details') }}</span></li>
+            <li class="is-on"><span><i>2</i>{{ __('Permission') }}</span></li>
+            <li><span><i>3</i>{{ __('Share sign in') }}</span></li>
         </ol>
     @endif
 
@@ -54,43 +54,43 @@
                 <b>{{ $user->name }}</b>
                 <small>{{ $user->email }}</small>
             </div>
-            <div class="lst-who-n"><b id="permSelectedCount">0</b><small>of {{ $total }} on</small></div>
+            <div class="lst-who-n"><b id="permSelectedCount">0</b><small>{{ __('of :total on', ['total' => $total]) }}</small></div>
         </section>
 
         <div class="lst-quick">
             <label class="lpg-search">
                 <x-lb-icon name="search" />
-                <input type="search" id="permSearch" placeholder="Find an action, e.g. renew, attendance" autocomplete="off">
+                <input type="search" id="permSearch" placeholder="{{ __('Find an action, e.g. renew, attendance') }}" autocomplete="off">
             </label>
             <div class="lst-quick-b">
                 @if($teammates->isNotEmpty())
                     <label class="lst-copy">
                         <x-lb-icon name="copy" />
-                        <select id="copyFrom" aria-label="Copy permission from a teammate">
-                            <option value="">Same as…</option>
+                        <select id="copyFrom" aria-label="{{ __('Copy permission from a teammate') }}">
+                            <option value="">{{ __('Same as…') }}</option>
                             @foreach($teammates as $t)
                                 <option value="{{ $t['id'] }}" data-ids="{{ $t['ids']->implode(',') }}">{{ $t['name'] }} ({{ $t['ids']->count() }})</option>
                             @endforeach
                         </select>
                     </label>
                 @endif
-                <button type="button" class="lst-btn" id="checkAllPermissions" data-on="1"><x-lb-icon name="list-checks" />Everything</button>
-                <button type="button" class="lst-btn" id="clearAll"><x-lb-icon name="x" />Nothing</button>
+                <button type="button" class="lst-btn" id="checkAllPermissions" data-on="1"><x-lb-icon name="list-checks" />{{ __('Everything') }}</button>
+                <button type="button" class="lst-btn" id="clearAll"><x-lb-icon name="x" />{{ __('Nothing') }}</button>
             </div>
         </div>
 
         <div class="lst-cats-list">
             @foreach($groups as $categoryId => $permissions)
-                @php $categoryName = $categoryNames[$categoryId] ?? 'Other'; @endphp
+                @php $categoryName = $categoryNames[$categoryId] ?? __('Other'); @endphp
                 @php $catOpen = collect($permissions)->contains(fn ($id) => in_array((int) $id, $granted, true)) || (empty($granted) && $loop->first); @endphp
                 <details class="lst-cat" data-perm-section @if($catOpen) open @endif>
                     <summary>
                         <span class="lst-cat-t">
                             <b>{{ preg_replace('/\s*Pe?r?m?issions?$/i', '', $categoryName) ?: $categoryName }}</b>
-                            <small><span data-cat-on>0</span> of {{ count($permissions) }} on</small>
+                            <small><span data-cat-on>0</span> {{ __('of :total on', ['total' => count($permissions)]) }}</small>
                         </span>
-                        <label class="lst-sw lst-sw--all" title="Turn all on or off" onclick="event.stopPropagation()">
-                            <input type="checkbox" data-perm-section-all aria-label="All in {{ $categoryName }}">
+                        <label class="lst-sw lst-sw--all" title="{{ __('Turn all on or off') }}" onclick="event.stopPropagation()">
+                            <input type="checkbox" data-perm-section-all aria-label="{{ __('All in :group', ['group' => $categoryName]) }}">
                             <i></i>
                         </label>
                         <x-lb-icon name="chevron-down" class="lst-cat-chev" />
@@ -112,22 +112,22 @@
 
         <div class="lpg-empty" id="permNoMatch" hidden>
             <span><x-lb-icon name="search" /></span>
-            <b>Nothing matches</b>
-            <p>Try another word.</p>
+            <b>{{ __('Nothing matches') }}</b>
+            <p>{{ __('Try another word.') }}</p>
         </div>
 
         @if($groups->isEmpty())
             <div class="lpg-empty">
                 <span><x-lb-icon name="lock" /></span>
-                <b>Your plan has no staff actions</b>
-                <p>Upgrade your plan to give staff permission.</p>
+                <b>{{ __('Your plan has no staff actions') }}</b>
+                <p>{{ __('Upgrade your plan to give staff permission.') }}</p>
             </div>
         @endif
 
         <div class="lpg-save">
-            <p id="saveText">Choose what {{ $first }} can do.</p>
-            <a href="{{ route('library-users.index') }}" class="lp-btn lp-btn--ghost">{{ $isNew ? 'Later' : 'Cancel' }}</a>
-            <button type="submit" class="lp-btn" id="permSaveBtn"><x-lb-icon name="circle-check" />Save permission</button>
+            <p id="saveText">{{ __('Choose what :name can do.', ['name' => $first]) }}</p>
+            <a href="{{ route('library-users.index') }}" class="lp-btn lp-btn--ghost">{{ $isNew ? __('Later') : __('Cancel') }}</a>
+            <button type="submit" class="lp-btn" id="permSaveBtn"><x-lb-icon name="circle-check" />{{ __('Save permission') }}</button>
         </div>
     </form>
 </div>
@@ -151,8 +151,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         var changed = boxes.map(function (b) { return b.checked; }).join() !== initial;
         document.getElementById('saveText').textContent = on === 0
-            ? first + ' won\'t see anything yet.'
-            : (changed ? 'Unsaved changes · ' : '') + first + ' can do ' + on + (on === 1 ? ' thing.' : ' things.');
+            ? lpT(':name won\'t see anything yet.', {name: first})
+            : (changed ? lpT('Unsaved changes') + ' · ' : '') + (on === 1 ? lpT(':name can do :count thing.', {name: first, count: on}) : lpT(':name can do :count things.', {name: first, count: on}));
     }
     function setAll(v) { boxes.forEach(function (b) { b.checked = v; }); sync(); }
 
@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var ids = opt.getAttribute('data-ids').split(',');
         boxes.forEach(function (b) { b.checked = ids.indexOf(b.value) !== -1; });
         sync();
-        if (window.lpToast) lpToast('Copied ' + opt.textContent.replace(/\s*\(\d+\)$/, '') + '\'s permission. Review and save.', 'info');
+        if (window.lpToast) lpToast(lpT('Copied :name\'s permission. Review and save.', {name: opt.textContent.replace(/\s*\(\d+\)$/, '')}), 'info');
         copy.value = '';
     });
 

@@ -90,7 +90,7 @@ class NotificationSentController extends Controller
 
 
         if (empty($selected)) {
-            return back()->with('error', 'Please select at least one plan.');
+            return back()->with('error', __('Please select at least one plan.'));
         }
 
         $totalAmount = array_sum(array_column($selected, 'amount'));
@@ -161,7 +161,7 @@ class NotificationSentController extends Controller
 
             return redirect()
                 ->route('notifications.settings')
-                ->with('success', 'Payment Successful — Configure your channels now');
+                ->with('success', __('Payment Successful — Configure your channels now'));
         } catch (\Exception $e) {
 
             DB::table('notification_orders')
@@ -176,7 +176,7 @@ class NotificationSentController extends Controller
 
             return redirect()
                 ->route('notifications.subscription')
-                ->with('error', 'Payment Verification Failed');
+                ->with('error', __('Payment Verification Failed'));
         }
     }
     public function activateSubscription($orderId)
@@ -327,7 +327,7 @@ class NotificationSentController extends Controller
 
         return redirect()
             ->route('notification.dashboard')
-            ->with('success', 'Settings saved successfully.');
+            ->with('success', __('Settings saved successfully.'));
     }
 
 
@@ -432,7 +432,7 @@ class NotificationSentController extends Controller
         $student = Learner::where('id', $request->learner_id)->first();
 
         if (!$student) {
-            return response()->json(['message' => 'Learner not found'], 404);
+            return response()->json(['message' => __('Learner not found')], 404);
         }
 
         // 3. Prepare dynamic values
@@ -647,7 +647,7 @@ class NotificationSentController extends Controller
              \Log::info('Twilio credentials missing in .env');
             return [
                 'status' => 'error',
-                'error' => 'Twilio credentials missing in .env'
+                'error' => __('Twilio credentials missing in .env')
             ];
         }
 

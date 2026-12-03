@@ -99,7 +99,7 @@ class OrderCatalogController extends Controller
             'sort_order' => (int) ($data['sort_order'] ?? 0),
         ] + $this->categoryFlags($request));
 
-        return back()->with('success', 'Category added.');
+        return back()->with('success', __('Category added.'));
     }
 
     public function categoryUpdate(Request $request, int $id)
@@ -112,7 +112,7 @@ class OrderCatalogController extends Controller
             'sort_order' => (int) ($data['sort_order'] ?? $category->sort_order),
         ] + $this->categoryFlags($request));
 
-        return back()->with('success', 'Category saved.');
+        return back()->with('success', __('Category saved.'));
     }
 
     public function categoryToggle(int $id)
@@ -120,7 +120,7 @@ class OrderCatalogController extends Controller
         $category = $this->category($id);
         $category->update(['is_enabled' => ! $category->is_enabled]);
 
-        return back()->with('success', $category->is_enabled ? $category->name.' is visible to learners.' : $category->name.' is hidden from learners.');
+        return back()->with('success', $category->is_enabled ? __(':name is visible to learners.', ['name' => $category->name]) : __(':name is hidden from learners.', ['name' => $category->name]));
     }
 
     public function categoryDestroy(int $id)
@@ -129,7 +129,7 @@ class OrderCatalogController extends Controller
         $category->items()->delete(); // soft: past orders keep their snapshot
         $category->delete();
 
-        return back()->with('success', 'Category deleted.');
+        return back()->with('success', __('Category deleted.'));
     }
 
     // ---- items ------------------------------------------------------------------------------
@@ -196,7 +196,7 @@ class OrderCatalogController extends Controller
             'image' => $this->storeImage($request),
         ] + $this->itemFields($request, $data));
 
-        return back()->with('success', 'Item added.');
+        return back()->with('success', __('Item added.'));
     }
 
     public function itemUpdate(Request $request, int $id)
@@ -214,7 +214,7 @@ class OrderCatalogController extends Controller
         }
         $item->update($fields);
 
-        return back()->with('success', 'Item saved.');
+        return back()->with('success', __('Item saved.'));
     }
 
     /** One-tap "in stock / out of stock" from the list (AJAX or form). */
@@ -227,7 +227,7 @@ class OrderCatalogController extends Controller
             return response()->json(['success' => true, 'is_available' => $item->is_available]);
         }
 
-        return back()->with('success', $item->name.($item->is_available ? ' is available.' : ' is marked unavailable.'));
+        return back()->with('success', $item->is_available ? __(':name is available.', ['name' => $item->name]) : __(':name is marked unavailable.', ['name' => $item->name]));
     }
 
     public function itemDestroy(int $id)
@@ -235,6 +235,6 @@ class OrderCatalogController extends Controller
         $item = $this->item($id);
         $item->delete(); // soft: past orders keep their snapshot, image kept for them
 
-        return back()->with('success', 'Item deleted.');
+        return back()->with('success', __('Item deleted.'));
     }
 }

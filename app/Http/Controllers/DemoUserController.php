@@ -108,7 +108,7 @@ class DemoUserController extends Controller
 
             return redirect()
                 ->route('demo-users.index')
-                ->with('success', 'Booking successful! Please complete payment to confirm your seat.');
+                ->with('success', __('Booking successful! Please complete payment to confirm your seat.'));
         } catch (\Illuminate\Validation\ValidationException $e) {
             return redirect()
                 ->back()

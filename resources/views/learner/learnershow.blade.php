@@ -11,7 +11,7 @@
     use Carbon\Carbon;
 
     $c = $customer;
-    $name = $c->name ?? ($c->learner->name ?? 'Learner');
+    $name = $c->name ?? ($c->learner->name ?? __('Learner'));
     $initials = collect(explode(' ', trim($name)))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'L';
     $pic = $c->profile_picture ?? ($c->learner->profile_picture ?? null);
     $photo = $pic && file_exists(public_path($pic)) ? asset($pic) : null;
@@ -27,7 +27,7 @@
         $floorObj = \App\Models\Floor::withoutGlobalScopes()->where('branch_id', $c->branch_id ?? getCurrentBranch())
             ->where('from_seat', '<=', (int) $seatNo)->where('to_seat', '>=', (int) $seatNo)->whereNull('deleted_at')->first();
         $floor = $floorObj->name ?? null;
-        if ($floor && !str_ends_with(strtolower($floor), 'floor')) $floor .= ' floor';
+        if ($floor && !str_ends_with(strtolower($floor), 'floor')) $floor .= ' ' . __('floor');
     }
     $branchName = \App\Models\Branch::where('id', $c->branch_id)->value('name');
 
@@ -41,12 +41,12 @@
     $isFrozen = (int) ($c->frozen_status ?? 0) === 1;
     $inGrace = $daysLeft !== null && $daysLeft < 0 && (int) ($c->diff_extend_day ?? -1) >= 0;
     [$stTone, $stText, $stIcon] = match (true) {
-        $isFrozen => ['blue', 'Frozen', 'snowflake'],
-        $end === null => ['ok', 'No expiry', 'badge-check'],
-        $daysLeft < 0 && $inGrace => ['warn', 'In grace period', 'hourglass'],
-        $daysLeft < 0 => ['bad', 'Plan ended', 'calendar-x'],
-        $daysLeft <= 5 => ['warn', $daysLeft === 0 ? 'Ends today' : 'Ends in ' . $daysLeft . ' ' . ($daysLeft === 1 ? 'day' : 'days'), 'alarm-clock'],
-        default => ['ok', 'Active', 'circle-check'],
+        $isFrozen => ['blue', __('Frozen'), 'snowflake'],
+        $end === null => ['ok', __('No expiry'), 'badge-check'],
+        $daysLeft < 0 && $inGrace => ['warn', __('In grace period'), 'hourglass'],
+        $daysLeft < 0 => ['bad', __('Plan ended'), 'calendar-x'],
+        $daysLeft <= 5 => ['warn', $daysLeft === 0 ? __('Ends today') : trans_choice('Ends in :count day|Ends in :count days', $daysLeft, ['count' => $daysLeft]), 'alarm-clock'],
+        default => ['ok', __('Active'), 'circle-check'],
     };
 
     // payment
@@ -60,10 +60,10 @@
     $advance = app(\App\Services\LearnerAdvanceService::class)->balance((int) $c->id);
     $orderDues = \App\Services\Ordering\OrderPaymentService::learnerDues((int) $c->id); // unpaid cafeteria orders
 
-    $idProof = match ((int) ($c->id_proof_name ?? 0)) { 1 => 'Aadhaar card', 2 => 'Driving licence', 3 => 'Other', 4 => 'PAN card', 5 => 'Voter ID', default => null };
+    $idProof = match ((int) ($c->id_proof_name ?? 0)) { 1 => __('Aadhaar card'), 2 => __('Driving licence'), 3 => __('Other'), 4 => __('PAN card'), 5 => __('Voter ID'), default => null };
     $wa = $c->alternate_mobile ?: $c->mobile;
     $canRenew = !empty($c['can_renew_membership']);
-    $modeTxt = fn ($m) => match ((string) $m) { '1' => 'Online', '2' => 'Cash', '3' => 'Pay later', default => '—' };
+    $modeTxt = fn ($m) => match ((string) $m) { '1' => __('Online'), '2' => __('Cash'), '3' => __('Pay later'), default => '—' };
 
     // Multi-shift booking (docs/ADVANCED_SHIFTS.md): every shift with seat, timing and fee
     $shifts = collect($c['shifts'] ?? []);
@@ -76,10 +76,10 @@
     {{-- ===== Hero ===== --}}
     <section class="lbi-hero is-{{ $stTone }}">
         <div class="lbi-hero-top">
-            <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('learners') }}" class="lbi-back" title="Back" aria-label="Back"><x-lb-icon name="arrow-left" /></a>
-            <nav class="lbi-crumb" aria-label="Breadcrumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><a href="{{ route('learners') }}">Members</a><x-lb-icon name="chevron-right" /><span aria-current="page">Profile</span></nav>
+            <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('learners') }}" class="lbi-back" title="{{ __('Back') }}" aria-label="{{ __('Back') }}"><x-lb-icon name="arrow-left" /></a>
+            <nav class="lbi-crumb" aria-label="{{ __('Breadcrumb') }}"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><a href="{{ route('learners') }}">{{ __('Members') }}</a><x-lb-icon name="chevron-right" /><span aria-current="page">{{ __('Profile') }}</span></nav>
             @can('has-permission', 'Edit Seat')
-            <a href="{{ route('learners.edit', $c->id) }}" class="lbi-edit"><x-lb-icon name="square-pen" /><span>Edit</span></a>
+            <a href="{{ route('learners.edit', $c->id) }}" class="lbi-edit"><x-lb-icon name="square-pen" /><span>{{ __('Edit') }}</span></a>
             @endcan
         </div>
 
@@ -88,40 +88,40 @@
             <div class="lbi-id-t">
                 <h1>{{ $name }}</h1>
                 <div class="lbi-tags">
-                    <button type="button" class="lbi-uid" data-copy="{{ $uid }}" title="Copy UID">{{ $uid }}<x-lb-icon name="copy" /></button>
+                    <button type="button" class="lbi-uid" data-copy="{{ $uid }}" title="{{ __('Copy UID') }}">{{ $uid }}<x-lb-icon name="copy" /></button>
                     <span class="lbi-pill is-{{ $stTone }}"><x-lb-icon :name="$stIcon" />{{ $stText }}</span>
                     @if($pending > 0)
-                        <span class="lbi-pill is-bad"><x-lb-icon name="indian-rupee" />{{ $inr($pending) }} due{{ $overdue ? ' · overdue' : '' }}</span>
+                        <span class="lbi-pill is-bad"><x-lb-icon name="indian-rupee" />{{ __(':amount due', ['amount' => $inr($pending)]) }}{{ $overdue ? ' · ' . __('overdue') : '' }}</span>
                     @elseif($isPaid)
-                        <span class="lbi-pill is-ok"><x-lb-icon name="badge-check" />Fees paid</span>
+                        <span class="lbi-pill is-ok"><x-lb-icon name="badge-check" />{{ __('Fees paid') }}</span>
                     @endif
                 </div>
             </div>
         </div>
 
         <div class="lbi-facts">
-            <div><x-lb-icon name="armchair" /><span><small>{{ $isMulti && str_contains((string) $seatsLabel, ',') ? 'Seats' : 'Seat' }}</small><b>{{ $seatsLabel ? 'Seat ' . $seatsLabel : 'General seat' }}</b></span></div>
-            <div><x-lb-icon name="layers" /><span><small>Floor</small><b>{{ $floor ?: '—' }}</b></span></div>
-            <div><x-lb-icon name="clock-3" /><span><small>{{ $isMulti ? 'Shifts' : 'Shift' }}</small><b>{{ $isMulti ? $shifts->count() . ' shifts' : ($c->plan_type_name ?: '—') }}</b></span></div>
-            <div><x-lb-icon name="building" /><span><small>Branch</small><b>{{ $branchName ?: '—' }}</b></span></div>
+            <div><x-lb-icon name="armchair" /><span><small>{{ $isMulti && str_contains((string) $seatsLabel, ',') ? __('Seats') : __('Seat') }}</small><b>{{ $seatsLabel ? __('Seat') . ' ' . $seatsLabel : __('General seat') }}</b></span></div>
+            <div><x-lb-icon name="layers" /><span><small>{{ __('Floor') }}</small><b>{{ $floor ?: '—' }}</b></span></div>
+            <div><x-lb-icon name="clock-3" /><span><small>{{ $isMulti ? __('Shifts') : __('Shift') }}</small><b>{{ $isMulti ? __(':count shifts', ['count' => $shifts->count()]) : ($c->plan_type_name ?: '—') }}</b></span></div>
+            <div><x-lb-icon name="building" /><span><small>{{ __('Branch') }}</small><b>{{ $branchName ?: '—' }}</b></span></div>
         </div>
 
         <div class="lbi-quick">
             @if($c->mobile)
-                <a href="tel:+91{{ $c->mobile }}" class="lbi-q"><span><x-lb-icon name="phone" /></span>Call</a>
+                <a href="tel:+91{{ $c->mobile }}" class="lbi-q"><span><x-lb-icon name="phone" /></span>{{ __('Call') }}</a>
             @endif
             @if($wa)
                 <a href="https://wa.me/91{{ $wa }}" target="_blank" rel="noopener" class="lbi-q is-wa noLoader"><span><x-lb-icon name="message-circle" /></span>WhatsApp</a>
             @endif
             @if($canRenew)
-                <a href="{{ route('learner.renew.plan', $c->id) }}" class="lbi-q is-pri"><span><x-lb-icon name="refresh-cw" /></span>Renew</a>
+                <a href="{{ route('learner.renew.plan', $c->id) }}" class="lbi-q is-pri"><span><x-lb-icon name="refresh-cw" /></span>{{ __('Renew') }}</a>
             @endif
             @can('has-permission', 'Learner Transactions')
-            <a href="{{ route('learners.transactions', $c->id) }}" class="lbi-q"><span><x-lb-icon name="receipt-text" /></span>Payments</a>
+            <a href="{{ route('learners.transactions', $c->id) }}" class="lbi-q"><span><x-lb-icon name="receipt-text" /></span>{{ __('Payments') }}</a>
             @endcan
-            <a href="{{ route('attendance.summary', $c->id) }}" class="lbi-q"><span><x-lb-icon name="calendar-check" /></span>Attendance</a>
+            <a href="{{ route('attendance.summary', $c->id) }}" class="lbi-q"><span><x-lb-icon name="calendar-check" /></span>{{ __('Attendance') }}</a>
             @can('has-permission', 'Edit Seat')
-            <a href="{{ route('learners.edit', $c->id) }}" class="lbi-q"><span><x-lb-icon name="square-pen" /></span>Edit</a>
+            <a href="{{ route('learners.edit', $c->id) }}" class="lbi-q"><span><x-lb-icon name="square-pen" /></span>{{ __('Edit') }}</a>
             @endcan
         </div>
     </section>
@@ -133,40 +133,40 @@
             <section class="lpg-card lbi-plan">
                 <div class="lpg-card-h">
                     <span class="lpg-ic is-ok"><x-lb-icon name="calendar-range" /></span>
-                    <div><h2>{{ $c->plan_name ?: 'Current plan' }}</h2><p>@if($isMulti){{ $shifts->pluck('shift')->implode(' + ') }}@else{{ $c->plan_type_name ?: 'Shift' }}@if($c->hours) · {{ $c->start_time }} – {{ $c->end_time }}@endif @endif</p></div>
+                    <div><h2>{{ $c->plan_name ?: __('Current plan') }}</h2><p>@if($isMulti){{ $shifts->pluck('shift')->implode(' + ') }}@else{{ $c->plan_type_name ?: __('Shift') }}@if($c->hours) · {{ $c->start_time }} – {{ $c->end_time }}@endif @endif</p></div>
                     <span class="lpg-tag is-{{ $stTone === 'ok' ? 'ok' : ($stTone === 'bad' ? 'bad' : ($stTone === 'blue' ? 'acc' : 'warn')) }}">{{ $stText }}</span>
                 </div>
                 @if($start && $end)
                     <div class="lbi-track">
                         <div class="lbi-track-bar is-{{ $stTone }}"><i style="width: {{ $usedPct }}%"></i></div>
                         <div class="lbi-track-l">
-                            <span><small>Started</small><b>{{ $fmt($start) }}</b></span>
+                            <span><small>{{ __('Started') }}</small><b>{{ $fmt($start) }}</b></span>
                             <span class="lbi-left">
-                                @if($isFrozen)<b>Paused</b><small>plan is frozen</small>
-                                @elseif($daysLeft >= 0)<b>{{ $daysLeft }}</b><small>{{ $daysLeft === 1 ? 'day left' : 'days left' }}</small>
-                                @else<b>{{ abs($daysLeft) }}</b><small>days since it ended</small>@endif
+                                @if($isFrozen)<b>{{ __('Paused') }}</b><small>{{ __('plan is frozen') }}</small>
+                                @elseif($daysLeft >= 0)<b>{{ $daysLeft }}</b><small>{{ $daysLeft === 1 ? __('day left') : __('days left') }}</small>
+                                @else<b>{{ abs($daysLeft) }}</b><small>{{ __('days since it ended') }}</small>@endif
                             </span>
-                            <span class="is-r"><small>Ends</small><b>{{ $fmt($end) }}</b></span>
+                            <span class="is-r"><small>{{ __('Ends') }}</small><b>{{ $fmt($end) }}</b></span>
                         </div>
                     </div>
                 @endif
                 @if($isMulti)
                     <div class="lbi-shifts">
-                        <div class="lbi-shifts-h"><b>Shifts in this booking</b><small>{{ $shifts->count() }} shifts · one plan and payment</small></div>
+                        <div class="lbi-shifts-h"><b>{{ __('Shifts in this booking') }}</b><small>{{ __(':count shifts · one plan and payment', ['count' => $shifts->count()]) }}</small></div>
                         @foreach($shifts as $i => $sh)
                             <div class="lbi-shift">
                                 <span class="lbi-shift-no">{{ $i + 1 }}</span>
-                                <span class="lbi-shift-t"><b>{{ $sh['shift'] }}</b><small>Seat {{ $sh['seat'] }}{{ !empty($sh['time']) ? ' · ' . $sh['time'] : '' }}</small></span>
+                                <span class="lbi-shift-t"><b>{{ $sh['shift'] }}</b><small>{{ __('Seat') }} {{ $sh['seat'] }}{{ !empty($sh['time']) ? ' · ' . $sh['time'] : '' }}</small></span>
                                 <b class="lbi-shift-p">{{ $inr($sh['price']) }}</b>
                             </div>
                         @endforeach
                     </div>
                 @endif
                 <dl class="lbi-dl">
-                    <div><dt>Member since</dt><dd>{{ $fmt($c->join_date ?? $c->created_at) }}</dd></div>
-                    <div><dt>Locker</dt><dd>{{ !empty($c->locker_no) ? 'No. ' . $c->locker_no : 'No locker' }}</dd></div>
-                    <div><dt>Timings</dt><dd>@if($isMulti){{ $shifts->pluck('time')->filter()->implode(', ') }}@else{{ $c->hours ? $c->start_time . ' – ' . $c->end_time . ' (' . $c->hours . ' hrs)' : '—' }}@endif</dd></div>
-                    <div><dt>Days with us</dt><dd>{{ max(0, (int) ($c['days_since_start'] ?? 0)) }} days</dd></div>
+                    <div><dt>{{ __('Member since') }}</dt><dd>{{ $fmt($c->join_date ?? $c->created_at) }}</dd></div>
+                    <div><dt>{{ __('Locker') }}</dt><dd>{{ !empty($c->locker_no) ? __('No.') . ' ' . $c->locker_no : __('No locker') }}</dd></div>
+                    <div><dt>{{ __('Timings') }}</dt><dd>@if($isMulti){{ $shifts->pluck('time')->filter()->implode(', ') }}@else{{ $c->hours ? $c->start_time . ' – ' . $c->end_time . ' (' . __(':count hrs', ['count' => $c->hours]) . ')' : '—' }}@endif</dd></div>
+                    <div><dt>{{ __('Days with us') }}</dt><dd>{{ __(':count days', ['count' => max(0, (int) ($c['days_since_start'] ?? 0))]) }}</dd></div>
                 </dl>
             </section>
 
@@ -174,17 +174,17 @@
             <section class="lpg-card">
                 <div class="lpg-card-h">
                     <span class="lpg-ic is-violet"><x-lb-icon name="user-round" /></span>
-                    <div><h2>Personal &amp; contact</h2><p>How to reach {{ \Illuminate\Support\Str::of($name)->explode(' ')->first() }}</p></div>
+                    <div><h2>{{ __('Personal & contact') }}</h2><p>{{ __('How to reach :name', ['name' => \Illuminate\Support\Str::of($name)->explode(' ')->first()]) }}</p></div>
                 </div>
                 <dl class="lbi-dl lbi-dl--2">
-                    <div><dt>Mobile</dt><dd>@if($c->mobile)<a href="tel:+91{{ $c->mobile }}">+91 {{ $c->mobile }}</a>@else — @endif</dd></div>
-                    <div><dt>WhatsApp</dt><dd>@if($wa)<a href="https://wa.me/91{{ $wa }}" target="_blank" rel="noopener" class="noLoader">+91 {{ $wa }}</a>@else — @endif</dd></div>
-                    <div><dt>Email</dt><dd>@if($c->email)<a href="mailto:{{ $c->email }}">{{ $c->email }}</a>@else — @endif</dd></div>
-                    <div><dt>Date of birth</dt><dd>{{ $c->dob ? $fmt($c->dob) : '—' }}</dd></div>
-                    <div><dt>Father / guardian</dt><dd>{{ $c->father_name ?: '—' }}</dd></div>
-                    <div><dt>ID proof</dt><dd>{{ $idProof ?: '—' }}{{ $idProof && $c->id_proof_number ? ' · ' . $c->id_proof_number : '' }}</dd></div>
-                    @if($c->address)<div class="is-wide"><dt>Address</dt><dd>{{ $c->address }}</dd></div>@endif
-                    @if($c->remark)<div class="is-wide"><dt>Note</dt><dd>{{ $c->remark }}</dd></div>@endif
+                    <div><dt>{{ __('Mobile') }}</dt><dd>@if($c->mobile)<a href="tel:+91{{ $c->mobile }}">+91 {{ $c->mobile }}</a>@else — @endif</dd></div>
+                    <div><dt>{{ __('WhatsApp') }}</dt><dd>@if($wa)<a href="https://wa.me/91{{ $wa }}" target="_blank" rel="noopener" class="noLoader">+91 {{ $wa }}</a>@else — @endif</dd></div>
+                    <div><dt>{{ __('Email') }}</dt><dd>@if($c->email)<a href="mailto:{{ $c->email }}">{{ $c->email }}</a>@else — @endif</dd></div>
+                    <div><dt>{{ __('Date of birth') }}</dt><dd>{{ $c->dob ? $fmt($c->dob) : '—' }}</dd></div>
+                    <div><dt>{{ __('Father / guardian') }}</dt><dd>{{ $c->father_name ?: '—' }}</dd></div>
+                    <div><dt>{{ __('ID proof') }}</dt><dd>{{ $idProof ?: '—' }}{{ $idProof && $c->id_proof_number ? ' · ' . $c->id_proof_number : '' }}</dd></div>
+                    @if($c->address)<div class="is-wide"><dt>{{ __('Address') }}</dt><dd>{{ $c->address }}</dd></div>@endif
+                    @if($c->remark)<div class="is-wide"><dt>{{ __('Note') }}</dt><dd>{{ $c->remark }}</dd></div>@endif
                 </dl>
             </section>
 
@@ -193,7 +193,7 @@
             <section class="lpg-card">
                 <div class="lpg-card-h">
                     <span class="lpg-ic"><x-lb-icon name="list-tree" /></span>
-                    <div><h2>Plan history</h2><p>Every plan {{ \Illuminate\Support\Str::of($name)->explode(' ')->first() }} has taken, newest first</p></div>
+                    <div><h2>{{ __('Plan history') }}</h2><p>{{ __('Every plan :name has taken, newest first', ['name' => \Illuminate\Support\Str::of($name)->explode(' ')->first()]) }}</p></div>
                     <span class="lpg-n">{{ count($renew_detail) }}</span>
                 </div>
                 <ol class="lbi-tl">
@@ -209,7 +209,7 @@
                         <li class="{{ $isNow ? 'is-now' : '' }}">
                             <i class="lbi-tl-dot"></i>
                             <div class="lbi-tl-t">
-                                <b>{{ $rd->plan->name ?? 'Plan' }} <small>{{ $rdShifts }}</small>@if($isNow)<span class="lpg-tag is-ok">Current</span>@endif</b>
+                                <b>{{ $rd->plan->name ?? __('Plan') }} <small>{{ $rdShifts }}</small>@if($isNow)<span class="lpg-tag is-ok">{{ __('Current') }}</span>@endif</b>
                                 <small>{{ $fmt($rd->plan_start_date) }} → {{ $fmt($rd->plan_end_date) }} · {{ $modeTxt($rd->payment_mode) }}@if($rt && $rt->transaction_id) · #{{ $rt->transaction_id }}@endif</small>
                             </div>
                             <div class="lbi-tl-r">
@@ -222,7 +222,7 @@
                                     <input type="hidden" name="learner_detail_id" value="{{ $rd->id }}">
                                     <input type="hidden" name="id" value="{{ $rt->id }}">
                                     <input type="hidden" name="type" value="learner">
-                                    <button type="submit" class="lpg-round noLoader" title="Download receipt" aria-label="Download receipt"><x-lb-icon name="download" /></button>
+                                    <button type="submit" class="lpg-round noLoader" title="{{ __('Download receipt') }}" aria-label="{{ __('Download receipt') }}"><x-lb-icon name="download" /></button>
                                 </form>
                                 @endif
                                 @endcan
@@ -238,7 +238,7 @@
             <section class="lpg-card">
                 <div class="lpg-card-h">
                     <span class="lpg-ic is-warn"><x-lb-icon name="armchair" /></span>
-                    <div><h2>Earlier on seat {{ $seatTxt }}</h2><p>Members who sat here before</p></div>
+                    <div><h2>{{ __('Earlier on seat :seat', ['seat' => $seatTxt]) }}</h2><p>{{ __('Members who sat here before') }}</p></div>
                     <span class="lpg-n">{{ $seat_history->count() }}</span>
                 </div>
                 <div class="lbi-prev">
@@ -254,7 +254,7 @@
                                 @endcan
                                 <small>{{ $fd->plan->name ?? '' }}{{ !empty($fd->planType->name) ? ' · ' . $fd->planType->name : '' }} · {{ $fmt($fd->plan_start_date ?? null) }} → {{ $fmt($fd->plan_end_date ?? null) }}</small>
                             </span>
-                            @if($ln->mobile)<a href="tel:+91{{ $ln->mobile }}" class="lpg-round" title="Call" aria-label="Call {{ $ln->name }}"><x-lb-icon name="phone" /></a>@endif
+                            @if($ln->mobile)<a href="tel:+91{{ $ln->mobile }}" class="lpg-round" title="{{ __('Call') }}" aria-label="{{ __('Call :name', ['name' => $ln->name]) }}"><x-lb-icon name="phone" /></a>@endif
                         </div>
                     @endforeach
                 </div>
@@ -267,28 +267,28 @@
             <section class="lpg-card lbi-pay {{ $pending > 0 ? 'is-due' : '' }}">
                 <div class="lpg-card-h">
                     <span class="lpg-ic {{ $pending > 0 ? 'is-bad' : 'is-ok' }}"><x-lb-icon name="wallet" /></span>
-                    <div><h2>Payment</h2><p>Current plan</p></div>
+                    <div><h2>{{ __('Payment') }}</h2><p>{{ __('Current plan') }}</p></div>
                 </div>
                 <div class="lbi-pay-big">
                     @if($pending > 0)
-                        <small>Still to collect</small><b class="is-bad">{{ $inr($pending) }}</b>
+                        <small>{{ __('Still to collect') }}</small><b class="is-bad">{{ $inr($pending) }}</b>
                     @else
-                        <small>{{ $isPaid ? 'All paid' : 'Paid' }}</small><b class="is-ok">{{ $inr($paid ?: $total) }}</b>
+                        <small>{{ $isPaid ? __('All paid') : __('Paid') }}</small><b class="is-ok">{{ $inr($paid ?: $total) }}</b>
                     @endif
                 </div>
                 <div class="lbi-meter"><i style="width: {{ $paidPct }}%"></i></div>
                 <dl class="lbi-dl lbi-dl--tight">
-                    <div><dt>Plan total</dt><dd>{{ $inr($total) }}</dd></div>
-                    <div><dt>Paid</dt><dd class="is-ok">{{ $inr($paid) }}</dd></div>
-                    <div><dt>Pending</dt><dd class="{{ $pending > 0 ? 'is-bad' : '' }}">{{ $inr($pending) }}</dd></div>
-                    @if($advance > 0)<div title="Paid more than the bills: used on the next renewal, or refunded when the learner leaves"><dt>Advance</dt><dd class="is-ok">{{ $inr($advance) }} <small>· next renewal</small></dd></div>@endif
-                    @if($orderDues['amount'] > 0)<div title="Tea, snacks, print… ordered and not paid yet (Orders)"><dt>Orders unpaid</dt><dd class="is-bad">{{ $inr($orderDues['amount']) }} <small>· {{ $orderDues['count'] }} {{ \Illuminate\Support\Str::plural('order', $orderDues['count']) }}@if (Route::has('orders.reports') && Gate::allows('has-permission', 'Manage Orders')) · <a href="{{ route('orders.reports', ['range' => '30d']) }}#dues">collect</a>@endif</small></dd></div>@endif
-                    @if(!empty($transaction->due_date) && $pending > 0)<div><dt>Due on</dt><dd>{{ $fmt($transaction->due_date) }}</dd></div>@endif
-                    @if(!empty($transaction->paid_date))<div><dt>Paid on</dt><dd>{{ $fmt($transaction->paid_date) }}</dd></div>@endif
+                    <div><dt>{{ __('Plan total') }}</dt><dd>{{ $inr($total) }}</dd></div>
+                    <div><dt>{{ __('Paid') }}</dt><dd class="is-ok">{{ $inr($paid) }}</dd></div>
+                    <div><dt>{{ __('Pending') }}</dt><dd class="{{ $pending > 0 ? 'is-bad' : '' }}">{{ $inr($pending) }}</dd></div>
+                    @if($advance > 0)<div title="{{ __('Paid more than the bills: used on the next renewal, or refunded when the learner leaves') }}"><dt>{{ __('Advance') }}</dt><dd class="is-ok">{{ $inr($advance) }} <small>· {{ __('next renewal') }}</small></dd></div>@endif
+                    @if($orderDues['amount'] > 0)<div title="{{ __('Tea, snacks, print… ordered and not paid yet (Orders)') }}"><dt>{{ __('Orders unpaid') }}</dt><dd class="is-bad">{{ $inr($orderDues['amount']) }} <small>· {{ trans_choice(':count order|:count orders', $orderDues['count'], ['count' => $orderDues['count']]) }}@if (Route::has('orders.reports') && Gate::allows('has-permission', 'Manage Orders')) · <a href="{{ route('orders.reports', ['range' => '30d']) }}#dues">{{ __('collect') }}</a>@endif</small></dd></div>@endif
+                    @if(!empty($transaction->due_date) && $pending > 0)<div><dt>{{ __('Due on') }}</dt><dd>{{ $fmt($transaction->due_date) }}</dd></div>@endif
+                    @if(!empty($transaction->paid_date))<div><dt>{{ __('Paid on') }}</dt><dd>{{ $fmt($transaction->paid_date) }}</dd></div>@endif
                 </dl>
                 <div class="lbi-pay-acts">
                     @if($pending > 0)
-                        <a href="javascript:void(0)" class="lp-btn settlement-learner" data-id="{{ $c->id }}" data-learnerDetail="{{ $c->learner_detail_id }}"><x-lb-icon name="indian-rupee" />Collect {{ $inr($pending) }}</a>
+                        <a href="javascript:void(0)" class="lp-btn settlement-learner" data-id="{{ $c->id }}" data-learnerDetail="{{ $c->learner_detail_id }}"><x-lb-icon name="indian-rupee" />{{ __('Collect :amount', ['amount' => $inr($pending)]) }}</a>
                     @endif
                     @if(isset($transaction->id) && $paid > 0)
                         <form action="{{ route('learner.receipt.download') }}" method="POST" target="_blank">
@@ -297,11 +297,11 @@
                             <input type="hidden" name="learner_detail_id" value="{{ $c->learner_detail_id }}">
                             <input type="hidden" name="id" value="{{ $transaction->id }}">
                             <input type="hidden" name="type" value="learner">
-                            <button type="submit" class="lp-btn lp-btn--ghost noLoader"><x-lb-icon name="printer" />Receipt</button>
+                            <button type="submit" class="lp-btn lp-btn--ghost noLoader"><x-lb-icon name="printer" />{{ __('Receipt') }}</button>
                         </form>
                     @endif
                     @can('has-permission', 'Learner Transactions')
-                    <a href="{{ route('learners.transactions', $c->id) }}" class="lp-link">All payments<x-lb-icon name="arrow-right" /></a>
+                    <a href="{{ route('learners.transactions', $c->id) }}" class="lp-link">{{ __('All payments') }}<x-lb-icon name="arrow-right" /></a>
                     @endcan
                 </div>
             </section>
@@ -312,7 +312,7 @@
             <section class="lpg-card lbi-log">
                 <div class="lpg-card-h">
                     <span class="lpg-ic is-blue"><x-lb-icon name="activity" /></span>
-                    <div><h2>Activity</h2><p>Bookings, renewals and changes</p></div>
+                    <div><h2>{{ __('Activity') }}</h2><p>{{ __('Bookings, renewals and changes') }}</p></div>
                     <span class="lpg-n">{{ $learnerlog->count() }}</span>
                 </div>
                 <ol class="lbi-log-l">
@@ -328,7 +328,7 @@
                     @endforeach
                 </ol>
                 @if($learnerlog->count() > 8)
-                    <a href="{{ route('activities.all', ['learner_id' => $c->id]) }}" class="lp-link lbi-more">See all {{ $learnerlog->count() }}<x-lb-icon name="arrow-right" /></a>
+                    <a href="{{ route('activities.all', ['learner_id' => $c->id]) }}" class="lp-link lbi-more">{{ __('See all :count', ['count' => $learnerlog->count()]) }}<x-lb-icon name="arrow-right" /></a>
                 @endif
             </section>
             @endif
@@ -341,7 +341,7 @@
         var b = e.target.closest('.lbi-uid[data-copy]');
         if (!b) return;
         var v = b.getAttribute('data-copy');
-        if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () { if (window.lpToast) window.lpToast('Copied ' + v); });
+        if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () { if (window.lpToast) window.lpToast(lpT('Copied :value', {value: v})); });
     });
 </script>
 

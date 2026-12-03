@@ -6,11 +6,11 @@
         @if(!empty($listable))
             <label class="cm-search">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" class="cm-search-input" placeholder="Search" aria-label="Search {{ $heading }}">
+                <input type="search" class="cm-search-input" placeholder="{{ __('Search') }}" aria-label="{{ __('Search :list', ['list' => $heading]) }}">
             </label>
-            <div class="cm-view-switch" role="group" aria-label="Change view">
-                <button type="button" data-cm-view="grid" title="Grid view" aria-label="Grid view"><i class="fa-solid fa-table-cells-large"></i></button>
-                <button type="button" data-cm-view="list" title="List view" aria-label="List view"><i class="fa-solid fa-list"></i></button>
+            <div class="cm-view-switch" role="group" aria-label="{{ __('Change view') }}">
+                <button type="button" data-cm-view="grid" title="{{ __('Grid view') }}" aria-label="{{ __('Grid view') }}"><i class="fa-solid fa-table-cells-large"></i></button>
+                <button type="button" data-cm-view="list" title="{{ __('List view') }}" aria-label="{{ __('List view') }}"><i class="fa-solid fa-list"></i></button>
             </div>
         @endif
         @if(!empty($modal) && !empty($canAdd))

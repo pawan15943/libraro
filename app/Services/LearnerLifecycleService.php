@@ -24,7 +24,7 @@ class LearnerLifecycleService
     public function transactionDashboard(int $learnerId): array
     {
         if (! $this->learnerBelongsToCurrentContext($learnerId)) {
-            throw new Exception('Learner not found.');
+            throw new Exception(__('Learner not found.'));
         }
 
         $learner = Learner::withTrashed()->findOrFail($learnerId);
@@ -184,7 +184,7 @@ class LearnerLifecycleService
             $totalAmount = (float) ($transaction->total_amount ?? 0);
 
             if ($paidAmount > $totalAmount) {
-                throw new Exception('Paid amount cannot be greater than total amount.');
+                throw new Exception(__('Paid amount cannot be greater than total amount.'));
             }
 
             $oldPaidAmount = (float) ($transaction->paid_amount ?? 0);
@@ -373,7 +373,7 @@ class LearnerLifecycleService
             $oldValues = $activity->only(['id', 'amount', 'date', 'payment_mode', 'payment_type', 'dr_cr']);
 
             if (! $transactionId) {
-                throw new Exception('No activity found for this transaction.');
+                throw new Exception(__('No activity found for this transaction.'));
             }
 
             $activityCount = LearnerTransactionActivity::withoutGlobalScopes()
@@ -384,11 +384,11 @@ class LearnerLifecycleService
 
             // advance entries (docs/LEARNER_ADVANCE.md) moved money between bills: undoing one alone would break the totals
             if (LearnerAdvanceService::isAdvanceRow($activity)) {
-                throw new Exception('This advance entry cannot be deleted on its own. Delete the transaction instead.');
+                throw new Exception(__('This advance entry cannot be deleted on its own. Delete the transaction instead.'));
             }
 
             if ($activityCount <= 1 || in_array($paymentType, ['SEAT ASSIGNMENT', 'RENEW','REACTIVE'], true)) {
-                throw new Exception('Cannot delete the only activity for this transaction. Delete the transaction instead.');
+                throw new Exception(__('Cannot delete the only activity for this transaction. Delete the transaction instead.'));
             }
 
             $this->reverseActivityAmount($activity);
@@ -417,7 +417,7 @@ class LearnerLifecycleService
             ->first();
 
         if (! $transaction) {
-            throw new Exception('Transaction not found.');
+            throw new Exception(__('Transaction not found.'));
         }
 
         return $transaction;
@@ -432,7 +432,7 @@ class LearnerLifecycleService
             ->first();
 
         if (! $activity) {
-            throw new Exception('Transaction activity not found.');
+            throw new Exception(__('Transaction activity not found.'));
         }
        
         return $activity;
@@ -451,7 +451,7 @@ class LearnerLifecycleService
             ->first();
 
         if (! $activity) {
-            throw new Exception('No activity found for this transaction.');
+            throw new Exception(__('No activity found for this transaction.'));
         }
 
         if (array_key_exists('paid_amount', $data)) {
@@ -1266,7 +1266,7 @@ class LearnerLifecycleService
             'permanent_delete' => $this->permanentDelete($learnerId, (bool) ($options['with_revenue'] ?? true)),
             'freeze' => $this->freezeOrUnfreeze($learnerId, true, $options['learner_detail_id'] ?? null),
             'unfreeze' => $this->freezeOrUnfreeze($learnerId, false, $options['learner_detail_id'] ?? null),
-            default => ['ok' => false, 'message' => 'Invalid operation.'],
+            default => ['ok' => false, 'message' => __('Invalid operation.')],
         };
     }
 
@@ -1286,19 +1286,19 @@ class LearnerLifecycleService
                     ->first();
 
             if (! $learnerDetail) {
-                return ['ok' => false, 'message' => 'Learner detail not found.'];
+                return ['ok' => false, 'message' => __('Learner detail not found.')];
             }
 
             if ((int) $learnerDetail->learner_id !== $learnerId) {
-                return ['ok' => false, 'message' => 'Learner detail does not match learner.'];
+                return ['ok' => false, 'message' => __('Learner detail does not match learner.')];
             }
 
             if (! $this->learnerBelongsToCurrentContext($learnerId)) {
-                return ['ok' => false, 'message' => 'Learner not found.'];
+                return ['ok' => false, 'message' => __('Learner not found.')];
             }
 
             if ($learnerDetail->plan_end_date && $learnerDetail->plan_end_date < now()->toDateString()) {
-                return ['ok' => false, 'message' => 'Cannot restore learner. Plan has expired.'];
+                return ['ok' => false, 'message' => __('Cannot restore learner. Plan has expired.')];
             }
 
             DB::transaction(function () use ($learnerDetail) {
@@ -1366,7 +1366,7 @@ class LearnerLifecycleService
                 }
             });
 
-            return ['ok' => true, 'message' => 'Learner, learner details, and transactions restored successfully.'];
+            return ['ok' => true, 'message' => __('Learner, learner details, and transactions restored successfully.')];
         } catch (Exception $e) {
             return ['ok' => false, 'message' => $e->getMessage()];
         }
@@ -1381,7 +1381,7 @@ class LearnerLifecycleService
     {
         try {
             if (! $this->learnerBelongsToCurrentContext($learnerId)) {
-                return ['ok' => false, 'message' => 'Learner not found.'];
+                return ['ok' => false, 'message' => __('Learner not found.')];
             }
 
             $lastTrashedDetail = LearnerDetail::where('learner_id', $learnerId)
@@ -1413,11 +1413,11 @@ class LearnerLifecycleService
                     $customer->forceDelete();
                 });
 
-                return ['ok' => true, 'message' => 'Learner and all related data permanently removed.'];
+                return ['ok' => true, 'message' => __('Learner and all related data permanently removed.')];
             }else{
                  return [
                     'ok' => false,
-                    'message' => 'Permanent delete is allowed only for soft-deleted or closed learners.',
+                    'message' => __('Permanent delete is allowed only for soft-deleted or closed learners.'),
                 ];
             }
         } catch (Exception $e) {
@@ -1433,7 +1433,7 @@ class LearnerLifecycleService
     public function freezeOrUnfreeze(int $learnerId, bool $freeze, ?int $learnerDetailId = null): array
     {
         if (! $this->learnerBelongsToCurrentContext($learnerId)) {
-            return ['ok' => false, 'message' => 'Learner not found.'];
+            return ['ok' => false, 'message' => __('Learner not found.')];
         }
 
         $detail = $learnerDetailId !== null
@@ -1441,22 +1441,22 @@ class LearnerLifecycleService
             : $this->latestActiveLearnerDetail($learnerId);
 
         if (! $detail) {
-            return ['ok' => false, 'message' => 'No active learner detail found.'];
+            return ['ok' => false, 'message' => __('No active learner detail found.')];
         }
 
         if ((int) $detail->status === 0) {
             $notStarted = ! empty($detail->plan_start_date) && Carbon::parse($detail->plan_start_date)->startOfDay()->gt(Carbon::today());
 
-            return ['ok' => false, 'message' => $notStarted ? "This plan hasn't started yet, so it can't be frozen." : 'Plan Expired'];
+            return ['ok' => false, 'message' => $notStarted ? __("This plan hasn't started yet, so it can't be frozen.") : __('Plan Expired')];
         }
 
         if ($freeze) {
             // freezing again would restart the count from today and lose the days already frozen
             if (! empty($detail->freeze_start_date) || (int) Learner::where('id', $detail->learner_id)->value('frozen_status') === 1) {
-                return ['ok' => false, 'message' => 'This plan is already frozen.'];
+                return ['ok' => false, 'message' => __('This plan is already frozen.')];
             }
             if (!empty($detail->plan_end_date) && Carbon::parse($detail->plan_end_date)->startOfDay()->lt(Carbon::today())) {
-                return ['ok' => false, 'message' => 'Freeze plan is only allowed for active plans, not during extension period.'];
+                return ['ok' => false, 'message' => __('Freeze plan is only allowed for active plans, not during extension period.')];
             }
             $detail->freeze_start_date = now();
             $detail->save();
@@ -1472,7 +1472,7 @@ class LearnerLifecycleService
                 'Plan frozen'
             );
 
-            return ['ok' => true, 'message' => 'Plan frozen successfully!'];
+            return ['ok' => true, 'message' => __('Plan frozen successfully!')];
         }
 
         if (empty($detail->freeze_start_date)) {
@@ -1480,10 +1480,10 @@ class LearnerLifecycleService
             if ((int) Learner::where('id', $detail->learner_id)->value('frozen_status') === 1) {
                 Learner::where('id', $detail->learner_id)->update(['frozen_status' => 2]);
 
-                return ['ok' => true, 'message' => 'Plan unfrozen successfully.'];
+                return ['ok' => true, 'message' => __('Plan unfrozen successfully.')];
             }
 
-            return ['ok' => false, 'message' => 'Plan is not frozen.'];
+            return ['ok' => false, 'message' => __('Plan is not frozen.')];
         }
 
         $freezeStart = Carbon::parse($detail->freeze_start_date);
@@ -1575,7 +1575,7 @@ class LearnerLifecycleService
         $transactionScope = $validated['transaction'] ?? 'all';
 
         if (! $this->learnerBelongsToCurrentContext($learnerId)) {
-            return ['ok' => false, 'message' => 'Learner not found.'];
+            return ['ok' => false, 'message' => __('Learner not found.')];
         }
 
         try {
@@ -1607,7 +1607,7 @@ class LearnerLifecycleService
                 $detail = $openDetails->first(fn ($d) => ! $d->plan_start_date || $d->plan_start_date <= $today) ?? $openDetails->first();
 
                 if (! $detail) {
-                    return ['ok' => false, 'message' => 'No active learner detail found.'];
+                    return ['ok' => false, 'message' => __('No active learner detail found.')];
                 }
 
                 // if ((int) $detail->status === 0) {
@@ -1706,8 +1706,8 @@ class LearnerLifecycleService
                 return [
                     'ok' => true,
                     'message' => $operation === 'delete'
-                        ? 'Learner deleted successfully.'
-                        : 'Learner closed successfully.',
+                        ? __('Learner deleted successfully.')
+                        : __('Learner closed successfully.'),
                    
                 ];
             });
@@ -1723,7 +1723,7 @@ class LearnerLifecycleService
             ->get();
 
         if ($txList->isEmpty()) {
-            throw new Exception("No transactions found");
+            throw new Exception(__('No transactions found'));
         }
 
         $pending = $txList->sum('pending_amount');
@@ -1731,9 +1731,9 @@ class LearnerLifecycleService
         $netAmount = $pending - $extra;
 
         if ($netAmount > 0) {
-            throw new Exception("This member has a pending amount({$netAmount}). Please settle it before {$operation}");
+            throw new Exception(__('This member has a pending amount(:amount). Please settle it before :action', ['amount' => $netAmount, 'action' => $operation]));
         } elseif ($netAmount < 0) {
-            throw new Exception("This member has an extra amount(".abs($netAmount)."). Please settle it before {$operation}");
+            throw new Exception(__('This member has an extra amount(:amount). Please settle it before :action', ['amount' => abs($netAmount), 'action' => $operation]));
         }
     }
 
@@ -1744,7 +1744,7 @@ class LearnerLifecycleService
             ->get();
 
         if ($txList->isEmpty()) {
-            throw new Exception("No transactions found");
+            throw new Exception(__('No transactions found'));
         }
 
         $refundAmount = (float) $data['refund_amount'];
@@ -1760,7 +1760,7 @@ class LearnerLifecycleService
                 $txList = $forDetails;
                 $refundable = (float) $forDetails->sum(fn ($t) => (float) $t->paid_amount + (float) $t->miscellaneous + (float) $t->token_money);
                 if ($refundAmount > $refundable) {
-                    throw new Exception('Refund amount cannot exceed the amount paid for this plan (₹' . rtrim(rtrim(number_format($refundable, 2, '.', ''), '0'), '.') . ').');
+                    throw new Exception(__('Refund amount cannot exceed the amount paid for this plan (₹:amount).', ['amount' => rtrim(rtrim(number_format($refundable, 2, '.', ''), '0'), '.')]));
                 }
             }
         }
@@ -1771,11 +1771,11 @@ class LearnerLifecycleService
             ->first();
 
         if (! $lastTransaction) {
-            throw new Exception("No transactions found");
+            throw new Exception(__('No transactions found'));
         }
 
         if (! isset($refundable) && $refundAmount > (float) ($lastTransaction->paid_amount + $lastTransaction->miscellaneous + $lastTransaction->token_money)) {
-            throw new Exception("Refund amount cannot exceed last transaction paid amount");
+            throw new Exception(__('Refund amount cannot exceed last transaction paid amount'));
         }
 
         $remainingRefund = $refundAmount;
@@ -1814,7 +1814,7 @@ class LearnerLifecycleService
             ->get();
 
         if ($transactions->isEmpty()) {
-            throw new Exception("No transactions found");
+            throw new Exception(__('No transactions found'));
         }
 
         foreach ($transactions as $transaction) {
@@ -1863,7 +1863,7 @@ class LearnerLifecycleService
         if (!$transaction) {
             return [
                 'status' => false,
-                'message' => 'Learner transaction record not found.'
+                'message' => __('Learner transaction record not found.')
             ];
         }
 
@@ -1923,8 +1923,8 @@ class LearnerLifecycleService
             'status' => true,
             'payment_type' => $payment_type,
             'message' => $payment_type === 'REFUND'
-                ? 'Refund Processed Successfully.'
-                : 'Payment successfully recorded.'
+                ? __('Refund Processed Successfully.')
+                : __('Payment successfully recorded.')
         ];
     }
 

@@ -40,9 +40,9 @@
     $currentMode = old('payment_mode', strtoupper((string) ($transaction['payment_mode'] ?? '')));
     $modeId = in_array($currentMode, ['OFFLINE', '2'], true) ? '2' : (in_array($currentMode, ['PAYLATER', 'PAY LATER', '3'], true) ? '3' : '1');
     $modes = [
-        '1' => ['Online', 'smartphone'],
-        '2' => ['Offline', 'banknote'],
-        '3' => ['Pay later', 'clock'],
+        '1' => [__('Online'), 'smartphone'],
+        '2' => [__('Offline'), 'banknote'],
+        '3' => [__('Pay later'), 'clock'],
     ];
 @endphp
 
@@ -54,10 +54,10 @@
         <header class="lsw-head">
             <span class="lsw-head-ic"><x-lb-icon name="square-pen" /></span>
             <div class="lsw-head-t">
-                <span class="lsw-kicker">Edit transaction</span>
-                <h2>{{ ucwords(strtolower($transaction['transaction_type'] ?? 'Transaction')) }}</h2>
+                <span class="lsw-kicker">{{ __('Edit transaction') }}</span>
+                <h2>{{ __(ucwords(strtolower($transaction['transaction_type'] ?? 'Transaction'))) }}</h2>
             </div>
-            <a href="{{ $teBack }}" class="lsw-close" title="Close" aria-label="Close"><x-lb-icon name="x" /></a>
+            <a href="{{ $teBack }}" class="lsw-close" title="{{ __('Close') }}" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></a>
         </header>
 
         <div class="lsw-body">
@@ -75,15 +75,15 @@
                     'plan_name' => $transaction['plan_name'] ?? ($transaction['plan'] ?? null),
                     'plan_type_name' => $transaction['plan_type_name'] ?? null,
                 ],
-                'mcChips' => [['receipt', 'Txn #' . ($transaction['transaction_ref'] ?: $transaction['id'])]],
+                'mcChips' => [['receipt', __('Txn') . ' #' . ($transaction['transaction_ref'] ?: $transaction['id'])]],
             ])
 
             {{-- Fixed bill (read only) --}}
-            <section class="ltxe-bill" aria-label="Bill">
-                <div><span>Plan price</span><b>{{ $inr($transaction['plan_price'] ?? 0) }}</b></div>
-                <div><span>Locker</span><b>{{ $inr($transaction['locker_amount'] ?? 0) }}</b></div>
-                <div><span>Discount</span><b>− {{ $inr($transaction['discount_amount'] ?? 0) }}</b></div>
-                <div class="is-total"><span>Total</span><b>{{ $inr($transaction['total_amount'] ?? 0) }}</b></div>
+            <section class="ltxe-bill" aria-label="{{ __('Bill') }}">
+                <div><span>{{ __('Plan price') }}</span><b>{{ $inr($transaction['plan_price'] ?? 0) }}</b></div>
+                <div><span>{{ __('Locker') }}</span><b>{{ $inr($transaction['locker_amount'] ?? 0) }}</b></div>
+                <div><span>{{ __('Discount') }}</span><b>− {{ $inr($transaction['discount_amount'] ?? 0) }}</b></div>
+                <div class="is-total"><span>{{ __('Total') }}</span><b>{{ $inr($transaction['total_amount'] ?? 0) }}</b></div>
             </section>
 
             {{-- Paid amount --}}
@@ -91,8 +91,8 @@
                 <div class="lef-sec-h">
                     <span class="lef-sec-ic is-green"><x-lb-icon name="indian-rupee" /></span>
                     <div>
-                        <h4>Amount paid</h4>
-                        <p>Pending or extra updates as you type.</p>
+                        <h4>{{ __('Amount paid') }}</h4>
+                        <p>{{ __('Pending or extra updates as you type.') }}</p>
                     </div>
                 </div>
 
@@ -104,15 +104,15 @@
                            data-current-pending="{{ $transaction['pending_amount'] ?? 0 }}"
                            data-total="{{ $transaction['total_amount'] ?? 0 }}"
                            aria-describedby="ltxeBal">
-                    <button type="button" class="ltxe-full" id="ltxeFull" data-full="{{ $fmt($transaction['total_amount'] ?? 0) }}">Full {{ $inr($transaction['total_amount'] ?? 0) }}</button>
+                    <button type="button" class="ltxe-full" id="ltxeFull" data-full="{{ $fmt($transaction['total_amount'] ?? 0) }}">{{ __('Full :amount', ['amount' => $inr($transaction['total_amount'] ?? 0)]) }}</button>
                 </label>
                 @error('paid_amount') <p class="lef-err">{{ $message }}</p> @enderror
-                <p class="lef-err" id="ltxeOver" hidden>Paid amount can’t be more than the total of {{ $inr($transaction['total_amount'] ?? 0) }}.</p>
+                <p class="lef-err" id="ltxeOver" hidden>{{ __('Paid amount can’t be more than the total of :amount.', ['amount' => $inr($transaction['total_amount'] ?? 0)]) }}</p>
 
                 <div class="ltxe-bal" id="ltxeBal" data-state="{{ (float) ($transaction['pending_amount'] ?? 0) > 0 ? 'pending' : 'clear' }}" aria-live="polite">
                     <div class="ltxe-meter"><i id="ltxeMeter"></i></div>
                     <div class="ltxe-bal-row">
-                        <span id="ltxeBalLabel">{{ (float) ($transaction['pending_amount'] ?? 0) > 0 ? 'Pending' : 'Fully paid' }}</span>
+                        <span id="ltxeBalLabel">{{ (float) ($transaction['pending_amount'] ?? 0) > 0 ? __('Pending') : __('Fully paid') }}</span>
                         <b id="ltxeBalVal">{{ $inr($transaction['pending_amount'] ?? 0) }}</b>
                     </div>
                 </div>
@@ -123,14 +123,14 @@
                 <div class="lef-sec-h">
                     <span class="lef-sec-ic is-blue"><x-lb-icon name="credit-card" /></span>
                     <div>
-                        <h4>Payment details</h4>
-                        <p>How and when it was paid.</p>
+                        <h4>{{ __('Payment details') }}</h4>
+                        <p>{{ __('How and when it was paid.') }}</p>
                     </div>
                 </div>
 
                 <div class="lef-f">
-                    <label>Payment mode <i>*</i></label>
-                    <div class="ltxe-seg" role="radiogroup" aria-label="Payment mode">
+                    <label>{{ __('Payment mode') }} <i>*</i></label>
+                    <div class="ltxe-seg" role="radiogroup" aria-label="{{ __('Payment mode') }}">
                         @foreach($modes as $id => [$label, $icon])
                             <label class="ltxe-seg-o">
                                 <input type="radio" name="payment_mode" value="{{ $id }}" @checked($modeId === (string) $id)>
@@ -139,17 +139,17 @@
                         @endforeach
                     </div>
                     @error('payment_mode') <p class="lef-err">{{ $message }}</p> @enderror
-                    <p class="lef-hint is-warn" id="ltxeLaterHint" @if($modeId !== '3') hidden @endif>Pay later sets the paid amount to ₹0 and moves the full amount to pending.</p>
+                    <p class="lef-hint is-warn" id="ltxeLaterHint" @if($modeId !== '3') hidden @endif>{{ __('Pay later sets the paid amount to ₹0 and moves the full amount to pending.') }}</p>
                 </div>
 
                 <div class="lef-grid ltxe-dates">
                     <div class="lef-f">
-                        <label for="txn_paid_date">Payment date <i>*</i></label>
+                        <label for="txn_paid_date">{{ __('Payment date') }} <i>*</i></label>
                         <div class="lef-in"><x-lb-icon name="calendar-check" /><input type="date" name="paid_date" id="txn_paid_date" class="@error('paid_date') is-invalid @enderror" value="{{ old('paid_date', $dateInput($transaction['paid_date'] ?? '')) }}"></div>
                         @error('paid_date') <p class="lef-err">{{ $message }}</p> @enderror
                     </div>
                     <div class="lef-f" id="ltxeDueWrap">
-                        <label for="txn_due_date">Due date <span>For the pending amount</span></label>
+                        <label for="txn_due_date">{{ __('Due date') }} <span>{{ __('For the pending amount') }}</span></label>
                         <div class="lef-in"><x-lb-icon name="calendar-clock" /><input type="date" name="due_date" id="txn_due_date" class="@error('due_date') is-invalid @enderror" value="{{ old('due_date', $dateInput($transaction['due_date'] ?? '')) }}"></div>
                         @error('due_date') <p class="lef-err">{{ $message }}</p> @enderror
                     </div>
@@ -157,17 +157,17 @@
             </section>
 
             @if(!empty($transaction['updated_by_name']) || !empty($transaction['updated_date']))
-                <p class="ltxe-meta"><x-lb-icon name="info" />Last changed {{ $dateFmt($transaction['updated_date'] ?? null) }} by {{ $transaction['updated_by_name'] ?: ($transaction['added_by_name'] ?? 'Admin') }}</p>
+                <p class="ltxe-meta"><x-lb-icon name="info" />{{ __('Last changed :date by :person', ['date' => $dateFmt($transaction['updated_date'] ?? null), 'person' => $transaction['updated_by_name'] ?: ($transaction['added_by_name'] ?? __('Admin'))]) }}</p>
             @endif
         </div>
 
         <footer class="lsw-foot">
             <div class="lsw-fee">
-                <span>Paid now</span>
+                <span>{{ __('Paid now') }}</span>
                 <strong id="ltxeFootPaid">{{ $inr(old('paid_amount', $transaction['total_paid_amount'] ?? 0)) }}</strong>
             </div>
-            <a href="{{ $teBack }}" class="lsw-btn-ghost">Cancel</a>
-            <button type="submit" class="lsw-btn-primary" id="ltxeSave"><x-lb-icon name="check" /><span>Save changes</span></button>
+            <a href="{{ $teBack }}" class="lsw-btn-ghost">{{ __('Cancel') }}</a>
+            <button type="submit" class="lsw-btn-primary" id="ltxeSave"><x-lb-icon name="check" /><span>{{ __('Save changes') }}</span></button>
         </footer>
     </form>
 </div>
@@ -213,7 +213,7 @@
             if (laterHint) laterHint.hidden = !isLater;
 
             bal.dataset.state = raw > 0 ? 'pending' : (raw < 0 ? 'extra' : 'clear');
-            balLabel.textContent = raw > 0 ? 'Pending' : (raw < 0 ? 'Extra paid' : 'Fully paid');
+            balLabel.textContent = raw > 0 ? lpT('Pending') : (raw < 0 ? lpT('Extra paid') : lpT('Fully paid'));
             balVal.textContent = inr(Math.abs(raw));
             meter.style.width = (total > 0 ? Math.max(0, Math.min(100, newPaid / total * 100)) : 0) + '%';
             footPaid.textContent = inr(newPaid);

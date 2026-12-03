@@ -15,16 +15,16 @@
 <div class="lpg lrq">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <p>What learners asked for from their portal. Make the change with the usual screens (renew, swap seat …), then mark it done here — the learner sees your answer.</p>
+            <p>{{ __('What learners asked for from their portal. Make the change with the usual screens (renew, swap seat …), then mark it done here — the learner sees your answer.') }}</p>
         </div>
     </header>
 
     @if ($errors->any())<div class="lef-alert" role="alert">{{ $errors->first() }}</div>@endif
 
-    <nav class="lrq-tabs" aria-label="Requests">
+    <nav class="lrq-tabs" aria-label="{{ __('Requests') }}">
         @foreach ($tabs as $k => $label)
             <a href="{{ route('learner.requests.index', ['tab' => $k]) }}" class="{{ $tab === $k ? 'is-on' : '' }}" @if ($tab === $k) aria-current="page" @endif>
-                {{ $label }}@if ($k === 'pending' && $waiting)<em>{{ $waiting }}</em>@endif
+                {{ __($label) }}@if ($k === 'pending' && $waiting)<em>{{ $waiting }}</em>@endif
             </a>
         @endforeach
     </nav>
@@ -32,8 +32,8 @@
     @if ($rows->isEmpty())
         <div class="lrq-empty">
             <span><x-lb-icon name="inbox" /></span>
-            <b>{{ $tab === 'pending' ? 'No requests waiting' : 'No requests yet' }}</b>
-            <p>When a learner asks to renew, change plan or seat from their portal, it shows here.</p>
+            <b>{{ $tab === 'pending' ? __('No requests waiting') : __('No requests yet') }}</b>
+            <p>{{ __('When a learner asks to renew, change plan or seat from their portal, it shows here.') }}</p>
         </div>
     @else
         <div class="lrq-list">
@@ -47,32 +47,32 @@
                     <div class="lrq-top">
                         <span class="lrq-ic"><x-lb-icon :name="$icons[$r->request_name] ?? 'send'" /></span>
                         <div class="lrq-t">
-                            <b>{{ $types[$r->request_name] ?? $r->request_name }}</b>
+                            <b>{{ __($types[$r->request_name] ?? $r->request_name) }}</b>
                             <small>
                                 <a href="{{ route('learners.show', $r->learner_id) }}">{{ $r->learner_name }}</a>
                                 @if ($r->learner_no) · {{ $r->learner_no }}@endif
-                                @if ($r->seat_no) · Seat {{ $r->seat_no }}@endif
+                                @if ($r->seat_no) · {{ __('Seat :number', ['number' => $r->seat_no]) }}@endif
                                 · {{ $when->format('j M') }} ({{ $when->diffForHumans() }})
                             </small>
                         </div>
-                        <span class="lpg-tag {{ $tone }}">{{ $state === 0 ? 'Waiting' : ($state === 1 ? 'Done' : 'Not possible') }}</span>
+                        <span class="lpg-tag {{ $tone }}">{{ $state === 0 ? __('Waiting') : ($state === 1 ? __('Done') : __('Not possible')) }}</span>
                     </div>
 
                     @if ($r->description)<p class="lrq-msg">“{{ $r->description }}”</p>@endif
 
                     @if ($state === 0)
                         <form method="POST" action="{{ route('learner.requests.update', $r->id) }}" class="lrq-form">@csrf
-                            <div class="lef-in"><x-lb-icon name="message-square" /><input type="text" name="reply" maxlength="1000" placeholder="Reply to the learner (needed for “Not possible”)" aria-label="Reply to {{ $r->learner_name }}"></div>
+                            <div class="lef-in"><x-lb-icon name="message-square" /><input type="text" name="reply" maxlength="1000" placeholder="{{ __('Reply to the learner (needed for “Not possible”)') }}" aria-label="{{ __('Reply to :name', ['name' => $r->learner_name]) }}"></div>
                             <div class="lrq-btns">
-                                <a href="{{ route('learners.show', $r->learner_id) }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="user-round" />Open learner</a>
-                                <button class="lp-btn lp-btn--ghost lrq-no" name="decision" value="reject"><x-lb-icon name="circle-x" />Not possible</button>
-                                <button class="lp-btn lrq-yes" name="decision" value="done"><x-lb-icon name="check" />Mark done</button>
+                                <a href="{{ route('learners.show', $r->learner_id) }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="user-round" />{{ __('Open learner') }}</a>
+                                <button class="lp-btn lp-btn--ghost lrq-no" name="decision" value="reject"><x-lb-icon name="circle-x" />{{ __('Not possible') }}</button>
+                                <button class="lp-btn lrq-yes" name="decision" value="done"><x-lb-icon name="check" />{{ __('Mark done') }}</button>
                             </div>
                         </form>
                     @else
                         <p class="lrq-ans {{ $tone }}">
                             <x-lb-icon :name="$state === 1 ? 'circle-check' : 'circle-x'" />
-                            <span>{{ $r->reply ?: ($state === 1 ? 'Done.' : 'Not possible.') }}@if ($r->handled_at)<small> · {{ \Carbon\Carbon::parse($r->handled_at)->format('j M, g:i A') }}</small>@endif</span>
+                            <span>{{ $r->reply ?: ($state === 1 ? __('Done.') : __('Not possible.')) }}@if ($r->handled_at)<small> · {{ \Carbon\Carbon::parse($r->handled_at)->format('j M, g:i A') }}</small>@endif</span>
                         </p>
                     @endif
                 </article>

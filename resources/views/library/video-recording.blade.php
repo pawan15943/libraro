@@ -11,9 +11,9 @@
 <div class="lpg">
     <header class="lpg-head">
         <div class="lpg-head-t">
-            <div class="lpg-crumb"><a href="{{ route('library.home') }}">Dashboard</a><x-lb-icon name="chevron-right" /><span>Video tutorials</span></div>
-            <h1>Learn Libraro</h1>
-            <p>Short videos that walk you through booking seats, collecting fees, attendance and more.</p>
+            <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Video tutorials') }}</span></div>
+            <h1>{{ __('Learn Libraro') }}</h1>
+            <p>{{ __('Short videos that walk you through booking seats, collecting fees, attendance and more.') }}</p>
         </div>
     </header>
 
@@ -21,13 +21,13 @@
         <div class="lpg-tools">
             <label class="lpg-search">
                 <x-lb-icon name="search" />
-                <input type="search" id="videoSearchInput" placeholder="Search {{ count($video_list) }} tutorials" autocomplete="off">
+                <input type="search" id="videoSearchInput" placeholder="{{ __('Search :count tutorials', ['count' => count($video_list)]) }}" autocomplete="off">
             </label>
         </div>
 
         <div class="lvt-grid" id="videoCardsGrid">
             @foreach($video_list as $video)
-                @php $vTitle = $video->video_titel ?: 'Untitled tutorial'; @endphp
+                @php $vTitle = $video->video_titel ?: __('Untitled tutorial'); @endphp
                 <article class="lvt-card video-card-item" data-title="{{ strtolower($vTitle) }}">
                     <div class="lvt-media">
                         <span class="lvt-no"><x-lb-icon name="circle-play" />{{ $loop->iteration }}</span>
@@ -36,12 +36,12 @@
                                 <source src="{{ asset('public/uploade/' . $video->video) }}" type="video/mp4">
                             </video>
                         @else
-                            <div class="lvt-none"><x-lb-icon name="video" />Video not available</div>
+                            <div class="lvt-none"><x-lb-icon name="video" />{{ __('Video not available') }}</div>
                         @endif
                     </div>
                     <div class="lvt-body">
                         <h2 title="{{ $vTitle }}">{{ $vTitle }}</h2>
-                        <div class="lvt-meta"><x-lb-icon name="graduation-cap" />Step-by-step guide @if(!empty($video->created_at))· {{ \Carbon\Carbon::parse($video->created_at)->format('M Y') }}@endif</div>
+                        <div class="lvt-meta"><x-lb-icon name="graduation-cap" />{{ __('Step-by-step guide') }} @if(!empty($video->created_at))· {{ \Carbon\Carbon::parse($video->created_at)->format('M Y') }}@endif</div>
                     </div>
                 </article>
             @endforeach
@@ -49,14 +49,14 @@
 
         <div class="lpg-empty" id="noSearchResults" hidden style="margin-top:14px">
             <span><x-lb-icon name="search" /></span>
-            <b>No tutorials match</b>
-            <p>Try a simpler word, like “renew”, “attendance” or “payment”.</p>
+            <b>{{ __('No tutorials match') }}</b>
+            <p>{{ __('Try a simpler word, like “renew”, “attendance” or “payment”.') }}</p>
         </div>
     @else
         <div class="lpg-empty">
             <span><x-lb-icon name="video" /></span>
-            <b>No tutorials yet</b>
-            <p>Feature walkthroughs will appear here as soon as they’re published.</p>
+            <b>{{ __('No tutorials yet') }}</b>
+            <p>{{ __('Feature walkthroughs will appear here as soon as they’re published.') }}</p>
         </div>
     @endif
 </div>

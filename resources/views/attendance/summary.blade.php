@@ -13,7 +13,7 @@
     $atPct = fn ($n) => $atMarked > 0 ? round($n / $atMarked * 100, 2) : 0;
     $atHours = fn ($h) => $h !== null ? rtrim(rtrim(number_format($h, 1), '0'), '.') . 'h' : '';
     $atMonthUrl = fn ($m) => route('attendance.summary', $learnerId) . '?year=' . $m->year . '&month=' . $m->month;
-    $atStatusLabel = ['full' => 'Present', 'half' => 'Half day', 'absent' => 'Absent'];
+    $atStatusLabel = ['full' => __('Present'), 'half' => __('Half day'), 'absent' => __('Absent')];
 @endphp
 
 <div class="lat" id="latRoot">
@@ -21,8 +21,8 @@
     {{-- Member --}}
     <header class="lat-head">
         <div class="lat-head-top">
-            <a href="{{ route('learners') }}" class="lat-back" title="All learners" aria-label="All learners"><x-lb-icon name="arrow-left" /></a>
-            <div class="lat-crumb">Members<x-lb-icon name="chevron-right" /><span>Attendance</span></div>
+            <a href="{{ route('learners') }}" class="lat-back" title="{{ __('All learners') }}" aria-label="{{ __('All learners') }}"><x-lb-icon name="arrow-left" /></a>
+            <div class="lat-crumb">{{ __('Members') }}<x-lb-icon name="chevron-right" /><span>{{ __('Attendance') }}</span></div>
         </div>
         {{-- same member card as the operation / transaction pages (status strip, seat, plan, shift, end date) --}}
         @include('learner.partials.member-card', ['mcLearner' => $learnerModel, 'mcDetail' => $activeDetail ?? $learnerModel])
@@ -35,13 +35,13 @@
             <section class="lat-card lat-cal">
                 <div class="lat-cal-nav">
                     @if($canGoPrev)
-                        <a class="lat-nav" href="{{ $atMonthUrl($prevMonth) }}" title="Previous month" aria-label="Previous month"><x-lb-icon name="chevron-left" /></a>
+                        <a class="lat-nav" href="{{ $atMonthUrl($prevMonth) }}" title="{{ __('Previous month') }}" aria-label="{{ __('Previous month') }}"><x-lb-icon name="chevron-left" /></a>
                     @else
                         <span class="lat-nav is-off" aria-hidden="true"><x-lb-icon name="chevron-left" /></span>
                     @endif
                     <h2>{{ $displayMonth->format('F Y') }}</h2>
                     @if($canGoNext)
-                        <a class="lat-nav" href="{{ $atMonthUrl($nextMonth) }}" title="Next month" aria-label="Next month"><x-lb-icon name="chevron-right" /></a>
+                        <a class="lat-nav" href="{{ $atMonthUrl($nextMonth) }}" title="{{ __('Next month') }}" aria-label="{{ __('Next month') }}"><x-lb-icon name="chevron-right" /></a>
                     @else
                         <span class="lat-nav is-off" aria-hidden="true"><x-lb-icon name="chevron-right" /></span>
                     @endif
@@ -49,15 +49,15 @@
 
                 <div class="lat-rate">
                     <div class="lat-rate-t">
-                        <span>Attendance rate</span>
+                        <span>{{ __('Attendance rate') }}</span>
                         <b>{{ $atRate }}<small>%</small></b>
                     </div>
                     <div class="lat-rate-hrs">
-                        <span>Study time</span>
-                        <b>{{ $totalHoursLabel }}<small> hrs</small></b>
+                        <span>{{ __('Study time') }}</span>
+                        <b>{{ $totalHoursLabel }}<small> {{ __('hrs') }}</small></b>
                     </div>
                 </div>
-                <div class="lat-bar" role="img" aria-label="{{ $presentCount }} present, {{ $halfCount }} half days, {{ $absentCount }} absent">
+                <div class="lat-bar" role="img" aria-label="{{ __(':p present, :h half days, :a absent', ['p' => $presentCount, 'h' => $halfCount, 'a' => $absentCount]) }}">
                     @if($atMarked > 0)
                         <i class="is-full" style="width: {{ $atPct($presentCount) }}%"></i>
                         <i class="is-half" style="width: {{ $atPct($halfCount) }}%"></i>
@@ -65,9 +65,9 @@
                     @endif
                 </div>
                 <div class="lat-counts">
-                    <span><i class="lat-dot is-full"></i>Present<b>{{ $presentCount }}</b></span>
-                    <span><i class="lat-dot is-half"></i>Half day<b>{{ $halfCount }}</b></span>
-                    <span><i class="lat-dot is-absent"></i>Absent<b>{{ $absentCount }}</b></span>
+                    <span><i class="lat-dot is-full"></i>{{ __('Present') }}<b>{{ $presentCount }}</b></span>
+                    <span><i class="lat-dot is-half"></i>{{ __('Half day') }}<b>{{ $halfCount }}</b></span>
+                    <span><i class="lat-dot is-absent"></i>{{ __('Absent') }}<b>{{ $absentCount }}</b></span>
                 </div>
 
                 <div class="lat-week" aria-hidden="true">
@@ -83,22 +83,22 @@
                             <button type="button" class="lat-day is-{{ $cell['status'] }} {{ $cell['date'] === $today ? 'is-today' : '' }}"
                                     data-date="{{ $cell['date'] }}"
                                     aria-pressed="false"
-                                    aria-label="{{ \Carbon\Carbon::parse($cell['date'])->format('d M Y') }}, {{ $atStatusLabel[$cell['status']] ?? 'No record' }}">
+                                    aria-label="{{ \Carbon\Carbon::parse($cell['date'])->format('d M Y') }}, {{ $atStatusLabel[$cell['status']] ?? __('No record') }}">
                                 <b>{{ $cell['day'] }}</b>
                                 <small>{{ $cell['status'] === 'absent' ? '' : $atHours($cell['hours']) }}</small>
                             </button>
                         @endif
                     @endforeach
                 </div>
-                <p class="lat-cal-tip"><x-lb-icon name="info" />Tap a day to see only that day below.</p>
+                <p class="lat-cal-tip"><x-lb-icon name="info" />{{ __('Tap a day to see only that day below.') }}</p>
             </section>
         </aside>
 
         {{-- Day list --}}
         <section class="lat-main">
             <div class="lat-list-h">
-                <h2>Daily log<span id="latCount">{{ count($logs) }}</span></h2>
-                <button type="button" class="lat-clear" id="latShowAll" hidden><x-lb-icon name="x" /><span id="latFilterLabel">Show all days</span></button>
+                <h2>{{ __('Daily log') }}<span id="latCount">{{ count($logs) }}</span></h2>
+                <button type="button" class="lat-clear" id="latShowAll" hidden><x-lb-icon name="x" /><span id="latFilterLabel">{{ __('Show all days') }}</span></button>
             </div>
 
             @if(count($logs))
@@ -106,7 +106,7 @@
                     @foreach($logs as $log)
                         @php
                             $lgDate = \Carbon\Carbon::parse($log['date']);
-                            $lgOut = $log['check_out'] ?? ($log['is_inside'] ? 'Inside now' : null);
+                            $lgOut = $log['check_out'] ?? ($log['is_inside'] ? __('Inside now') : null);
                         @endphp
                         <a href="{{ route('attendance.logs.page', [$learnerId, $log['date']]) }}" class="lat-row" data-date="{{ $log['date'] }}">
                             <span class="lat-badge is-{{ $log['status'] }}">
@@ -116,7 +116,7 @@
                             <span class="lat-row-t">
                                 <span class="lat-row-top">
                                     <b>{{ $lgDate->format('d M') }}</b>
-                                    <span class="lat-st is-{{ $log['status'] }}">{{ $atStatusLabel[$log['status']] ?? 'No record' }}</span>
+                                    <span class="lat-st is-{{ $log['status'] }}">{{ $atStatusLabel[$log['status']] ?? __('No record') }}</span>
                                     @if(!empty($log['has_overtime']))
                                         <span class="lat-ot"><x-lb-icon name="timer" />+{{ $log['overtime_text'] }}</span>
                                     @endif
@@ -124,10 +124,10 @@
                                 @if($log['check_in'] || $lgOut)
                                     <span class="lat-times">
                                         <span><x-lb-icon name="log-in" />{{ $log['check_in'] ?? '—' }}</span>
-                                        <span class="{{ $log['is_inside'] && !$log['check_out'] ? 'is-live' : '' }}"><x-lb-icon name="log-out" />{{ $lgOut ?? '—' }}{{ $log['implied_out'] ? ' · shift end' : '' }}</span>
+                                        <span class="{{ $log['is_inside'] && !$log['check_out'] ? 'is-live' : '' }}"><x-lb-icon name="log-out" />{{ $lgOut ?? '—' }}{{ $log['implied_out'] ? ' · ' . __('shift end') : '' }}</span>
                                     </span>
                                 @else
-                                    <span class="lat-times is-none">No punch recorded</span>
+                                    <span class="lat-times is-none">{{ __('No punch recorded') }}</span>
                                 @endif
                             </span>
                             <span class="lat-row-r">
@@ -137,9 +137,9 @@
                         </a>
                     @endforeach
                 </div>
-                <div class="lat-empty" id="latNone" hidden><x-lb-icon name="calendar-x" />No log for this day.</div>
+                <div class="lat-empty" id="latNone" hidden><x-lb-icon name="calendar-x" />{{ __('No log for this day.') }}</div>
             @else
-                <div class="lat-empty"><x-lb-icon name="calendar-x" />No attendance records for {{ $displayMonth->format('F Y') }}.</div>
+                <div class="lat-empty"><x-lb-icon name="calendar-x" />{{ __('No attendance records for :month.', ['month' => $displayMonth->format('F Y')]) }}</div>
             @endif
         </section>
     </div>

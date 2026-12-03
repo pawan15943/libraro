@@ -1065,3 +1065,24 @@ div#requests.lpd-qr-body { height: 300px; flex: 1 1 auto; min-height: 0; }
 .lpd-book-grid:has(.lpd-bt.is-adv) .lpd-bt.is-due { grid-column: auto; }
 .lpd-bt.is-adv { --c: oklch(0.5 0.14 165); --b: oklch(0.62 0.15 165 / .14); }
 .lpd-bt.is-adv b { color: oklch(0.45 0.13 165); }
+
+/* Dashboard tabs sit in the page head, next to the icon-only New booking button */
+.lpd-head .lpd-tabs--head { margin-top: 0; padding: 3px; }
+.lpd-head .lpd-tabs--head .lpd-tab { height: 36px; }
+body.lp .lpd-head .lpd-cta { width: 44px; padding: 0; justify-content: center; }
+.lpd-head .lpd-cta .lb-i { width: 20px; height: 20px; }
+@media (max-width: 639.98px) {
+    .lpd-head .lpd-tabs--head { flex: 1; min-width: 0; }
+    .lpd-head-r .lp-btn.lpd-cta { flex: none; }
+}
+
+/* Profile-completion banner: close button sits in the row, centred with "Update profile" */
+.lpd-setup { padding-right: 14px; transition: opacity .2s, transform .2s; }
+.lpd-setup.is-hiding { opacity: 0; transform: translateY(-4px); }
+body.lp .lpd-setup .lpd-x { position: static; flex: none; width: 36px; height: 36px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--lp-mut); display: grid; place-items: center; }
+body.lp .lpd-setup .lpd-x:hover { background: rgba(0, 0, 0, .06); color: var(--lp-ink); }
+body.lp .lpd-setup .lpd-x .lb-i { width: 18px; height: 18px; }
+@media (max-width: 639.98px) {
+    .lpd-setup { padding-right: 48px; }
+    body.lp .lpd-setup .lpd-x { position: absolute; top: 10px; right: 10px; }
+}

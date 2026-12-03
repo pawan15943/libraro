@@ -28,46 +28,67 @@ class ShiftTimingService
      *
      * @return array{error: bool, message?: string, start?: string, end?: string, minutes?: int}
      */
+    /**
+     * __() for the panel language; plain English (placeholders filled) when no Laravel app is booted
+     * (the pure unit tests call this service directly).
+     */
+    private static function t(string $text, array $replace = []): string
+    {
+        if (function_exists('app') && app()->bound('translator')) {
+            return __($text, $replace);
+        }
+        uksort($replace, fn ($a, $b) => strlen($b) <=> strlen($a));
+        foreach ($replace as $k => $v) {
+            $text = str_replace(':' . $k, (string) $v, $text);
+        }
+
+        return $text;
+    }
+
     public function validateTiming(PlanType $template, ?string $start, ?string $end = null): array
     {
         if (! $template->isTimedTemplate()) {
-            return ['error' => true, 'message' => 'This shift does not take a custom timing.'];
+            return ['error' => true, 'message' => self::t('This shift does not take a custom timing.')];
         }
 
         $startMin = self::toMinutes($start);
         if ($startMin === null) {
-            return ['error' => true, 'message' => 'Enter a valid shift start time.'];
+            return ['error' => true, 'message' => self::t('Enter a valid shift start time.')];
         }
 
         if ($template->booking_mode === PlanType::MODE_DURATION) {
             $minutes = (int) round(((float) $template->slot_hours) * 60);
             if ($minutes <= 0) {
-                return ['error' => true, 'message' => 'Shift hours are not configured for this shift.'];
+                return ['error' => true, 'message' => self::t('Shift hours are not configured for this shift.')];
             }
             $endMin = ($startMin + $minutes) % self::DAY;
         } else {
             $endMin = self::toMinutes($end);
             if ($endMin === null) {
-                return ['error' => true, 'message' => 'Enter a valid shift end time.'];
+                return ['error' => true, 'message' => self::t('Enter a valid shift end time.')];
             }
             $minutes = $endMin > $startMin ? $endMin - $startMin : $endMin + self::DAY - $startMin;
             if ($minutes < self::MIN_FREE_MINUTES) {
-                return ['error' => true, 'message' => 'Shift must be at least ' . self::MIN_FREE_MINUTES . ' minutes long.'];
+                return ['error' => true, 'message' => self::t('Shift must be at least :min minutes long.', ['min' => self::MIN_FREE_MINUTES])];
             }
         }
 
         // inside the shift's window: its own time, or the library hours (a full day: any time)
         $window = self::windowOf($template);
         if ($window[1] - $window[0] < self::DAY && ! BranchHoursService::fits($window, $startMin, $minutes)) {
-            $where = BranchHoursService::windowLabel($window) . ($template->isAnyTime() ? ' (library hours)' : '');
+            $where = BranchHoursService::windowLabel($window) . ($template->isAnyTime() ? ' (' . self::t('library hours') . ')' : '');
             if ($minutes > $window[1] - $window[0]) {
-                $message = 'This shift is longer than ' . $where . '.';
+                $message = self::t('This shift is longer than :where.', ['where' => $where]);
             } elseif ($template->booking_mode === PlanType::MODE_DURATION) {
-                $message = 'Pick a start time between ' . self::label(self::fromMinutes($window[0] % self::DAY)) . ' and '
-                    . self::label(self::fromMinutes(($window[1] - $minutes) % self::DAY)) . ': a ' . self::hoursString($minutes)
-                    . ' hr shift has to end by ' . self::label(self::fromMinutes($window[1] % self::DAY)) . ' (' . $where . ').';
+                $message = self::t('Pick a start time between :from and :until: a :len hr shift has to end by :close (:where).', [
+                    'from' => self::label(self::fromMinutes($window[0] % self::DAY)),
+                    'until' => self::label(self::fromMinutes(($window[1] - $minutes) % self::DAY)),
+                    'len' => self::hoursString($minutes),
+                    'close' => self::label(self::fromMinutes($window[1] % self::DAY)),
+                    'where' => $where,
+                ]);
             } else {
-                $message = 'Shift timing must be within ' . $where . '.';
+                $message = self::t('Shift timing must be within :where.', ['where' => $where]);
             }
 
             return ['error' => true, 'message' => $message];

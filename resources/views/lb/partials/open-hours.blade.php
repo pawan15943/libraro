@@ -15,24 +15,24 @@
 @endphp
 <div class="lboh lboh--{{ $skin }}{{ $ohErr ? ' is-bad' : '' }}" data-lboh data-min="{{ $ohMin }}">
     <div class="lboh-row">
-        @foreach([['open_time', 'Opens at', $ohOpen, 'sunrise'], ['close_time', 'Closes at', $ohClose, 'sunset']] as [$ohName, $ohLabel, $ohVal, $ohIcon])
+        @foreach([['open_time', __('Opens at'), $ohOpen, 'sunrise'], ['close_time', __('Closes at'), $ohClose, 'sunset']] as [$ohName, $ohLabel, $ohVal, $ohIcon])
             @if($skin === 'lef')
                 <div class="lef-f lboh-f">
                     <label for="{{ $ohName }}">{{ $ohLabel }} <i>*</i></label>
                     <div class="lef-in">
                         <x-lb-icon :name="$ohIcon" />
-                        <input type="text" id="{{ $ohName }}" name="{{ $ohName }}" value="{{ $ohVal }}" data-lb-time data-lb-time-step="30" data-lb-time-icon="0" data-lb-time-class="lboh-pick" data-lb-time-clear="0" placeholder="Select time" @disabled($ohAllDay)>
+                        <input type="text" id="{{ $ohName }}" name="{{ $ohName }}" value="{{ $ohVal }}" data-lb-time data-lb-time-step="30" data-lb-time-icon="0" data-lb-time-class="lboh-pick" data-lb-time-clear="0" placeholder="{{ __('Select time') }}" @disabled($ohAllDay)>
                     </div>
                 </div>
             @else
                 <div class="ob-field lboh-f">
                     <label for="{{ $ohName }}">{{ $ohLabel }} <em>*</em></label>
-                    <input type="text" id="{{ $ohName }}" name="{{ $ohName }}" value="{{ $ohVal }}" data-lb-time data-lb-time-step="30" data-lb-time-class="ob-select" data-lb-time-clear="0" placeholder="Select time" @disabled($ohAllDay)>
+                    <input type="text" id="{{ $ohName }}" name="{{ $ohName }}" value="{{ $ohVal }}" data-lb-time data-lb-time-step="30" data-lb-time-class="ob-select" data-lb-time-clear="0" placeholder="{{ __('Select time') }}" @disabled($ohAllDay)>
                 </div>
             @endif
         @endforeach
         <div class="lboh-total" aria-live="polite">
-            <small>Open</small>
+            <small>{{ __('Open') }}</small>
             <b data-lboh-total>—</b>
         </div>
     </div>
@@ -40,12 +40,12 @@
         <label class="lboh-24">
             <input type="checkbox" name="all_day" value="1" @checked($ohAllDay)>
             <span class="lboh-24-box" aria-hidden="true"></span>
-            <span>Open 24 hours</span>
+            <span>{{ __('Open 24 hours') }}</span>
         </label>
     @endif
     <input type="hidden" name="hour" id="hour" value="" data-lboh-hour>
     <p class="lboh-err" data-lboh-err @if(!$ohErr) hidden @endif>{{ $ohErr }}</p>
-    @if($note ?? true)<p class="lboh-note" data-lboh-note>Every shift has to fit in these hours, and advanced shifts are booked only inside them.</p>@endif
+    @if($note ?? true)<p class="lboh-note" data-lboh-note>{{ __('Every shift has to fit in these hours, and advanced shifts are booked only inside them.') }}</p>@endif
 </div>
 
 @once
@@ -81,6 +81,7 @@
 <script>
 /* Works out the hours from open / close; window.lbOpenHours(box).check() → error text or '' */
 (function () {
+    function T(s, r) { if (window.lpT) return window.lpT(s, r); Object.keys(r || {}).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; }
     function toMin(v) { var m = String(v || '').match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1] % 24) * 60 + +m[2] : null; }
     function init(box) {
         if (box.lboh) return box.lboh;
@@ -98,16 +99,16 @@
             open.disabled = on; close.disabled = on;
             var h = hours();
             hour.value = h !== null && h % 1 === 0 ? h : '';
-            total.textContent = on ? '24 hrs' : (h === null ? '—' : (Math.round(h * 100) / 100) + ' hrs a day');
+            total.textContent = on ? T('24 hrs') : (h === null ? '—' : T(':n hrs a day', {n: Math.round(h * 100) / 100}));
         }
         function check() {
             var h = hours();
             if (all && all.checked) return '';
-            if (!open.value) return 'Choose when the library opens.';
-            if (!close.value) return 'Choose when the library closes.';
-            if (h === null) return all ? 'Open and close can\'t be the same time. Tick "Open 24 hours" for a library that never closes.' : 'Open and close can\'t be the same time.';
-            if (h % 1 !== 0) return 'Keep the library open for full hours, e.g. 6:30 AM – 10:30 PM.';
-            if (h < min) return 'The library must be open at least ' + min + ' hours a day (now ' + h + ' hrs).';
+            if (!open.value) return T('Choose when the library opens.');
+            if (!close.value) return T('Choose when the library closes.');
+            if (h === null) return all ? T('Open and close can\'t be the same time. Tick "Open 24 hours" for a library that never closes.') : T('Open and close can\'t be the same time.');
+            if (h % 1 !== 0) return T('Keep the library open for full hours, e.g. 6:30 AM – 10:30 PM.');
+            if (h < min) return T('The library must be open at least :n hours a day (now :cur hrs).', {n: min, cur: h});
             return '';
         }
         function showErr(msg) { err.textContent = msg || ''; err.hidden = !msg; box.classList.toggle('is-bad', !!msg); }

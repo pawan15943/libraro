@@ -11,9 +11,9 @@
      data-csrf="{{ csrf_token() }}">
 
     {{-- Floating trigger (hidden when the right rail has its own AI button) --}}
-    <button type="button" class="lai-fab" id="libraroAiTrigger" onclick="toggleLibraroAiBox()" aria-label="Ask Limo, the Libraro AI assistant" title="Ask Limo" aria-controls="libraroAiBox" aria-expanded="false">
+    <button type="button" class="lai-fab" id="libraroAiTrigger" onclick="toggleLibraroAiBox()" aria-label="{{ __('Ask Limo, the Libraro AI assistant') }}" title="{{ __('Ask Limo') }}" aria-controls="libraroAiBox" aria-expanded="false">
         <span class="lai-fab-av">@include('partials.limo-avatar', ['uid' => 'fab'])</span>
-        <span class="lai-fab-t" aria-hidden="true"><b>Ask me</b><small>Limo · AI help</small></span>
+        <span class="lai-fab-t" aria-hidden="true"><b>{{ __('Ask me') }}</b><small>{{ __('Limo · AI help') }}</small></span>
     </button>
 
     <section class="lai-panel" id="libraroAiBox" role="dialog" aria-modal="false" aria-labelledby="laiTitle" aria-hidden="true">
@@ -24,22 +24,22 @@
                 <small id="laiSub">Your Libraro assistant · English &amp; हिंदी</small>
             </div>
             <div class="lai-head-actions">
-                <button type="button" class="lai-icon-btn lai-wide-btn" id="laiWide" title="Full screen" aria-label="Full screen" aria-pressed="false"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button>
-                <button type="button" class="lai-icon-btn lai-icon-danger" id="laiClear" title="Clear chat history" aria-label="Clear chat history" aria-haspopup="dialog" disabled><i class="fa-regular fa-trash-can"></i></button>
-                <button type="button" class="lai-icon-btn" id="laiClose" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="lai-icon-btn lai-wide-btn" id="laiWide" title="{{ __('Full screen') }}" aria-label="{{ __('Full screen') }}" aria-pressed="false"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button>
+                <button type="button" class="lai-icon-btn lai-icon-danger" id="laiClear" title="{{ __('Clear chat history') }}" aria-label="{{ __('Clear chat history') }}" aria-haspopup="dialog" disabled><i class="fa-regular fa-trash-can"></i></button>
+                <button type="button" class="lai-icon-btn" id="laiClose" title="{{ __('Close') }}" aria-label="{{ __('Close') }}"><i class="fa-solid fa-xmark"></i></button>
             </div>
         </header>
 
         {{-- Two ways to use Limo: ask about the library, or get step-by-step support for a problem --}}
-        <div class="lai-modebar" role="tablist" aria-label="Limo mode">
-            <button type="button" role="tab" class="lai-mode" data-mode="ask" aria-selected="true"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i><span>Ask Limo</span></button>
-            <button type="button" role="tab" class="lai-mode" data-mode="support" aria-selected="false"><i class="fa-solid fa-life-ring" aria-hidden="true"></i><span>Support</span></button>
+        <div class="lai-modebar" role="tablist" aria-label="{{ __('Limo mode') }}">
+            <button type="button" role="tab" class="lai-mode" data-mode="ask" aria-selected="true"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i><span>{{ __('Ask Limo') }}</span></button>
+            <button type="button" role="tab" class="lai-mode" data-mode="support" aria-selected="false"><i class="fa-solid fa-life-ring" aria-hidden="true"></i><span>{{ __('Support') }}</span></button>
         </div>
 
         <div class="lai-langbar">
-            <span class="lai-langbar-label"><i class="fa-solid fa-language" aria-hidden="true"></i><span id="laiLangLabel">Answer in</span></span>
-            <div class="lai-seg" role="radiogroup" aria-label="Answer language">
-                <button type="button" role="radio" data-lang="auto">Auto</button>
+            <span class="lai-langbar-label"><i class="fa-solid fa-language" aria-hidden="true"></i><span id="laiLangLabel">{{ __('Answer in') }}</span></span>
+            <div class="lai-seg" role="radiogroup" aria-label="{{ __('Answer language') }}">
+                <button type="button" role="radio" data-lang="auto">{{ __('Auto') }}</button>
                 <button type="button" role="radio" data-lang="en">English</button>
                 <button type="button" role="radio" data-lang="hi">हिंदी</button>
             </div>
@@ -54,29 +54,29 @@
             <div class="lai-typeahead" id="laiTypeahead" role="listbox" hidden></div>
             <div class="lai-popular" id="laiPopular" role="dialog" aria-labelledby="laiPopularTitle" hidden>
                 <div class="lai-popular-head">
-                    <strong id="laiPopularTitle"><i class="fa-solid fa-fire" aria-hidden="true"></i> <span>Popular questions</span></strong>
-                    <button type="button" class="lai-popular-x" id="laiPopularClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <strong id="laiPopularTitle"><i class="fa-solid fa-fire" aria-hidden="true"></i> <span>{{ __('Popular questions') }}</span></strong>
+                    <button type="button" class="lai-popular-x" id="laiPopularClose" aria-label="{{ __('Close') }}"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="lai-popular-body" id="laiPopularBody"></div>
             </div>
             <form class="lai-compose" id="libraroAiForm" autocomplete="off">
-                <button type="button" class="lai-pop-btn" id="laiPopBtn" aria-controls="laiPopular" aria-expanded="false" title="Popular questions" aria-label="Popular questions"><i class="fa-solid fa-fire"></i></button>
-                <textarea id="libraroAiInput" rows="1" maxlength="500" placeholder="Ask Limo anything…" aria-label="Your question"></textarea>
-                <button type="button" class="lai-mic" id="laiMic" aria-label="Speak your question" title="Speak" hidden><i class="fa-solid fa-microphone"></i></button>
-                <button type="submit" class="lai-send" id="libraroAiSend" aria-label="Send" disabled><i class="fa-solid fa-arrow-up"></i></button>
+                <button type="button" class="lai-pop-btn" id="laiPopBtn" aria-controls="laiPopular" aria-expanded="false" title="{{ __('Popular questions') }}" aria-label="{{ __('Popular questions') }}"><i class="fa-solid fa-fire"></i></button>
+                <textarea id="libraroAiInput" rows="1" maxlength="500" placeholder="{{ __('Ask Limo anything…') }}" aria-label="{{ __('Your question') }}"></textarea>
+                <button type="button" class="lai-mic" id="laiMic" aria-label="{{ __('Speak your question') }}" title="{{ __('Speak') }}" hidden><i class="fa-solid fa-microphone"></i></button>
+                <button type="submit" class="lai-send" id="libraroAiSend" aria-label="{{ __('Send') }}" disabled><i class="fa-solid fa-arrow-up"></i></button>
             </form>
-            <div class="lai-hint" id="laiHint">Enter to send · Shift + Enter for a new line</div>
+            <div class="lai-hint" id="laiHint">{{ __('Enter to send · Shift + Enter for a new line') }}</div>
         </div>
         {{-- Clear-chat confirmation (inside the panel) --}}
         <div class="lai-confirm" id="laiConfirm" hidden>
             <div class="lai-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="laiConfirmTitle" aria-describedby="laiConfirmText">
                 <span class="lai-confirm-ic" aria-hidden="true"><i class="fa-regular fa-trash-can"></i></span>
-                <h4 id="laiConfirmTitle">Clear chat history?</h4>
-                <p id="laiConfirmText">All old questions and answers will be deleted. This cannot be undone.</p>
+                <h4 id="laiConfirmTitle">{{ __('Clear chat history?') }}</h4>
+                <p id="laiConfirmText">{{ __('All your old questions and answers will be deleted. This cannot be undone.') }}</p>
                 <p class="lai-confirm-err" id="laiConfirmErr" role="alert" hidden></p>
                 <div class="lai-confirm-actions">
-                    <button type="button" class="lai-btn" id="laiConfirmNo">Cancel</button>
-                    <button type="button" class="lai-btn lai-btn-danger" id="laiConfirmYes"><span>Yes, clear</span></button>
+                    <button type="button" class="lai-btn" id="laiConfirmNo">{{ __('Cancel') }}</button>
+                    <button type="button" class="lai-btn lai-btn-danger" id="laiConfirmYes"><span>{{ __('Yes, clear') }}</span></button>
                 </div>
             </div>
         </div>
@@ -242,7 +242,7 @@
 
     wideBtn.addEventListener('click', function () { setWide(!panel.classList.contains('is-wide'), true); });
     function uiLang() { return lang === 'hi' ? 'hi' : 'en'; }
-    function L(key) { return UI[uiLang()][key]; }
+    function L(key) { var v = UI[uiLang()][key]; return uiLang() === 'en' && window.lpT ? window.lpT(v) : v; } // English UI follows the panel language
     function pick(pair) { return uiLang() === 'hi' ? pair[1] : pair[0]; }
     function el(tag, cls, text) {
         var n = document.createElement(tag);

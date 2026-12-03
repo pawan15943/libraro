@@ -6,6 +6,7 @@
    No field names, ids, validation or submit logic is changed. */
 (function () {
     'use strict';
+    var T = window.lpT || function (s, r) { s = String(s); if (r) Object.keys(r).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { s = s.split(':' + k).join(r[k]); }); return s; };
     var root = document.getElementById('operationContent');
     if (!root || !root.classList.contains('lop')) return;
     var op = root.getAttribute('data-op');
@@ -82,12 +83,12 @@
             wrap.classList.toggle('is-locked', locked);
             wrap.innerHTML = opts.length ? opts.map(function (o) {
                 var m = cfg.map && cfg.map[o.value];
-                var label = o.hasAttribute('data-custom-trigger') ? 'Custom' : (m && m[1] ? m[1] : o.text.trim());
+                var label = o.hasAttribute('data-custom-trigger') ? T('Custom') : (m && m[1] ? m[1] : o.text.trim());
                 var subTxt = m && m[2] && !cfg.seg ? m[2] : o.getAttribute('data-sub');
                 var sub = subTxt ? '<small>' + esc(subTxt) + '</small>' : '';
                 var icon = m ? m[0] : cfg.icon;
                 return '<button type="button" class="lop-chip" role="radio" data-v="' + esc(chipVal(o)) + '"' + (locked || o.disabled ? ' disabled' : '') + '>' + (icon ? ic(icon) : '') + '<span>' + esc(label) + sub + '</span></button>';
-            }).join('') : '<div class="lop-chips-empty">No options available</div>';
+            }).join('') : '<div class="lop-chips-empty">' + T('No options available') + '</div>';
             chipState[id] = st = { wrap: wrap, sig: sig };
         }
         Array.prototype.forEach.call(st.wrap.querySelectorAll('.lop-chip'), function (b) {
@@ -154,10 +155,10 @@
         if (!addonSum) return;
         var parts = [];
         var lk = el('toggleFieldCheckbox10');
-        if (lk && lk.value === 'yes') parts.push('Locker ' + money(num('locker_amount10')));
+        if (lk && lk.value === 'yes') parts.push(T('Locker :amount', { amount: money(num('locker_amount10')) }));
         var dt = val('discountType10');
-        if (dt && num('discount_amount10') > 0) parts.push(dt === 'percentage' ? num('discount_amount10') + '% off' : money(num('discount_amount10')) + ' off');
-        addonSum.textContent = parts.length ? parts.join(' · ') : 'None';
+        if (dt && num('discount_amount10') > 0) parts.push(T(':amount off', { amount: dt === 'percentage' ? num('discount_amount10') + '%' : money(num('discount_amount10')) }));
+        addonSum.textContent = parts.length ? parts.join(' · ') : T('None');
         addonSum.classList.toggle('is-on', parts.length > 0);
     }
 
@@ -174,13 +175,13 @@
         if (colEl) colEl.classList.add('lop-seat-col');
         var short = function (f) { return (f || '').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').toUpperCase().slice(0, 3); };
         var box = document.createElement('div'); box.className = 'lop-seatpick';
-        box.innerHTML = '<div class="lop-seat-tools"><label class="lsw-search">' + ic('search') + '<input type="search" placeholder="Search seat number, e.g. 12" autocomplete="off" aria-label="Search seats"></label>' +
-            '<span class="lsw-rail-nav"><button type="button" class="lsw-rail-btn" data-d="-1" aria-label="Previous seats">' + ic('chevron-left') + '</button><button type="button" class="lsw-rail-btn" data-d="1" aria-label="Next seats">' + ic('chevron-right') + '</button></span></div>' +
-            '<div class="lsw-grid" role="listbox" aria-label="Available seats"></div><p class="lop-seat-empty" hidden>No free seat matches</p>';
+        box.innerHTML = '<div class="lop-seat-tools"><label class="lsw-search">' + ic('search') + '<input type="search" placeholder="' + esc(T('Search seat number, e.g. 12')) + '" autocomplete="off" aria-label="' + esc(T('Search seats')) + '"></label>' +
+            '<span class="lsw-rail-nav"><button type="button" class="lsw-rail-btn" data-d="-1" aria-label="' + esc(T('Previous seats')) + '">' + ic('chevron-left') + '</button><button type="button" class="lsw-rail-btn" data-d="1" aria-label="' + esc(T('Next seats')) + '">' + ic('chevron-right') + '</button></span></div>' +
+            '<div class="lsw-grid" role="listbox" aria-label="' + esc(T('Available seats')) + '"></div><p class="lop-seat-empty" hidden>' + esc(T('No free seat matches')) + '</p>';
         var grid = box.querySelector('.lsw-grid');
         items.forEach(function (it) {
             var v = it.getAttribute('data-value') || '', d = it.getAttribute('data-display') || 'General';
-            var m = d.match(/(\d+)\s*(?:\((.+)\))?/), n = v ? (m ? m[1] : v) : 'Gen', fl = m && m[2] ? short(m[2]) : (v ? '' : 'Any seat');
+            var m = d.match(/(\d+)\s*(?:\((.+)\))?/), n = v ? (m ? m[1] : v) : 'Gen', fl = m && m[2] ? short(m[2]) : (v ? '' : T('Any seat'));
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'lsw-seat'; b.setAttribute('role', 'option'); b.setAttribute('data-value', v);
             b.setAttribute('data-q', (n + ' ' + v + ' ' + d + ' ' + fl).toLowerCase());
@@ -222,7 +223,7 @@
         function set(key, icon, title, sub, mainId, extraIds) {
             var main = col(mainId); if (!main || main.classList.contains('d-none')) return;
             var row = document.createElement('div'); row.className = 'lop-set'; row.setAttribute('data-set', key);
-            row.innerHTML = '<div class="lop-set-t"><span class="lop-set-ic">' + ic(icon) + '</span><div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div></div><div class="lop-set-c"></div><div class="lop-set-x"></div>';
+            row.innerHTML = '<div class="lop-set-t"><span class="lop-set-ic">' + ic(icon) + '</span><div><b>' + esc(T(title)) + '</b><small>' + esc(T(sub)) + '</small></div></div><div class="lop-set-c"></div><div class="lop-set-x"></div>';
             row.querySelector('.lop-set-c').appendChild(main);
             extraIds.forEach(function (x) { var c = col(x); if (c) row.querySelector('.lop-set-x').appendChild(c); });
             holder.appendChild(row); addonSets.push(row);
@@ -277,7 +278,7 @@
         Array.prototype.forEach.call(body.querySelectorAll('.row, .action-card-rows'), function (r) { if (!r.querySelector('input:not([type=hidden]), select, textarea')) r.style.display = 'none'; });
         pay = { card: card, strip: strip, diffFlow: isDiffFlow };
     })();
-    function stat(label, amount, cls) { return '<div class="lop-stat ' + (cls || '') + '"><span>' + esc(label) + '</span><b>' + money(amount) + '</b></div>'; }
+    function stat(label, amount, cls) { return '<div class="lop-stat ' + (cls || '') + '"><span>' + esc(T(label)) + '</span><b>' + money(amount) + '</b></div>'; }
     function paintPay() {
         if (!pay) return;
         var mode = val('payment_mode10') || (op === 'reactive' ? val('payment_mode') : '');
@@ -288,18 +289,18 @@
             var prevPaid = num('previous_amount10'), total = num('total_amount10'), d = Math.round(total - prevPaid);
             var res = d > 0 ? ['Collect from learner', 'is-acc'] : d < 0 ? ['Refund to learner', 'is-ok'] : ['Nothing to settle', ''];
             html = stat('Paid so far', prevPaid) + stat('New plan costs', total) + stat(res[0], d, res[1] + ' is-res') + (pending > 0 ? stat(d < 0 ? 'Refund pending' : 'Stays pending', pending, 'is-warn') : '');
-            var say = d > 0 ? 'The new plan costs ' + money(d) + ' more. Collect ' + money(d) + ' from the learner.'
-                : d < 0 ? 'The new plan costs ' + money(d) + ' less. Give ' + money(d) + ' back to the learner.'
-                : 'The new plan costs the same as what was paid. Nothing to collect or refund.';
+            var say = d > 0 ? T('The new plan costs :amount more. Collect :amount from the learner.', { amount: money(d) })
+                : d < 0 ? T('The new plan costs :amount less. Give :amount back to the learner.', { amount: money(d) })
+                : T('The new plan costs the same as what was paid. Nothing to collect or refund.');
             html += '<p class="lop-say ' + (d > 0 ? 'is-acc' : d < 0 ? 'is-ok' : '') + '">' + esc(say) + '</p>';
             pay.card.setAttribute('data-settle', d === 0 ? 'none' : (d > 0 ? 'collect' : 'refund'));
             // the questions follow the direction of the money
             var tl = el('refund_pay_timing_label10'), ts = el('refund_pay_timing10'), al = el('diffrence_amount_label10');
             var word = d < 0 ? 'refund' : 'collect';
-            if (tl) tl.innerHTML = 'When will you ' + word + ' ' + esc(money(d)) + '? <span class="required-star">*</span>';
+            if (tl) tl.innerHTML = T(word === 'refund' ? 'When will you refund :amount?' : 'When will you collect :amount?', { amount: esc(money(d)) }) + ' <span class="required-star">*</span>';
             if (ts) { var on = ts.querySelector('option[value="now"]'), lt = ts.querySelector('option[value="later"]');
-                if (on) on.textContent = d < 0 ? 'Refund now' : 'Collect now'; if (lt) lt.textContent = d < 0 ? 'Refund later' : 'Collect later (add to dues)'; }
-            if (al) al.innerHTML = (d < 0 ? 'Refunding now (₹)' : 'Collecting now (₹)') + ' <span class="required-star">*</span>';
+                if (on) on.textContent = T(d < 0 ? 'Refund now' : 'Collect now'); if (lt) lt.textContent = T(d < 0 ? 'Refund later' : 'Collect later (add to dues)'); }
+            if (al) al.innerHTML = T(d < 0 ? 'Refunding now (₹)' : 'Collecting now (₹)') + ' <span class="required-star">*</span>';
         } else {
             var price = num('plan_price10'), locker = num('locker_amount10'), dtotal = Math.max(0, price + locker - discountValue(price + locker));
             var prev = num('previous_pending10');
@@ -317,13 +318,13 @@
     var due = null;
     if (bar) { due = document.createElement('div'); due.className = 'lop-due'; due.innerHTML = '<span></span><strong></strong>'; bar.insertBefore(due, bar.firstChild); }
     if (aside) {
-        aside.innerHTML = '<section class="lop-bill"><div class="lop-bill-h">' + ic('receipt-text') + '<h4>' + (op === 'other' ? 'Payment summary' : 'Bill summary') + '</h4><span>Live</span></div><ul class="lop-lines"></ul><div class="lop-due-box"><span class="lop-due-k"></span><strong class="lop-due-v"></strong><span class="lop-due-s"></span></div><div class="lop-after"></div></section>' +
+        aside.innerHTML = '<section class="lop-bill"><div class="lop-bill-h">' + ic('receipt-text') + '<h4>' + T(op === 'other' ? 'Payment summary' : 'Bill summary') + '</h4><span>' + T('Live') + '</span></div><ul class="lop-lines"></ul><div class="lop-due-box"><span class="lop-due-k"></span><strong class="lop-due-v"></strong><span class="lop-due-s"></span></div><div class="lop-after"></div></section>' +
             '';
         // one column: the summary sits at the end of the form, just above the save bar
         if (bar) bar.parentNode.insertBefore(aside, bar);
     }
     var lastDue = '';
-    function line(label, amount, cls, sub) { return '<li class="' + (cls || '') + '"><span>' + esc(label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><b>' + (cls === 'is-minus' ? '− ' : cls === 'is-plus' ? '+ ' : '') + money(amount) + '</b></li>'; }
+    function line(label, amount, cls, sub) { return '<li class="' + (cls || '') + '"><span>' + esc(T(label)) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><b>' + (cls === 'is-minus' ? '− ' : cls === 'is-plus' ? '+ ' : '') + money(amount) + '</b></li>'; }
 
     function compute() {
         var r = { lines: '', k: '', v: 0, s: '', tone: '', after: [], steps: [], footK: '', footV: '' };
@@ -331,9 +332,9 @@
         var dueDate = val('due_date10');
         if (op === 'other') {
             var tName = val('payment_type') === 'miscellaneous' && String(val('payment_for') || '').trim() ? String(val('payment_for')).trim() : optText('payment_type'), fees = num('fees');
-            r.lines = '<li><span>Payment type</span><b>' + esc(tName || 'Not chosen') + '</b></li>' + line('Amount', fees, 'is-sub');
-            r.k = 'Pay now'; r.v = fees; r.s = modeName ? 'Paid ' + modeName.toLowerCase() : 'Choose how it is paid'; r.tone = fees ? '' : 'is-zero';
-            r.after.push(['circle-check', 'Adds to this learner’s transactions & your revenue', 'is-ok']);
+            r.lines = '<li><span>' + T('Payment type') + '</span><b>' + esc(tName || T('Not chosen')) + '</b></li>' + line('Amount', fees, 'is-sub');
+            r.k = 'Pay now'; r.v = fees; r.s = modeName ? T('Paid :mode', { mode: T(modeName.toLowerCase()) }) : T('Choose how it is paid'); r.tone = fees ? '' : 'is-zero';
+            r.after.push(['circle-check', T('Adds to this learner’s transactions & your revenue'), 'is-ok']);
             r.steps = [['Pick what the payment is for', !!val('payment_type')], ['Enter the amount', fees > 0], ['Choose payment mode', !!mode]];
             r.footK = 'Pay now'; r.footV = money(fees);
             return r;
@@ -349,17 +350,17 @@
         if (op === 'upgrade' || op === 'renew' || op === 'reactive') {
             var prevPending = num('previous_pending10'), paying = num('total_amount10');
             lines += line(op === 'renew' ? 'Next term total' : op === 'reactive' ? 'New term total' : 'New plan total', newTotal, 'is-sub');
-            if (prevPending) lines += line('Old dues', prevPending, 'is-plus', 'Pending from earlier');
+            if (prevPending) lines += line('Old dues', prevPending, 'is-plus', T('Pending from earlier'));
             r.lines = lines;
             if (mode === '3') {
-                r.k = 'Pay later'; r.v = pending || (paying + prevPending); r.tone = 'is-later'; r.s = dueDate ? 'Due on ' + fmtDate(dueDate) : 'Pick a due date';
+                r.k = 'Pay later'; r.v = pending || (paying + prevPending); r.tone = 'is-later'; r.s = dueDate ? T('Due on :date', { date: fmtDate(dueDate) }) : T('Pick a due date');
                 r.footK = 'Pay later'; r.footV = money(r.v);
             } else {
-                r.k = 'Pay now'; r.v = paying; r.tone = paying ? '' : 'is-zero'; r.s = modeName ? 'Paid ' + modeName.toLowerCase() : 'Choose how it is paid';
+                r.k = 'Pay now'; r.v = paying; r.tone = paying ? '' : 'is-zero'; r.s = modeName ? T('Paid :mode', { mode: T(modeName.toLowerCase()) }) : T('Choose how it is paid');
                 r.footK = 'Pay now'; r.footV = money(paying);
-                if (pending > 0) r.after.push(['clock-alert', money(pending) + ' stays pending' + (dueDate ? ' · due ' + fmtDate(dueDate) : ' — add a due date'), 'is-warn']);
+                if (pending > 0) r.after.push(['clock-alert', T(':amount stays pending', { amount: money(pending) }) + (dueDate ? ' · ' + T('due :date', { date: fmtDate(dueDate) }) : ' — ' + T('add a due date')), 'is-warn']);
             }
-            if (!(pending > 0) && mode && mode !== '3') r.after.push(['circle-check', 'Fully paid — nothing pending', 'is-ok']);
+            if (!(pending > 0) && mode && mode !== '3') r.after.push(['circle-check', T('Fully paid — nothing pending'), 'is-ok']);
             var needDue = mode === '3' || pending > 0;
             r.steps = [[op === 'renew' ? 'Plan & shift (locked)' : op === 'reactive' ? 'Choose plan, shift & seat' : 'Choose plan & shift', !!(val('plan_id10') && val('plan_type_id10'))], ['Check the amount', price > 0], ['Choose payment mode', !!mode], [needDue ? 'Set the due date' : 'Due date (not needed)', !needDue || !!dueDate]];
             return r;
@@ -370,20 +371,20 @@
         var nowAmt = num('diffrence_amount10');
         lines += line('New total', total, 'is-sub');
         lines += line('Already paid', prevPaid, 'is-minus');
-        lines += '<li class="is-sub"><span>' + (refund ? 'To refund' : 'Difference to pay') + '</span><b>' + (refund ? '− ' : '') + money(diff) + '</b></li>';
+        lines += '<li class="is-sub"><span>' + T(refund ? 'To refund' : 'Difference to pay') + '</span><b>' + (refund ? '− ' : '') + money(diff) + '</b></li>';
         r.lines = lines;
         if (Math.round(diff) === 0) {
-            r.k = 'Nothing to settle'; r.v = 0; r.tone = 'is-zero'; r.s = 'New plan costs the same';
+            r.k = 'Nothing to settle'; r.v = 0; r.tone = 'is-zero'; r.s = T('New plan costs the same');
             r.footK = 'Nothing to settle'; r.footV = money(0);
         } else if (timing === 'later') {
             r.k = refund ? 'Refund later' : 'Pay later'; r.v = pending || Math.abs(diff); r.tone = 'is-later';
-            r.s = dueDate ? 'Due on ' + fmtDate(dueDate) : 'Pick a due date';
+            r.s = dueDate ? T('Due on :date', { date: fmtDate(dueDate) }) : T('Pick a due date');
             r.footK = refund ? 'Refund later' : 'Pay later'; r.footV = money(r.v);
         } else {
             r.k = refund ? 'Refund now' : 'Pay now'; r.v = nowAmt; r.tone = refund ? 'is-refund' : (nowAmt ? '' : 'is-zero');
-            r.s = timing === 'now' ? (modeName ? (refund ? 'Given ' : 'Paid ') + modeName.toLowerCase() : 'Choose payment mode') : 'Choose when to settle';
+            r.s = timing === 'now' ? (modeName ? T(refund ? 'Given :mode' : 'Paid :mode', { mode: T(modeName.toLowerCase()) }) : T('Choose payment mode')) : T('Choose when to settle');
             r.footK = r.k; r.footV = money(nowAmt);
-            if (pending > 0) r.after.push(['clock-alert', money(pending) + (refund ? ' refund' : '') + ' stays pending' + (dueDate ? ' · due ' + fmtDate(dueDate) : ''), 'is-warn']);
+            if (pending > 0) r.after.push(['clock-alert', T(refund ? ':amount refund stays pending' : ':amount stays pending', { amount: money(pending) }) + (dueDate ? ' · ' + T('due :date', { date: fmtDate(dueDate) }) : ''), 'is-warn']);
         }
         var needDue2 = timing === 'later' || mode === '3' || pending > 0;
         r.steps = op === 'edit'
@@ -398,15 +399,15 @@
             aside.querySelector('.lop-lines').innerHTML = r.lines;
             var box = aside.querySelector('.lop-due-box');
             box.className = 'lop-due-box ' + (r.tone || '');
-            aside.querySelector('.lop-due-k').textContent = r.k;
+            aside.querySelector('.lop-due-k').textContent = T(r.k);
             var v = aside.querySelector('.lop-due-v'), txt = money(r.v);
             if (v.textContent !== txt) { v.textContent = txt; if (lastDue) { v.classList.remove('is-bump'); void v.offsetWidth; v.classList.add('is-bump'); } lastDue = txt; }
             aside.querySelector('.lop-due-s').textContent = r.s;
             aside.querySelector('.lop-after').innerHTML = r.after.map(function (a) { return '<div class="' + a[2] + '">' + ic(a[0]) + '<span>' + esc(a[1]) + '</span></div>'; }).join('');
             var stepsOl = aside.querySelector('.lop-steps ol');
-            if (stepsOl) stepsOl.innerHTML = r.steps.map(function (s, i) { return '<li class="' + (s[1] ? 'is-done' : '') + '"><i><span>' + (i + 1) + '</span></i>' + esc(s[0]) + '</li>'; }).join('');
+            if (stepsOl) stepsOl.innerHTML = r.steps.map(function (s, i) { return '<li class="' + (s[1] ? 'is-done' : '') + '"><i><span>' + (i + 1) + '</span></i>' + esc(T(s[0])) + '</li>'; }).join('');
         }
-        if (due) { due.querySelector('span').textContent = r.footK; due.querySelector('strong').textContent = r.footV; }
+        if (due) { due.querySelector('span').textContent = T(r.footK); due.querySelector('strong').textContent = r.footV; }
     }
 
     function paintAll() {

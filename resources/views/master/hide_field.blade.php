@@ -1,7 +1,7 @@
 @extends('layouts.library')
 @section('content')
 
-<link rel="stylesheet" href="{{ asset('public/css/toggle-feature.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ asset('public/css/toggle-feature.css') }}?v={{ @filemtime(public_path('css/toggle-feature.css')) }}">
 
 @php
     $categoriesNormalized = $data->map(function($item) {

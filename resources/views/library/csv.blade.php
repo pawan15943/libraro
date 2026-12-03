@@ -1,7 +1,7 @@
 @extends('layouts.library')
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('public/css/learner-import.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ asset('public/css/learner-import.css') }}?v={{ @filemtime(public_path('css/learner-import.css')) }}">
 
 @php
     // Admins reach this page through configration.upload, so their helper routes differ.
@@ -22,11 +22,11 @@
     $planDuration = function ($plan) {
         $n = (int) $plan->plan_id;
         return match (strtoupper((string) $plan->type)) {
-            'DAY' => $n . ' ' . \Illuminate\Support\Str::plural('day', $n),
-            'WEEK' => $n . ' ' . \Illuminate\Support\Str::plural('week', $n),
-            'MONTH' => !empty($plan->monthdays) ? $plan->monthdays . ' days' : $n . ' ' . \Illuminate\Support\Str::plural('month', $n),
-            'YEAR' => $n . ' ' . \Illuminate\Support\Str::plural('year', $n),
-            'CUSTOM' => 'Custom · ' . $n . ' days',
+            'DAY' => trans_choice(':count day|:count days', $n, ['count' => $n]),
+            'WEEK' => trans_choice(':count week|:count weeks', $n, ['count' => $n]),
+            'MONTH' => !empty($plan->monthdays) ? trans_choice(':count day|:count days', (int) $plan->monthdays, ['count' => $plan->monthdays]) : trans_choice(':count month|:count months', $n, ['count' => $n]),
+            'YEAR' => trans_choice(':count year|:count years', $n, ['count' => $n]),
+            'CUSTOM' => __('Custom') . ' · ' . trans_choice(':count day|:count days', $n, ['count' => $n]),
             default => '',
         };
     };
@@ -52,18 +52,18 @@
     {{-- Header --}}
     <header class="li-head">
         <div>
-            <h4 class="li-title">Import learners</h4>
-            <p class="li-sub">Upload a CSV file to add many learners at once. Plan and shift names must match your setup below.</p>
+            <h4 class="li-title">{{ __('Import learners') }}</h4>
+            <p class="li-sub">{{ __('Upload a CSV file to add many learners at once. Plan and shift names must match your setup below.') }}</p>
         </div>
         <div class="li-head-actions">
             <button type="button" class="li-btn li-btn-ghost" data-bs-toggle="modal" data-bs-target="#liRulesModal">
-                <i class="fa-regular fa-circle-question"></i> Rules
+                <i class="fa-regular fa-circle-question"></i> {{ __('Rules') }}
             </button>
             <a href="{{ asset('public/sample/learners-data-sample.csv') }}" class="li-btn li-btn-ghost" download="learners-data-sample.csv">
-                <i class="fa-regular fa-file-lines"></i> Sample
+                <i class="fa-regular fa-file-lines"></i> {{ __('Sample') }}
             </a>
             <button type="button" class="li-btn li-btn-soft" id="liTemplate">
-                <i class="fa-solid fa-download"></i> Blank template
+                <i class="fa-solid fa-download"></i> {{ __('Blank template') }}
             </button>
         </div>
     </header>
@@ -72,7 +72,7 @@
         <div class="li-alert is-error" role="alert">
             <i class="fa-solid fa-circle-exclamation"></i>
             <div>
-                <p class="li-alert-title">The file could not be imported</p>
+                <p class="li-alert-title">{{ __('The file could not be imported') }}</p>
                 @foreach($errors->all() as $error)
                     <p class="li-alert-text">{{ $error }}</p>
                 @endforeach
@@ -83,7 +83,7 @@
     {{-- Result of the last import --}}
     @if($hasResult)
         @php $failed = count($invalidRecords); @endphp
-        <section class="li-card li-result {{ $failed ? 'has-issues' : 'is-clean' }}" id="liResult" aria-label="Import result">
+        <section class="li-card li-result {{ $failed ? 'has-issues' : 'is-clean' }}" id="liResult" aria-label="{{ __('Import result') }}">
             <div class="li-result-head">
                 <span class="li-result-icon">
                     <i class="fa-solid {{ $failed ? 'fa-triangle-exclamation' : 'fa-circle-check' }}"></i>
@@ -91,43 +91,43 @@
                 <div class="li-result-copy">
                     <p class="li-result-title">
                         @if($failed === 0)
-                            All learners imported
+                            {{ __('All learners imported') }}
                         @elseif($importedCount === 0)
-                            No learners imported
+                            {{ __('No learners imported') }}
                         @else
-                            {{ $importedCount }} imported, {{ $failed }} {{ $failed === 1 ? 'needs' : 'need' }} fixing
+                            {{ trans_choice(':done imported, :count needs fixing|:done imported, :count need fixing', $failed, ['done' => $importedCount, 'count' => $failed]) }}
                         @endif
                     </p>
                     <p class="li-result-text">
                         @if($failed)
-                            Fix these rows in your file and upload only them again.@if($importedCount) The imported learners are already saved.@endif
+                            {{ __('Fix these rows in your file and upload only them again.') }}@if($importedCount) {{ __('The imported learners are already saved.') }}@endif
                         @else
-                            {{ $importedCount }} {{ \Illuminate\Support\Str::plural('learner', $importedCount) }} added.
+                            {{ trans_choice(':count learner added.|:count learners added.', $importedCount, ['count' => $importedCount]) }}
                         @endif
                     </p>
                 </div>
                 <div class="li-result-nums">
-                    <div class="li-num is-ok"><strong>{{ $importedCount }}</strong><span>Imported</span></div>
-                    <div class="li-num {{ $failed ? 'is-bad' : '' }}"><strong>{{ $failed }}</strong><span>To fix</span></div>
+                    <div class="li-num is-ok"><strong>{{ $importedCount }}</strong><span>{{ __('Imported') }}</span></div>
+                    <div class="li-num {{ $failed ? 'is-bad' : '' }}"><strong>{{ $failed }}</strong><span>{{ __('To fix') }}</span></div>
                 </div>
-                <button type="button" class="li-icon-btn li-result-close" id="liClearResult" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="li-icon-btn li-result-close" id="liClearResult" aria-label="{{ __('Dismiss') }}"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             @if($failed)
                 @if($errorGroups->count() > 1)
-                    <div class="li-reasons" aria-label="Problems found">
+                    <div class="li-reasons" aria-label="{{ __('Problems found') }}">
                         @foreach($errorGroups as $reason => $count)
                             <span class="li-reason">{{ $reason }} <b>{{ $count }}</b></span>
                         @endforeach
                     </div>
                 @endif
 
-                <div class="li-table" role="table" aria-label="Rows to fix">
+                <div class="li-table" role="table" aria-label="{{ __('Rows to fix') }}">
                     <div class="li-tr li-th" role="row">
-                        <span role="columnheader">Row</span>
-                        <span role="columnheader">Learner</span>
-                        <span role="columnheader">Plan &amp; shift</span>
-                        <span role="columnheader">What to fix</span>
+                        <span role="columnheader">{{ __('Row') }}</span>
+                        <span role="columnheader">{{ __('Learner') }}</span>
+                        <span role="columnheader">{{ __('Plan & shift') }}</span>
+                        <span role="columnheader">{{ __('What to fix') }}</span>
                     </div>
                     @foreach($invalidRecords as $index => $record)
                         @php
@@ -136,8 +136,8 @@
                         <div class="li-tr" role="row">
                             <span class="li-td-row" role="cell">{{ $record['csv_row'] ?? $index + 1 }}</span>
                             <span class="li-td-main" role="cell">
-                                <b>{{ $record['name'] ?? 'No name' }}</b>
-                                <small>{{ collect([$record['mobile'] ?? null, !empty($record['seat_no']) ? 'Seat ' . $record['seat_no'] : 'General seat'])->filter()->implode(' · ') }}</small>
+                                <b>{{ $record['name'] ?? __('No name') }}</b>
+                                <small>{{ collect([$record['mobile'] ?? null, !empty($record['seat_no']) ? __('Seat :number', ['number' => $record['seat_no']]) : __('General seat')])->filter()->implode(' · ') }}</small>
                             </span>
                             <span class="li-td-main" role="cell">
                                 <b>{{ $record['plan_type'] ?? '—' }}</b>
@@ -149,7 +149,7 @@
                 </div>
 
                 <div class="li-result-foot">
-                    <a href="{{ $exportUrl }}" class="li-link"><i class="fa-solid fa-file-arrow-down"></i> Download these rows</a>
+                    <a href="{{ $exportUrl }}" class="li-link"><i class="fa-solid fa-file-arrow-down"></i> {{ __('Download these rows') }}</a>
                 </div>
             @endif
         </section>
@@ -159,10 +159,10 @@
         {{-- Upload --}}
         <div class="li-col">
             <section class="li-card li-upload">
-                <ol class="li-steps" aria-label="Import steps">
-                    <li class="li-step is-done" data-step="1"><span>1</span> Prepare file</li>
-                    <li class="li-step is-current" data-step="2"><span>2</span> Choose file</li>
-                    <li class="li-step" data-step="3"><span>3</span> Import</li>
+                <ol class="li-steps" aria-label="{{ __('Import steps') }}">
+                    <li class="li-step is-done" data-step="1"><span>1</span> {{ __('Prepare file') }}</li>
+                    <li class="li-step is-current" data-step="2"><span>2</span> {{ __('Choose file') }}</li>
+                    <li class="li-step" data-step="3"><span>3</span> {{ __('Import') }}</li>
                 </ol>
 
                 <form action="{{ route('library.csv.upload') }}" method="POST" enctype="multipart/form-data" id="liForm" novalidate>
@@ -171,8 +171,8 @@
 
                     <label for="liFile" class="li-drop" id="liDrop">
                         <span class="li-drop-icon"><i class="fa-solid fa-arrow-up-from-bracket"></i></span>
-                        <span class="li-drop-title">Drop your CSV here or <u>browse</u></span>
-                        <span class="li-drop-sub">.csv only · in Excel use Save As → CSV (Comma delimited)</span>
+                        <span class="li-drop-title">{{ __('Drop your CSV here or') }} <u>{{ __('browse') }}</u></span>
+                        <span class="li-drop-sub">{{ __('.csv only · in Excel use Save As → CSV (Comma delimited)') }}</span>
                     </label>
 
                     <div class="li-file d-none" id="liFileCard">
@@ -182,26 +182,26 @@
                                 <p class="li-file-name" id="liFileName">file.csv</p>
                                 <p class="li-file-meta" id="liFileMeta">0 KB</p>
                             </div>
-                            <button type="button" class="li-icon-btn" id="liFileRemove" aria-label="Remove file"><i class="fa-solid fa-xmark"></i></button>
+                            <button type="button" class="li-icon-btn" id="liFileRemove" aria-label="{{ __('Remove file') }}"><i class="fa-solid fa-xmark"></i></button>
                         </div>
                         <ul class="li-checks" id="liChecks" aria-live="polite"></ul>
                         <div class="li-preview d-none" id="liPreview">
-                            <p class="li-label">Preview</p>
+                            <p class="li-label">{{ __('Preview') }}</p>
                             <div class="li-preview-scroll"><table class="li-preview-table" id="liPreviewTable"></table></div>
                         </div>
                     </div>
 
                     <button type="submit" class="li-btn li-btn-primary li-submit" id="liSubmit" disabled>
-                        <i class="fa-solid fa-file-import"></i> <span>Import learners</span>
+                        <i class="fa-solid fa-file-import"></i> <span>{{ __('Import learners') }}</span>
                     </button>
                 </form>
             </section>
 
             <section class="li-card">
-                <p class="li-label">Columns</p>
+                <p class="li-label">{{ __('Columns') }}</p>
                 <div class="li-cols">
                     <div>
-                        <span class="li-cols-head">Required</span>
+                        <span class="li-cols-head">{{ __('Required') }}</span>
                         <div class="li-chips">
                             @foreach($requiredColumns as $column)
                                 <code class="li-chip is-req">{{ $column }}</code>
@@ -209,7 +209,7 @@
                         </div>
                     </div>
                     <div>
-                        <span class="li-cols-head">Optional</span>
+                        <span class="li-cols-head">{{ __('Optional') }}</span>
                         <div class="li-chips">
                             @foreach($optionalColumns as $column)
                                 <code class="li-chip">{{ $column }}</code>
@@ -217,7 +217,7 @@
                         </div>
                     </div>
                     <div>
-                        <span class="li-cols-head">Advanced shifts only</span>
+                        <span class="li-cols-head">{{ __('Advanced shifts only') }}</span>
                         <div class="li-chips">
                             @foreach($shiftColumns as $column)
                                 <code class="li-chip is-adv">{{ $column }}</code>
@@ -232,29 +232,29 @@
         <aside class="li-col">
             <section class="li-card li-setup">
                 <div class="li-setup-head">
-                    <p class="li-label">Your setup</p>
+                    <p class="li-label">{{ __('Your setup') }}</p>
                     <div class="li-tabs" role="tablist">
-                        <button type="button" class="li-tab is-active" role="tab" aria-selected="true" data-tab="shifts">Shifts <span>{{ $shifts->count() }}</span></button>
-                        <button type="button" class="li-tab" role="tab" aria-selected="false" data-tab="plans">Plans <span>{{ $plans->count() }}</span></button>
+                        <button type="button" class="li-tab is-active" role="tab" aria-selected="true" data-tab="shifts">{{ __('Shifts') }} <span>{{ $shifts->count() }}</span></button>
+                        <button type="button" class="li-tab" role="tab" aria-selected="false" data-tab="plans">{{ __('Plans') }} <span>{{ $plans->count() }}</span></button>
                     </div>
                 </div>
 
                 {{-- Shifts → plan_type --}}
                 <div class="li-pane is-active" data-pane="shifts" role="tabpanel">
-                    <p class="li-pane-hint">Type the name in <code>plan_type</code>. Tap <i class="fa-regular fa-copy"></i> to copy it.</p>
+                    <p class="li-pane-hint">{{ __('Type the name in') }} <code>plan_type</code>. {{ __('Tap') }} <i class="fa-regular fa-copy"></i> {{ __('to copy it.') }}</p>
                     @forelse($shifts as $shift)
                         <div class="li-item">
                             <div class="li-item-top">
                                 <div class="li-item-name">
                                     <span>{{ $shift->plan_type }}</span>
-                                    <button type="button" class="li-copy" data-copy="{{ $shift->plan_type }}" aria-label="Copy {{ $shift->plan_type }}"><i class="fa-regular fa-copy"></i></button>
+                                    <button type="button" class="li-copy" data-copy="{{ $shift->plan_type }}" aria-label="{{ __('Copy :name', ['name' => $shift->plan_type]) }}"><i class="fa-regular fa-copy"></i></button>
                                 </div>
                                 <span class="li-badge is-{{ $shift->mode }}">{{ $shift->mode_label }}</span>
                             </div>
                             <p class="li-item-meta">
                                 <i class="fa-regular fa-clock"></i>
                                 {{ $shift->time_label ?: '—' }}
-                                @if((float) $shift->slot_hours > 0) <span class="li-dot"></span> {{ $shift->hours_label }} hrs @endif
+                                @if((float) $shift->slot_hours > 0) <span class="li-dot"></span> {{ $shift->hours_label }} {{ __('hrs') }} @endif
                             </p>
                             @if($shift->import_hint)
                                 <p class="li-item-hint"><i class="fa-solid fa-circle-info"></i> {{ $shift->import_hint }}</p>
@@ -266,9 +266,9 @@
                                         <span class="li-price {{ $price === null ? 'is-none' : '' }}">
                                             <em>{{ $plan->name }}</em>
                                             @if($shift->mode === 'free')
-                                                Own price
+                                                {{ __('Own price') }}
                                             @elseif($price === null)
-                                                Not priced
+                                                {{ __('Not priced') }}
                                             @else
                                                 ₹{{ number_format($price) }}
                                             @endif
@@ -278,23 +278,23 @@
                             @endif
                         </div>
                     @empty
-                        <p class="li-empty">No shifts yet. Add shifts first.</p>
+                        <p class="li-empty">{{ __('No shifts yet. Add shifts first.') }}</p>
                     @endforelse
                 </div>
 
                 {{-- Plans → plan --}}
                 <div class="li-pane" data-pane="plans" role="tabpanel" hidden>
-                    <p class="li-pane-hint">Type the name in <code>plan</code>. Tap <i class="fa-regular fa-copy"></i> to copy it.</p>
+                    <p class="li-pane-hint">{{ __('Type the name in') }} <code>plan</code>. {{ __('Tap') }} <i class="fa-regular fa-copy"></i> {{ __('to copy it.') }}</p>
                     @forelse($plans as $plan)
                         <div class="li-item li-item-row">
                             <div class="li-item-name">
                                 <span>{{ $plan->name }}</span>
-                                <button type="button" class="li-copy" data-copy="{{ $plan->name }}" aria-label="Copy {{ $plan->name }}"><i class="fa-regular fa-copy"></i></button>
+                                <button type="button" class="li-copy" data-copy="{{ $plan->name }}" aria-label="{{ __('Copy :name', ['name' => $plan->name]) }}"><i class="fa-regular fa-copy"></i></button>
                             </div>
                             <span class="li-item-meta">{{ $planDuration($plan) }}</span>
                         </div>
                     @empty
-                        <p class="li-empty">No plans yet. Add plans first.</p>
+                        <p class="li-empty">{{ __('No plans yet. Add plans first.') }}</p>
                     @endforelse
                 </div>
             </section>
@@ -306,27 +306,27 @@
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="liRulesTitle">Import rules</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title" id="liRulesTitle">{{ __('Import rules') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="li-rules-head">Every file</p>
+                    <p class="li-rules-head">{{ __('Every file') }}</p>
                     <ol class="li-rules">
-                        <li><strong>Match your setup.</strong> Plan, shift and price must match what is set up in your library.</li>
-                        <li><strong>One row per shift.</strong> A learner in both First Half and Second Half needs two rows. Hourly shifts work the same way.</li>
-                        <li><strong>Paid amount means paid.</strong> Any amount in <code>paid_amount</code> is recorded as received.</li>
-                        <li><strong>Extended learners.</strong> Enter the real start date; the extension is worked out from your library's extension policy.</li>
-                        <li><strong>Expired learners.</strong> To keep old records, enter their real start date.</li>
-                        <li><strong>Dates.</strong> Use the same date format as the sample file (DD-MM-YYYY).</li>
-                        <li><strong>Mobile.</strong> 10 digits, numbers only.</li>
-                        <li><strong>Seat clash.</strong> A row is not imported when its time overlaps a booking already on that seat for the same dates (extra shifts included). The other rows still import.</li>
+                        <li><strong>{{ __('Match your setup.') }}</strong> {{ __('Plan, shift and price must match what is set up in your library.') }}</li>
+                        <li><strong>{{ __('One row per shift.') }}</strong> {{ __('A learner in both First Half and Second Half needs two rows. Hourly shifts work the same way.') }}</li>
+                        <li><strong>{{ __('Paid amount means paid.') }}</strong> {!! __('Any amount in :col is recorded as received.', ['col' => '<code>paid_amount</code>']) !!}</li>
+                        <li><strong>{{ __('Extended learners.') }}</strong> {{ __("Enter the real start date; the extension is worked out from your library's extension policy.") }}</li>
+                        <li><strong>{{ __('Expired learners.') }}</strong> {{ __('To keep old records, enter their real start date.') }}</li>
+                        <li><strong>{{ __('Dates.') }}</strong> {{ __('Use the same date format as the sample file (DD-MM-YYYY).') }}</li>
+                        <li><strong>{{ __('Mobile.') }}</strong> {{ __('10 digits, numbers only.') }}</li>
+                        <li><strong>{{ __('Seat clash.') }}</strong> {{ __('A row is not imported when its time overlaps a booking already on that seat for the same dates (extra shifts included). The other rows still import.') }}</li>
                     </ol>
-                    <p class="li-rules-head">Advanced shifts</p>
+                    <p class="li-rules-head">{{ __('Advanced shifts') }}</p>
                     <ol class="li-rules">
-                        <li><strong>Fixed hours.</strong> Needs a numbered <code>seat_no</code> and the start time in <code>shift_start_time</code> (e.g. <code>06:00</code> or <code>6 AM</code>). The end time comes from the shift hours and must fit inside the library hours.</li>
-                        <li><strong>Direct booking.</strong> Needs a numbered <code>seat_no</code>, <code>shift_start_time</code>, <code>shift_end_time</code> and the price in <code>shift_price</code> (if empty, paid + pending is used).</li>
-                        <li><strong>Flexible hours.</strong> Only on a general seat: leave <code>seat_no</code> empty.</li>
-                        <li><strong>Normal shifts.</strong> Leave the three shift columns empty. Old files without these columns still work.</li>
+                        <li><strong>{{ __('Fixed hours.') }}</strong> {!! __('Needs a numbered :seatcol and the start time in :startcol (e.g. :exa or :exb). The end time comes from the shift hours and must fit inside the library hours.', ['seatcol' => '<code>seat_no</code>', 'startcol' => '<code>shift_start_time</code>', 'exa' => '<code>06:00</code>', 'exb' => '<code>6 AM</code>']) !!}</li>
+                        <li><strong>{{ __('Direct booking.') }}</strong> {!! __('Needs a numbered :seatcol, :startcol, :endcol and the price in :pricecol (if empty, paid + pending is used).', ['seatcol' => '<code>seat_no</code>', 'startcol' => '<code>shift_start_time</code>', 'endcol' => '<code>shift_end_time</code>', 'pricecol' => '<code>shift_price</code>']) !!}</li>
+                        <li><strong>{{ __('Flexible hours.') }}</strong> {!! __('Only on a general seat: leave :seatcol empty.', ['seatcol' => '<code>seat_no</code>']) !!}</li>
+                        <li><strong>{{ __('Normal shifts.') }}</strong> {{ __('Leave the three shift columns empty. Old files without these columns still work.') }}</li>
                     </ol>
                 </div>
             </div>
@@ -338,11 +338,11 @@
 @else
     <section class="li-card li-denied">
         <span class="li-denied-icon"><i class="fa-solid fa-lock"></i></span>
-        <h5 class="li-title">You can't import learners</h5>
-        <p class="li-sub">Ask the library owner to give you the Import Student permission.</p>
+        <h5 class="li-title">{{ __("You can't import learners") }}</h5>
+        <p class="li-sub">{{ __('Ask the library owner to give you the Import Student permission.') }}</p>
     </section>
 @endcan
 </div>
 
-<script src="{{ asset('public/js/learner-import.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('public/js/learner-import.js') }}?v={{ @filemtime(public_path('js/learner-import.js')) }}"></script>
 @endsection

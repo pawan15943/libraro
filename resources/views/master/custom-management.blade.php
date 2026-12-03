@@ -1,6 +1,6 @@
 @extends('layouts.library')
 @section('content')
-<link rel="stylesheet" href="{{ asset('public/css/custom-management.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ asset('public/css/custom-management.css') }}?v={{ @filemtime(public_path('css/custom-management.css')) }}">
 
 {{--
     One Custom Management master per route (floors, plans, shifts...). The layout's
@@ -36,5 +36,5 @@
     @include('master.custom-management.modals')
 </div>
 
-<script src="{{ asset('public/js/custom-management.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('public/js/custom-management.js') }}?v={{ @filemtime(public_path('js/custom-management.js')) }}"></script>
 @endsection

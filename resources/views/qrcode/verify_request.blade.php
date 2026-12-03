@@ -6,22 +6,22 @@ $planDetails = getPlanStatusDetails($customer->plan_end_date ?? null);
 $class = $planDetails['class'] ?? 'available';
 
 if (($customer->type ?? '') == 'qr_renew') {
-    $statusText = 'QR renewal request';
+    $statusText = __('QR renewal request');
     $statusClass = 'status-warning';
     $statusIcon = 'fa-solid fa-rotate';
     $lbdIcon = 'refresh-cw'; $lbdTone = 'warn';
 } elseif (($customer->type ?? '') == 'demo-bookings') {
-    $statusText = 'Demo inquiry';
+    $statusText = __('Demo inquiry');
     $statusClass = 'status-warning';
     $statusIcon = 'fa-regular fa-calendar-check';
     $lbdIcon = 'calendar-check'; $lbdTone = 'warn';
 } elseif (($customer->type ?? '') == 'learner_book') {
-    $statusText = 'Learner booking';
+    $statusText = __('Learner booking');
     $statusClass = 'status-active';
     $statusIcon = 'fa-solid fa-user-plus';
     $lbdIcon = 'user-plus'; $lbdTone = 'ok';
 } else {
-    $statusText = 'QR seat booking';
+    $statusText = __('QR seat booking');
     $statusClass = 'status-active';
     $statusIcon = 'fa-solid fa-qrcode';
     $lbdIcon = 'qr-code'; $lbdTone = 'ok';
@@ -29,7 +29,7 @@ if (($customer->type ?? '') == 'qr_renew') {
 
 $currentSeatNo = $customer->seat_no ?? null;
 $currentBranchId = $customer->branch_id ?? getCurrentBranch();
-$floorDisplay = 'Ground Floor';
+$floorDisplay = __('Ground Floor');
 if ($currentSeatNo && is_numeric($currentSeatNo)) {
     $floorObj = \App\Models\Floor::withoutGlobalScopes()
         ->where('branch_id', $currentBranchId)
@@ -38,19 +38,19 @@ if ($currentSeatNo && is_numeric($currentSeatNo)) {
         ->whereNull('deleted_at')
         ->first();
     if ($floorObj && !empty($floorObj->name)) {
-        $floorDisplay = str_ends_with(strtolower($floorObj->name), 'floor') ? $floorObj->name : ($floorObj->name . ' Floor');
+        $floorDisplay = str_ends_with(strtolower($floorObj->name), 'floor') ? $floorObj->name : __(':name Floor', ['name' => $floorObj->name]);
     } else {
         $firstFloor = \App\Models\Floor::withoutGlobalScopes()
             ->where('branch_id', $currentBranchId)
             ->whereNull('deleted_at')
             ->first();
         if ($firstFloor && !empty($firstFloor->name)) {
-            $floorDisplay = str_ends_with(strtolower($firstFloor->name), 'floor') ? $firstFloor->name : ($firstFloor->name . ' Floor');
+            $floorDisplay = str_ends_with(strtolower($firstFloor->name), 'floor') ? $firstFloor->name : __(':name Floor', ['name' => $firstFloor->name]);
         }
     }
 }
 
-$seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') ? getSeatDisplayByMainNo($currentSeatNo) : ('Seat ' . $currentSeatNo)) : 'General Seat';
+$seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') ? getSeatDisplayByMainNo($currentSeatNo) : __('Seat :no', ['no' => $currentSeatNo])) : __('General Seat');
 @endphp
 
 @push('lp-styles')
@@ -61,7 +61,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 @endpush
 
 @php
-    $lbdName = $customer->name ?? 'Learner';
+    $lbdName = $customer->name ?? __('Learner');
     $lbdInitials = collect(explode(' ', trim($lbdName)))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'L';
     $lbdPhoto = ($customer->profile_picture && file_exists(public_path($customer->profile_picture))) ? asset($customer->profile_picture) : null;
     // Add-ons & Discounts starts closed; it opens by itself only when one of its fields has an error
@@ -75,14 +75,14 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
             <span class="lsw-head-ic"><x-lb-icon :name="$lbdIcon" /></span>
             <div class="lsw-head-t">
                 <span class="lsw-kicker">{{ $statusText }} · #{{ $customer->id }}</span>
-                <h2>Verify &amp; allot a seat</h2>
+                <h2>{{ __('Verify & allot a seat') }}</h2>
             </div>
-            <a href="{{ $lbdBack }}" class="lsw-close" title="Close" aria-label="Close"><x-lb-icon name="x" /></a>
+            <a href="{{ $lbdBack }}" class="lsw-close" title="{{ __('Close') }}" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></a>
         </header>
 
         <div class="lsw-body">
             @if ($errors->any())
-                <div class="lef-alert" role="alert"><x-lb-icon name="circle-alert" /><span>Please check {{ $errors->count() > 1 ? 'the ' . $errors->count() . ' highlighted fields' : 'the highlighted field' }} below.</span></div>
+                <div class="lef-alert" role="alert"><x-lb-icon name="circle-alert" /><span>{{ $errors->count() > 1 ? __('Please check the :n highlighted fields below.', ['n' => $errors->count()]) : __('Please check the highlighted field below.') }}</span></div>
             @endif
 
             <section class="lsw-member">
@@ -91,20 +91,20 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                         @if($lbdPhoto)<a href="{{ $lbdPhoto }}" class="view-image"><img src="{{ $lbdPhoto }}" alt="{{ $lbdName }}"></a>@else{{ $lbdInitials }}@endif
                     </span>
                     <div class="lsw-member-id">
-                        <h3><span class="lsw-nm">{{ $lbdName }}</span> <span class="lsw-name-seat"><x-lb-icon name="armchair" />{{ $currentSeatNo ? $seatDisplayLabel : 'General seat' }}</span></h3>
+                        <h3><span class="lsw-nm">{{ $lbdName }}</span> <span class="lsw-name-seat"><x-lb-icon name="armchair" />{{ $currentSeatNo ? $seatDisplayLabel : __('General seat') }}</span></h3>
                         <div class="lsw-member-tags">
-                            <span class="lsw-uid">Ref #{{ $customer->id }}</span>
+                            <span class="lsw-uid">{{ __('Ref #:id', ['id' => $customer->id]) }}</span>
                             <span class="lsw-pill is-{{ $lbdTone }}"><x-lb-icon :name="$lbdIcon" />{{ $statusText }}</span>
                             @if($customer->payment_screenshot)
-                                <span class="lsw-pill is-ok"><x-lb-icon name="badge-check" />Payment proof attached</span>
+                                <span class="lsw-pill is-ok"><x-lb-icon name="badge-check" />{{ __('Payment proof attached') }}</span>
                             @endif
                         </div>
                     </div>
                 </div>
                 <div class="lsw-chips">
-                    <span class="lsw-chip"><x-lb-icon name="calendar-days" />{{ $customer->plan->name ?? ($customer->plan_name ?? 'Plan') }}</span>
-                    <span class="lsw-chip"><x-lb-icon name="clock" />{{ $customer->planType->name ?? ($customer->plan_type_name ?? 'Shift') }}</span>
-                    @if($customer->plan_start_date)<span class="lsw-chip"><x-lb-icon name="calendar-check" />Starts {{ \Carbon\Carbon::parse($customer->plan_start_date)->format('d M Y') }}</span>@endif
+                    <span class="lsw-chip"><x-lb-icon name="calendar-days" />{{ $customer->plan->name ?? ($customer->plan_name ?? __('Plan')) }}</span>
+                    <span class="lsw-chip"><x-lb-icon name="clock" />{{ $customer->planType->name ?? ($customer->plan_type_name ?? __('Shift')) }}</span>
+                    @if($customer->plan_start_date)<span class="lsw-chip"><x-lb-icon name="calendar-check" />{{ __('Starts :date', ['date' => \Carbon\Carbon::parse($customer->plan_start_date)->format('d M Y')]) }}</span>@endif
                     @if($currentSeatNo)<span class="lsw-chip"><x-lb-icon name="layers" />{{ $floorDisplay }}</span>@endif
                     @if($customer->mobile)<a href="tel:+91{{ $customer->mobile }}" class="lsw-chip"><x-lb-icon name="phone" />+91 {{ $customer->mobile }}</a>@endif
                 </div>
@@ -149,8 +149,8 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 <x-lb-icon name="armchair" />
                             </span>
                             <div>
-                                <h4>Seat Allotment &amp; Learner Info</h4>
-                                <p>Verify the learner details and assign or confirm their seat.</p>
+                                <h4>{{ __('Seat Allotment & Learner Info') }}</h4>
+                                <p>{{ __('Verify the learner details and assign or confirm their seat.') }}</p>
                             </div>
                         </div>
                     </div>
@@ -158,21 +158,21 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                         <div class="lsw-tip">
                             <x-lb-icon name="info" />
                             <div>
-                                Choose <strong>"Yes, Allot a Seat No."</strong> to assign a specific vacant seat, or choose <strong>"No"</strong> to keep as General seat.
+                                {!! __('Choose :optyes to assign a specific vacant seat, or choose :optno to keep as General seat.', ['optyes' => '<strong>"'.e(__('Yes, Allot a Seat No.')).'"</strong>', 'optno' => '<strong>"'.e(__('No')).'"</strong>']) !!}
                             </div>
                         </div>
 
                         <div class="row g-3 lbd-two">
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="qr_general_seat">Assign Seat No? <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="qr_general_seat">{{ __('Assign Seat No?') }} <i class="lbd-req">*</i></label>
                                 <select name="general_seat" id="qr_general_seat" class="form-select">
-                                    <option value="yes">No</option>
-                                    <option value="no">Yes, Allot a Seat No.</option>
+                                    <option value="yes">{{ __('No') }}</option>
+                                    <option value="no">{{ __('Yes, Allot a Seat No.') }}</option>
                                 </select>
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="seat_id11">Choose Seat No. <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="seat_id11">{{ __('Choose Seat No.') }} <i class="lbd-req">*</i></label>
                                 <select name="seat_no" class="form-select @error('seat_no') is-invalid @enderror" id="seat_id11" {{ ($customer->type ?? '') == 'qr_renew' ? 'disabled' : '' }}>
                                     <option value="">GEN</option>
                                     @foreach ($seatList as $seat)
@@ -187,16 +187,16 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="name">Full Name <i class="lbd-req">*</i></label>
-                                <input type="text" class="form-control char-only @error('name') is-invalid @enderror" name="name" id="name" placeholder="Enter full name" value="{{ old('name') ?? ($customer->name ?? '') }}">
+                                <label class="form-label" for="name">{{ __('Full Name') }} <i class="lbd-req">*</i></label>
+                                <input type="text" class="form-control char-only @error('name') is-invalid @enderror" name="name" id="name" placeholder="{{ __('Enter full name') }}" value="{{ old('name') ?? ($customer->name ?? '') }}">
                                 @error('name')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="mobile">Mobile Number <i class="lbd-req">*</i></label>
-                                <input type="text" class="form-control digit-only @error('mobile') is-invalid @enderror" maxlength="10" minlength="10" name="mobile" id="mobile" placeholder="10-digit mobile" value="{{ old('mobile', $customer->mobile ?? '') }}">
+                                <label class="form-label" for="mobile">{{ __('Mobile Number') }} <i class="lbd-req">*</i></label>
+                                <input type="text" class="form-control digit-only @error('mobile') is-invalid @enderror" maxlength="10" minlength="10" name="mobile" id="mobile" placeholder="{{ __('10-digit mobile') }}" value="{{ old('mobile', $customer->mobile ?? '') }}">
                                 @error('mobile')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -204,7 +204,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 
                             @if(!in_array('2', toggleHideField()))
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="dob">DOB (Optional)</label>
+                                <label class="form-label" for="dob">{{ __('DOB (Optional)') }}</label>
                                 <input type="date" class="form-control @error('dob') is-invalid @enderror" name="dob" id="dob" value="{{ old('dob') ?? (optional($customer)->dob ? \Carbon\Carbon::parse($customer->dob)->format('Y-m-d') : '') }}" max="{{ date('Y-m-d', strtotime('-5 years')) }}">
                                 @error('dob')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -214,7 +214,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 
                             @if(!in_array('1', toggleHideField()))
                             <div class="col-md-6 form-group">
-                                <label class="form-label" for="email">Email Address (Optional)</label>
+                                <label class="form-label" for="email">{{ __('Email Address (Optional)') }}</label>
                                 <input type="email" class="form-control @error('email') is-invalid @enderror" name="email" id="email" placeholder="example@gmail.com" value="{{ old('email', $customer->email ?? '') }}">
                                 @error('email')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -233,17 +233,17 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 <x-lb-icon name="calendar-days" />
                             </span>
                             <div>
-                                <h4>Subscription Plan &amp; Shift</h4>
-                                <p>Confirm the chosen plan package and shift timings.</p>
+                                <h4>{{ __('Subscription Plan & Shift') }}</h4>
+                                <p>{{ __('Confirm the chosen plan package and shift timings.') }}</p>
                             </div>
                         </div>
                     </div>
                     <div class="lbd-sec-b">
                         <div class="row g-3">
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="plan_id11">Plan Package <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="plan_id11">{{ __('Plan Package') }} <i class="lbd-req">*</i></label>
                                 <select id="plan_id11" class="form-select @error('plan_id') is-invalid @enderror" name="plan_id">
-                                    <option value="">Select Plan</option>
+                                    <option value="">{{ __('Select Plan') }}</option>
                                     @foreach($plans as $key => $value)
                                         <option value="{{ $value->id }}" {{ old('plan_id', $customer->plan_id) == $value->id ? 'selected' : '' }}>
                                             {{ $value->name }}
@@ -256,7 +256,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="plan_type_id11">Plan Shift (Type) <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="plan_type_id11">{{ __('Plan Shift (Type)') }} <i class="lbd-req">*</i></label>
                                 <select id="plan_type_id11" class="form-select @error('plan_type_id') is-invalid @enderror" name="plan_type_id">
                                     @foreach($filteredPlanTypes as $planTypeItem)
                                         <option value="{{ $planTypeItem['id'] }}" {{ ($customer->plan_type_id == $planTypeItem['id']) ? 'selected' : (old('plan_type_id') == $planTypeItem['id'] ? 'selected' : '') }}>
@@ -270,7 +270,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="plan_start_date">Plan Starts On <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="plan_start_date">{{ __('Plan Starts On') }} <i class="lbd-req">*</i></label>
                                 <input type="date" name="plan_start_date" id="plan_start_date" class="form-control @error('plan_start_date') is-invalid @enderror" value="{{ old('plan_start_date', $customer->plan_start_date) }}" {{ ($customer->type ?? '') == 'qr_renew' ? 'disabled' : '' }}>
                                 @error('plan_start_date')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -289,8 +289,8 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 <x-lb-icon name="lock" />
                             </span>
                             <div>
-                                <h4>Plan Add-on's &amp; Discounts</h4>
-                                <p>Configure locker allotment and apply discount preferences.</p>
+                                <h4>{{ __("Plan Add-on's & Discounts") }}</h4>
+                                <p>{{ __('Configure locker allotment and apply discount preferences.') }}</p>
                             </div>
                         </div>
                         <span class="lbd-chev"><x-lb-icon name="chevron-down" /></span>
@@ -300,10 +300,10 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                             <div class="row g-3">
                                 @if(!in_array('3', toggleHideField()))
                                 <div class="col-md-4 col-sm-6 form-group {{ !is_locker() ? 'd-none' : '' }}">
-                                    <label class="form-label" for="toggleFieldCheckbox11">Need a Locker?</label>
+                                    <label class="form-label" for="toggleFieldCheckbox11">{{ __('Need a Locker?') }}</label>
                                     <select name="locker" id="toggleFieldCheckbox11" class="form-select @error('locker') is-invalid @enderror">
-                                        <option value="no" {{ old('locker', (($transaction?->locker_amount ?? 0) > 0 ? 'yes' : 'no')) == 'no' ? 'selected' : '' }}>No</option>
-                                        <option value="yes" {{ old('locker', (($transaction?->locker_amount ?? 0) > 0 ? 'yes' : 'no')) == 'yes' ? 'selected' : '' }}>Yes, I Need a Locker</option>
+                                        <option value="no" {{ old('locker', (($transaction?->locker_amount ?? 0) > 0 ? 'yes' : 'no')) == 'no' ? 'selected' : '' }}>{{ __('No') }}</option>
+                                        <option value="yes" {{ old('locker', (($transaction?->locker_amount ?? 0) > 0 ? 'yes' : 'no')) == 'yes' ? 'selected' : '' }}>{{ __('Yes, I Need a Locker') }}</option>
                                     </select>
                                     @error('locker')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -311,7 +311,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 </div>
 
                                 <div class="col-md-4 col-sm-6 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer">
-                                    <label class="form-label" for="locker_amount11">Locker Amount (₹)</label>
+                                    <label class="form-label" for="locker_amount11">{{ __('Locker Amount (₹)') }}</label>
                                     <input type="text" id="locker_amount11" name="locker_amount" class="form-control @error('locker_amount') is-invalid @enderror" value="{{ old('locker_amount', $transaction?->locker_amount ?? 0) }}" readonly>
                                     @error('locker_amount')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -319,8 +319,8 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 </div>
 
                                 <div class="col-md-4 col-sm-6 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
-                                    <label class="form-label" for="locker_no11">Locker No.</label>
-                                    <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no11" placeholder="Enter Locker No." value="{{ old('locker_no', ((optional($transaction)->locker_amount > 0) && !empty(optional($learner)->locker_no)) ? $learner->locker_no : '') }}">
+                                    <label class="form-label" for="locker_no11">{{ __('Locker No.') }}</label>
+                                    <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no11" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', ((optional($transaction)->locker_amount > 0) && !empty(optional($learner)->locker_no)) ? $learner->locker_no : '') }}">
                                     @error('locker_no')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror
@@ -329,11 +329,11 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 
                                 @if(!in_array('6', toggleHideField()))
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="discountType11">Discount Type</label>
+                                    <label class="form-label" for="discountType11">{{ __('Discount Type') }}</label>
                                     <select id="discountType11" name="discount_type" class="form-select @error('discount_type') is-invalid @enderror">
-                                        <option value="">Select Discount Type</option>
-                                        <option value="percentage" {{ old('discount_type') == 'percentage' ? 'selected' : '' }}>Percentage (%)</option>
-                                        <option value="amount" {{ !empty($transaction?->discount_amount) ? 'selected' : '' }}>Amount (₹)</option>
+                                        <option value="">{{ __('Select Discount Type') }}</option>
+                                        <option value="percentage" {{ old('discount_type') == 'percentage' ? 'selected' : '' }}>{{ __('Percentage (%)') }}</option>
+                                        <option value="amount" {{ !empty($transaction?->discount_amount) ? 'selected' : '' }}>{{ __('Amount (₹)') }}</option>
                                     </select>
                                     @error('discount_type')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -341,7 +341,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 </div>
 
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="discount_amount11">Discount Amount (<span id="typeVal11">INR / %</span>)</label>
+                                    <label class="form-label" for="discount_amount11">{{ __('Discount Amount') }} (<span id="typeVal11">INR / %</span>)</label>
                                     <input type="text" class="form-control @error('discount_amount') is-invalid @enderror" name="discount_amount" id="discount_amount11" placeholder="0" value="{{ $transaction->discount_amount ?? 0 }}" readonly>
                                     @error('discount_amount')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -362,15 +362,15 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 <x-lb-icon name="credit-card" />
                             </span>
                             <div>
-                                <h4>Payment &amp; Due Settlement</h4>
-                                <p>Record paid amount, calculate pending balances, and choose payment mode.</p>
+                                <h4>{{ __('Payment & Due Settlement') }}</h4>
+                                <p>{{ __('Record paid amount, calculate pending balances, and choose payment mode.') }}</p>
                             </div>
                         </div>
                     </div>
                     <div class="lbd-sec-b">
                         <div class="row g-3">
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="paid_amount11">Final Payable Amount (INR) <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="paid_amount11">{{ __('Final Payable Amount (INR)') }} <i class="lbd-req">*</i></label>
                                 <input id="paid_amount11" class="form-control digit-only price-highlight-input @error('paid_amount') is-invalid @enderror" value="{{ old('paid_amount') }}" name="paid_amount" placeholder="0">
                                 <span id="pending_amt11" class="text-danger fw-bold d-block mt-1" style="font-size: 0.8rem;"></span>
                                 @error('paid_amount')
@@ -378,23 +378,23 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 @enderror
 
                                 @if($customer->payment_screenshot)
-                                    <a href="{{ asset($customer->payment_screenshot) }}" class="lbd-file view-image mt-2" title="View Payment Proof Screenshot">
-                                        <i class="fa-regular fa-image me-1"></i> View Payment Screenshot
+                                    <a href="{{ asset($customer->payment_screenshot) }}" class="lbd-file view-image mt-2" title="{{ __('View Payment Proof Screenshot') }}">
+                                        <i class="fa-regular fa-image me-1"></i> {{ __('View Payment Screenshot') }}
                                     </a>
                                 @endif
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="due_date11">Due Date <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="due_date11">{{ __('Due Date') }} <i class="lbd-req">*</i></label>
                                 <input type="date" class="form-control" name="due_date" id="due_date11" min="{{ date('Y-m-d') }}" value="{{ old('due_date', $customer->due_date ?? '') }}" readonly>
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label class="form-label" for="payment_mode">Payment Mode <i class="lbd-req">*</i></label>
+                                <label class="form-label" for="payment_mode">{{ __('Payment Mode') }} <i class="lbd-req">*</i></label>
                                 <select name="payment_mode" id="payment_mode" class="form-select @error('payment_mode') is-invalid @enderror">
-                                    <option value="">Select Payment Mode</option>
-                                    <option value="online" {{ old('payment_mode', $customer->payment_mode ?? '') == 'online' ? 'selected' : '' }}>Online</option>
-                                    <option value="offline" {{ old('payment_mode', $customer->payment_mode ?? '') == 'offline' ? 'selected' : '' }}>Offline</option>
+                                    <option value="">{{ __('Select Payment Mode') }}</option>
+                                    <option value="online" {{ old('payment_mode', $customer->payment_mode ?? '') == 'online' ? 'selected' : '' }}>{{ __('Online') }}</option>
+                                    <option value="offline" {{ old('payment_mode', $customer->payment_mode ?? '') == 'offline' ? 'selected' : '' }}>{{ __('Offline') }}</option>
                                 </select>
                                 @error('payment_mode')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -404,13 +404,13 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                             @if(in_array($customer->type, ['qr_seat_book', 'learner_book']))
                             @if(notificationActive())
                             <div class="col-md-12 form-group">
-                                <label class="form-label" for="sended_message_type">Send Reminders Via (Optional)</label>
+                                <label class="form-label" for="sended_message_type">{{ __('Send Reminders Via (Optional)') }}</label>
                                 <select class="form-select" name="sended_message_type" id="sended_message_type">
-                                    <option value="">Select Reminder Channel</option>
-                                    <option value="whatsapp">WhatsApp Message Only</option>
-                                    <option value="text">Text Message Only</option>
-                                    <option value="both">Both (WhatsApp &amp; Text Message)</option>
-                                    <option value="no">No Reminders</option>
+                                    <option value="">{{ __('Select Reminder Channel') }}</option>
+                                    <option value="whatsapp">{{ __('WhatsApp Message Only') }}</option>
+                                    <option value="text">{{ __('Text Message Only') }}</option>
+                                    <option value="both">{{ __('Both (WhatsApp & Text Message)') }}</option>
+                                    <option value="no">{{ __('No Reminders') }}</option>
                                 </select>
                             </div>
                             @endif
@@ -429,8 +429,8 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                 <x-lb-icon name="id-card" />
                             </span>
                             <div>
-                                <h4>Other Optional &amp; KYC Fields</h4>
-                                <p>Profile photo, ID proof scan, father name, address, and remarks.</p>
+                                <h4>{{ __('Other Optional & KYC Fields') }}</h4>
+                                <p>{{ __('Profile photo, ID proof scan, father name, address, and remarks.') }}</p>
                             </div>
                         </div>
                         <span class="lbd-chev"><x-lb-icon name="chevron-down" /></span>
@@ -440,7 +440,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                             <div class="row g-3">
                                 @if(!in_array('8', toggleHideField()))
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="profile_picture">Upload Profile Photo</label>
+                                    <label class="form-label" for="profile_picture">{{ __('Upload Profile Photo') }}</label>
                                     <input type="file" class="form-control image-cropper @error('profile_picture') is-invalid @enderror" name="profile_picture" id="profile_picture" autocomplete="off" accept=".jpeg, .jpg, .png, .webp">
                                     <img class="preview-img mt-2 rounded" style="display:none; max-width:100px;">
                                     @error('profile_picture')
@@ -449,7 +449,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                     @if($customer->profile_picture)
                                         <div class="mt-1">
                                             <a href="{{ asset($customer->profile_picture) }}" class="lbd-file view-image">
-                                                <i class="fa-regular fa-image me-1"></i> View Current Photo
+                                                <i class="fa-regular fa-image me-1"></i> {{ __('View Current Photo') }}
                                             </a>
                                         </div>
                                     @endif
@@ -458,23 +458,23 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 
                                 @if(!in_array('30', toggleHideField()))
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="alternate_mobile">Alternate Mobile No.</label>
-                                    <input type="text" class="form-control digit-only" name="alternate_mobile" id="alternate_mobile" maxlength="10" minlength="10" placeholder="Enter Alternate Mobile No." value="{{ old('alternate_mobile') ?? ($customer->alternate_mobile ?? '') }}">
+                                    <label class="form-label" for="alternate_mobile">{{ __('Alternate Mobile No.') }}</label>
+                                    <input type="text" class="form-control digit-only" name="alternate_mobile" id="alternate_mobile" maxlength="10" minlength="10" placeholder="{{ __('Enter Alternate Mobile No.') }}" value="{{ old('alternate_mobile') ?? ($customer->alternate_mobile ?? '') }}">
                                 </div>
                                 @endif
 
                                 @if(!in_array('29', toggleHideField()))
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="father_name">Father's Name</label>
-                                    <input type="text" class="form-control char-only" name="father_name" id="father_name" placeholder="Enter Father's Name" value="{{ old('father_name') }}">
+                                    <label class="form-label" for="father_name">{{ __("Father's Name") }}</label>
+                                    <input type="text" class="form-control char-only" name="father_name" id="father_name" placeholder="{{ __("Enter Father's Name") }}" value="{{ old('father_name') }}">
                                 </div>
                                 @endif
 
                                 @if(!in_array('4', toggleHideField()))
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="exam_id">Preparing For Exam</label>
+                                    <label class="form-label" for="exam_id">{{ __('Preparing For Exam') }}</label>
                                     <select name="exam_id" id="exam_id" class="form-select">
-                                        <option value="">Learner is Preparing For...</option>
+                                        <option value="">{{ __('Learner is Preparing For...') }}</option>
                                         @foreach($exams as $value)
                                             <option value="{{ $value->id }}" {{ (old('exam_id') ?? ($customer->exam_id ?? '')) == $value->id ? 'selected' : '' }}>
                                                 {{ $value->name }}
@@ -483,38 +483,38 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                     </select>
                                 </div>
                                 <div class="col-md-6 form-group">
-                                    <label class="form-label" for="exam_date">Exam Date</label>
+                                    <label class="form-label" for="exam_date">{{ __('Exam Date') }}</label>
                                     <input type="date" name="exam_date" id="exam_date" class="form-control" min="{{ date('Y-m-d') }}" value="{{ old('exam_date') }}">
                                 </div>
                                 <div class="col-md-12 form-group">
-                                    <label class="form-label" for="syllabus">Syllabus (one topic per line)</label>
+                                    <label class="form-label" for="syllabus">{{ __('Syllabus (one topic per line)') }}</label>
                                     <textarea name="syllabus" id="syllabus" class="form-control" rows="2" maxlength="5000">{{ old('syllabus') }}</textarea>
                                 </div>
                                 @endif
 
                                 @if(!in_array('5', toggleHideField()))
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="id_proof_name">ID Proof Document</label>
+                                    <label class="form-label" for="id_proof_name">{{ __('ID Proof Document') }}</label>
                                     <select class="form-select" name="id_proof_name" id="id_proof_name">
-                                        <option value="">Select ID Proof</option>
-                                        <option value="1" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '1' ? 'selected' : '' }}>Aadhar Card</option>
-                                        <option value="2" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '2' ? 'selected' : '' }}>Driving License</option>
-                                        <option value="4" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '4' ? 'selected' : '' }}>Pan Card</option>
-                                        <option value="5" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '5' ? 'selected' : '' }}>Voter ID</option>
-                                        <option value="3" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '3' ? 'selected' : '' }}>Other</option>
+                                        <option value="">{{ __('Select ID Proof') }}</option>
+                                        <option value="1" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '1' ? 'selected' : '' }}>{{ __('Aadhar Card') }}</option>
+                                        <option value="2" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '2' ? 'selected' : '' }}>{{ __('Driving License') }}</option>
+                                        <option value="4" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '4' ? 'selected' : '' }}>{{ __('Pan Card') }}</option>
+                                        <option value="5" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '5' ? 'selected' : '' }}>{{ __('Voter ID') }}</option>
+                                        <option value="3" {{ (old('id_proof_name') ?? ($customer->id_proof_name ?? '')) == '3' ? 'selected' : '' }}>{{ __('Other') }}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="id_proof_number">ID Proof Number</label>
-                                    <input type="text" class="form-control @error('id_proof_number') is-invalid @enderror" name="id_proof_number" id="id_proof_number" placeholder="Enter ID Proof No." value="{{ old('id_proof_number') ?? ($customer->id_proof_number ?? '') }}">
+                                    <label class="form-label" for="id_proof_number">{{ __('ID Proof Number') }}</label>
+                                    <input type="text" class="form-control @error('id_proof_number') is-invalid @enderror" name="id_proof_number" id="id_proof_number" placeholder="{{ __('Enter ID Proof No.') }}" value="{{ old('id_proof_number') ?? ($customer->id_proof_number ?? '') }}">
                                     @error('id_proof_number')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror
                                 </div>
 
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label" for="id_proof_file">Upload Proof Scan</label>
+                                    <label class="form-label" for="id_proof_file">{{ __('Upload Proof Scan') }}</label>
                                     <input type="file" class="form-control id_proof_file image-cropper @error('id_proof_file') is-invalid @enderror" name="id_proof_file" id="id_proof_file" autocomplete="off">
                                     <img class="preview-img one mt-2 rounded" style="display:none; max-width:150px;">
                                     @error('id_proof_file')
@@ -523,7 +523,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                                     @if($customer->id_proof_file)
                                         <div class="mt-1">
                                             <a href="{{ asset($customer->id_proof_file) }}" class="lbd-file view-image">
-                                                <i class="fa-regular fa-file-image me-1"></i> View Uploaded Proof
+                                                <i class="fa-regular fa-file-image me-1"></i> {{ __('View Uploaded Proof') }}
                                             </a>
                                         </div>
                                     @endif
@@ -532,15 +532,15 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 
                                 @if(!in_array('32', toggleHideField()))
                                 <div class="col-md-12 form-group">
-                                    <label class="form-label" for="address">Address</label>
-                                    <textarea class="form-control" name="address" id="address" rows="2" placeholder="Enter permanent/current address">{{ old('address') ?? ($customer->address ?? '') }}</textarea>
+                                    <label class="form-label" for="address">{{ __('Address') }}</label>
+                                    <textarea class="form-control" name="address" id="address" rows="2" placeholder="{{ __('Enter permanent/current address') }}">{{ old('address') ?? ($customer->address ?? '') }}</textarea>
                                 </div>
                                 @endif
 
                                 @if(!in_array('31', toggleHideField()))
                                 <div class="col-md-12 form-group">
-                                    <label class="form-label" for="remark">Remark</label>
-                                    <textarea class="form-control" name="remark" id="remark" rows="2" placeholder="Enter any administrative remark">{{ old('remark') ?? ($customer->remark ?? '') }}</textarea>
+                                    <label class="form-label" for="remark">{{ __('Remark') }}</label>
+                                    <textarea class="form-control" name="remark" id="remark" rows="2" placeholder="{{ __('Enter any administrative remark') }}">{{ old('remark') ?? ($customer->remark ?? '') }}</textarea>
                                 </div>
                                 @endif
                             </div>
@@ -554,9 +554,9 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
             </div>
 
             <footer class="lsw-foot">
-                <div class="lsw-fee"><span>Payable now</span><strong id="lbdPayable">₹0</strong></div>
-                <a href="{{ $lbdBack }}" class="lsw-btn-ghost">Cancel</a>
-                <button type="submit" class="lsw-btn-primary" id="approveSubmitBtn"><x-lb-icon name="check" /><span>Verify &amp; allot seat</span></button>
+                <div class="lsw-fee"><span>{{ __('Payable now') }}</span><strong id="lbdPayable">₹0</strong></div>
+                <a href="{{ $lbdBack }}" class="lsw-btn-ghost">{{ __('Cancel') }}</a>
+                <button type="submit" class="lsw-btn-primary" id="approveSubmitBtn"><x-lb-icon name="check" /><span>{{ __('Verify & allot seat') }}</span></button>
             </footer>
         </form>
     </div>
@@ -565,8 +565,8 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 {{-- Profile / Image Preview Modal --}}
 <div id="imageViewModal" class="image-modal" style="display:none;">
     <div class="image-modal-content">
-        <span class="close-modal" role="button" aria-label="Close">&times;</span>
-        <img src="" id="modalImage" alt="Preview Image">
+        <span class="close-modal" role="button" aria-label="{{ __('Close') }}">&times;</span>
+        <img src="" id="modalImage" alt="{{ __('Preview Image') }}">
     </div>
 </div>
 
@@ -798,7 +798,7 @@ $(document).ready(function() {
                         $("#error-message").hide();
                     } else {
                         $("#plan_price11").val("");
-                        $("#pending_amt11").html("No Plan Price Added Yet.");
+                        $("#pending_amt11").html(lpT("No Plan Price Added Yet."));
                         $("#paid_amount11").val("");
                     }
                 }
@@ -810,7 +810,7 @@ $(document).ready(function() {
     }
 
     function getTypeSeatwiseVerify(seatId, selectedPlanType = null) {
-        $('#plan_type_id11').empty().append('<option value="">Choose Shift</option>');
+        $('#plan_type_id11').empty().append($('<option value="">').text(lpT('Choose Shift')));
         $.ajax({
             url: "{{ route('getPlanTypeForRenew') }}",
             type: 'GET',
@@ -827,7 +827,7 @@ $(document).ready(function() {
                         $("#plan_type_id11").append('<option value="' + planType.id + '" ' + isSelected + '>' + planType.name + '</option>');
                     });
                 } else {
-                    $("#plan_type_id11").empty().append('<option value="">No Plan Types Available</option>');
+                    $("#plan_type_id11").empty().append($('<option value="">').text(lpT('No Plan Types Available')));
                 }
                 let finalPlanType = $('#plan_type_id11').val();
                 let planId = $('#plan_id11').val();
@@ -892,10 +892,10 @@ $(document).ready(function() {
         $('#pending_amt11').val(pendingAmount);
 
         if (pendingAmount > 0) {
-            $('#pending_amt11').html('Pending Amount: ₹' + pendingAmount);
+            $('#pending_amt11').text(lpT('Pending Amount: ₹:amount', {amount: pendingAmount}));
             $('#due_date11').removeAttr('readonly');
         } else if (pendingAmount < 0) {
-            $('#pending_amt11').html('High price not allowed: ₹' + pendingAmount);
+            $('#pending_amt11').text(lpT('High price not allowed: ₹:amount', {amount: pendingAmount}));
             $('#due_date11').attr('readonly', true);
         } else {
             $('#pending_amt11').html('');

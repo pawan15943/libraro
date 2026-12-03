@@ -19,11 +19,11 @@
 <div class="lp-oa" id="lpOrderAlert" role="status" aria-live="polite" hidden>
     <span class="lp-oa-ic"><x-lb-icon name="bell-ring" /></span>
     <a class="lp-oa-t" href="{{ route('orders.board') }}" data-oa-link>
-        <b data-oa-title>New order</b>
-        <small data-oa-sub>Tap to open the Order Board</small>
+        <b data-oa-title>{{ __('New order') }}</b>
+        <small data-oa-sub>{{ __('Tap to open the Order Board') }}</small>
     </a>
-    <a class="lp-oa-go" href="{{ route('orders.board') }}" data-oa-link>Open</a>
-    <button type="button" class="lp-oa-x" data-oa-x aria-label="Hide until the next order"><x-lb-icon name="x" /></button>
+    <a class="lp-oa-go" href="{{ route('orders.board') }}" data-oa-link>{{ __('Open') }}</a>
+    <button type="button" class="lp-oa-x" data-oa-x aria-label="{{ __('Hide until the next order') }}"><x-lb-icon name="x" /></button>
 </div>
 <style>
     .lp-oa { position: fixed; z-index: 1060; top: 78px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px);
@@ -67,9 +67,9 @@
         // shown while something waits, unless closed for this exact set of orders
         if ((!n && !p) || (j.latest && j.latest <= seen() && !j.late)) { box.hidden = true; return; }
         box.querySelector('[data-oa-title]').textContent = n
-            ? (n === 1 ? '1 new order' : n + ' new orders') + (j.late ? ' — waiting too long' : '')
-            : (p === 1 ? '1 payment to check' : p + ' payments to check');
-        box.querySelector('[data-oa-sub]').textContent = n && p ? 'Also ' + p + ' UPI ' + (p === 1 ? 'payment' : 'payments') + ' to check' : (n ? 'Accept it on the Order Board' : 'Learners sent UPI screenshots');
+            ? (n === 1 ? lpT('1 new order') : lpT(':n new orders', {n: n})) + (j.late ? ' — ' + lpT('waiting too long') : '')
+            : (p === 1 ? lpT('1 payment to check') : lpT(':n payments to check', {n: p}));
+        box.querySelector('[data-oa-sub]').textContent = n && p ? (p === 1 ? lpT('Also 1 UPI payment to check') : lpT('Also :n UPI payments to check', {n: p})) : (n ? lpT('Accept it on the Order Board') : lpT('Learners sent UPI screenshots'));
         var link = n === 1 && j.first ? j.first : j.board;
         box.querySelectorAll('[data-oa-link]').forEach(function (a) { a.href = link; });
         box.hidden = false;

@@ -130,7 +130,7 @@ class OrderStatusService
         return DB::transaction(function () use ($order, $action, $version, $reason) {
             $o = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
             if ($version !== null && $version !== (int) $o->version) {
-                throw new OrderConflictException($o, 'Someone else just updated this order. It is now "'.$o->statusLabel().'".');
+                throw new OrderConflictException($o, __('Someone else just updated this order. It is now ":status".', ['status' => $o->statusLabel()]));
             }
             $allowed = array_column($this->staffActions($o), 'key');
             if (! in_array($action, $allowed, true)) {

@@ -106,14 +106,14 @@ class LibraryAdminController extends Controller
             Plan::create($data);
         }
 
-        return redirect()->route('library.branch.plans', $branchId)->with('success', 'Plan saved successfully.');
+        return redirect()->route('library.branch.plans', $branchId)->with('success', __('Plan saved successfully.'));
     }
 
     public function deleteBranchPlan($planId)
     {
         Plan::withoutGlobalScopes()->withTrashed()->findOrFail($planId)->delete();
 
-        return response()->json(['status' => true, 'message' => 'Plan deleted successfully.']);
+        return response()->json(['status' => true, 'message' => __('Plan deleted successfully.')]);
     }
 
     public function branchPlanTypes($branchId)
@@ -190,7 +190,7 @@ class LibraryAdminController extends Controller
             if ((string) $row['day_type_id'] === '0' && empty($row['custom_plan_type'])) {
                 return response()->json([
                     'status' => false,
-                    'message' => 'Custom plan type name is required.',
+                    'message' => __('Custom plan type name is required.'),
                     'errors' => ["plan_types.$index.custom_plan_type" => ['Custom plan type name is required.']],
                 ], 422);
             }
@@ -205,7 +205,7 @@ class LibraryAdminController extends Controller
         if (!$monthlyPlan) {
             return response()->json([
                 'status' => false,
-                'message' => 'This library has no "1 Month" plan yet - add one on the Plans page before setting shift prices.',
+                'message' => __('This library has no "1 Month" plan yet - add one on the Plans page before setting shift prices.'),
             ], 422);
         }
 
@@ -224,7 +224,7 @@ class LibraryAdminController extends Controller
                     DB::rollBack();
                     return response()->json([
                         'status' => false,
-                        'message' => 'Reserved and VIP shifts must span the full operating hours (' . $operatingHour->hour . ').',
+                        'message' => __('Reserved and VIP shifts must span the full operating hours (:total).', ['total' => $operatingHour->hour]),
                     ], 422);
                 }
 
@@ -245,7 +245,7 @@ class LibraryAdminController extends Controller
                     DB::rollBack();
                     return response()->json([
                         'status' => false,
-                        'message' => "\"{$name}\" is outside library hours (" . BranchHoursService::windowLabel($libraryWindow) . ').',
+                        'message' => __('":shift" is outside library hours (:window).', ['shift' => $name, 'window' => BranchHoursService::windowLabel($libraryWindow)]),
                     ], 422);
                 }
 
@@ -306,7 +306,7 @@ class LibraryAdminController extends Controller
                     DB::rollBack();
                     return response()->json([
                         'status' => false,
-                        'message' => "Cannot remove \"{$planType->name}\" - active learners are assigned to it.",
+                        'message' => __('Cannot remove ":shift" - active learners are assigned to it.', ['shift' => $planType->name]),
                     ], 422);
                 }
 
@@ -320,13 +320,13 @@ class LibraryAdminController extends Controller
 
             return response()->json([
                 'status' => false,
-                'message' => 'Failed to save shifts: ' . $e->getMessage(),
+                'message' => __('Failed to save shifts: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
 
         return response()->json([
             'status' => true,
-            'message' => 'Shifts saved successfully.',
+            'message' => __('Shifts saved successfully.'),
             'redirect' => route('library.branch.plantypes', $branchId),
         ]);
     }
@@ -338,14 +338,14 @@ class LibraryAdminController extends Controller
         if ($this->branchHasActiveLearnersForPlanType($planType->branch_id, $planType->id)) {
             return response()->json([
                 'status' => false,
-                'message' => 'This plan type cannot be deleted because active learners are assigned to it.',
+                'message' => __('This plan type cannot be deleted because active learners are assigned to it.'),
             ], 422);
         }
 
         PlanPrice::withoutGlobalScopes()->where('plan_type_id', $planType->id)->delete();
         $planType->delete();
 
-        return response()->json(['status' => true, 'message' => 'Plan type deleted successfully.']);
+        return response()->json(['status' => true, 'message' => __('Plan type deleted successfully.')]);
     }
 
     public function branchPrices($branchId)
@@ -399,14 +399,14 @@ class LibraryAdminController extends Controller
             PlanPrice::create($data);
         }
 
-        return redirect()->route('library.branch.prices', $branchId)->with('success', 'Plan price saved successfully.');
+        return redirect()->route('library.branch.prices', $branchId)->with('success', __('Plan price saved successfully.'));
     }
 
     public function deleteBranchPrice($priceId)
     {
         PlanPrice::withoutGlobalScopes()->withTrashed()->findOrFail($priceId)->delete();
 
-        return response()->json(['status' => true, 'message' => 'Plan price deleted successfully.']);
+        return response()->json(['status' => true, 'message' => __('Plan price deleted successfully.')]);
     }
 
     // getBranchShiftTiming() isn't safe to reuse here: it queries PlanType without
@@ -465,17 +465,17 @@ class LibraryAdminController extends Controller
         $hourRow = DB::table('hour')->where('branch_id', $branchId)->first();
 
         if (!$hourRow) {
-            return back()->with('error', 'No operating-hour record exists yet for this branch.')->withInput();
+            return back()->with('error', __('No operating-hour record exists yet for this branch.'))->withInput();
         }
 
         $existingSeats = $hourRow->seats;
         if ($existingSeats !== null && $existingSeats > $validated['seats']) {
-            return back()->with('error', 'Seat count can only be increased, not decreased, once set.')->withInput();
+            return back()->with('error', __('Seat count can only be increased, not decreased, once set.'))->withInput();
         }
 
         $shiftTiming = $this->branchShiftTimingForAdmin($branchId);
         if ($shiftTiming > 0 && $validated['hour'] < $shiftTiming) {
-            return back()->with('error', 'Operating hours cannot be less than the branch\'s configured shift hours (' . $shiftTiming . ').')->withInput();
+            return back()->with('error', __('Operating hours cannot be less than the branch\'s configured shift hours (:total).', ['total' => $shiftTiming]))->withInput();
         }
         // the open time stays: the library now closes at open time + the new hours
         $conflict = app(BranchHoursService::class)->conflict((int) $branchId, (int) $validated['hour'], $hourRow->open_time ?? null);
@@ -491,7 +491,7 @@ class LibraryAdminController extends Controller
         ]);
         BranchHoursService::forget((int) $branchId);
 
-        return redirect()->route('library.branch.seatHour', $branchId)->with('success', 'Seats and operating hours updated successfully.');
+        return redirect()->route('library.branch.seatHour', $branchId)->with('success', __('Seats and operating hours updated successfully.'));
     }
 
     public function editBranch($branchId)
@@ -581,6 +581,6 @@ class LibraryAdminController extends Controller
 
         $branch->update($validated);
 
-        return redirect()->route('library.branches', $branch->library_id)->with('success', 'Branch profile updated successfully.');
+        return redirect()->route('library.branches', $branch->library_id)->with('success', __('Branch profile updated successfully.'));
     }
 }
