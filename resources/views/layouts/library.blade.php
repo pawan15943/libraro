@@ -201,6 +201,9 @@
 
             <!-- Footer  -->
             @include('partials.footer')
+            @if($hasRightSidebar)
+                @include('partials.library-bottom-nav')
+            @endif
             {{-- Basic plan: Pro-only options carry a Pro badge and open this modal --}}
             @if(($lpPlanType = (int) (optional(getLibrary())->library_type ?? 0)) && $lpPlanType !== 3)
                 @include('partials.pro-plan-modal')
