@@ -245,7 +245,13 @@
                 if (document.hidden) return;
                 fetch(D.liveUrl, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
                     .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (d) { if (d && d.people) { setLive(d); renderLiveCard(); if (drawerOpen) renderDrawer(); } })
+                    .then(function (d) {
+                        if (!d || !d.people) return;
+                        setLive(d); renderLiveCard(); if (drawerOpen) renderDrawer();
+                        // the card stays hidden until someone marks attendance today
+                        var wrap = document.getElementById('lpdLiveWrap');
+                        if (wrap && wrap.hidden && d.counts && d.counts.punches > 0) wrap.hidden = false;
+                    })
                     .catch(function () {});
             }, 60000);
         }

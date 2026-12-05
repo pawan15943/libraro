@@ -7,14 +7,15 @@
 body.lp .lbk.modal { padding: 0 !important; }
 body.lp .lbk .modal-dialog.lbk-dialog {
     position: fixed; top: 50%; left: 50%; right: auto; bottom: auto; margin: 0; width: min(600px, calc(100vw - 24px)); max-width: none; height: min(860px, calc(100vh - 48px)); height: min(860px, calc(100dvh - 48px));
-    opacity: 0; transform: translate3d(-50%, -46%, 0) scale(.97); transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .25s ease !important;
+    opacity: 0; transform: translate3d(-50%, -45%, 0) scale(.94); transition: transform .2s cubic-bezier(.4, 0, 1, 1), opacity .18s cubic-bezier(.4, 0, 1, 1) !important;
 }
-body.lp .lbk.show .modal-dialog.lbk-dialog { opacity: 1; transform: translate3d(-50%, -50%, 0); }
+/* opens with the panel's spring (see "Modal motion" in lb-panel.css), closes quick */
+body.lp .lbk.show .modal-dialog.lbk-dialog { opacity: 1; transform: translate3d(-50%, -50%, 0); transition: transform .55s cubic-bezier(.16, 1, .3, 1), opacity .28s ease-out !important; }
 body.lp .lbk .modal-content {
     height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 0; border-radius: 26px;
     background: var(--lp-card); color: var(--lp-ink); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .55); font-family: var(--lp-font);
 }
-body.lp:has(.lbk.show) .modal-backdrop.show { background: rgb(12, 13, 16); opacity: .5; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+body.lp:has(.lbk.show) .modal-backdrop.show { background: rgb(12, 13, 16); opacity: .5; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 body.lp .lbk .modal-content * { font-family: inherit; }
 body.lp .lbk .modal-content .fa, body.lp .lbk .modal-content .fa-solid, body.lp .lbk .modal-content .fa-regular { font-family: "Font Awesome 6 Free"; }
 body.lp .lbk #seatAllotmentForm { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -261,8 +262,8 @@ body.lp .lbk .lbk-native .choices { margin: 0; }
    Renew plan (#seatAllotmentModal3) — same drawer language as booking
    ===================================================================== */
 body.lp #seatAllotmentModal3 { --rn-r: 18px; }
-body.lp #seatAllotmentModal3 .modal-dialog { position: fixed; top: 0; right: 0; bottom: 0; margin: 0 !important; width: 600px; max-width: 100vw; height: 100%; max-height: none; display: flex; transform: translateX(32px); transition: transform .38s cubic-bezier(.2, .8, .2, 1) !important; }
-body.lp #seatAllotmentModal3.show .modal-dialog { transform: none; }
+body.lp #seatAllotmentModal3 .modal-dialog { position: fixed; top: 0; right: 0; bottom: 0; margin: 0 !important; width: 600px; max-width: 100vw; height: 100%; max-height: none; display: flex; transform: translateX(48px); transition: transform .22s cubic-bezier(.4, 0, 1, 1), opacity .18s cubic-bezier(.4, 0, 1, 1) !important; }
+body.lp #seatAllotmentModal3.show .modal-dialog { transform: none; transition: transform .55s cubic-bezier(.16, 1, .3, 1), opacity .28s ease-out !important; }
 body.lp #seatAllotmentModal3 .modal-content { height: 100% !important; max-height: none !important; margin: 0 !important; width: 100%; display: flex; flex-direction: column; border: 0 !important; border-radius: 28px 0 0 28px !important; background: var(--lp-card) !important; color: var(--lp-ink); box-shadow: -30px 0 60px -30px rgba(0, 0, 0, .35) !important; overflow: hidden; font-family: var(--lp-font); }
 body.lp #seatAllotmentModal3 #upgradeForm { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 body.lp #seatAllotmentModal3 .modal-header { flex: none; display: flex; align-items: center; gap: 12px; padding: 18px 20px !important; border-bottom: 1px solid var(--lp-soft2) !important; background: var(--lp-card) !important; }
@@ -587,3 +588,50 @@ body.lp .lbk .lbk-photo--hero .lbk-photo-badge .lb-i { width: 14px !important; h
 .lbk-photo--hero .avatar-inline-info small { display: block; font-size: 12px !important; color: var(--lp-mut3, #9aa0aa) !important; }
 body.lp .lbk .lbk-photo--hero:has(img[style*="inline"]) .avatar-inline-info small { display: none; }
 body.lp .lbk .lbk-photo--hero + .lbk-sec { margin-top: 12px; }
+
+/* =====================================================================
+   Booking motion + polish (2026-12)
+   ===================================================================== */
+/* header: soft gradient, seat badge shows only the icon (the title already names the seat) */
+body.lp .lbk .lbk-head { background: radial-gradient(80% 140% at 0% 0%, oklch(0.95 0.035 262 / .85) 0%, transparent 60%), radial-gradient(60% 120% at 100% 0%, oklch(0.95 0.04 300 / .6) 0%, transparent 60%), var(--lp-card) !important; }
+:root[data-lp-theme="dark"] body.lp .lbk .lbk-head { background: radial-gradient(80% 140% at 0% 0%, oklch(0.3 0.06 262 / .6) 0%, transparent 60%), var(--lp-card) !important; }
+body.lp .lbk .lbk-head-seat { width: 50px; height: 50px; border-radius: 16px; background: linear-gradient(135deg, #2a55c4 0%, var(--lp-acc) 55%, #3b2f8f 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 10px 22px -10px rgba(29, 60, 134, .8); }
+body.lp .lbk .lbk-head-seat b, body.lp .lbk .lbk-head-seat em { display: none !important; }
+body.lp .lbk .lbk-head-seat .lb-i, body.lp .lbk .lbk-head-seat:has(em:not(:empty)) .lb-i { display: block !important; width: 22px; height: 22px; }
+body.lp .lbk.show .lbk-head-seat { animation: lbkBadge .6s cubic-bezier(.16, 1, .3, 1) .08s both; }
+@keyframes lbkBadge { from { opacity: 0; transform: scale(.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
+
+/* progress: the bar fills instead of switching colour */
+.lbk-progress i, .lbk-progress i:first-child, .lbk[data-lbk-step="2"] .lbk-progress i:last-child { background: linear-gradient(90deg, #2a55c4, #3b2f8f) no-repeat, var(--lp-soft2); background-size: 0% 100%, auto; transition: background-size .55s cubic-bezier(.16, 1, .3, 1); }
+.lbk-progress i:first-child, .lbk[data-lbk-step="2"] .lbk-progress i:last-child { background-size: 100% 100%, auto; }
+
+/* tiles: lift on hover, press feedback, a glow on the picked one */
+body.lp .lbk .lbk-seat:hover:not(.is-on), body.lp .lbk .lbk-shift:hover:not(.is-on) { transform: translateY(-2px); }
+body.lp .lbk .lbk-seat:active, body.lp .lbk .lbk-shift:active, body.lp .lbk .lbk-chip:active { transform: scale(.96); }
+body.lp .lbk .lbk-chip { transition: border-color .2s, background-color .2s, color .2s, transform .15s, box-shadow .2s; }
+body.lp .lbk .lbk-seat.is-on, body.lp .lbk .lbk-chip.is-on { border-color: transparent; background: linear-gradient(135deg, #2a55c4 0%, var(--lp-acc) 60%, #3b2f8f 100%); box-shadow: 0 10px 20px -12px rgba(29, 60, 134, .9); }
+body.lp .lbk .lbk-shifts .lbk-shift.is-on { box-shadow: 0 0 0 3px oklch(0.5 0.14 264 / .12); }
+
+/* footer: main action in the same gradient as the dock button */
+body.lp .lbk .lbk-foot .lbk-next, body.lp .lbk .lbk-submit { background: linear-gradient(135deg, #2a55c4 0%, var(--lp-acc) 55%, #3b2f8f 100%) !important; color: #fff !important; border: 0 !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 24px -12px rgba(29, 60, 134, .85) !important; transition: transform .2s cubic-bezier(.16, 1, .3, 1), box-shadow .2s, filter .2s !important; }
+body.lp .lbk .lbk-foot .lbk-next:hover, body.lp .lbk .lbk-submit:hover:not([disabled]) { filter: brightness(1.08); transform: translateY(-1px); }
+body.lp .lbk .lbk-foot .lbk-next:active, body.lp .lbk .lbk-submit:active { transform: scale(.98); }
+body.lp .lbk .lbk-foot .lbk-next .lb-i { transition: transform .25s cubic-bezier(.16, 1, .3, 1); }
+body.lp .lbk .lbk-foot .lbk-next:hover .lb-i { transform: translateX(3px); }
+
+/* content changes (set by the observer at the end of lb-booking.js) */
+@keyframes lbkSwap { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+@keyframes lbkTile { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes lbkTick { from { opacity: 0; transform: translate3d(0, 45%, 0); } to { opacity: 1; transform: none; } }
+.lbk .lbk-swap { animation: lbkSwap .34s cubic-bezier(.16, 1, .3, 1) both; }
+.lbk .lbk-swap-list > * { animation: lbkTile .4s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 28ms); }
+.lbk .lbk-tick { display: inline-block; animation: lbkTick .32s cubic-bezier(.16, 1, .3, 1) both; }
+.lbk .lbk-ro.lbk-swap { animation: lbkSwap .34s cubic-bezier(.16, 1, .3, 1) both, lbkFlash .9s ease-out both; }
+@keyframes lbkFlash { 0% { box-shadow: 0 0 0 0 oklch(0.55 0.15 262 / .35); } 100% { box-shadow: 0 0 0 8px oklch(0.55 0.15 262 / 0); } }
+/* accordions: the chevron turns smoothly */
+body.lp .lbk .lbk-acc-chev .lb-i { transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
+@media (prefers-reduced-motion: reduce) {
+    .lbk .lbk-swap, .lbk .lbk-swap-list > *, .lbk .lbk-tick, body.lp .lbk.show .lbk-head-seat { animation: none !important; }
+}
+/* picked seat: floor name readable on the gradient (light and dark) */
+body.lp .lbk .lbk-seat.is-on small { opacity: 1; color: rgba(255, 255, 255, .82) !important; }

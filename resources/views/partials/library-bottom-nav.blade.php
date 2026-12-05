@@ -13,8 +13,9 @@
     @endcan
     {{-- centre action: opens the same booking popup as the quick rail (learner/script binds .noseat_popup) --}}
     @can('has-permission', 'Book Seat')
-    <a href="javascript:;" class="lp-bnav-i lp-bnav-main noseat_popup {{ $lpDockRoute === 'seat.book' ? 'is-on' : '' }}">
-        <x-lb-icon name="armchair" /><span>{{ __('Book seat') }}</span>
+    {{-- icon only; the name stays for screen readers and as the tooltip --}}
+    <a href="javascript:;" class="lp-bnav-i lp-bnav-main noseat_popup {{ $lpDockRoute === 'seat.book' ? 'is-on' : '' }}" title="{{ __('Book seat') }}" aria-label="{{ __('Book seat') }}">
+        <x-lb-icon name="armchair" /><span class="visually-hidden">{{ __('Book seat') }}</span>
     </a>
     @endcan
     @can('has-permission', 'Learner List')
@@ -22,9 +23,11 @@
         <x-lb-icon name="graduation-cap" /><span>{{ __('Learners') }}</span>
     </a>
     @endcan
-    @can('has-permission', 'My Transactions')
-    <a href="{{ route('library.transaction') }}" class="lp-bnav-i {{ $lpDockRoute === 'library.transaction' ? 'is-on' : '' }}" @if($lpDockRoute === 'library.transaction') aria-current="page" @endif>
-        <x-lb-icon name="credit-card" /><span>{{ __('Transactions') }}</span>
+    {{-- today's learner fee collection (Collections report, "today" preset) --}}
+    @can('has-permission', 'Manage Report')
+    @php($lpDockTrxn = $lpDockRoute === 'payment.collection.report' && request('preset') === 'today')
+    <a href="{{ route('payment.collection.report', ['preset' => 'today']) }}" class="lp-bnav-i {{ $lpDockTrxn ? 'is-on' : '' }}" @if($lpDockTrxn) aria-current="page" @endif>
+        <x-lb-icon name="credit-card" /><span>{{ __('Daily Trxn') }}</span>
     </a>
     @endcan
 </nav>

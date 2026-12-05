@@ -5010,5 +5010,16 @@
     "Plan Types menu": "प्लान टाइप मेन्यू",
     "Setup → Plan Types: the shift list on its own page.": "सेटअप → प्लान टाइप: शिफ्ट की सूची अलग पेज पर।",
     "Plan Prices menu": "प्लान प्राइस मेन्यू",
-    "Setup → Plan Prices: price of every plan and shift.": "सेटअप → प्लान प्राइस: हर प्लान और शिफ्ट की कीमत।"
+    "Setup → Plan Prices: price of every plan and shift.": "सेटअप → प्लान प्राइस: हर प्लान और शिफ्ट की कीमत।",
+    "Daily Trxn": "दैनिक लेन-देन",
+    "QR Code": "QR कोड",
+    "Scanner": "स्कैनर",
+    "Scan to mark attendance": "हाज़िरी के लिए स्कैन करें",
+    "Show your ID card to the camera": "अपना ID कार्ड कैमरे के सामने दिखाएँ",
+    "Open camera": "कैमरा खोलें",
+    "Scan QR": "QR स्कैन करें",
+    "Attendance marked": "हाज़िरी लग गई",
+    "Allow camera": "कैमरा की अनुमति दें",
+    "Show ID card": "ID कार्ड दिखाएँ",
+    "Seats without a fixed number. Earn a little extra from your spare space.": "बिना तय नंबर वाली सीटें। खाली जगह से थोड़ी अतिरिक्त कमाई करें।"
 }

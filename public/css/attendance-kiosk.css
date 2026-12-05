@@ -757,3 +757,17 @@
     .attendance-kiosk-module .kq-fixed { flex-direction: row; align-items: center; gap: 20px; padding: 20px; }
     .attendance-kiosk-module .kq-btn.is-primary { flex: none; }
 }
+
+/* ---------- clean kiosk: only QR / Scanner, no cards — white sits only behind the QR ---------- */
+.attendance-kiosk-module.kq-clean { max-width: 560px; margin: 0 auto; }
+.attendance-kiosk-module.kq-clean .kiosk-tab-nav { max-width: 360px; margin: 0 auto; }
+.attendance-kiosk-module.kq-clean .kiosk-card-body { padding: 18px 0 8px; }
+.attendance-kiosk-module.kq-clean .kiosk-card-title { margin-bottom: 18px; }
+.attendance-kiosk-module.kq-clean .qr-frame-wrapper { padding: 16px; margin-bottom: 22px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 18px 40px -22px rgba(15, 23, 42, .35); }
+.attendance-kiosk-module.kq-clean .scanner-viewport-box { margin-bottom: 14px; }
+.attendance-kiosk-module .kq-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 0; padding: 0; list-style: none; color: var(--kq-muted); font-size: 0.85rem; font-weight: 500; }
+.attendance-kiosk-module .kq-steps li { display: inline-flex; align-items: center; gap: 7px; }
+.attendance-kiosk-module .kq-steps b { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--kq-accent-tint); color: var(--kq-accent); font-size: 0.72rem; font-weight: 700; }
+.attendance-kiosk-module .kq-print { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--kq-card-border); width: 100%; }
+.attendance-kiosk-module .kq-print > span { color: var(--kq-muted); font-size: 0.82rem; font-weight: 600; }
+.attendance-kiosk-module .kq-print .kq-btn { height: 38px; padding: 0 14px; font-size: 13px; }

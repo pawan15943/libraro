@@ -125,7 +125,8 @@
     }
     // "31 (First Floor)" → { no: '31', floor: 'First Floor', short: 'FF' } for the header chip
     function splitSeat(txt) {
-        txt = String(txt || '').replace(/^(book\s*)?seat\s*(no\.?:?)?\s*/i, '').trim();
+        // "Seat No - 12 (Ground Floor)" → "12 (Ground Floor)": drop the prefix and the dash after it
+        txt = String(txt || '').replace(/^(book\s*)?seat\s*(no\.?:?)?\s*[-–—:]?\s*/i, '').trim();
         var m = txt.match(/^(.*?)\s*\(([^)]*)\)\s*$/), no = m ? m[1] : txt, floor = m ? m[2].trim() : '';
         if (/^seat\s*no\.?$/i.test(floor)) floor = '';
         var w = floor.split(/[\s\-_]+/).filter(Boolean);
@@ -785,3 +786,46 @@
     $m.on('click', '.lbk-photo--hero .avatar-inline-info', function () { $('#bookingAvatarTrigger').trigger('click'); });
     $('#bookingAvatarTrigger').on('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(this).trigger('click'); } });
 })(window.jQuery);
+
+/* =====================================================================
+   Smooth content changes in the booking form: when a section's content really changes
+   (not just which tile is selected) it fades in, tiles arrive one after another and
+   amounts tick up. Styles: "Booking motion" in lb-booking.css.
+   ===================================================================== */
+(function () {
+    var m = document.getElementById('seatAllotmentModal');
+    if (!m || !window.MutationObserver) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+    function text(el) { return (el.textContent || '').replace(/\s+/g, ' ').trim(); }
+    function watch(sel, onChange) {
+        var el = m.querySelector(sel);
+        if (!el) return;
+        var last = text(el), busy = false;
+        new MutationObserver(function () {
+            if (busy) return;
+            var now = text(el);
+            if (now === last) return;
+            last = now;
+            busy = true;
+            onChange(el);
+            busy = false;
+        }).observe(el, { childList: true, subtree: true, characterData: true });
+    }
+    // tile lists: stagger the tiles in
+    ['#lbkSeats', '#lbkShifts', '#lbkPlans'].forEach(function (sel) {
+        watch(sel, function (el) {
+            Array.prototype.forEach.call(el.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 10)); });
+            replay(el, 'lbk-swap-list');
+        });
+    });
+    // text blocks: soft fade + lift
+    ['#lbkSumLines', '#lbkValidTill', '#lbkHeadTitle', '#lbkHeadPlan', '#lbkHeadSub', '#lbkTimingNote', '#lbkTimingGaps', '#lbkPopLines', '#chargeable_days', '#lbkAddSub', '#lbkPrefSub'].forEach(function (sel) {
+        watch(sel, function (el) { replay(el, 'lbk-swap'); });
+    });
+    // money: the new amount slides up
+    ['#lbkSumTotal', '#lbkNextAmt', '#lbkBookAmt'].forEach(function (sel) {
+        watch(sel, function (el) { replay(el, 'lbk-tick'); });
+    });
+})();

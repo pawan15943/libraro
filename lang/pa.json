@@ -5010,5 +5010,16 @@
     "Plan Types menu": "ਪਲਾਨ ਟਾਈਪ ਮੀਨੂ",
     "Setup → Plan Types: the shift list on its own page.": "ਸੈੱਟਅੱਪ → ਪਲਾਨ ਟਾਈਪ: ਸ਼ਿਫਟਾਂ ਦੀ ਸੂਚੀ ਵੱਖਰੇ ਪੇਜ ਤੇ।",
     "Plan Prices menu": "ਪਲਾਨ ਪ੍ਰਾਈਸ ਮੀਨੂ",
-    "Setup → Plan Prices: price of every plan and shift.": "ਸੈੱਟਅੱਪ → ਪਲਾਨ ਪ੍ਰਾਈਸ: ਹਰ ਪਲਾਨ ਅਤੇ ਸ਼ਿਫਟ ਦੀ ਕੀਮਤ।"
+    "Setup → Plan Prices: price of every plan and shift.": "ਸੈੱਟਅੱਪ → ਪਲਾਨ ਪ੍ਰਾਈਸ: ਹਰ ਪਲਾਨ ਅਤੇ ਸ਼ਿਫਟ ਦੀ ਕੀਮਤ।",
+    "Daily Trxn": "ਰੋਜ਼ਾਨਾ ਲੈਣ-ਦੇਣ",
+    "QR Code": "QR ਕੋਡ",
+    "Scanner": "ਸਕੈਨਰ",
+    "Scan to mark attendance": "ਹਾਜ਼ਰੀ ਲਈ ਸਕੈਨ ਕਰੋ",
+    "Show your ID card to the camera": "ਆਪਣਾ ID ਕਾਰਡ ਕੈਮਰੇ ਅੱਗੇ ਦਿਖਾਓ",
+    "Open camera": "ਕੈਮਰਾ ਖੋਲ੍ਹੋ",
+    "Scan QR": "QR ਸਕੈਨ ਕਰੋ",
+    "Attendance marked": "ਹਾਜ਼ਰੀ ਲੱਗ ਗਈ",
+    "Allow camera": "ਕੈਮਰੇ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ",
+    "Show ID card": "ID ਕਾਰਡ ਦਿਖਾਓ",
+    "Seats without a fixed number. Earn a little extra from your spare space.": "ਬਿਨਾਂ ਤੈਅ ਨੰਬਰ ਵਾਲੀਆਂ ਸੀਟਾਂ। ਖਾਲੀ ਥਾਂ ਤੋਂ ਥੋੜ੍ਹੀ ਵਾਧੂ ਕਮਾਈ ਕਰੋ।"
 }

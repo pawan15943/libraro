@@ -89,7 +89,8 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
 
 <div class="library-dashboard-section lpd has-lp-head">
 
-    {{-- ===== Page head ===== --}}
+    {{-- ===== Hero: greeting + tabs + highlights in one card (highlights only on the Command Center) ===== --}}
+    <div class="lpd-hero">
     <div class="lpd-head">
         <div class="lpd-hi">
             <span class="lpd-hi-emoji" id="greetEmoji" aria-hidden="true">👋</span>
@@ -117,38 +118,6 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         </div>
     </div>
 
-    {{-- ===== Profile completion ===== --}}
-    @if ($completion < 70)
-    <div class="lpd-setup" id="lpdSetup" role="status" data-key="lpd-setup-hide-{{ getCurrentBranch() ?: getLibraryId() }}">
-        <span class="lpd-setup-ring" style="--p: {{ (float) $completion }}"><b>{{ round($completion) }}%</b></span>
-        <div class="lpd-setup-t">
-            <b>{{ __('Finish your branch profile (:p% done)', ['p' => $completion]) }}</b>
-            <span>{{ __('Complete your profile to unlock all features and appear better on Find my library.') }}</span>
-        </div>
-        @if(getCurrentBranch())
-        <a href="{{ route('branch.edit', getCurrentBranch()) }}" class="lp-btn lp-btn--sm">{{ __('Update profile') }}<x-lb-icon name="arrow-right" /></a>
-        @endif
-        <button type="button" class="lpd-x" id="lpdSetupClose" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
-    </div>
-    @endif
-    <script>
-    (function () {
-        var box = document.getElementById('lpdSetup');
-        if (!box) return;
-        var key = box.dataset.key, day = 864e5;
-        try { if (Date.now() - (+localStorage.getItem(key) || 0) < day) { box.remove(); return; } } catch (e) {}
-        document.getElementById('lpdSetupClose').addEventListener('click', function () {
-            try { localStorage.setItem(key, Date.now()); } catch (e) {}
-            box.classList.add('is-hiding');
-            setTimeout(function () { box.remove(); }, 200);
-        });
-    })();
-    </script>
-
-    <div id="realDashboardContent" class="real-dashboard-content dashboard learner">
-
-
-    <div class="lpd-pane is-on" id="lpdPane-desk" role="tabpanel" aria-labelledby="lpdTab-desk" data-lpd-pane="desk">
     {{-- ===== Highlights (festivals, birthdays, founder's day, QR) ===== --}}
     @php
         $lpBranchLabel = $lpBranchName ?: (getLibrary()->library_name ?? 'our library');
@@ -181,7 +150,6 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             'title' => __('Let members book online'), 'text' => __('Share your seat-booking QR so new members can book and pay in a minute.'),
             'cta' => $lpQrReady ? __('Show QR code') : __('Set up QR'), 'href' => $lpQrReady ? null : route('library.settings'), 'qr' => $lpQrReady];
     @endphp
-    <div class="lp-sec"><x-lb-icon name="party-popper" class="lp-sec-ic" /><h2>{{ __('Highlights') }}</h2><p>{{ __('Festivals, birthdays and banners') }}</p></div>
     <section class="lpd-hl" id="lpdHl" data-count="{{ count($lpSlides) }}">
         <div class="lpd-hl-track">
             @foreach($lpSlides as $i => $s)
@@ -221,54 +189,96 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         </div>
         @endif
     </section>
-
-    {{-- ===== Overview ===== --}}
-    <div class="lp-sec"><x-lb-icon name="layout-dashboard" class="lp-sec-ic" /><h2>{{ __('Overview') }}</h2><p>{{ __('Members, seats, shifts and income') }}</p></div>
-    <div class="lpd-kgrid">
-        <a href="{{ route('learners') }}" class="lpd-k">
-            <span class="lpd-k-top"><span class="lpd-k-ic"><x-lb-icon name="users-round" /></span><span class="lpd-delta {{ ($memberKpis['joined'] ?? 0) > 0 ? 'is-up' : 'is-flat' }}">+{{ __(':num this month', ['num' => $memberKpis['joined'] ?? 0]) }}</span></span>
-            <span><b>{{ $memberKpis['active'] ?? 0 }}</b><small>{{ __('Active members') }}</small></span>
-        </a>
-        @can('has-permission', 'Booked Seats')
-        <a href="{{ route('seats') }}" class="lpd-k">
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--ok"><x-lb-icon name="armchair" /></span><span class="lpd-delta {{ $lpPct >= 50 ? 'is-up' : 'is-flat' }}" id="lpdPct">{{ $lpPct }}%</span></span>
-            <span><b><span id="booked_seat">{{ $lpBooked }}</span> / <span id="total_seat">{{ $lpTotal }}</span></b><small>{{ __('Seats filled today') }}</small></span>
-        </a>
-        @endcan
-        @can('has-permission', 'Available Seats')
-        <a href="{{ route('seats') }}" class="lpd-k">
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--warn"><x-lb-icon name="circle-check" /></span><span class="lpd-delta is-flat">{{ __('Free') }}</span></span>
-            <span><b id="available_seat">{{ $lpFree }}</b><small>{{ __('Seats free now') }}</small></span>
-        </a>
-        @endcan
-        @can('has-permission', 'Expired Seats')
-        <a href="{{ route('learners.list.view', ['type' => 'expired_seats']) }}" class="lpd-k">
-            <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--bad"><x-lb-icon name="calendar-x" /></span><span class="lpd-delta is-down">{{ __('Renew') }}</span></span>
-            <span><b id="expired_seat">{{ (int) ($expired_seat ?? 0) }}</b><small>{{ __('Expired seats') }}</small></span>
-        </a>
-        @endcan
     </div>
 
-    {{-- ===== General seats (seats without a number): right under the overview ===== --}}
-    @can('has-permission', 'General Seat Counts')
-    <div class="lp-sec"><x-lb-icon name="sofa" class="lp-sec-ic" /><h2>{{ __('General Seat Info') }}</h2><p>{{ __('Seats without a number') }}</p></div>
-    <section class="lrp lrp-card lrp-gen lpd-gen">
-        <div class="lrp-card-h">
-            <span class="lrp-ic t-violet"><x-lb-icon name="sofa" /></span>
-            <div><b>{{ __('General seats') }} <span class="lrp-beta">{{ __('Beta') }}</span></b><small>{{ __('Seats without a number — extra income from spare space') }}</small></div>
+    {{-- ===== Profile completion ===== --}}
+    @if ($completion < 70)
+    <div class="lpd-setup" id="lpdSetup" role="status" data-key="lpd-setup-hide-{{ getCurrentBranch() ?: getLibraryId() }}">
+        <span class="lpd-setup-ring" style="--p: {{ (float) $completion }}"><b>{{ round($completion) }}%</b></span>
+        <div class="lpd-setup-t">
+            <b>{{ __('Finish your branch profile (:p% done)', ['p' => $completion]) }}</b>
+            <span>{{ __('Complete your profile to unlock all features and appear better on Find my library.') }}</span>
         </div>
-        <div class="lrp-gen-row">
-            <div><small>{{ __('Total') }}</small><b id="gen-totalBookings">0</b></div>
-            <div class="t-ok"><small>{{ __('Active') }}</small><b id="gen-active-seat">0</b></div>
-            <div class="t-warn"><small>{{ __('Ending soon') }}</small><b id="gen-aboutToExpire">0</b></div>
-            <div class="t-bad"><small>{{ __('Ended') }}</small><b id="gen-expired">0</b></div>
+        @if(getCurrentBranch())
+        <a href="{{ route('branch.edit', getCurrentBranch()) }}" class="lp-btn lp-btn--sm">{{ __('Update profile') }}<x-lb-icon name="arrow-right" /></a>
+        @endif
+        <button type="button" class="lpd-x" id="lpdSetupClose" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
+    </div>
+    @endif
+    <script>
+    (function () {
+        var box = document.getElementById('lpdSetup');
+        if (!box) return;
+        var key = box.dataset.key, day = 864e5;
+        try { if (Date.now() - (+localStorage.getItem(key) || 0) < day) { box.remove(); return; } } catch (e) {}
+        document.getElementById('lpdSetupClose').addEventListener('click', function () {
+            try { localStorage.setItem(key, Date.now()); } catch (e) {}
+            box.classList.add('is-hiding');
+            setTimeout(function () { box.remove(); }, 200);
+        });
+    })();
+    </script>
+
+    <div id="realDashboardContent" class="real-dashboard-content dashboard learner">
+
+
+    <div class="lpd-pane is-on" id="lpdPane-desk" role="tabpanel" aria-labelledby="lpdTab-desk" data-lpd-pane="desk">
+    {{-- ===== Overview: member / seat KPIs + general seats, one card ===== --}}
+    @php
+        $lpCanGen = $lpCan('General Seat Counts');
+        $lpKpiN = 1 + (int) $lpCan('Booked Seats') + (int) $lpCan('Available Seats') + (int) $lpCan('Expired Seats');
+    @endphp
+    <div class="lp-sec"><x-lb-icon name="layout-dashboard" class="lp-sec-ic" /><h2>{{ __('Overview') }}</h2><p>{{ __('Members, seats, shifts and income') }}</p></div>
+    <section class="lpd-ov">
+        <div class="lpd-ov-k" style="--n: {{ $lpKpiN }}">
+            <a href="{{ route('learners') }}" class="lpd-k is-blue">
+                <span class="lpd-k-top"><span class="lpd-k-ic"><x-lb-icon name="users-round" /></span><span class="lpd-delta {{ ($memberKpis['joined'] ?? 0) > 0 ? 'is-up' : 'is-flat' }}">+{{ __(':num this month', ['num' => $memberKpis['joined'] ?? 0]) }}</span></span>
+                <span><b>{{ $memberKpis['active'] ?? 0 }}</b><small>{{ __('Active members') }}</small></span>
+                <span class="lpd-ov-go" aria-hidden="true"><x-lb-icon name="arrow-up-right" /></span>
+            </a>
+            @can('has-permission', 'Booked Seats')
+            <a href="{{ route('seats') }}" class="lpd-k is-green">
+                <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--ok"><x-lb-icon name="armchair" /></span><span class="lpd-delta {{ $lpPct >= 50 ? 'is-up' : 'is-flat' }}" id="lpdPct">{{ $lpPct }}%</span></span>
+                <span><b><span id="booked_seat">{{ $lpBooked }}</span> <em>/ <span id="total_seat">{{ $lpTotal }}</span></em></b><small>{{ __('Seats filled today') }}</small></span>
+                <span class="lpd-ov-bar" aria-hidden="true"><i id="lpdPctBar" style="width: {{ $lpPct }}%"></i></span>
+                <span class="lpd-ov-go" aria-hidden="true"><x-lb-icon name="arrow-up-right" /></span>
+            </a>
+            @endcan
+            @can('has-permission', 'Available Seats')
+            <a href="{{ route('seats') }}" class="lpd-k is-amber">
+                <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--warn"><x-lb-icon name="circle-check" /></span><span class="lpd-delta is-flat">{{ __('Free') }}</span></span>
+                <span><b id="available_seat">{{ $lpFree }}</b><small>{{ __('Seats free now') }}</small></span>
+                <span class="lpd-ov-go" aria-hidden="true"><x-lb-icon name="arrow-up-right" /></span>
+            </a>
+            @endcan
+            @can('has-permission', 'Expired Seats')
+            <a href="{{ route('learners.list.view', ['type' => 'expired_seats']) }}" class="lpd-k is-red">
+                <span class="lpd-k-top"><span class="lpd-k-ic lpd-k-ic--bad"><x-lb-icon name="calendar-x" /></span><span class="lpd-delta is-down">{{ __('Renew') }}</span></span>
+                <span><b id="expired_seat">{{ (int) ($expired_seat ?? 0) }}</b><small>{{ __('Expired seats') }}</small></span>
+                <span class="lpd-ov-go" aria-hidden="true"><x-lb-icon name="arrow-up-right" /></span>
+            </a>
+            @endcan
         </div>
+        @if($lpCanGen)
+        {{-- general seats (seats without a number): counts filled by the dashboard AJAX call --}}
+        <div class="lpd-ov-gen">
+            <span class="lpd-ov-gen-ic"><x-lb-icon name="sofa" /></span>
+            <div class="lpd-ov-gen-t"><b>{{ __('General seats') }} <span class="lrp-beta">{{ __('Beta') }}</span></b><small>{{ __('Seats without a fixed number. Earn a little extra from your spare space.') }}</small></div>
+            <div class="lpd-ov-gen-s">
+                <span><small><i></i>{{ __('Total') }}</small><b id="gen-totalBookings">0</b></span>
+                <span class="is-ok"><small><i></i>{{ __('Active') }}</small><b id="gen-active-seat">0</b></span>
+                <span class="is-warn"><small><i></i>{{ __('Ending soon') }}</small><b id="gen-aboutToExpire">0</b></span>
+                <span class="is-bad"><small><i></i>{{ __('Ended') }}</small><b id="gen-expired">0</b></span>
+            </div>
+        </div>
+        @endif
     </section>
-    @endcan
 
     {{-- ===== Live in library: today's attendance at a glance, opens the attendance summary ===== --}}
     {{-- (not when Attendance is switched off on Show / Hide Options, App\Support\FeatureToggles) --}}
+    {{-- shown once someone has marked attendance today; lb-dash.js reveals it when the first punch comes in --}}
     @if($live && !\App\Support\FeatureToggles::hidden('10'))
+    <div id="lpdLiveWrap" @if(empty($live['counts']['punches'])) hidden @endif>
     <div class="lp-sec"><x-lb-icon name="fingerprint-pattern" class="lp-sec-ic" /><h2>{{ __('Library Live Attendance') }}</h2><p>{{ __('Who is in the library right now') }}</p></div>
     <section class="lpd-live lp-rise is-link" id="lpdLive" aria-live="polite" data-href="{{ route('get.learner.attendance') }}" title="{{ __("Open today's attendance") }}">
         <x-lb-icon name="fingerprint-pattern" class="lpd-live-bg" />
@@ -290,6 +300,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             </div>
         </div>
     </section>
+    </div>
     @endif
 
 
@@ -302,6 +313,8 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         $lpColYest = $collections['yesterday']['total'] ?? 0;
         $lpColPeriod = $collections['period'] ?? null;
     @endphp
+    {{-- collection strip (today / last 30 days / pending dues): hidden for now, flip to true to bring it back --}}
+    @if(false)
     <button type="button" class="lpd-money lp-rise" data-bs-toggle="offcanvas" data-bs-target="#lpdCollect" aria-controls="lpdCollect" aria-label="{{ __('Open collection summary') }}">
         @if($lpMoneyToday)
         <span class="lpd-money-col">
@@ -326,6 +339,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         @endif
         <span class="lpd-money-btn">{{ __('View summary') }}<x-lb-icon name="arrow-right" /></span>
     </button>
+    @endif
     @endif
 
     {{-- ===== Books: today + selected month ===== --}}
@@ -388,8 +402,9 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
     @endif
 
     {{-- ===== Orders (Ordering & Services): orders and income, today and this month =====
-         $ordersCard is null unless the plan has the module, the user has "Orders Summary" and the owner did not hide it --}}
-    @if (!empty($ordersCard))
+         $ordersCard is null unless the plan has the module, the user has "Orders Summary" and the owner did not hide it;
+         shown only once an order has come in (open now, today or this month) --}}
+    @if (!empty($ordersCard) && (($ordersCard['open'] ?? 0) > 0 || ($ordersCard['today']['orders'] ?? 0) > 0 || ($ordersCard['month']['orders'] ?? 0) > 0))
     @php
         $lpOc = $ordersCard;
         $lpOcBoard = $lpCan('Manage Orders') ? route('orders.board') : null;
@@ -1315,6 +1330,7 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
             if (tot > 0 && !isNaN(bk)) {
                 var pct = Math.max(0, Math.min(100, Math.round(bk / tot * 100)));
                 $('#lpdPct').text(pct + '%').toggleClass('is-up', pct >= 50).toggleClass('is-flat', pct < 50);
+                $('#lpdPctBar').css('width', pct + '%');
             }
             // money
             var money = {

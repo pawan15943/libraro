@@ -25,10 +25,7 @@ use Mpdf\HTMLParserMode;
 class AttendanceController extends Controller
 {
     public function index(){
-        $staticQr = QrCode::size(200)->margin(0)
-            ->generate(AttendanceService::staticAttendanceQrToken((int) getCurrentBranch()));
-
-        return view('attendance.attendance-qr', compact('staticQr'));
+        return view('attendance.attendance-qr');
     }
     public function dashboard(){
         // 🔐 Must be verified via session (created in verify / autoVerify)

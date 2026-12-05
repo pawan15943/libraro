@@ -94,6 +94,7 @@
             <span class="lbd-grow"></span>
             <a href="{{ route('seats') }}" class="lsw-btn-ghost">{{ __('Book another') }}</a>
             <a href="{{ route('learners') }}" class="lsw-btn-primary"><x-lb-icon name="check" /><span>{{ __('Done') }}</span></a>
+            <a href="{{ route('seats') }}" class="lsw-btn-ghost lbd-seatmap"><x-lb-icon name="layout-grid" />&nbsp;{{ __('Seat Map') }}</a>
         </footer>
     </div>
 </div>

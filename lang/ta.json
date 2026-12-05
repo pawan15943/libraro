@@ -5010,5 +5010,16 @@
     "Plan Types menu": "திட்ட வகைகள் மெனு",
     "Setup → Plan Types: the shift list on its own page.": "அமைப்பு → திட்ட வகைகள்: ஷிஃப்ட் பட்டியல் தனிப் பக்கத்தில்.",
     "Plan Prices menu": "திட்ட விலைகள் மெனு",
-    "Setup → Plan Prices: price of every plan and shift.": "அமைப்பு → திட்ட விலைகள்: ஒவ்வொரு திட்டம் மற்றும் ஷிஃப்டின் விலை."
+    "Setup → Plan Prices: price of every plan and shift.": "அமைப்பு → திட்ட விலைகள்: ஒவ்வொரு திட்டம் மற்றும் ஷிஃப்டின் விலை.",
+    "Daily Trxn": "தினசரி பரிவர்த்தனை",
+    "QR Code": "QR குறியீடு",
+    "Scanner": "ஸ்கேனர்",
+    "Scan to mark attendance": "வருகையைப் பதிவு செய்ய ஸ்கேன் செய்யவும்",
+    "Show your ID card to the camera": "உங்கள் ID அட்டையை கேமராவில் காட்டவும்",
+    "Open camera": "கேமராவைத் திறக்கவும்",
+    "Scan QR": "QR ஸ்கேன் செய்யவும்",
+    "Attendance marked": "வருகை பதிவானது",
+    "Allow camera": "கேமராவை அனுமதிக்கவும்",
+    "Show ID card": "ID அட்டையைக் காட்டவும்",
+    "Seats without a fixed number. Earn a little extra from your spare space.": "நிலையான எண் இல்லாத இருக்கைகள். காலி இடத்திலிருந்து கொஞ்சம் கூடுதல் வருமானம் பெறுங்கள்."
 }

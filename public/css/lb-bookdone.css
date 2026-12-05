@@ -61,6 +61,8 @@ body.lp .lbd-act.is-done > span { background: oklch(0.62 0.15 155 / .14); color:
 body.lp .lbd-foot { flex-wrap: wrap; }
 body.lp .lbd-grow { flex: 1; }
 body.lp .lbd-foot .lsw-btn-ghost .lb-i { width: 16px; height: 16px; }
+/* Seat Map stays on phones too (lb-swap.css hides other ghost buttons under 768px) */
+body.lp .lbd-foot .lsw-btn-ghost.lbd-seatmap { display: inline-flex; justify-content: center; }
 
 @media (max-width: 575.98px) {
     body.lp .lbd-acts { grid-template-columns: 1fr; }
