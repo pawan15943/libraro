@@ -1100,6 +1100,51 @@ public function logInsert(array $data): void
     }
 }
 
+/**
+ * Where the In / Out punch of each attendance row came from (QR, SCAN or MANUAL), read from
+ * learner_attendance_logs at the exact punch time. Rows need learner_id, date, in_time, out_time.
+ * Returns [learner_id => ['in' => 'QR'|'SCAN'|'MANUAL'|null, 'out' => ...]].
+ */
+public function punchSources(iterable $rows, $date): array
+{
+    $rows = collect($rows)->filter(fn ($r) => !empty($r->in_time) || !empty($r->out_time));
+    if ($rows->isEmpty()) {
+        return [];
+    }
+
+    $logs = DB::table('learner_attendance_logs')
+        ->whereIn('learner_id', $rows->pluck('learner_id')->unique()->values())
+        ->whereDate('punch_datetime', Carbon::parse($date)->toDateString())
+        ->get(['learner_id', 'punch_datetime', 'source'])
+        ->groupBy('learner_id');
+
+    $pick = function ($learnerLogs, $time) {
+        if (empty($time) || !$learnerLogs) {
+            return null;
+        }
+        $at = Carbon::parse($time)->format('Y-m-d H:i');
+        $hits = $learnerLogs->filter(fn ($l) => Carbon::parse($l->punch_datetime)->format('Y-m-d H:i') === $at)->pluck('source')->map(fn ($s) => strtoupper((string) $s));
+        if ($hits->isEmpty()) {
+            return null;
+        }
+        // a QR / scanner punch at the same minute wins over a manual one
+        return $hits->first(fn ($s) => $s !== 'MANUAL') ?? 'MANUAL';
+    };
+
+    $out = [];
+    foreach ($rows as $r) {
+        $l = $logs->get($r->learner_id);
+        $out[$r->learner_id] = ['in' => $pick($l, $r->in_time), 'out' => $pick($l, $r->out_time)];
+    }
+    return $out;
+}
+
+/** QR and scanner punches are the learner's own record: nobody changes them by hand. */
+public static function isLockedSource(?string $source): bool
+{
+    return in_array(strtoupper((string) $source), ['QR', 'SCAN'], true);
+}
+
 public function manualAttendance(
     $learnerId,
     $attendance,
@@ -1135,6 +1180,18 @@ public function manualAttendance(
     $attendanceRecord = Attendance::where('learner_id', $learnerId)
         ->whereDate('date', $date)
         ->first();
+
+    // A punch made by QR / scanner is never changed or removed by hand (web panel or app).
+    if ($attendanceRecord) {
+        $src = $this->punchSources([$attendanceRecord], $date)[$attendanceRecord->learner_id] ?? ['in' => null, 'out' => null];
+        $touchesIn = $timeType == 'in' && !empty($attendanceRecord->in_time);
+        $touchesOut = ($timeType == 'out' && !empty($attendanceRecord->out_time)) || ($timeType == 'in' && $attendance == 0 && !empty($attendanceRecord->out_time));
+        if (($touchesIn && self::isLockedSource($src['in'])) || ($touchesOut && self::isLockedSource($src['out']))) {
+            throw ValidationException::withMessages([
+                'time_type' => __('This punch was made by QR / scanner and cannot be changed.'),
+            ]);
+        }
+    }
 
     /*
     |--------------------------------------------------------------------------

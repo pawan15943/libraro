@@ -1,0 +1,59 @@
+/* Student selections — resources/views/library/achievers.blade.php */
+body.lp .lac { display: flex; flex-direction: column; gap: 14px; }
+
+body.lp .lac-hero { display: flex; align-items: flex-start; gap: 14px; padding: 16px; border-radius: 18px; border: 1.5px solid rgba(29, 60, 134, .22); background: linear-gradient(135deg, rgba(29, 60, 134, .06), rgba(14, 165, 233, .05)); }
+body.lp .lac-hero-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--lp-acc); color: #fff; }
+body.lp .lac-hero-ic .lb-i { width: 22px; height: 22px; }
+body.lp .lac-hero-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+body.lp .lac-hero-t > b { font-size: 16px; font-weight: 700; color: var(--lp-ink); }
+body.lp .lac-hero-t > small { font-size: 13px; line-height: 1.45; color: var(--lp-mut); }
+body.lp .lac-pages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+body.lp .lac-pages a { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; background: var(--lp-card); border: 1px solid var(--lp-line2); font-size: 12.5px; font-weight: 600; color: var(--lp-acc-ink) !important; text-decoration: none !important; }
+body.lp .lac-pages a .lb-i { width: 13px; height: 13px; }
+body.lp .lac-pages a:hover { border-color: var(--lp-acc); }
+
+body.lp .lac-layout { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 14px; align-items: start; }
+body.lp .lac-form { display: flex; flex-direction: column; gap: 14px; }
+body.lp .lac-form .lef-sec-h { margin-bottom: 2px; }
+body.lp .lac-photo .lef-photo-ava, body.lp .lac-photo .lef-photo-circle { width: 84px; height: 84px; border-radius: 50%; }
+body.lp .lac-photo .lef-photo-t p { margin-bottom: 8px; }
+
+body.lp .lac-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+body.lp .lac-chip { height: 30px; padding: 0 12px; border-radius: 99px; border: 1.5px solid var(--lp-line2); background: var(--lp-card); font-size: 12.5px; font-weight: 600; color: var(--lp-ink2); cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+body.lp .lac-chip:hover { border-color: var(--lp-acc); color: var(--lp-acc); }
+body.lp .lac-chip.is-on { background: var(--lp-acc); border-color: var(--lp-acc); color: #fff; }
+
+body.lp .lac-show { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--lp-soft3); border: 1px solid var(--lp-line2); cursor: pointer; }
+body.lp .lac-show input[type="checkbox"] { flex: none; width: 19px; height: 19px; margin: 1px 0 0; accent-color: var(--lp-acc); cursor: pointer; }
+body.lp .lac-show span { display: flex; flex-direction: column; gap: 1px; text-align: left; }
+body.lp .lac-show b { font-size: 13.5px; font-weight: 700; color: var(--lp-ink); }
+body.lp .lac-show small { font-size: 12px; color: var(--lp-mut2); }
+body.lp .lac-acts { display: flex; justify-content: flex-end; gap: 8px; }
+
+body.lp .lac-list { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 22px; border: 1px solid var(--lp-line); background: var(--lp-card); }
+body.lp .lac-list-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+body.lp .lac-list-h b { font-size: 16px; font-weight: 700; color: var(--lp-ink); }
+body.lp .lac-list-h span { font-size: 12.5px; font-weight: 600; color: var(--lp-mut2); }
+body.lp .lac-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--lp-line); background: var(--lp-soft3); }
+body.lp .lac-card.is-off { opacity: .6; }
+body.lp .lac-ava { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: var(--lp-acc-soft2); color: var(--lp-acc-ink); font-size: 16px; font-weight: 800; border: 2px solid var(--lp-card); box-shadow: 0 0 0 1.5px rgba(29, 60, 134, .2); }
+body.lp .lac-ava img { width: 100%; height: 100%; object-fit: cover; }
+body.lp .lac-card-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+body.lp .lac-card-t > b { font-size: 14.5px; font-weight: 700; color: var(--lp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+body.lp .lac-res { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--lp-ok-soft); color: var(--lp-ok-ink); font-size: 11.5px; font-weight: 800; letter-spacing: .02em; }
+body.lp .lac-card-t small { font-size: 12.5px; color: var(--lp-mut); }
+body.lp .lac-card-t small em { font-style: normal; font-weight: 700; color: var(--lp-warn-ink); }
+body.lp .lac-card-a { flex: none; display: flex; gap: 6px; }
+body.lp .lac-card-a form { margin: 0; }
+body.lp .lac-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px 16px; text-align: center; color: var(--lp-mut2); }
+body.lp .lac-empty .lb-i { width: 34px; height: 34px; color: var(--lp-mut3); }
+body.lp .lac-empty b { font-size: 15px; color: var(--lp-ink); }
+body.lp .lac-empty small { font-size: 13px; max-width: 320px; }
+
+@media (max-width: 900px) {
+    body.lp .lac-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+    body.lp .lac-hero, body.lp .lac-list { padding: 14px; }
+    body.lp .lac-acts .lp-btn { flex: 1; justify-content: center; }
+}

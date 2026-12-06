@@ -476,4 +476,14 @@ return [
     'Thanks! A Libraro expert will call you on your number.' => ['धन्यवाद! एक Libraro विशेषज्ञ आपके नंबर पर कॉल करेगा।', 'Thanks! Ek Libraro expert aapke number par call karega.'],
     'Skip to content' => ['सीधे कंटेंट पर जाएँ', 'Seedhe content par jaayein'],
     'Language' => ['भाषा', 'Language'],
+    // library trust + student selections (site/library-details)
+    'Since :year' => [':year से', 'Since :year'],
+    '1 selection' => ['1 सिलेक्शन', '1 selection'],
+    ':n selections' => [':n सिलेक्शन', ':n selections'],
+    'See us on Google' => ['Google पर देखें', 'Google pe dekhein'],
+    'Find us online' => ['हमें ऑनलाइन देखें', 'Humein online dekhein'],
+    'Website' => ['वेबसाइट', 'Website'],
+    'Selections' => ['सिलेक्शन', 'Selections'],
+    'Our selections' => ['हमारे सिलेक्शन', 'Hamare selections'],
+    'Students who studied here and made it.' => ['यहाँ पढ़कर सफल हुए छात्र।', 'Yahan padhkar safal hue students.'],
 ];

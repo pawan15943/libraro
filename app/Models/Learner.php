@@ -30,6 +30,35 @@ class Learner extends Authenticatable
         static::addGlobalScope('withTrashed', function ($builder) {
             $builder->withTrashed();
         });
+
+        // learner_no is the login id: always set, unique across libraries (unique index).
+        static::creating(function (Learner $learner) {
+            if (blank($learner->learner_no)) {
+                $learner->learner_no = generateLearnerCode();
+            }
+        });
+    }
+
+    /**
+     * Two learners created at the same moment can be handed the same next code;
+     * the unique index rejects the second one, which then takes a fresh code.
+     */
+    public function save(array $options = [])
+    {
+        if ($this->exists) {
+            return parent::save($options);
+        }
+
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return parent::save($options);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                if ($attempt >= 5 || ! str_contains($e->getMessage(), 'learner_no')) {
+                    throw $e;
+                }
+                $this->learner_no = generateLearnerCode();
+            }
+        }
     }
     
     public function planType()

@@ -483,6 +483,10 @@ class AppServiceProvider extends ServiceProvider
                 'Dashboard' => route('library.home'),
                 'Data protection (DPDP)' => route('dpdp.index'),
             ],
+            'achievers.index' => [
+                'Dashboard' => route('library.home'),
+                'Student selections' => route('achievers.index'),
+            ],
             'fixedBilling.create' => [
                 'Dashboard' => route('library.home'),
                 'Branches' => route('branch.list'),
@@ -1038,6 +1042,7 @@ class AppServiceProvider extends ServiceProvider
             'lockerSeries.create' => 'Lockers',
             'lockers.map' => 'Locker map',
             'dpdp.index' => 'Data protection (DPDP)',
+            'achievers.index' => 'Student selections',
             'lockeramount.create' => 'Locker Amount',
             'tokenAmount.create' => 'Token Money',
             'library-users.create' => request()->route('id') ? 'Edit User' : 'Add User',

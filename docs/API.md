@@ -3581,6 +3581,8 @@ None — no request body
 | status | boolean | |
 | message | string | 500 on unexpected exception; a `ValidationException` from the service (e.g. marking OUT before IN) is rethrown as a standard 422 |
 
+**Locked punches:** a punch that came from the QR code or the scanner (`learner_attendance_logs.source` `QR` / `SCAN`) cannot be changed or removed here. Re-sending `time_type` for an In / Out that already exists from QR / scanner, or `attendance: 0` that would clear one, returns a standard 422 with `errors.time_type: ["This punch was made by QR / scanner and cannot be changed."]`. Marking a missing In / Out is unaffected.
+
 ---
 
 ## System / Cron (internal use)

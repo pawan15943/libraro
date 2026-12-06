@@ -431,6 +431,30 @@ body.lp .lst2-serp-u img, body.lp .lst2-serp-u i { width: 22px; height: 22px; fl
 body.lp .lst2-serp-t { margin-top: 6px; font-size: 18px; line-height: 1.3; color: #1a0dab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.lp .lst2-serp-d { margin-top: 2px; font-size: 13px; line-height: 1.5; color: #4d5156; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 body.lp .lst2-cap { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--lp-mut2); }
+/* SEO + trust + Google profile fields */
+body.lp .lst2-layout .lef-sec + .lef-sec { margin-top: 12px; }
+body.lp .lst2-layout .lef-sec > .lef-f + .lef-f { margin-top: 14px; }
+body.lp .lst2-layout .lef-sec > .lef-grid { margin-top: 2px; }
+body.lp .lst2-share { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; border: 1.5px dashed var(--lp-line2); background: var(--lp-soft3); }
+body.lp .lst2-share.has-img, body.lp .lst2-share:has(img:not([hidden])) { border-style: solid; }
+body.lp .lst2-share img { flex: none; width: 132px; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 10px; background: var(--lp-soft2); }
+body.lp .lst2-share-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+body.lp .lst2-share-t b { font-size: 13.5px; font-weight: 700; color: var(--lp-ink); }
+body.lp .lst2-share-t small { font-size: 12.5px; color: var(--lp-mut2); margin-bottom: 6px; }
+body.lp .lef-in > .lb-ib { flex: none; width: 17px; height: 17px; color: var(--lp-mut2); }
+body.lp .lst2-link { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--lp-line2); background: var(--lp-acc-soft); text-decoration: none !important; color: var(--lp-acc-ink) !important; transition: border-color .2s; }
+body.lp .lst2-link:hover { border-color: var(--lp-acc); }
+body.lp .lst2-link > .lb-i { flex: none; width: 20px; height: 20px; }
+body.lp .lst2-link > .lb-i:last-child { width: 16px; height: 16px; color: var(--lp-mut2); }
+body.lp .lst2-link span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+body.lp .lst2-link b { font-size: 14px; font-weight: 700; color: var(--lp-ink); }
+body.lp .lst2-link small { font-size: 12.5px; color: var(--lp-mut); }
+body.lp .lef-f > label .lst2-find { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--lp-acc-ink) !important; text-decoration: none !important; white-space: nowrap; }
+body.lp .lst2-find .lb-i { width: 12px; height: 12px; }
+@media (max-width: 520px) {
+    body.lp .lst2-share { flex-direction: column; align-items: stretch; }
+    body.lp .lst2-share img { width: 100%; }
+}
 @media (min-width: 992px) {
     body.lp .lst2-layout { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
     body.lp .lst2-side { position: sticky; top: 90px; }

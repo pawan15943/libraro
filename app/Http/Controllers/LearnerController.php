@@ -3497,7 +3497,12 @@ class LearnerController extends Controller
             $alerts[$l->learner_id] = isset($overdueIds[$l->learner_id]) ? 'due' : ($ended ? 'ext' : null);
         }
 
-        return view('learner.attendance', compact('learners', 'selectedDate', 'selectedDateFormatted', 'alerts'));
+        // Editing (change a time, Undo, any other day) is for the library owner only; staff only mark In / Out today.
+        // QR / scanner punches stay locked for everyone (AttendanceService::manualAttendance checks it too).
+        $canEdit = Auth::guard('library')->check();
+        $sources = app(AttendanceService::class)->punchSources($learners, $selectedDate);
+
+        return view('learner.attendance', compact('learners', 'selectedDate', 'selectedDateFormatted', 'alerts', 'canEdit', 'sources'));
     }
 
     public function updateAttendance(Request $request, AttendanceService $service)
@@ -3529,7 +3534,23 @@ class LearnerController extends Controller
         $attendance = $request->attendance;
         $date = $request->date;
         $type = $request->time;
-        $punchTime = ($attendance == 1 && $request->filled('custom_time')) ? $request->custom_time : $type;
+
+        // Staff (library_user) only mark In / Out today, at the server's time. Changing a time,
+        // Undo and other days are for the library owner.
+        $isOwner = Auth::guard('library')->check();
+        if (!$isOwner) {
+            if ($date !== now()->toDateString()) {
+                return response()->json(['message' => __('Only the library owner can change attendance of another day.')], 403);
+            }
+            if ((int) $attendance !== 1) {
+                return response()->json(['message' => __('Only the library owner can undo a punch.')], 403);
+            }
+            $already = Attendance::where('learner_id', $learnerId)->whereDate('date', $date)->first();
+            if ($already && !empty($type === 'in' ? $already->in_time : $already->out_time)) {
+                return response()->json(['message' => __('Only the library owner can change a punch time.')], 403);
+            }
+        }
+        $punchTime = ($isOwner && $attendance == 1 && $request->filled('custom_time')) ? $request->custom_time : $type;
 
         $service->manualAttendance(
             $learnerId,

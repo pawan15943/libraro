@@ -68,6 +68,11 @@ $lpSeatLabel = function ($no) use ($lpSeatMap) { $s = $lpSeatMap->get((int) $no)
 // Available seats tile: the seat number on its floor + the floor's short name (GF, FF, F1 …), or just the number
 $lpSeatParts = function ($no) use ($lpSeatMap) { $s = $lpSeatMap->get((int) $no); if (!$s) return [(string) $no, null]; return (!empty($s['floor_name']) && !empty($s['floor'])) ? [(string) $s['floor'], shortFloorName($s['floor_name'])] : [(string) $s['main'], null]; };
 $lpHasBranch = (bool) getCurrentBranch();
+// "View your profile": the public profile page (libraryDetail, /{slug}) of each branch; students book seats there.
+// One branch: a link. More branches: a dropdown, the open branch first.
+$lpProfiles = \App\Models\Branch::withoutGlobalScopes()->where('library_id', getLibraryId())->whereNull('deleted_at')
+    ->whereNotNull('slug')->where('slug', '!=', '')->orderBy('id')->get(['id', 'name', 'display_name', 'slug'])
+    ->sortBy(fn ($b) => (int) $b->id === (int) getCurrentBranch() ? 0 : 1)->values();
 $lpQrReady = isset($branch) && $branch?->uuid;
 $lpMoneyToday = $lpCan('Todays Financial Snapshot');
 $lpMoneyMonth = $lpCan('Monthly Financial Overview');
@@ -106,6 +111,26 @@ $lpMoneyMonth = $lpCan('Monthly Financial Overview');
         </div>
         <div class="lpd-head-r">
             <span class="lpd-date"><x-lb-icon name="calendar" />{{ now()->format('D, j M') }}</span>
+@if($lpProfiles->count() === 1)
+            <a href="{{ route('libraryDetail', $lpProfiles->first()->slug) }}" target="_blank" rel="noopener" class="lp-btn lp-btn--ghost lpd-gp noLoader" title="{{ __('Open your library page that students see') }}"><x-lb-icon name="external-link" /><span>{{ __('View your profile') }}</span></a>
+            @elseif($lpProfiles->count() > 1)
+            <div class="dropdown lpd-gp-dd">
+                <button type="button" class="lp-btn lp-btn--ghost lpd-gp" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Open your library page that students see') }}"><x-lb-icon name="external-link" /><span>{{ __('View your profile') }}</span><x-lb-icon name="chevron-down" class="lpd-gp-caret" /></button>
+                <div class="dropdown-menu dropdown-menu-end lpd-gp-menu">
+                    <span class="lpd-gp-h">{{ __('Branch profiles') }}</span>
+                    @foreach($lpProfiles as $pb)
+                        @php
+                            $pbUrl = route('libraryDetail', $pb->slug);
+                        @endphp
+                        <a href="{{ $pbUrl }}" target="_blank" rel="noopener" class="lpd-gp-i noLoader">
+                            <span class="lpd-gp-ic"><x-lb-icon name="building" /></span>
+                            <span class="lpd-gp-t"><b>{{ $pb->display_name ?: $pb->name }}@if((int) $pb->id === (int) getCurrentBranch())<em>{{ __('Current') }}</em>@endif</b><small>{{ preg_replace('#^https?://(www\.)?#', '', $pbUrl) }}</small></span>
+                            <x-lb-icon name="external-link" class="lpd-gp-go" />
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
             <a href="{{ route('library.how-to-use') }}" class="lp-btn lp-btn--ghost lp-hide-xs lpd-help" title="{{ __('How Libraro works') }}" aria-label="{{ __('How Libraro works') }}"><x-lb-icon name="book-open" /></a>
             {{-- ===== Tabs ===== --}}
             <nav class="lpd-tabs lpd-tabs--head" role="tablist" aria-label="{{ __('Dashboard sections') }}">

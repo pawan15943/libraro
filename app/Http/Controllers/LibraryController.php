@@ -2015,7 +2015,10 @@ class LibraryController extends Controller
     public function librarySetting()
     {
         $library=LibrarySetting::where('library_id',getLibraryId())->first();
-        return view('library.settings',compact('library')); // Adjust the view path as needed
+        // Google profile link per branch (Settings → Google profile)
+        $seoBranches = Branch::withoutGlobalScopes()->where('library_id', getLibraryId())->whereNull('deleted_at')
+            ->orderBy('id')->get(['id', 'name', 'display_name', 'slug', 'google_profile_url', 'city_id']);
+        return view('library.settings',compact('library', 'seoBranches'));
     }
     public function libraryfeedback()
     {
@@ -2065,12 +2068,70 @@ class LibraryController extends Controller
 
     public function SettingStore(Request $request)
     {
+        // links typed without https:// still count
+        foreach (['website_url', 'instagram_url', 'facebook_url', 'youtube_url'] as $k) {
+            $v = trim((string) $request->input($k, ''));
+            $request->merge([$k => ($v !== '' && ! preg_match('#^https?://#i', $v)) ? 'https://' . $v : ($v ?: null)]);
+        }
+        $google = collect((array) $request->input('google_profile', []))->map(function ($v) {
+            $v = trim((string) $v);
+            return ($v !== '' && ! preg_match('#^https?://#i', $v)) ? 'https://' . $v : ($v ?: null);
+        })->all();
+        $request->merge(['google_profile' => $google]);
+
         $validatedData = $request->validate([
             'library_favicon' => 'nullable|file|mimes:jpg,jpeg,png,ico|max:2048',
             'library_title' => 'required|string|max:255',
             'library_meta_description' => 'required|string',
             'library_primary_color' => 'required|string|max:7',
+            // SEO + trust (docs/LIBRARY_SEO.md)
+            'seo_keywords' => 'nullable|string|max:255',
+            'seo_share_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'established_year' => 'nullable|integer|min:1950|max:' . now()->year,
+            'website_url' => 'nullable|url|max:255',
+            'instagram_url' => ['nullable', 'url', 'max:255', 'regex:#^https?://(www\.)?instagram\.com/#i'],
+            'facebook_url' => ['nullable', 'url', 'max:255', 'regex:#^https?://([a-z]+\.)?(facebook|fb)\.(com|me)/#i'],
+            'youtube_url' => ['nullable', 'url', 'max:255', 'regex:#^https?://(www\.|m\.)?(youtube\.com|youtu\.be)/#i'],
+            'google_profile' => 'nullable|array',
+            'google_profile.*' => ['nullable', 'url', 'max:500', 'regex:#^https?://([a-z0-9-]+\.)*(google\.[a-z.]+|goo\.gl|g\.page|g\.co|share\.google)(/|$)#i'],
+        ], [
+            'instagram_url.regex' => __('Enter an Instagram link, e.g. instagram.com/yourlibrary'),
+            'facebook_url.regex' => __('Enter a Facebook link, e.g. facebook.com/yourlibrary'),
+            'youtube_url.regex' => __('Enter a YouTube link, e.g. youtube.com/@yourlibrary'),
+            'google_profile.*.regex' => __('Paste the link from Google Maps → your library → Share.'),
+            'google_profile.*.url' => __('Paste the link from Google Maps → your library → Share.'),
         ]);
+        unset($validatedData['google_profile']);
+
+        // Google profile link per branch of this library only
+        foreach ($google as $branchId => $url) {
+            Branch::withoutGlobalScopes()->where('library_id', getLibraryId())->whereKey((int) $branchId)
+                ->update(['google_profile_url' => $url]);
+        }
+
+        // image for WhatsApp / Facebook shares of the public page
+        if ($request->hasFile('seo_share_image')) {
+            $dir = public_path('upload/seo');
+            if (! \Illuminate\Support\Facades\File::exists($dir)) {
+                \Illuminate\Support\Facades\File::makeDirectory($dir, 0775, true);
+            }
+            $f = $request->file('seo_share_image');
+            $name = 'share_' . getLibraryId() . '_' . \Illuminate\Support\Str::random(10) . '.' . strtolower($f->getClientOriginalExtension() ?: 'jpg');
+            $f->move($dir, $name);
+            $old = LibrarySetting::where('library_id', getLibraryId())->value('seo_share_image');
+            if ($old && str_starts_with($old, 'upload/seo/')) {
+                \Illuminate\Support\Facades\File::delete(public_path($old));
+            }
+            $validatedData['seo_share_image'] = 'upload/seo/' . $name;
+        } elseif ($request->boolean('remove_share_image')) {
+            $old = LibrarySetting::where('library_id', getLibraryId())->value('seo_share_image');
+            if ($old && str_starts_with($old, 'upload/seo/')) {
+                \Illuminate\Support\Facades\File::delete(public_path($old));
+            }
+            $validatedData['seo_share_image'] = null;
+        } else {
+            unset($validatedData['seo_share_image']);
+        }
         // library_settings.library_language is no longer on this form (the panel language lives on
         // libraries.panel_language); the column is NOT NULL, so a new row still gets a value.
         if (!LibrarySetting::where('library_id', getLibraryId() ?? auth()->id())->exists()) {

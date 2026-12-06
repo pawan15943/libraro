@@ -132,3 +132,15 @@ body.lp .lbl-switch input:checked + .lbl-switch-ui { background: #16a34a; }
 body.lp .lbl-switch input:checked + .lbl-switch-ui::after { transform: translateX(18px); }
 body.lp .lbl-switch input:focus-visible + .lbl-switch-ui { outline: 2px solid var(--lp-acc, #1d3c86); outline-offset: 2px; }
 body.lp .lbl-switch input:disabled + .lbl-switch-ui { opacity: .6; }
+
+/* website page link of the branch (public page with online seat booking) */
+body.lp .lbl-web { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 10px 10px 12px; border-radius: 14px; border: 1px solid rgba(29, 60, 134, .18); background: var(--lp-acc-soft); }
+body.lp .lbl-web-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--lp-acc); color: #fff; }
+body.lp .lbl-web-ic .lb-i { width: 16px; height: 16px; }
+body.lp .lbl-web-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+body.lp .lbl-web-t b { font-size: 13px; font-weight: 700; color: var(--lp-ink); }
+body.lp .lbl-web-t small { font-size: 12px; color: var(--lp-acc-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.lp .lbl-web .lpg-round { width: 34px; height: 34px; background: var(--lp-card); }
+body.lp .lbl-web .lpg-round .lb-i { width: 15px; height: 15px; }
+body.lp .lbl-web-open { flex: none; height: 34px; gap: 6px; }
+body.lp .lbl-web-open .lb-i { width: 14px; height: 14px; }

@@ -24,7 +24,9 @@
     $stTitle = old('library_title', $library->library_title ?? '');
     $stDesc = old('library_meta_description', $library->library_meta_description ?? '');
     $stLang = old('library_language', $library->library_language ?? 'English');
-    $stName = $library->library_name ?? __('Your library');
+    $stName = optional(getLibrary())->library_name ?: __('Your library');
+    $stShare = !empty($library->seo_share_image) ? asset('public/' . $library->seo_share_image) : '';
+    $stBranches = $seoBranches ?? collect();
     $stPresets = ['#18225f' => __('Navy'), '#1e1b4b' => __('Indigo'), '#34939f' => __('Teal'), '#065f46' => __('Emerald'), '#991b1b' => __('Crimson'), '#9a3412' => __('Rust'), '#6b21a8' => __('Plum'), '#16171b' => __('Graphite')];
 @endphp
 
@@ -88,7 +90,7 @@
                     <div class="lef-f {{ $errors->has('library_title') ? 'is-bad' : '' }}">
                         <label for="libraryTitleInput">{{ __('Page title') }} <i>*</i><span class="lpg-count" data-for="libraryTitleInput" data-max="60"></span></label>
                         <div class="lef-in"><x-lb-icon name="file-text" /><input type="text" name="library_title" id="libraryTitleInput" value="{{ $stTitle }}" placeholder="{{ __('e.g. Apex Study Library & Reading Hall') }}" required></div>
-                        @error('library_title')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Shown in the browser tab and as the blue link on Google. Aim for under 60 characters.') }}</p>@enderror
+                        @error('library_title')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Shown in the browser tab and as the blue link on Google. Aim for under 60 characters.') }}@if($stBranches->count() > 1) {{ __('Each branch page adds its branch name.') }}@endif</p>@enderror
                     </div>
 
                     <div class="lef-f {{ $errors->has('library_meta_description') ? 'is-bad' : '' }}">
@@ -96,7 +98,88 @@
                         <div class="lef-in is-area"><textarea name="library_meta_description" id="libraryMetaDescInput" rows="3" placeholder="{{ __('Air-conditioned reading hall with Wi-Fi, lockers and 24×7 access near…') }}" required>{{ $stDesc }}</textarea></div>
                         @error('library_meta_description')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('One or two sentences about your facilities. 150–160 characters works best.') }}</p>@enderror
                     </div>
+
+                    <div class="lef-f {{ $errors->has('seo_keywords') ? 'is-bad' : '' }}">
+                        <label for="seoKeywords">{{ __('Keywords') }}<span class="lpg-count" data-for="seoKeywords" data-max="255"></span></label>
+                        <div class="lef-in"><x-lb-icon name="tag" /><input type="text" name="seo_keywords" id="seoKeywords" value="{{ old('seo_keywords', $library->seo_keywords ?? '') }}" maxlength="255" placeholder="{{ __('e.g. library in Kota, AC study room, UPSC library') }}"></div>
+                        @error('seo_keywords')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Words students search for, separated by commas. Your city and branch names are added for you.') }}</p>@enderror
+                    </div>
+
+                    <div class="lef-f {{ $errors->has('seo_share_image') ? 'is-bad' : '' }}">
+                        <label>{{ __('Share image') }} <span>{{ __('1200 × 630 px · JPG, PNG or WebP · up to 2 MB') }}</span></label>
+                        <input type="hidden" name="remove_share_image" id="removeShareImage" value="0">
+                        <div class="lst2-share {{ $stShare ? 'has-img' : '' }}" id="shareBox">
+                            <img src="{{ $stShare }}" alt="" id="shareImg" @unless($stShare) hidden @endunless>
+                            <div class="lst2-share-t">
+                                <b>{{ __('Shown when your page is shared on WhatsApp or Facebook') }}</b>
+                                <small>{{ __('No image? Your first branch photo is used.') }}</small>
+                                <div class="lef-photo-acts">
+                                    <button type="button" class="lef-btn-soft" onclick="document.getElementById('seoShareImage').click()"><x-lb-icon name="upload" />{{ __('Upload image') }}</button>
+                                    <button type="button" class="lef-btn-soft" id="shareRm" @unless($stShare) hidden @endunless><x-lb-icon name="trash" />{{ __('Remove') }}</button>
+                                </div>
+                            </div>
+                            <input type="file" name="seo_share_image" id="seoShareImage" accept=".jpg,.jpeg,.png,.webp" hidden>
+                        </div>
+                        @error('seo_share_image')<p class="lef-err">{{ $message }}</p>@enderror
+                    </div>
                 </section>
+
+                {{-- trust: shown on the public page of every branch, and to Google (schema.org sameAs) --}}
+                <section class="lef-sec" id="trust">
+                    <div class="lef-sec-h">
+                        <span class="lef-sec-ic is-green"><x-lb-icon name="badge-check" /></span>
+                        <div><h4>{{ __('Trust details') }}</h4><p>{{ __('Shown on your public page so students know you are real and established.') }}</p></div>
+                    </div>
+                    <div class="lef-grid">
+                        <div class="lef-f {{ $errors->has('established_year') ? 'is-bad' : '' }}">
+                            <label for="estYear">{{ __('Running since') }}</label>
+                            <div class="lef-in"><x-lb-icon name="calendar" /><input type="number" name="established_year" id="estYear" value="{{ old('established_year', $library->established_year ?? '') }}" min="1950" max="{{ now()->year }}" inputmode="numeric" placeholder="{{ __('Year, e.g. 2019') }}"></div>
+                            @error('established_year')<p class="lef-err">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="lef-f {{ $errors->has('website_url') ? 'is-bad' : '' }}">
+                            <label for="webUrl">{{ __('Website') }}</label>
+                            <div class="lef-in"><x-lb-icon name="link" /><input type="text" name="website_url" id="webUrl" value="{{ old('website_url', $library->website_url ?? '') }}" maxlength="255" inputmode="url" placeholder="yourlibrary.com"></div>
+                            @error('website_url')<p class="lef-err">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="lef-f {{ $errors->has('instagram_url') ? 'is-bad' : '' }}">
+                            <label for="igUrl">Instagram</label>
+                            <div class="lef-in"><x-lb-brand name="instagram" /><input type="text" name="instagram_url" id="igUrl" value="{{ old('instagram_url', $library->instagram_url ?? '') }}" maxlength="255" inputmode="url" placeholder="instagram.com/yourlibrary"></div>
+                            @error('instagram_url')<p class="lef-err">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="lef-f {{ $errors->has('facebook_url') ? 'is-bad' : '' }}">
+                            <label for="fbUrl">Facebook</label>
+                            <div class="lef-in"><x-lb-brand name="facebook" /><input type="text" name="facebook_url" id="fbUrl" value="{{ old('facebook_url', $library->facebook_url ?? '') }}" maxlength="255" inputmode="url" placeholder="facebook.com/yourlibrary"></div>
+                            @error('facebook_url')<p class="lef-err">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="lef-f {{ $errors->has('youtube_url') ? 'is-bad' : '' }}">
+                            <label for="ytUrl">YouTube</label>
+                            <div class="lef-in"><x-lb-brand name="youtube" /><input type="text" name="youtube_url" id="ytUrl" value="{{ old('youtube_url', $library->youtube_url ?? '') }}" maxlength="255" inputmode="url" placeholder="youtube.com/@yourlibrary"></div>
+                            @error('youtube_url')<p class="lef-err">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <a href="{{ route('achievers.index') }}" class="lst2-link"><x-lb-icon name="graduation-cap" /><span><b>{{ __('Student selections') }}</b><small>{{ __('Show your selected students and toppers on every branch page.') }}</small></span><x-lb-icon name="chevron-right" /></a>
+                </section>
+
+                {{-- Google Business Profile, one per branch: dashboard "View your Google profile" + public page --}}
+                @if($stBranches->isNotEmpty())
+                <section class="lef-sec" id="google">
+                    <div class="lef-sec-h">
+                        <span class="lef-sec-ic is-blue"><x-lb-icon name="map-pin" /></span>
+                        <div><h4>{{ __('Google profile') }}</h4><p>{{ __('Open Google Maps, find your library, tap Share and copy the link. Paste it here.') }}</p></div>
+                    </div>
+                    @foreach($stBranches as $b)
+                        @php
+                            $bName = $b->display_name ?: $b->name;
+                            $bFind = 'https://www.google.com/maps/search/' . rawurlencode(trim($bName . ' ' . (optional(\App\Models\City::find($b->city_id))->city_name ?? '')));
+                        @endphp
+                        <div class="lef-f {{ $errors->has('google_profile.' . $b->id) ? 'is-bad' : '' }}">
+                            <label for="gp{{ $b->id }}">{{ $bName }}<a class="lst2-find noLoader" href="{{ $bFind }}" target="_blank" rel="noopener">{{ __('Find on Google Maps') }}<x-lb-icon name="external-link" /></a></label>
+                            <div class="lef-in"><x-lb-icon name="link" /><input type="text" name="google_profile[{{ $b->id }}]" id="gp{{ $b->id }}" value="{{ old('google_profile.' . $b->id, $b->google_profile_url) }}" maxlength="500" inputmode="url" placeholder="https://maps.app.goo.gl/…"></div>
+                            @error('google_profile.' . $b->id)<p class="lef-err">{{ $message }}</p>@enderror
+                        </div>
+                    @endforeach
+                </section>
+                @endif
 
                 @if(Auth::guard('library')->check())
                 @php $stPanelLang = \App\Support\PanelLanguage::normalize(optional(getLibrary())->panel_language); @endphp
@@ -246,6 +329,20 @@
             });
             document.getElementById('lpLangForm').addEventListener('submit', function () { langSave.classList.add('is-busy'); });
         }
+        // share image
+        var shareIn = document.getElementById('seoShareImage'), shareImg = document.getElementById('shareImg'), shareRm = document.getElementById('shareRm');
+        shareIn.addEventListener('change', function () {
+            var f = shareIn.files[0];
+            if (!f) return;
+            if (f.size > 2097152) { shareIn.value = ''; window.lpToast(lpT('too large, max 2 MB'), 'error'); return; }
+            shareImg.src = URL.createObjectURL(f); shareImg.hidden = false; shareRm.hidden = false;
+            document.getElementById('removeShareImage').value = '0'; dirty();
+        });
+        shareRm.addEventListener('click', function () {
+            shareIn.value = ''; shareImg.removeAttribute('src'); shareImg.hidden = true; shareRm.hidden = true;
+            document.getElementById('removeShareImage').value = '1'; dirty();
+        });
+        form.querySelectorAll('#trust input, #google input, #seoKeywords').forEach(function (el) { el.addEventListener('input', function () { counters(); dirty(); }); });
         form.addEventListener('submit', function () { form.querySelector('.lpg-save .lp-btn').classList.add('is-busy'); });
     });
 </script>

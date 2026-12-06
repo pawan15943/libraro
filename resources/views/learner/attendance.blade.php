@@ -20,9 +20,14 @@
     $alerts = $alerts ?? [];
     $amFmt = function ($t) { try { $c = \Carbon\Carbon::parse($t); return $c->format('i') === '00' ? $c->format('g A') : $c->format('g:i A'); } catch (\Throwable $e) { return ''; } };
     $amInitials = fn ($n) => collect(explode(' ', trim((string) $n)))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'L';
+    // owner: mark, change a time, Undo, any day · staff: only Mark In / Mark Out today · QR / scanner punches: never changed
+    $canEdit = (bool) ($canEdit ?? false);
+    $sources = $sources ?? [];
+    $amReadonly = !$canEdit && !$amIsToday;
+    $amSrcLabel = fn ($s) => strtoupper((string) $s) === 'QR' ? 'QR' : __('Scanner');
 @endphp
 
-<div class="lam" id="lamRoot" data-today="{{ $amIsToday ? '1' : '0' }}">
+<div class="lam lam-manual" id="lamRoot" data-today="{{ $amIsToday ? '1' : '0' }}" data-can-edit="{{ $canEdit ? '1' : '0' }}">
 
     {{-- day + search --}}
     <form action="{{ route('attendance') }}" method="GET" id="attendanceFilterForm" class="lam-bar" role="search">
@@ -50,6 +55,20 @@
         <button type="button" class="lam-tab lam-tab--out" data-f="out" role="tab" aria-selected="false"><b data-n="out">0</b><span><i></i>{{ __('Left') }}</span></button>
         <button type="button" class="lam-tab lam-tab--late" data-f="late" role="tab" aria-selected="false"><b data-n="late">0</b><span><i></i>{{ __('Absent') }}</span></button>
     </div>
+    {{-- one line of help, for anyone new to the page --}}
+    <p class="lam-help">
+        <x-lb-icon name="{{ $amReadonly ? 'lock' : 'info' }}" />
+        <span>
+            @if($amReadonly)
+                {{ __('Only the library owner can change attendance of another day.') }}
+            @elseif($canEdit)
+                {{ __('Tap Mark In when the learner arrives and Mark Out when they leave. Tap a time to change it.') }}
+            @else
+                {{ __('Tap Mark In when the learner arrives and Mark Out when they leave. Only the library owner can change a time.') }}
+            @endif
+            <em>{{ __('QR / scanner punches are locked.') }}</em>
+        </span>
+    </p>
     {{-- kept for older scripts that read the totals --}}
     <span id="statTotal" hidden></span><span id="statPresent" hidden></span><span id="statAbsent" hidden></span>
 
@@ -64,39 +83,45 @@
             $shiftTime = $pt ? $pt->timeLabel() : '';
             $seat = $value->seat_no ? getSeatDisplayByMainNo($value->seat_no) : 'General';
             $photo = $value->profile_picture && file_exists(public_path($value->profile_picture)) ? asset($value->profile_picture) : null;
+            $src = $sources[$lid] ?? ['in' => null, 'out' => null];
+            $lock = ['in' => $hasIn && \App\Services\AttendanceService::isLockedSource($src['in']), 'out' => $hasOut && \App\Services\AttendanceService::isLockedSource($src['out'])];
+            $times = ['in' => $hasIn ? \Carbon\Carbon::parse($value->in_time) : null, 'out' => $hasOut ? \Carbon\Carbon::parse($value->out_time) : null];
         @endphp
-        <article class="lam-card" data-st="{{ !$hasIn ? 'late' : ($hasOut ? 'out' : 'in') }}" id="attendance_row_{{ $lid }}" data-learner="{{ $lid }}" data-q="{{ strtolower($value->name . ' ' . $seat . ' ' . $value->seat_no) }}">
-            <div class="lam-card-top">
-                <span class="lam-ava">
-                    <span class="lam-ava-in">@if($photo)<img src="{{ $photo }}" alt="" loading="lazy">@else{{ $amInitials($value->name) }}@endif</span>
-                    @if($alert)<i class="lam-alert is-{{ $alert }}" title="{{ $alert === 'due' ? __('Fee overdue') : __('Plan expired · in extension') }}"></i>@endif
-                </span>
-                <div class="lam-who">
-                    <b>{{ $value->name }}</b>
-                    <small><strong>{{ $seat === 'General' ? __('General seat') : __('Seat :no', ['no' => $seat]) }}</strong> · {{ $pt->name ?? ($value->plan_type_name ?? __('Shift')) }}@if($shiftTime) <strong>{{ $shiftTime }}</strong>@endif</small>
-                </div>
-                <span class="lam-pill" data-state-t>{{ __('Absent') }}</span>
+        <article class="lam-card" data-lock-in="{{ $lock['in'] ? '1' : '0' }}" data-lock-out="{{ $lock['out'] ? '1' : '0' }}" data-st="{{ !$hasIn ? 'late' : ($hasOut ? 'out' : 'in') }}" id="attendance_row_{{ $lid }}" data-learner="{{ $lid }}" data-q="{{ strtolower($value->name . ' ' . $seat . ' ' . $value->seat_no) }}">
+            {{-- photo · name + status · seat and shift --}}
+            <span class="lam-ava">
+                <span class="lam-ava-in">@if($photo)<img src="{{ $photo }}" alt="" loading="lazy">@else{{ $amInitials($value->name) }}@endif</span>
+                @if($alert)<i class="lam-alert is-{{ $alert }}" title="{{ $alert === 'due' ? __('Fee overdue') : __('Plan expired · in extension') }}"></i>@endif
+            </span>
+            <div class="lam-who">
+                <div class="lam-who-n"><b>{{ $value->name }}</b><span class="lam-pill" data-state-t>{{ __('Absent') }}</span><span class="lam-dur" data-state-s id="time_spent_{{ $lid }}"></span></div>
+                <small><strong>{{ $seat === 'General' ? __('General seat') : __('Seat :no', ['no' => $seat]) }}</strong> · {{ $pt->name ?? ($value->plan_type_name ?? __('Shift')) }}@if($shiftTime) <strong>{{ $shiftTime }}</strong>@endif</small>
             </div>
 
-            {{-- In → Out times (tap a time to change it) --}}
+            {{-- In → Out times (owner taps a time to change it; QR / scanner punches are locked) --}}
             <div class="lam-flow">
-                <span class="lam-t lam-t--in" id="punch_item_in_{{ $lid }}">
-                    <x-lb-icon name="log-in" /><small>{{ __('In') }}</small>
-                    <input type="text" data-lb-time data-lb-time-icon="0" data-lb-time-placeholder="--:--" class="punch-time-input in-time-input" id="in_time_input_{{ $lid }}" data-learner="{{ $lid }}" data-time="in" value="{{ $hasIn ? \Carbon\Carbon::parse($value->in_time)->format('H:i') : '' }}">
-                </span>
-                <span class="lam-line" aria-hidden="true"></span>
-                <span class="lam-t lam-t--out" id="punch_item_out_{{ $lid }}">
-                    <x-lb-icon name="log-out" /><small>{{ __('Out') }}</small>
-                    <input type="text" data-lb-time data-lb-time-icon="0" data-lb-time-placeholder="--:--" class="punch-time-input out-time-input" id="out_time_input_{{ $lid }}" data-learner="{{ $lid }}" data-time="out" value="{{ $hasOut ? \Carbon\Carbon::parse($value->out_time)->format('H:i') : '' }}">
-                </span>
-                <span class="lam-dur" data-state-s id="time_spent_{{ $lid }}"></span>
+                @foreach(['in' => ['log-in', __('In')], 'out' => ['log-out', __('Out')]] as $k => [$ic, $lbl])
+                    @if($k === 'out')<span class="lam-line" aria-hidden="true"></span>@endif
+                    <span class="lam-t lam-t--{{ $k }} {{ $lock[$k] ? 'is-locked' : '' }}" id="punch_item_{{ $k }}_{{ $lid }}" @if($lock[$k]) title="{{ __('Made by :source · cannot be changed', ['source' => $amSrcLabel($src[$k])]) }}" @endif>
+                        <x-lb-icon :name="$ic" /><small>{{ $lbl }}</small>
+                        @if($canEdit && !$lock[$k])
+                            <input type="text" data-lb-time data-lb-time-icon="0" data-lb-time-placeholder="--:--" class="punch-time-input {{ $k }}-time-input" id="{{ $k }}_time_input_{{ $lid }}" data-learner="{{ $lid }}" data-time="{{ $k }}" value="{{ $times[$k] ? $times[$k]->format('H:i') : '' }}">
+                        @else
+                            <input type="hidden" class="{{ $k }}-time-input" id="{{ $k }}_time_input_{{ $lid }}" value="{{ $times[$k] ? $times[$k]->format('H:i') : '' }}">
+                            <b class="lam-tv" data-tv="{{ $k }}">{{ $times[$k] ? $times[$k]->format('g:i A') : '--:--' }}</b>
+                        @endif
+                        @if($lock[$k])<em class="lam-src"><x-lb-icon :name="strtoupper($src[$k]) === 'QR' ? 'qr-code' : 'scan-line'" />{{ $amSrcLabel($src[$k]) }}</em>@endif
+                    </span>
+                @endforeach
             </div>
 
             {{-- one clear next step: Mark In → Mark Out → done; Undo removes the last punch --}}
+            @unless($amReadonly)
             <div class="lam-act">
                 <button type="button" class="lam-main" data-main><x-lb-icon name="log-in" class="is-in" /><x-lb-icon name="log-out" class="is-out" /><x-lb-icon name="circle-check" class="is-done" /><span data-main-t>{{ __('Mark In') }}</span></button>
-                <button type="button" class="lam-undo" data-undo title="{{ __('Undo the last punch') }}" aria-label="{{ __('Undo the last punch') }}" hidden><x-lb-icon name="rotate-ccw" /><span>{{ __('Undo') }}</span></button>
+                @if($canEdit)<button type="button" class="lam-undo" data-undo title="{{ __('Undo the last punch') }}" aria-label="{{ __('Undo the last punch') }}" hidden><x-lb-icon name="rotate-ccw" /><span>{{ __('Undo') }}</span></button>@endif
             </div>
+            @endunless
             {{-- the punch switches the save script reads --}}
             <input type="checkbox" hidden id="in_toggle_{{ $lid }}" class="punch-toggle in-toggle" data-learner="{{ $lid }}" data-time="in" data-in-time="{{ $value->in_time ?: '' }}" @checked($hasIn)>
             <input type="checkbox" hidden id="out_toggle_{{ $lid }}" class="punch-toggle out-toggle" data-learner="{{ $lid }}" data-time="out" data-out-time="{{ $value->out_time ?: '' }}" @checked($hasOut)>
@@ -116,7 +141,7 @@
 
 <script>
 $(function () {
-    var isToday = $('#lamRoot').attr('data-today') === '1', filter = 'all';
+    var isToday = $('#lamRoot').attr('data-today') === '1', canEdit = $('#lamRoot').attr('data-can-edit') === '1', filter = 'all';
 
     if (typeof flatpickr !== 'undefined') {
         flatpickr('#attendance_date', {
@@ -147,7 +172,10 @@ $(function () {
         $c.find('[data-state-s]').text(st === 'in' ? durTxt : '');   // a finished visit shows its time on the Done button
         $c.find('[data-main-t]').text(st === 'late' ? lpT('Mark In') : (st === 'in' ? lpT('Mark Out') : lpT('Done') + (durTxt ? ' · ' + durTxt : '')));
         $c.find('[data-main]').prop('disabled', st === 'out');
-        $c.find('[data-undo]').prop('hidden', st === 'late');
+        var lastLocked = hasOut ? $c.attr('data-lock-out') === '1' : $c.attr('data-lock-in') === '1';
+        $c.find('[data-undo]').prop('hidden', st === 'late' || lastLocked);
+        $c.find('[data-tv="in"]').text(fmt(tin) || '--:--');
+        $c.find('[data-tv="out"]').text(fmt(tout) || '--:--');
         $('#punch_item_in_' + id).toggleClass('is-on', hasIn);
         $('#punch_item_out_' + id).toggleClass('is-on', hasOut).toggleClass('is-off', !hasIn);
     }
@@ -226,7 +254,8 @@ $(function () {
         var $t = $(this), id = $t.data('learner'), type = $t.data('time'), on = $t.prop('checked');
         if (type === 'out' && on && needIn(id)) { $t.prop('checked', false); return; }
         var $time = $('#' + type + '_time_input_' + id);
-        save(id, type, on, on ? ($time.val() || now24()) : null);
+        // staff: the server stamps its own time; the owner may have typed one
+        save(id, type, on, on && canEdit ? ($time.val() || now24()) : null);
     });
     // set or change a punch time
     $(document).on('change', '.lam .punch-time-input', function () {

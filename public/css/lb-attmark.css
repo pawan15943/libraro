@@ -177,6 +177,102 @@ body.lp .las .lpd-pv-tabs { margin: 0; }
 body.lp .las .lpd-att-list { margin: 0; }
 body.lp .las .lpd-pc[hidden], body.lp .las .lpd-pv-g[hidden] { display: none; }
 body.lp .las .lpd-pc-all { text-decoration: none !important; }
-/* two cards a row on every wide screen, one on phones */
-body.lp .las .lpd-att-list .lpd-pv-g { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 767.98px) { body.lp .las .lpd-att-list .lpd-pv-g { grid-template-columns: minmax(0, 1fr); } }
+/* footer: punch chips · Monthly attendance · Today's punches */
+body.lp .las .lpd-pc-f { flex-wrap: wrap; row-gap: 8px; }
+body.lp .las .las-links { flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 0; padding-top: 10px; border-top: 1px dashed var(--lp-line2); }
+body.lp .las .las-links a { position: relative; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 980px; border: 1px solid var(--lp-line2); background: var(--lp-card); color: var(--lp-acc-ink) !important; font-size: 12.5px; font-weight: 700; text-decoration: none !important; white-space: nowrap; transition: background .15s, border-color .15s; }
+body.lp .las .las-links a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body.lp .las .las-links a:hover { background: oklch(0.5 0.14 264 / .07); border-color: oklch(0.5 0.14 264 / .35); }
+body.lp .las .las-links .lb-i { width: 14px; height: 14px; flex: none; }
+body.lp .las .las-links i { flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 980px; background: var(--lp-acc); color: #fff; font-size: 10.5px; font-weight: 800; font-style: normal; display: inline-grid; place-items: center; }
+@media (max-width: 560px) {
+    body.lp .las .las-links { gap: 6px; }
+    body.lp .las .las-links a { gap: 4px; padding: 0 4px; font-size: 11.5px; }
+    body.lp .las .las-links a .lb-i { display: none; }
+}
+/* same column as the learner operation pages (lb-ops.css .op-live-content): 780px, centred, one card a row */
+body.lp .las { width: 100%; max-width: 780px; margin: 0 auto; padding-bottom: 40px; }
+@media (min-width: 720px) { body.lp .las .lam-day { flex: 0 1 400px; } }
+body.lp .las .lpd-att-list { min-height: 0; }
+body.lp .las .lpd-att-list .lpd-pv-g { display: flex; flex-direction: column; gap: 10px; }
+body.lp .las .lpd-att-list .lpd-pv-g + .lpd-pv-g { margin-top: 18px; }
+body.lp .las .lpd-pv-gh { margin: 0 0 2px; padding: 0 2px 10px; }
+body.lp .las .lpd-pc { margin: 0; border-radius: 18px; background: var(--lp-card); transition: border-color .2s, box-shadow .2s; }
+body.lp .las .lpd-pc:hover { border-color: var(--lp-line2); box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .35); }
+body.lp .las .lpd-pc-blk { flex-basis: 84px; }
+body.lp .las .lpd-pc-b { padding: 14px 16px; gap: 12px; }
+body.lp .las .lpd-pc-d { min-width: 96px; }
+@media (max-width: 560px) {
+    body.lp .las .lpd-pc-blk { flex-basis: 54px; padding: 10px 2px; }
+    body.lp .las .lpd-pc-blk span { font-size: 9.5px; letter-spacing: .04em; }
+    body.lp .las .lpd-pc-b { padding: 12px; gap: 10px; }
+    body.lp .las .lpd-pc-top { gap: 10px; }
+    body.lp .las .lpd-pc-av { width: 40px; height: 40px; }
+    body.lp .las .lpd-pc-d { min-width: 0; }
+    body.lp .las .lpd-pc-d b { font-size: 14px; }
+}
+
+/* =====================================================================
+   Manual attendance v3 (learner/attendance.blade.php, .lam-manual): same 780px centred column as the
+   Attendance Summary and the learner operation pages, one learner a row:
+   photo · name + status · seat / shift │ In → Out │ Mark In / Mark Out / Done (+ Undo)
+   ===================================================================== */
+body.lp .lam-manual { width: 100%; max-width: 780px; margin: 0 auto; padding-bottom: 40px; gap: 12px; }
+@media (min-width: 720px) { body.lp .lam-manual .lam-day { flex: 0 1 400px; } }
+
+body.lp .lam-manual .lam-help { margin: 0; display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 14px; background: oklch(0.5 0.14 264 / .06); color: var(--lp-ink2); font-size: 13px; font-weight: 500; line-height: 1.45; text-align: left; }
+body.lp .lam-manual .lam-help .lb-i { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--lp-acc-ink); }
+
+body.lp .lam-manual .lam-list { display: flex !important; flex-direction: column; gap: 8px; }
+body.lp .lam-manual .lam-card {
+    display: grid; align-items: center; column-gap: 14px; row-gap: 12px; padding: 12px 14px;
+    grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ava who" "flow flow" "act act";
+    border-radius: 16px; transition: border-color .2s, box-shadow .2s, opacity .2s;
+}
+body.lp .lam-manual .lam-card[hidden] { display: none; }
+body.lp .lam-manual .lam-card:hover { box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .35); }
+body.lp .lam-manual .lam-ava { grid-area: ava; }
+body.lp .lam-manual .lam-ava-in { width: 44px; height: 44px; font-size: 14px; }
+body.lp .lam-manual .lam-who { grid-area: who; gap: 2px; }
+body.lp .lam-manual .lam-who-n { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-width: 0; }
+body.lp .lam-manual .lam-who-n b { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lam-manual .lam-pill { height: 22px; padding: 0 9px; font-size: 11.5px; gap: 5px; }
+body.lp .lam-manual .lam-pill::before { width: 6px; height: 6px; }
+body.lp .lam-manual .lam-pill { flex: none; }
+body.lp .lam-manual .lam-dur { flex: 0 1 auto; min-width: 0; max-width: 100%; margin: 0; font-size: 12px; font-weight: 700; color: var(--att-in-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lam-manual .lam-dur:empty { display: none; }
+
+body.lp .lam-manual .lam-flow { grid-area: flow; gap: 6px; }
+body.lp .lam-manual .lam-t { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 4px 0 10px; border-radius: 12px; }
+body.lp .lam-manual .lam-t .lbt-field { flex: 1; min-width: 0; height: 32px; font-size: 14px; }
+body.lp .lam-manual .lam-line { flex: 0 0 14px; min-width: 14px; }
+
+body.lp .lam-manual .lam-act { grid-area: act; }
+body.lp .lam-manual .lam-main { height: 44px; font-size: 15px; }
+body.lp .lam-manual .lam-undo { height: 44px; }
+
+/* help line: the lock note sits on its own line */
+body.lp .lam-manual .lam-help em { display: block; margin-top: 2px; font-style: normal; font-size: 12px; color: var(--lp-mut); }
+
+/* a time nobody may change here (staff view, or a QR / scanner punch) */
+body.lp .lam-manual .lam-tv { flex: 1; min-width: 0; padding: 0 6px; font-size: 14px; font-weight: 800; color: var(--lp-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.lp .lam-manual .lam-t.is-locked { position: relative; cursor: help; }
+/* QR / scanner badge on the chip's corner, so it never covers the time */
+body.lp .lam-manual .lam-src { position: absolute; top: -8px; right: -6px; display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: 980px; border: 1px solid var(--lp-line2); background: var(--lp-card); color: var(--lp-ink2); font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; box-shadow: 0 2px 6px -3px rgba(15, 23, 42, .3); }
+body.lp .lam-manual .lam-src .lb-i { width: 11px; height: 11px; display: block !important; }
+
+/* tablet and up: everything on one line */
+@media (min-width: 720px) {
+    body.lp .lam-manual .lam-card { grid-template-columns: auto minmax(0, 1fr) 252px 196px; grid-template-areas: "ava who flow act"; padding: 10px 12px 10px 14px; }
+    body.lp .lam-manual .lam-t { height: 38px; padding: 0 2px 0 10px; }
+    body.lp .lam-manual .lam-t .lbt-field { padding: 0 6px; }
+    body.lp .lam-manual .lam-line { flex-basis: 10px; min-width: 10px; }
+    body.lp .lam-manual .lam-t .lb-i { display: none; }
+    body.lp .lam-manual .lam-act { gap: 6px; }
+    body.lp .lam-manual .lam-main { min-width: 0; height: 40px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+    body.lp .lam-manual .lam-card[data-st="out"] .lam-main { font-size: 13px; }
+    body.lp .lam-manual .lam-undo { width: 40px; height: 40px; padding: 0; justify-content: center; }
+    body.lp .lam-manual .lam-undo span { display: none; }
+    body.lp .lam-manual .lam-card:has(.lam-act) { grid-template-columns: auto minmax(0, 1fr) 252px 196px; }
+    body.lp .lam-manual .lam-card:not(:has(.lam-act)) { grid-template-columns: auto minmax(0, 1fr) 252px; grid-template-areas: "ava who flow"; }
+}

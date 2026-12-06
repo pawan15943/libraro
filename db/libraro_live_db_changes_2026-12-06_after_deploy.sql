@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Libraro live DB changes, 2026-12-06 — AFTER the deploy (phpMyAdmin: select the libraro database, paste, Go)
--- Run this only after the new code is live: the old sidebar does not know the lockers.map route and
--- would show an error. Safe to run more than once (the new sidebar also skips a menu whose route is missing).
+-- Run this only after the new code is live: the old sidebar does not know the new routes (lockers.map,
+-- dpdp.index, achievers.index) and would show an error. Safe to run more than once (the new sidebar also
+-- skips a menu whose route is missing).
 -- =====================================================================
 
 -- 1. sidebar: "Locker map" under the Seat Map group (same permission as the seat map).
@@ -34,3 +35,14 @@ JOIN (
 ) ok
 SET d.parent_id = ok.parent_id, d.`order` = ok.`order` + 2
 WHERE d.url = 'dpdp.index' AND d.guard = 'library';
+
+-- 3. sidebar: "Student selections" under Settings, right after "Data protection (DPDP)" (same permission as
+--    Library Settings). Re-runnable.
+INSERT INTO `menus` (`name`, `url`, `icon`, `parent_id`, `order`, `guard`, `status`, `has_permissions`, `created_at`, `updated_at`)
+SELECT 'Student selections', 'achievers.index', NULL, st.parent_id, st.`order` + 3, 'library', 1, 'Library Settings', NOW(), NOW()
+FROM `menus` st
+JOIN `menus` pm ON pm.id = st.parent_id AND pm.deleted_at IS NULL AND pm.status = 1
+WHERE st.url = 'library.settings' AND st.guard = 'library' AND st.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM `menus` WHERE url = 'achievers.index' AND guard = 'library')
+ORDER BY st.id DESC
+LIMIT 1;

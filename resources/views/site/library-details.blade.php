@@ -127,19 +127,55 @@
         $minPrice = collect($bkPlans)->filter(fn ($p) => (int) $p->plan_id === 1)->flatMap(fn ($p) => array_values($bkPriceMap[(int) $p->id] ?? []))->min() ?? $minPrice;
     }
 
+    /* ---------- Library SEO + trust (Settings → Search listing / Trust details / Google profile) and student
+       selections (Settings → Student selections): one set per library, used by every branch page. ---------- */
+    $seo = \App\Models\LibrarySetting::withoutGlobalScopes()->where('library_id', $library->library_id)->first();
+    $branchCount = \App\Models\Branch::withoutGlobalScopes()->where('library_id', $library->library_id)->whereNull('deleted_at')->count();
+    $seoTitle = trim((string) ($seo->library_title ?? ''));
+    if ($seoTitle !== '') {
+        $seoTitle = strtr($seoTitle, [':branch' => $libName, ':city' => (string) $cityName]);
+        if ($branchCount > 1 && stripos($seoTitle, $libName) === false) {
+            $seoTitle .= ' – ' . $libName;
+        }
+    }
+    $seoDesc = trim(strip_tags((string) ($seo->library_meta_description ?? '')));
+    $seoShare = !empty($seo->seo_share_image) ? asset('public/' . ltrim($seo->seo_share_image, '/')) : null;
+    $since = (int) ($seo->established_year ?? 0) ?: null;
+    $socials = collect([
+        'instagram' => ['Instagram', $seo->instagram_url ?? null],
+        'facebook' => ['Facebook', $seo->facebook_url ?? null],
+        'youtube' => ['YouTube', $seo->youtube_url ?? null],
+    ])->filter(fn ($x) => !empty($x[1]));
+    $website = $seo->website_url ?? null;
+    $googleProfile = $library->google_profile_url ?? null;
+    $initialsOf = fn ($n) => collect(preg_split('/\s+/', trim((string) $n)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+    $achievers = collect();
+    try {
+        $achievers = \App\Models\LibraryAchiever::shown((int) $library->library_id)->take(24)->get();
+    } catch (\Throwable $e) {
+        report($e);
+    }
+
     $metaDesc = \Illuminate\Support\Str::limit(trim(($library->description ? strip_tags($library->description) . ' ' : '') . 'Seats, timings, monthly fees and facilities of ' . $libName . ($place ? ' in ' . $place : '') . '. Call, WhatsApp or book your seat on Libraro.'), 158);
+    if ($seoDesc !== '') {
+        $metaDesc = \Illuminate\Support\Str::limit($seoDesc, 158);
+    }
+    $pageTitle = $seoTitle !== '' ? $seoTitle : $libName . ($cityName ? ' – Study Library in ' . $cityName : '') . ' | Libraro';
+    $keywords = collect(preg_split('/\s*,\s*/', (string) ($seo->seo_keywords ?? '')))
+        ->merge([$libName, $cityName ? 'library in ' . $cityName : null, $cityName ? 'study library ' . $cityName : null, 'self study library', 'reading room'])
+        ->map(fn ($k) => trim((string) $k))->filter()->unique(fn ($k) => mb_strtolower($k))->take(20)->implode(', ');
 @endphp
 
 @section('seo')
-    <title>{{ $libName }}{{ $cityName ? ' – Study Library in ' . $cityName : '' }} | Libraro</title>
+    <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $metaDesc }}">
-    <meta name="keywords" content="{{ collect([$libName, $cityName ? 'library in ' . $cityName : null, $cityName ? 'study library ' . $cityName : null, 'self study library', 'reading room'])->filter()->implode(', ') }}">
+    <meta name="keywords" content="{{ $keywords }}">
     <link rel="canonical" href="{{ $lbSeoUrls[$lbLang] }}" />
     <meta property="og:type" content="business.business" />
-    <meta property="og:title" content="{{ $libName }}{{ $cityName ? ' – ' . $cityName : '' }} | Libraro" />
+    <meta property="og:title" content="{{ $seoTitle !== '' ? $seoTitle : $libName . ($cityName ? ' – ' . $cityName : '') . ' | Libraro' }}" />
     <meta property="og:description" content="{{ $metaDesc }}" />
     <meta property="og:url" content="{{ url()->current() }}" />
-    <meta property="og:image" content="{{ $images->first() }}" />
+    <meta property="og:image" content="{{ $seoShare ?: $images->first() }}" />
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">
         {!! json_encode(array_filter([
@@ -161,6 +197,8 @@
             'geo' => ($lat && $lng) ? ['@type' => 'GeoCoordinates', 'latitude' => $lat, 'longitude' => $lng] : null,
             'aggregateRating' => $reviewCount ? ['@type' => 'AggregateRating', 'ratingValue' => $avgRating, 'reviewCount' => $reviewCount] : null,
             'priceRange' => $minPrice ? '₹' . number_format($minPrice) . '+ per month' : null,
+            'foundingDate' => $since ? (string) $since : null,
+            'sameAs' => collect([$website, $googleProfile])->merge($socials->pluck(1))->filter()->values()->all() ?: null,
         ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
     </script>
     <script type="application/ld+json">
@@ -206,6 +244,8 @@
                 <div class="dp-tags">
                     @if($isVerified)<span class="dp-tag dp-tag--ok"><x-lb-icon name="badge-check" />{{ $t('Verified on Libraro') }}</span>@endif
                     @if($canBook)<span class="dp-tag dp-tag--book"><x-lb-icon name="armchair" />{{ $t('Online seat booking') }}</span>@endif
+                    @if($since)<span class="dp-tag"><x-lb-icon name="calendar-check" />{{ $t('Since :year', [':year' => $since]) }}</span>@endif
+                    @if($achievers->isNotEmpty())<a href="#selections" class="dp-tag dp-tag--sel"><x-lb-icon name="graduation-cap" />{{ $achievers->count() == 1 ? $t('1 selection') : $t(':n selections', [':n' => $achievers->count()]) }}</a>@endif
                     @if($library->library_category)<span class="dp-tag"><x-lb-icon name="library-big" />{{ $t(':type library', [':type' => $library->library_category]) }}</span>@endif
                     @if($avgRating)<a href="#reviews" class="dp-tag dp-tag--star"><x-lb-icon name="star" />{{ $avgRating }} · {{ $reviewCount == 1 ? $t('1 review') : $t(':n reviews', [':n' => $reviewCount]) }}</a>@endif
                 </div>
@@ -219,14 +259,26 @@
                         <a href="https://wa.me/91{{ $phone }}?text={{ $waText }}" target="_blank" rel="noopener" class="dp-qbtn dp-qbtn--wa"><x-lb-brand name="whatsapp" />WhatsApp</a>
                     @endif
                     <a href="{{ $directions }}" target="_blank" rel="noopener" class="dp-qbtn"><x-lb-icon name="navigation" />{{ $t('Directions') }}</a>
+                    @if($googleProfile)
+                        <a href="{{ $googleProfile }}" target="_blank" rel="noopener" class="dp-qbtn dp-qbtn--g"><x-lb-icon name="star" />{{ $t('See us on Google') }}</a>
+                    @endif
                     <button type="button" class="dp-qbtn" data-share><x-lb-icon name="share-2" />{{ $t('Share') }}</button>
                 </div>
+                @if($socials->isNotEmpty() || $website)
+                    <div class="dp-social" aria-label="{{ $t('Find us online') }}">
+                        @if($website)<a href="{{ $website }}" target="_blank" rel="noopener" title="{{ $t('Website') }}" aria-label="{{ $t('Website') }}"><x-lb-icon name="link" /></a>@endif
+                        @foreach($socials as $key => [$label, $url])
+                            <a href="{{ $url }}" target="_blank" rel="noopener" title="{{ $label }}" aria-label="{{ $label }}" class="is-{{ $key }}"><x-lb-brand :name="$key" /></a>
+                        @endforeach
+                    </div>
+                @endif
             </header>
 
             {{-- ===== Section tabs ===== --}}
             <nav class="dp-tabs" aria-label="{{ $t('On this page') }}">
                 <div class="dp-tabs-track">
                     <a href="#overview" class="is-active">{{ $t('Overview') }}</a>
+                    @if($achievers->isNotEmpty())<a href="#selections">{{ $t('Selections') }}</a>@endif
                     @if(count($bkSeatsOut))<a href="#seats">{{ $t('Seats') }}</a>@endif
                     <a href="#fees">{{ $t('Fees & shifts') }}</a>
                     @if($libFeatures->isNotEmpty())<a href="#facilities">{{ $t('Facilities') }}</a>@endif
@@ -254,6 +306,24 @@
                     </div>
                 @endif
             </section>
+
+            {{-- ===== Student selections (library-wide, Settings → Student selections) ===== --}}
+            @if($achievers->isNotEmpty())
+                <section class="dp-sec" id="selections" aria-labelledby="sec-sel">
+                    <div class="dp-sec-head"><div><h2 id="sec-sel">{{ $t('Our selections') }}</h2><p>{{ $t('Students who studied here and made it.') }}</p></div></div>
+                    <div class="dp-ach">
+                        @foreach($achievers as $a)
+                            @php($aIni = $initialsOf($a->name))
+                            <article class="dp-ach-card">
+                                <span class="dp-ach-ph" data-i="{{ $aIni }}">@if($a->photo_url)<img src="{{ $a->photo_url }}" alt="{{ $a->name }}" loading="lazy" decoding="async" width="96" height="96" onerror="this.parentNode.textContent=this.parentNode.dataset.i">@else{{ $aIni }}@endif</span>
+                                <b>{{ $a->name }}</b>
+                                <span class="dp-ach-res">{{ $a->result }}</span>
+                                <small>{{ $a->exam }}{{ $a->year ? ' · ' . $a->year : '' }}</small>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
 
             {{-- ===== Seat map ===== --}}
             @if(count($bkSeatsOut))

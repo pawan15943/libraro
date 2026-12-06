@@ -7,6 +7,14 @@
 --   * Change Plan / Edit Plan / Restore windows per branch (Branches tiles) → section 2.
 --   * Locker numbers per branch (Branches → "Lockers" tile, locker map)     → section 3
 --     The sidebar menu for the locker map is in libraro_live_db_changes_2026-12-06_after_deploy.sql (run it AFTER the deploy).
+--   * DPDP: owner accepts the data-protection terms, learner consent forms   → section 4
+--     (its sidebar menu "Data protection (DPDP)" is item 2 of the after-deploy file).
+--   * Library SEO + trust details (Settings → Search listing)               → section 6
+--   * Google profile link per branch (dashboard button)                      → section 7
+--   * Student selections (shown on every branch's public page)               → section 8
+--     (its sidebar menu "Student selections" is item 3 of the after-deploy file).
+--   * Lockers on / off per branch needs no DB change (it uses the existing branches.hide_field).
+--   * Learner number made unique (fixes learners who could not log in)    → section 5 (run BEFORE deploy)
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -144,3 +152,208 @@ CREATE TABLE IF NOT EXISTS `library_dpdp_acceptances` (
 INSERT INTO `migrations` (`migration`, `batch`)
 SELECT '2026_12_06_000004_create_library_dpdp_acceptances_table', (SELECT IFNULL(MAX(`batch`), 0) + 1 FROM `migrations` m) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_06_000004_create_library_dpdp_acceptances_table');
+
+-- =====================================================================
+-- 5. Learner number (learner_no = learner login id) made unique across all libraries.
+--    A demo code (LNDEMO020) made the generator restart at LN000001, so ~98 numbers were given
+--    to two learners each and those learners could not log in. Per repeated number:
+--      * the ACTIVE learner keeps it (the oldest active one if several are active),
+--        or the oldest learner when none is active;
+--      * every other learner gets a fresh number (above the current highest), logged in
+--        learner_no_changes (old -> new) so the library can tell them;
+--    then a UNIQUE index stops it from ever happening again.
+--    Run BEFORE deploying the code. Safe to run more than once (2nd run changes nothing).
+-- =====================================================================
+
+-- 5a. log table (created only when it is missing)
+CREATE TABLE IF NOT EXISTS `learner_no_changes` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `learner_id` BIGINT UNSIGNED NOT NULL,
+    `library_id` BIGINT UNSIGNED NULL DEFAULT NULL,
+    `old_learner_no` VARCHAR(50) NOT NULL,
+    `new_learner_no` VARCHAR(50) NOT NULL,
+    `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `learner_no_changes_learner_id_index` (`learner_id`),
+    KEY `learner_no_changes_library_id_index` (`library_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5b. which learner keeps each repeated number
+DROP TEMPORARY TABLE IF EXISTS `tmp_ln_keep`;
+CREATE TEMPORARY TABLE `tmp_ln_keep` AS
+SELECT `learner_no`,
+       COALESCE(MIN(CASE WHEN `status` = 1 AND `deleted_at` IS NULL THEN `id` END), MIN(`id`)) AS `keep_id`
+FROM `learners`
+WHERE `learner_no` IS NOT NULL
+GROUP BY `learner_no`
+HAVING COUNT(*) > 1;
+
+-- 5c. fresh numbers for all the others (start above the highest LN + digits number)
+SET @ln_max := (SELECT IFNULL(MAX(CAST(SUBSTRING(`learner_no`, 3) AS UNSIGNED)), 0)
+                FROM `learners` WHERE `learner_no` REGEXP '^LN[0-9]+$');
+DROP TEMPORARY TABLE IF EXISTS `tmp_ln_new`;
+CREATE TEMPORARY TABLE `tmp_ln_new` (
+    `learner_id` BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    `library_id` BIGINT UNSIGNED NULL,
+    `old_learner_no` VARCHAR(50) NOT NULL,
+    `new_learner_no` VARCHAR(50) NOT NULL
+);
+INSERT INTO `tmp_ln_new` (`learner_id`, `library_id`, `old_learner_no`, `new_learner_no`)
+SELECT x.`id`, x.`library_id`, x.`learner_no`, CONCAT('LN', LPAD(@ln_max := @ln_max + 1, 6, '0'))
+FROM (
+    SELECT l.`id`, l.`library_id`, l.`learner_no`
+    FROM `learners` l
+    JOIN `tmp_ln_keep` k ON k.`learner_no` = l.`learner_no` AND l.`id` <> k.`keep_id`
+    ORDER BY l.`id`
+) x;
+
+-- 5d. log, then apply
+INSERT INTO `learner_no_changes` (`learner_id`, `library_id`, `old_learner_no`, `new_learner_no`, `created_at`)
+SELECT `learner_id`, `library_id`, `old_learner_no`, `new_learner_no`, NOW() FROM `tmp_ln_new`;
+
+UPDATE `learners` l
+JOIN `tmp_ln_new` n ON n.`learner_id` = l.`id`
+SET l.`learner_no` = n.`new_learner_no`;
+
+DROP TEMPORARY TABLE IF EXISTS `tmp_ln_keep`;
+DROP TEMPORARY TABLE IF EXISTS `tmp_ln_new`;
+
+-- 5e. unique index (added only when it is missing)
+SET @lr_has_idx := (SELECT COUNT(*) FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'learners' AND INDEX_NAME = 'learners_learner_no_unique');
+SET @lr_sql := IF(@lr_has_idx = 0,
+    'ALTER TABLE `learners` ADD UNIQUE KEY `learners_learner_no_unique` (`learner_no`)',
+    'SELECT ''learners_learner_no_unique already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+-- 5f. mark the migration as run
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_06_000005_make_learner_no_unique', (SELECT IFNULL(MAX(`batch`), 0) + 1 FROM `migrations` m) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_06_000005_make_learner_no_unique');
+
+-- To see who got a new number (tell these learners their new login id):
+-- SELECT c.*, l.name FROM learner_no_changes c JOIN learners l ON l.id = c.learner_id ORDER BY c.library_id, c.id;
+
+-- =====================================================================
+-- 6. Library SEO + trust details (Settings → Search listing): keywords, share image, year started,
+--    website and social links. Used on the public page of every branch. All empty to start: the page
+--    looks as before until an owner fills them. docs/LIBRARY_SEO.md
+-- =====================================================================
+
+-- 6a. columns (each added only when it is missing)
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'seo_keywords');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `library_settings` ADD COLUMN `seo_keywords` VARCHAR(255) NULL DEFAULT NULL',
+    'SELECT ''seo_keywords already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'seo_share_image');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `library_settings` ADD COLUMN `seo_share_image` VARCHAR(255) NULL DEFAULT NULL',
+    'SELECT ''seo_share_image already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'established_year');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `library_settings` ADD COLUMN `established_year` SMALLINT UNSIGNED NULL DEFAULT NULL',
+    'SELECT ''established_year already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'website_url');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `library_settings` ADD COLUMN `website_url` VARCHAR(255) NULL DEFAULT NULL',
+    'SELECT ''website_url already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'instagram_url');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `library_settings` ADD COLUMN `instagram_url` VARCHAR(255) NULL DEFAULT NULL',
+    'SELECT ''instagram_url already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'facebook_url');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `library_settings` ADD COLUMN `facebook_url` VARCHAR(255) NULL DEFAULT NULL',
+    'SELECT ''facebook_url already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'youtube_url');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `library_settings` ADD COLUMN `youtube_url` VARCHAR(255) NULL DEFAULT NULL',
+    'SELECT ''youtube_url already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+-- 6b. mark the migration as run
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_06_000005_add_seo_fields_to_library_settings', (SELECT IFNULL(MAX(`batch`), 0) + 1 FROM `migrations` m) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_06_000005_add_seo_fields_to_library_settings');
+
+-- =====================================================================
+-- 7. Google Business Profile link per branch (Settings → Google profile; dashboard "View your Google profile").
+-- =====================================================================
+
+-- 7a. column (added only when it is missing)
+SET @lr_has_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'branches' AND COLUMN_NAME = 'google_profile_url');
+SET @lr_sql := IF(@lr_has_col = 0,
+    'ALTER TABLE `branches` ADD COLUMN `google_profile_url` VARCHAR(500) NULL DEFAULT NULL',
+    'SELECT ''google_profile_url already exists'' AS info');
+PREPARE lr_stmt FROM @lr_sql;
+EXECUTE lr_stmt;
+DEALLOCATE PREPARE lr_stmt;
+
+-- 7b. mark the migration as run
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_06_000006_add_google_profile_url_to_branches', (SELECT IFNULL(MAX(`batch`), 0) + 1 FROM `migrations` m) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_06_000006_add_google_profile_url_to_branches');
+
+-- =====================================================================
+-- 8. Student selections: selected students / toppers of a library (photo, name, exam, rank / status),
+--    entered once and shown on the public page of every branch. docs/LIBRARY_SEO.md
+-- =====================================================================
+
+-- 8a. table (created only when it is missing)
+CREATE TABLE IF NOT EXISTS `library_achievers` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `library_id` BIGINT UNSIGNED NOT NULL,
+    `name` VARCHAR(120) NOT NULL,
+    `photo` VARCHAR(255) NULL DEFAULT NULL,
+    `exam` VARCHAR(120) NOT NULL,
+    `result` VARCHAR(120) NOT NULL,
+    `year` SMALLINT UNSIGNED NULL DEFAULT NULL,
+    `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
+    `status` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` TIMESTAMP NULL DEFAULT NULL,
+    `updated_at` TIMESTAMP NULL DEFAULT NULL,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `library_achievers_library_id_index` (`library_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8b. mark the migration as run
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_06_000007_create_library_achievers_table', (SELECT IFNULL(MAX(`batch`), 0) + 1 FROM `migrations` m) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_06_000007_create_library_achievers_table');

@@ -105,7 +105,11 @@
                                 @endif
                             @endif
                         </div>
-                        <a href="{{ $p['url'] }}" class="lpd-pc-all" title="{{ __('All punches') }}" aria-label="{{ __('All punches of :name', ['name' => $p['name']]) }}"><x-lb-icon name="list-tree" />@if($n)<i>{{ $n }}</i>@endif</a>
+                        {{-- the two views of this learner: the month, and every punch of this day --}}
+                        <div class="las-links">
+                            <a href="{{ route('attendance.summary', $p['id']) }}"><x-lb-icon name="calendar-days" /><span>{{ __('Monthly attendance') }}</span></a>
+                            <a href="{{ route('attendance.logs.page', ['learner' => $p['id'], 'date' => $asDay->format('Y-m-d')]) }}"><x-lb-icon name="list-tree" /><span>{{ $asToday ? __("Today's punches") : __("Day's punches") }}</span>@if($n)<i>{{ $n }}</i>@endif</a>
+                        </div>
                     </div>
                 </div>
             </article>

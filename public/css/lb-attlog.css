@@ -1,0 +1,144 @@
+/* Libraro — one learner's punches for a day (attendance/logs.blade.php, .lsl).
+   Same 780px column and card look as the monthly page (lb-attsum.css .lsm).
+   Status: present green · in library now green, striped · absent red. */
+
+body.lp .lsl .lat-head { margin: 0; }
+
+/* ---------- the day card ---------- */
+body.lp .lsl-day {
+    --c: var(--s-full); --ink: var(--s-full-ink); --g1: oklch(0.62 0.15 155 / .16); --g2: oklch(0.62 0.15 155 / .03); --seg: var(--s-full);
+    position: relative; overflow: hidden; padding: 18px 20px 20px !important;
+    background: radial-gradient(120% 70% at 50% -10%, oklch(0.5 0.14 264 / .07), transparent 60%), var(--lp-card) !important;
+}
+body.lp .lsl-day.is-absent { --c: var(--s-absent); --ink: var(--s-absent-ink); --g1: oklch(0.62 0.21 25 / .13); --g2: oklch(0.62 0.21 25 / .03); }
+
+body.lp .lsl-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+body.lp .lsl-back { height: 34px; padding: 0 12px 0 8px; display: inline-flex; align-items: center; gap: 4px; border-radius: 11px; background: oklch(0.5 0.14 264 / .07); color: var(--lp-acc-ink) !important; font-size: 13px; font-weight: 700 !important; text-decoration: none !important; transition: background .15s; }
+body.lp .lsl-back:hover { background: oklch(0.5 0.14 264 / .13); }
+
+/* ‹ [ Sunday · 6 December 2026 ▾ ] ›  Today */
+body.lp .lsl-switch { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+body.lp .lsl-nav { width: 44px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 14px; border: 1px solid var(--lp-line2); background: var(--lp-card); color: var(--lp-ink) !important; box-shadow: 0 4px 10px -8px rgba(15, 23, 42, .35); transition: background .15s, transform .15s; }
+body.lp .lsl-nav:hover { background: var(--lp-soft2); }
+body.lp .lsl-nav:active { transform: scale(.94); }
+body.lp .lsl-nav.is-off { opacity: .3; pointer-events: none; box-shadow: none; }
+body.lp .lsl-date { position: relative; flex: 1; min-width: 0; height: 52px; margin: 0; padding: 0 40px 0 14px; display: flex; align-items: center; gap: 12px; border-radius: 14px; border: 1px solid oklch(0.5 0.14 264 / .2); background: linear-gradient(160deg, oklch(0.5 0.14 264 / .11), oklch(0.5 0.14 264 / .03)); cursor: pointer; transition: box-shadow .15s; }
+body.lp .lsl-date:hover, body.lp .lsl-date:focus-within { box-shadow: 0 0 0 3px oklch(0.5 0.14 264 / .14); }
+body.lp .lsl-date > .lb-i:first-child { width: 34px; height: 34px; padding: 8px; box-sizing: border-box; border-radius: 10px; background: var(--lp-card); color: var(--lp-acc-ink); box-shadow: 0 2px 6px -3px rgba(15, 23, 42, .25); }
+body.lp .lsl-date > span { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+body.lp .lsl-date b { font-size: 15.5px; font-weight: 800; color: var(--lp-ink); }
+body.lp .lsl-date small { font-size: 12.5px; font-weight: 600; color: var(--lp-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lsl-date .lsl-date-dd { position: absolute; right: 14px; width: 16px; height: 16px; color: var(--lp-mut); }
+body.lp .lsl-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; cursor: pointer; }
+body.lp .lsl-today { flex: none; height: 52px; padding: 0 18px; display: inline-flex; align-items: center; border-radius: 14px; background: linear-gradient(160deg, oklch(0.56 0.15 264), oklch(0.42 0.13 268)); color: #fff !important; font-size: 14px; font-weight: 700 !important; text-decoration: none !important; box-shadow: 0 10px 20px -12px oklch(0.4 0.13 268 / .9); }
+
+/* status */
+body.lp .lsl-hero { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 16px; border-radius: 20px; border: 1px solid color-mix(in oklch, var(--c) 28%, transparent); background: linear-gradient(160deg, var(--g1), var(--g2)); }
+body.lp .lsl-hero-ic { width: 50px; height: 50px; flex: none; display: grid; place-items: center; border-radius: 16px; background: var(--lp-card); color: var(--c); box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .35); }
+body.lp .lsl-hero-ic .lb-i { width: 24px; height: 24px; }
+body.lp .lsl-hero-t, body.lp .lsl-hero-d { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+body.lp .lsl-hero-t { flex: 1; }
+body.lp .lsl-hero-d { align-items: flex-end; text-align: right; }
+body.lp .lsl-hero-t span, body.lp .lsl-hero-d span { font-size: 12.5px; font-weight: 600; color: var(--lp-mut); }
+body.lp .lsl-hero-t b { margin-top: 3px; font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+body.lp .lsl-hero-d b { margin-top: 3px; font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--lp-ink); font-variant-numeric: tabular-nums; }
+body.lp .lsl .lal-track { margin-top: 14px; }
+
+/* first in · last out · shift · overtime */
+body.lp .lsl-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--lp-line2); }
+body.lp .lsl-kpi {
+    --k: var(--lp-mut); --k1: var(--lp-soft2, #f3f4f6); --k2: var(--lp-card); --kink: var(--lp-ink);
+    position: relative; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 11px;
+    border-radius: 16px; border: 1px solid color-mix(in oklch, var(--k) 20%, transparent); background: linear-gradient(160deg, var(--k1), var(--k2));
+}
+body.lp .lsl-kpi.is-in { --k: var(--s-full); --k1: oklch(0.62 0.15 155 / .13); --k2: oklch(0.62 0.15 155 / .03); --kink: var(--s-full-ink); }
+body.lp .lsl-kpi.is-out { --k: var(--lp-acc); --k1: oklch(0.5 0.14 264 / .11); --k2: oklch(0.5 0.14 264 / .03); --kink: var(--lp-acc-ink); }
+body.lp .lsl-kpi.is-out.is-warn { --k: var(--s-half); --k1: oklch(0.74 0.15 70 / .18); --k2: oklch(0.74 0.15 70 / .04); --kink: var(--s-half-ink); }
+body.lp .lsl-kpi.is-ot.is-on { --k: var(--s-half); --k1: oklch(0.78 0.14 70 / .22); --k2: oklch(0.78 0.14 70 / .05); --kink: var(--s-half-ink); }
+body.lp .lsl-kpi-ic { position: absolute; top: 9px; right: 9px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--lp-card); color: var(--k); box-shadow: 0 2px 6px -3px rgba(15, 23, 42, .25); }
+body.lp .lsl-kpi-ic .lb-i { width: 14px; height: 14px; }
+body.lp .lsl-kpi > span { padding-right: 28px; font-size: 12px; font-weight: 700; color: var(--lp-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lsl-kpi > b { margin-top: 8px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--kink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lsl-kpi > small { font-size: 11.5px; font-weight: 600; color: var(--lp-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lsl .lal-alert { margin-top: 12px; }
+
+/* ---------- cards: mark attendance · timeline ---------- */
+body.lp .lsl-card { padding: 18px 20px !important; }
+body.lp .lsl-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+body.lp .lsl-h h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; text-transform: none; color: var(--lp-ink); }
+body.lp .lsl-h > span { font-size: 12.5px; font-weight: 600; color: var(--lp-mut2); text-align: right; }
+body.lp .lsl-h > .lsl-count { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 980px; background: var(--lp-soft2, #f3f4f6); color: var(--lp-ink2); font-weight: 700; }
+
+body.lp .lsl-act-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+body.lp .lsl-punch {
+    --c: var(--s-full); --ink: var(--s-full-ink); --g1: oklch(0.62 0.15 155 / .14); --g2: oklch(0.62 0.15 155 / .03);
+    height: 68px; padding: 0 14px; display: flex; align-items: center; gap: 12px; text-align: left;
+    border-radius: 18px; border: 1px solid color-mix(in oklch, var(--c) 26%, transparent); background: linear-gradient(160deg, var(--g1), var(--g2));
+    color: var(--lp-ink); cursor: pointer; transition: transform .15s, box-shadow .15s;
+}
+body.lp .lsl-punch.is-out { --c: var(--lp-acc); --ink: var(--lp-acc-ink); --g1: oklch(0.5 0.14 264 / .12); --g2: oklch(0.5 0.14 264 / .03); }
+body.lp .lsl-punch > i { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--c); color: #fff; box-shadow: 0 8px 16px -10px var(--c); }
+body.lp .lsl-punch > i .lb-i { width: 18px; height: 18px; }
+body.lp .lsl-punch > span { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+body.lp .lsl-punch b { font-size: 15px; font-weight: 800; color: var(--ink); }
+body.lp .lsl-punch small { font-size: 12px; font-weight: 600; color: var(--lp-mut); }
+body.lp .lsl-punch:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 22px -16px rgba(15, 23, 42, .5); }
+body.lp .lsl-punch:active:not(:disabled) { transform: scale(.98); }
+body.lp .lsl-punch:disabled, body.lp .lsl-now-out:disabled { opacity: .55; cursor: progress; }
+
+/* timeline */
+body.lp .lsl-events { list-style: none; margin: 0; padding: 0; }
+body.lp .lsl-ev { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; transition: background .15s; }
+body.lp .lsl-ev:hover { background: var(--lp-soft2, #f6f7f9); }
+body.lp .lsl-ev + .lsl-ev::before, body.lp .lsl-gap + .lsl-ev::before { content: ''; position: absolute; left: 31px; top: -8px; height: 16px; width: 2px; border-radius: 2px; background: var(--lp-line2); }
+body.lp .lsl-ev-dot { position: relative; z-index: 1; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 13px; }
+body.lp .lsl-ev-dot .lb-i { width: 18px; height: 18px; }
+body.lp .lsl-ev.is-in .lsl-ev-dot { background: linear-gradient(160deg, oklch(0.62 0.15 155 / .2), oklch(0.62 0.15 155 / .08)); color: var(--s-full-ink); }
+body.lp .lsl-ev.is-out .lsl-ev-dot { background: linear-gradient(160deg, oklch(0.5 0.14 264 / .16), oklch(0.5 0.14 264 / .06)); color: var(--lp-acc-ink); }
+body.lp .lsl-ev.is-now .lsl-ev-dot { background: oklch(0.62 0.15 155 / .14); }
+body.lp .lsl-ev.is-now .lsl-ev-dot i { width: 9px; height: 9px; border-radius: 50%; background: var(--s-full); animation: latPulse 1.6s infinite; }
+body.lp .lsl-ev-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; line-height: 1.25; }
+body.lp .lsl-ev-t b { font-size: 14.5px; font-weight: 800; color: var(--lp-ink); }
+body.lp .lsl-ev-t > small { font-size: 12.5px; font-weight: 600; color: var(--lp-mut); }
+body.lp .lsl-src { height: 22px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; border-radius: 980px; background: var(--lp-soft2, #f3f4f6); color: var(--lp-ink2) !important; font-size: 11.5px !important; font-weight: 700 !important; }
+body.lp .lsl-src .lb-i { width: 12px; height: 12px; }
+body.lp .lsl-src.is-qr, body.lp .lsl-src.is-scan { background: oklch(0.5 0.14 264 / .09); color: var(--lp-acc-ink) !important; }
+body.lp .lsl-ev time { flex: none; height: 34px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 11px; background: var(--lp-card); border: 1px solid var(--lp-line2); font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--lp-ink); }
+body.lp .lsl-gap { display: flex; align-items: center; gap: 6px; margin: 2px 0 2px 64px; font-size: 12px; font-weight: 700; color: var(--lp-mut); }
+body.lp .lsl-gap .lb-i { width: 13px; height: 13px; }
+body.lp .lsl-now-out { flex: none; height: 38px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 12px; background: linear-gradient(160deg, oklch(0.56 0.15 264), oklch(0.42 0.13 268)); color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 20px -12px oklch(0.4 0.13 268 / .9); }
+body.lp .lsl-now-out.is-in { background: linear-gradient(160deg, oklch(0.62 0.15 155), oklch(0.5 0.14 155)); box-shadow: 0 10px 20px -12px oklch(0.5 0.14 155 / .9); }
+body.lp .lsl-now-out .lb-i { width: 15px; height: 15px; }
+body.lp .lsl-none { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 10px 6px; }
+body.lp .lsl-none-ic { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; background: linear-gradient(160deg, oklch(0.62 0.21 25 / .16), oklch(0.62 0.21 25 / .04)); color: var(--s-absent-ink); }
+body.lp .lsl-none-ic .lb-i { width: 26px; height: 26px; }
+body.lp .lsl-none > b { margin-top: 10px; font-size: 16px; font-weight: 800; }
+body.lp .lsl-none p { max-width: 340px; margin: 4px 0 14px; font-size: 13.5px; color: var(--lp-mut) !important; }
+
+@media (max-width: 640px) {
+    body.lp .lsl-day { padding: 14px 14px 16px !important; }
+    body.lp .lsl-card { padding: 14px !important; }
+    body.lp .lsl-switch { gap: 6px; }
+    body.lp .lsl-nav { width: 38px; height: 48px; border-radius: 12px; }
+    body.lp .lsl-date { height: 48px; padding: 0 30px 0 8px; gap: 8px; }
+    body.lp .lsl-date > .lb-i:first-child { width: 30px; height: 30px; padding: 7px; }
+    body.lp .lsl-date b { font-size: 14px; }
+    body.lp .lsl-date small { font-size: 11.5px; }
+    body.lp .lsl-date .lsl-date-dd { right: 10px; }
+    body.lp .lsl-today { height: 48px; padding: 0 12px; font-size: 13px; }
+    body.lp .lsl-hero { padding: 12px; gap: 10px; }
+    body.lp .lsl-hero-ic { width: 42px; height: 42px; border-radius: 13px; }
+    body.lp .lsl-hero-t b, body.lp .lsl-hero-d b { font-size: 21px; }
+    body.lp .lsl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.lp .lsl-punch { height: 60px; padding: 0 10px; gap: 9px; }
+    body.lp .lsl-punch > i { width: 34px; height: 34px; }
+    body.lp .lsl-punch b { font-size: 14px; }
+    body.lp .lsl-ev { padding: 8px 6px; gap: 10px; }
+    body.lp .lsl-ev + .lsl-ev::before, body.lp .lsl-gap + .lsl-ev::before { left: 25px; }
+    body.lp .lsl-gap { margin-left: 56px; }
+    body.lp .lsl-ev time { height: 30px; padding: 0 9px; font-size: 13.5px; }
+}
+
+/* the stay still going, counted every second */
+body.lp .lsl [data-live-since], body.lp .lsm [data-live-since] { font-variant-numeric: tabular-nums; }
+body.lp .lsl-live-t { font-weight: 800; color: var(--s-full-ink); }

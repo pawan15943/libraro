@@ -925,52 +925,35 @@ public function summary(Request $request, $learner)
     $activeDetail = $learnerDetails->firstWhere('status', 1) ?? $learnerDetails->first();
     $shiftEndTime = $activeDetail?->planType?->end_time;
 
+    // Seven days for the strip, centred on today (current month) or on the month's last day:
+    // three days before, the day, three days after. Days after today or before joining show as inactive.
+    $weekMid = $displayMonth->isSameMonth($today) ? $today->copy() : $displayMonth->copy()->endOfMonth()->startOfDay();
+    $weekStart = $weekMid->copy()->subDays(3);
+    $weekEnd = $weekMid->copy()->addDays(3);
+
+    $rangeFrom = $weekStart->lt($displayMonth) ? $weekStart->copy() : $displayMonth->copy();
+    $rangeTo = $weekEnd->gt($displayMonth->copy()->endOfMonth()) ? $weekEnd->copy() : $displayMonth->copy()->endOfMonth();
     $attendanceRows = Attendance::where('learner_id', $learnerId)
-        ->whereYear('date', $displayMonth->year)
-        ->whereMonth('date', $displayMonth->month)
+        ->whereDate('date', '>=', $rangeFrom->format('Y-m-d'))
+        ->whereDate('date', '<=', $rangeTo->format('Y-m-d'))
         ->get()
         ->keyBy(fn ($row) => Carbon::parse($row->date)->format('Y-m-d'));
 
-    $daysInMonth = $displayMonth->daysInMonth;
-    $startWeekday = $displayMonth->copy()->startOfMonth()->dayOfWeek;
-    $totalCells = (int) (ceil(($startWeekday + $daysInMonth) / 7) * 7);
-
-    $calendarCells = [];
-    $logs = [];
-    $presentCount = 0;
-    $halfCount = 0;
-    $absentCount = 0;
-    $totalMinutes = 0;
-
-    for ($i = 0; $i < $totalCells; $i++) {
-        $cellDate = $displayMonth->copy()->startOfMonth()->addDays($i - $startWeekday);
-        $inMonth = $cellDate->month === $displayMonth->month;
-
-        if (!$inMonth) {
-            $calendarCells[] = [
-                'day' => $cellDate->day,
-                'date' => null,
-                'in_month' => false,
-                'in_range' => false,
-                'status' => 'none',
-                'hours' => null,
-            ];
-            continue;
-        }
-
+    /*
+     * One day: status full (in + out) · half (in only) · absent
+     * · none (before joining or after today), with times, hours and overtime past the shift.
+     */
+    $dayInfo = function (Carbon $cellDate) use ($learnerDetails, $activeDetail, $shiftEndTime, $attendanceRows, $joiningDate, $today) {
         $dateStr = $cellDate->format('Y-m-d');
         $inRange = $cellDate->between($joiningDate, $today);
         $status = 'none';
-        $hours = null;
+        $minutes = 0;
         $checkIn = null;
         $checkOut = null;
         $impliedOut = false;
         $isInside = false;
-        $hasOvertime = false;
         $overtimeMinutes = 0;
-        $overtimeText = '';
 
-        // Match learner plan detail applicable on this date
         $detailForDate = $learnerDetails->first(function ($ld) use ($dateStr) {
             return (!empty($ld->plan_start_date) && !empty($ld->plan_end_date)
                 && $dateStr >= Carbon::parse($ld->plan_start_date)->format('Y-m-d')
@@ -983,10 +966,8 @@ public function summary(Request $request, $learner)
         $slotHours = !empty($planType?->slot_hours) ? (float) $planType->slot_hours : (!empty($detailForDate?->hour) ? (float) $detailForDate->hour : 0);
 
         $shiftAllowedMinutes = 0;
-        $shiftText = '';
         if ($slotHours > 0) {
             $shiftAllowedMinutes = (int) round($slotHours * 60);
-            $shiftText = (rtrim(rtrim(number_format($slotHours, 1), '0'), '.')) . 'h';
         } elseif (!empty($shiftStartTime) && !empty($shiftEndTimeForDate)) {
             $sStart = Carbon::parse($shiftStartTime);
             $sEnd = Carbon::parse($shiftEndTimeForDate);
@@ -994,20 +975,13 @@ public function summary(Request $request, $learner)
                 $sEnd->addDay();
             }
             $shiftAllowedMinutes = $sStart->diffInMinutes($sEnd);
-            $sH = intdiv($shiftAllowedMinutes, 60);
-            $sM = $shiftAllowedMinutes % 60;
-            $shiftText = ($sH > 0 ? "{$sH}h" : "") . ($sM > 0 ? " {$sM}m" : "");
         }
-        $shiftPlanName = $planType?->name;
-        $shiftFullLabel = $shiftPlanName ? ($shiftText ? "{$shiftPlanName} · {$shiftText}" : $shiftPlanName) : ($shiftText ? "Shift: {$shiftText}" : '');
 
         if ($inRange) {
             $row = $attendanceRows->get($dateStr);
-
             if ($row && $row->in_time) {
                 $checkIn = Carbon::parse($row->in_time);
                 $hasRealOut = !empty($row->out_time) && !Carbon::parse($row->out_time)->eq($checkIn);
-
                 if ($hasRealOut) {
                     $checkOut = Carbon::parse($row->out_time);
                     if ($checkOut->lt($checkIn)) {
@@ -1015,91 +989,116 @@ public function summary(Request $request, $learner)
                     }
                     $status = 'full';
                     $minutes = max(0, $checkIn->diffInMinutes($checkOut));
+                } elseif ($cellDate->isToday()) {
+                    $isInside = true;
+                    $status = 'half';
+                    $minutes = max(0, $checkIn->diffInMinutes(Carbon::now()));
                 } else {
-                    if ($cellDate->isToday()) {
-                        $isInside = true;
-                        $status = 'half';
-                        $minutes = max(0, $checkIn->diffInMinutes(Carbon::now()));
-                    } else {
-                        $status = 'half';
-                        $impliedOut = true;
-
-                        // A flexible shift has no fixed end: a missed check-out counts its hours only
-                        if ($planType?->booking_mode === \App\Models\PlanType::MODE_FLEXIBLE && $shiftAllowedMinutes > 0) {
-                            $minutes = $shiftAllowedMinutes;
-                        } elseif ($shiftEndTimeForDate) {
-                            $checkOut = Carbon::parse($dateStr . ' ' . Carbon::parse($shiftEndTimeForDate)->format('H:i:s'));
-                            if ($checkOut->lt($checkIn)) {
-                                $checkOut->addDay();
-                            }
-                            $minutes = max(0, $checkIn->diffInMinutes($checkOut));
-                        } elseif ($shiftAllowedMinutes > 0) {
-                            $minutes = $shiftAllowedMinutes;
-                        } else {
-                            $minutes = 0;
+                    $status = 'half';
+                    $impliedOut = true;
+                    // A flexible shift has no fixed end: a missed check-out counts its hours only
+                    if ($planType?->booking_mode === \App\Models\PlanType::MODE_FLEXIBLE && $shiftAllowedMinutes > 0) {
+                        $minutes = $shiftAllowedMinutes;
+                    } elseif ($shiftEndTimeForDate) {
+                        $end = Carbon::parse($dateStr . ' ' . Carbon::parse($shiftEndTimeForDate)->format('H:i:s'));
+                        if ($end->lt($checkIn)) {
+                            $end->addDay();
                         }
+                        $minutes = max(0, $checkIn->diffInMinutes($end));
+                    } elseif ($shiftAllowedMinutes > 0) {
+                        $minutes = $shiftAllowedMinutes;
                     }
                 }
-
-                if (isset($minutes) && $minutes > 0) {
-                    $hours = round($minutes / 60, 1);
-                    $totalMinutes += $minutes;
-
-                    // Overtime calculation: check if spent duration exceeds allowed shift
-                    if ($shiftAllowedMinutes > 0 && $shiftAllowedMinutes < 1440 && $minutes > $shiftAllowedMinutes) {
-                        $overtimeMinutes = $minutes - $shiftAllowedMinutes;
-                        $hasOvertime = true;
-
-                        $otH = intdiv($overtimeMinutes, 60);
-                        $otM = $overtimeMinutes % 60;
-                        if ($otH > 0 && $otM > 0) {
-                            $overtimeText = "{$otH}h {$otM}m";
-                        } elseif ($otH > 0) {
-                            $overtimeText = "{$otH}h";
-                        } else {
-                            $overtimeText = "{$otM}m";
-                        }
-                    }
+                if ($minutes > 0 && $shiftAllowedMinutes > 0 && $shiftAllowedMinutes < 1440 && $minutes > $shiftAllowedMinutes) {
+                    $overtimeMinutes = $minutes - $shiftAllowedMinutes;
                 }
             } else {
                 $status = 'absent';
             }
-
-            match ($status) {
-                'full' => $presentCount++,
-                'half' => $halfCount++,
-                'absent' => $absentCount++,
-                default => null,
-            };
         }
 
-        $calendarCells[] = [
-            'day' => $cellDate->day,
+        $fmtMin = function ($m) {
+            $h = intdiv($m, 60);
+            $mm = $m % 60;
+            return $h > 0 ? ($mm > 0 ? "{$h}h {$mm}m" : "{$h}h") : "{$mm}m";
+        };
+
+        return [
             'date' => $dateStr,
-            'in_month' => true,
             'in_range' => $inRange,
             'status' => $status,
-            'hours' => $hours,
+            'day_name' => $cellDate->format('D'),
+            'day_num' => $cellDate->format('d'),
+            'check_in' => $checkIn?->format('h:i A'),
+            'check_out' => $checkOut?->format('h:i A'),
+            'implied_out' => $impliedOut,
+            'is_inside' => $isInside,
+            'minutes' => $minutes,
+            'hours' => $minutes > 0 ? round($minutes / 60, 1) : null,
+            'stay_text' => $minutes > 0 ? $fmtMin($minutes) : null,
+            'has_overtime' => $overtimeMinutes > 0,
+            'overtime_minutes' => $overtimeMinutes,
+            'overtime_text' => $overtimeMinutes > 0 ? $fmtMin($overtimeMinutes) : '',
+            'shift_allowed_minutes' => $shiftAllowedMinutes,
+            // still inside today: the check-in time, so the page can count the stay up live
+            'live_since' => $isInside ? $checkIn->toIso8601String() : null,
         ];
+    };
 
-        if ($inRange) {
-            $logs[] = [
-                'date' => $dateStr,
-                'day_name' => $cellDate->format('D'),
-                'day_num' => $cellDate->format('d'),
-                'status' => $status,
-                'check_in' => $checkIn?->format('h:i A'),
-                'check_out' => $checkOut?->format('h:i A'),
-                'implied_out' => $impliedOut,
-                'is_inside' => $isInside,
-                'hours' => $hours,
-                'has_overtime' => $hasOvertime,
-                'overtime_minutes' => $overtimeMinutes,
-                'overtime_text' => $overtimeText,
-                'shift_text' => $shiftFullLabel,
-                'shift_allowed_minutes' => $shiftAllowedMinutes,
-            ];
+    $logs = [];
+    $calendarCells = [];
+    $presentCount = 0;
+    $halfCount = 0;
+    $absentCount = 0;
+    $totalMinutes = 0;
+    $overtimeTotal = 0;
+
+    for ($d = $displayMonth->copy(); $d->month === $displayMonth->month; $d->addDay()) {
+        $info = $dayInfo($d->copy());
+        $calendarCells[] = ['day' => $d->day, 'date' => $info['date'], 'in_month' => true, 'in_range' => $info['in_range'], 'status' => $info['status'], 'hours' => $info['hours'], 'stay_text' => $info['stay_text']];
+        if (!$info['in_range']) {
+            continue;
         }
+        match ($info['status']) {
+            'full' => $presentCount++,
+            'half' => $halfCount++,
+            'absent' => $absentCount++,
+            default => null,
+        };
+        $totalMinutes += $info['minutes'];
+        $overtimeTotal += $info['overtime_minutes'];
+        $logs[] = $info;
+    }
+
+    // The day strip: every day of the month plus the days the first seven-day window
+    // (three before today, today, three after) reaches into the month before or after.
+    // The page shows seven at a time and the arrows move a week.
+    $weekDays = [];
+    for ($d = $rangeFrom->copy(); $d->lte($rangeTo); $d->addDay()) {
+        $info = $dayInfo($d->copy());
+        $info['in_month'] = $d->isSameMonth($displayMonth);
+        $info['is_today'] = $d->isSameDay($today);
+        $info['is_mid'] = $d->isSameDay($weekMid);
+        $weekDays[] = $info;
+    }
+
+    // Punches per day (QR, scanner and manual), for the count on each "Punches" button
+    $punchCounts = DB::table('learner_attendance_logs')
+        ->where('learner_id', $learnerId)
+        ->whereBetween('punch_datetime', [$displayMonth->copy()->startOfDay(), $displayMonth->copy()->endOfMonth()->endOfDay()])
+        ->selectRaw('DATE(punch_datetime) as d, COUNT(*) as n')
+        ->groupBy('d')
+        ->pluck('n', 'd');
+    foreach ($logs as &$log) {
+        $n = (int) ($punchCounts[$log['date']] ?? 0);
+        $log['punches'] = $n > 0 ? $n : (!empty($log['check_in']) ? (!empty($log['check_out']) ? 2 : 1) : 0);
+    }
+    unset($log);
+
+    // Months for the month picker, newest first
+    $monthOptions = [];
+    for ($m = $maxMonth->copy(); $m->gte($minMonth); $m->subMonth()) {
+        $monthOptions[] = $m->copy();
     }
 
     // Sort logs descending (most recent date first)
@@ -1132,6 +1131,14 @@ public function summary(Request $request, $learner)
 
     $totalHoursLabel = sprintf('%d:%02d', intdiv($totalMinutes, 60), $totalMinutes % 60);
 
+    // Download the month as a PDF: the summary and every day
+    if ($request->query('download') === 'pdf') {
+        return $this->summaryPdf($learnerModel, $activeDetail, $branchName, $displayMonth, $joiningDate, $logs, $calendarCells, [
+            'present' => $presentCount, 'half' => $halfCount, 'absent' => $absentCount,
+            'minutes' => $totalMinutes, 'overtime' => $overtimeTotal,
+        ]);
+    }
+
     return view('attendance.summary', [
         'learnerId' => $learnerId,
         'learnerModel' => $learnerModel,
@@ -1155,7 +1162,56 @@ public function summary(Request $request, $learner)
         'halfCount' => $halfCount,
         'absentCount' => $absentCount,
         'totalHoursLabel' => $totalHoursLabel,
+        'overtimeLabel' => sprintf('%d:%02d', intdiv($overtimeTotal, 60), $overtimeTotal % 60),
+        'weekDays' => $weekDays,
+        'monthOptions' => $monthOptions,
+        'canEdit' => \Illuminate\Support\Facades\Auth::guard('library')->check(),
     ]);
+}
+
+/**
+ * One learner's month as a PDF (attendance/summary-pdf.blade.php): the totals,
+ * a month calendar coloured by status and a row for every day.
+ */
+private function summaryPdf(Learner $learner, $detail, string $branchName, Carbon $month, Carbon $joiningDate, array $logs, array $cells, array $t)
+{
+    usort($logs, fn ($a, $b) => strcmp($a['date'], $b['date']));
+    $marked = $t['present'] + $t['half'] + $t['absent'];
+    $hm = fn ($m) => sprintf('%d:%02d', intdiv($m, 60), $m % 60);
+
+    // the calendar: weeks starting on Monday, blanks before the 1st and after the last day
+    $byDate = collect($cells)->keyBy('date');
+    $weeks = [];
+    $week = array_fill(0, $month->dayOfWeekIso - 1, null);
+    for ($d = $month->copy(); $d->month === $month->month; $d->addDay()) {
+        $week[] = $byDate->get($d->format('Y-m-d'));
+        if (count($week) === 7) {
+            $weeks[] = $week;
+            $week = [];
+        }
+    }
+    if ($week) {
+        $weeks[] = array_pad($week, 7, null);
+    }
+
+    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('attendance.summary-pdf', [
+        'learner' => $learner,
+        'detail' => $detail,
+        'branchName' => $branchName,
+        'month' => $month,
+        'joiningDate' => $joiningDate,
+        'logs' => $logs,
+        'weeks' => $weeks,
+        'totals' => $t + [
+            'marked' => $marked,
+            'rate' => $marked > 0 ? (int) round(($t['present'] + $t['half'] * 0.5) / $marked * 100) : 0,
+            'study' => $hm($t['minutes']),
+            'ot' => $hm($t['overtime']),
+            'avg' => $marked > 0 ? $hm((int) round($t['minutes'] / max(1, $t['present'] + $t['half']))) : '0:00',
+        ],
+    ])->setPaper('a4');
+
+    return $pdf->download('attendance-' . ($learner->learner_no ?: $learner->id) . '-' . $month->format('Y-m') . '.pdf');
 }
 
     /* ===============================
@@ -1199,6 +1255,13 @@ public function summary(Request $request, $learner)
             ->orderBy('punch_datetime', 'asc')
             ->get();
 
+        // where a punch came from: QR code, scanner or marked by hand in the panel
+        $srcLabel = fn ($src) => match (strtoupper((string) $src)) {
+            'QR' => 'QR scan',
+            'SCAN' => 'Scanner',
+            default => 'Manual',
+        };
+
         $punches = [];
         if ($punchRows->isNotEmpty()) {
             foreach ($punchRows as $index => $row) {
@@ -1210,7 +1273,8 @@ public function summary(Request $request, $learner)
                     'badge_class' => $isPunchIn ? 'badge-entry' : 'badge-exit',
                     'time' => Carbon::parse($row->punch_datetime)->format('h:i A'),
                     'date' => Carbon::parse($row->punch_datetime)->format('d M Y'),
-                    'source' => (!empty($row->source) && strtoupper($row->source) !== 'MANUAL') ? $row->source : 'Main Gate',
+                    'source' => $srcLabel($row->source ?? null),
+                    'source_key' => strtolower($row->source ?: 'manual'),
                     'raw_datetime' => $row->punch_datetime,
                 ];
             }
@@ -1224,7 +1288,8 @@ public function summary(Request $request, $learner)
                     'badge_class' => 'badge-entry',
                     'time' => $inDt->format('h:i A'),
                     'date' => $inDt->format('d M Y'),
-                    'source' => 'Main Gate',
+                    'source' => 'Recorded',
+                    'source_key' => 'manual',
                     'raw_datetime' => $inDt->format('Y-m-d H:i:s'),
                 ];
             }
@@ -1237,7 +1302,8 @@ public function summary(Request $request, $learner)
                     'badge_class' => 'badge-exit',
                     'time' => $outDt->format('h:i A'),
                     'date' => $outDt->format('d M Y'),
-                    'source' => 'Main Gate',
+                    'source' => 'Recorded',
+                    'source_key' => 'manual',
                     'raw_datetime' => $outDt->format('Y-m-d H:i:s'),
                 ];
             }
@@ -1248,11 +1314,11 @@ public function summary(Request $request, $learner)
 
         $hasPunchIn = ($firstInPunch !== null) || (!empty($attendanceRow?->in_time) && (int)($attendanceRow?->attendance ?? 1) === 1);
         $inTimeText = $firstInPunch ? $firstInPunch['time'] : (!empty($attendanceRow?->in_time) ? Carbon::parse($attendanceRow->in_time)->format('h:i A') : '—');
-        $inLocation = $firstInPunch ? $firstInPunch['source'] : 'Main Gate';
+        $inLocation = $firstInPunch ? $firstInPunch['source'] : '';
 
         $hasPunchOut = ($lastOutPunch !== null) || (!empty($attendanceRow?->out_time));
         $outTimeText = $lastOutPunch ? $lastOutPunch['time'] : (!empty($attendanceRow?->out_time) ? Carbon::parse($attendanceRow->out_time)->format('h:i A') : '-');
-        $outLocation = $lastOutPunch ? $lastOutPunch['source'] : 'Main Gate';
+        $outLocation = $lastOutPunch ? $lastOutPunch['source'] : '';
 
         $durationText = '0h 0m';
         $durationSubtext = 'Not Attended';
@@ -1288,7 +1354,7 @@ public function summary(Request $request, $learner)
 
         if ($hasPunchIn) {
             $statusText = 'Present';
-            $statusSubtext = $hasPunchOut ? 'Session Ended' : 'In Library Now';
+            $statusSubtext = $hasPunchOut ? 'Session Ended' : ($dateObj->isToday() ? 'In Library Now' : 'Checkout missing');
             $isAbsent = false;
         } else {
             $statusText = 'Absent';
@@ -1372,6 +1438,7 @@ public function summary(Request $request, $learner)
 
         $isToday = $dateObj->isToday();
         $isInside = $hasPunchIn && !$hasPunchOut && $isToday;
+        $liveSince = $isInside ? Carbon::parse($firstInPunch['raw_datetime'] ?? $attendanceRow->in_time)->toIso8601String() : null;
         $missingPunchOut = $hasPunchIn && !$hasPunchOut && !$isToday;
 
         $branchName = null;
@@ -1406,12 +1473,16 @@ public function summary(Request $request, $learner)
         return view('attendance.logs', [
             'learnerId' => $learnerId,
             'learnerModel' => $learnerModel,
+            'activeDetail' => $learnerDetail,
+            // the owner may punch on any day; staff only today
+            'canPunch' => \Illuminate\Support\Facades\Auth::guard('library')->check() || $isToday,
             'learnerName' => $learnerModel->name,
             'learnerNo' => $learnerModel->learner_no,
             'learnerInitials' => $initials,
             'branchName' => $branchName,
             'membershipTag' => $membershipTag,
             'date' => $dateObj->format('Y-m-d'),
+            'liveSince' => $liveSince,
             'dateLabel' => $dateObj->format('j M Y'),
             'dayName' => $dateObj->format('l'),
             'isToday' => $isToday,

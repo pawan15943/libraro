@@ -406,6 +406,10 @@ Route::middleware(['portal:library', 'auth.library_or_user', 'verified.library',
     Route::get('data-protection', [\App\Http\Controllers\DpdpController::class, 'index'])->name('dpdp.index');
     Route::post('data-protection/accept', [\App\Http\Controllers\DpdpController::class, 'accept'])->name('dpdp.accept');
     Route::get('learner/{id}/consent-form', [\App\Http\Controllers\DpdpController::class, 'consentForm'])->name('dpdp.consent')->middleware("library.can:Seat Booking");
+    Route::get('selections', [\App\Http\Controllers\AchieverController::class, 'index'])->name('achievers.index');
+    Route::post('selections', [\App\Http\Controllers\AchieverController::class, 'store'])->name('achievers.store');
+    Route::post('selections/{id}', [\App\Http\Controllers\AchieverController::class, 'update'])->name('achievers.update');
+    Route::post('selections/{id}/delete', [\App\Http\Controllers\AchieverController::class, 'destroy'])->name('achievers.destroy');
     Route::post('settings/store', [LibraryController::class, 'SettingStore'])->name('library.settings.store');
     Route::post('settings/language', [LibraryController::class, 'languageStore'])->name('library.settings.language');
     Route::get('feedback', [LibraryController::class, 'libraryFeedback'])->name('library.feedback');

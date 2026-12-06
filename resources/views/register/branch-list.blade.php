@@ -92,6 +92,22 @@
                         @endif
                     </div>
 
+                    {{-- public page of the branch (/{slug}): students see seats, fees and book online there --}}
+                    @if($value->slug)
+                        @php
+                            $webUrl = route('libraryDetail', $value->slug);
+                        @endphp
+                        <div class="lbl-web">
+                            <span class="lbl-web-ic"><x-lb-icon name="link" /></span>
+                            <span class="lbl-web-t">
+                                <b>{{ __('Website page') }}</b>
+                                <small title="{{ $webUrl }}">{{ preg_replace('#^https?://(www\.)?#', '', $webUrl) }}</small>
+                            </span>
+                            <button type="button" class="lpg-round lbl-web-copy" data-copy="{{ $webUrl }}" title="{{ __('Copy link') }}" aria-label="{{ __('Copy link') }}"><x-lb-icon name="copy" /></button>
+                            <a href="{{ $webUrl }}" target="_blank" rel="noopener" class="lp-btn lp-btn--sm lbl-web-open noLoader"><x-lb-icon name="external-link" />{{ __('Open') }}</a>
+                        </div>
+                    @endif
+
                     {{-- each number with its own edit link (permission-gated), two rows of three --}}
                     @php
                         $tiles = [
@@ -192,6 +208,14 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // copy a branch's website page link
+        document.querySelectorAll('.lbl-web-copy').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var url = b.dataset.copy, done = function () { window.lpToast(lpT('Link copied. Share it so students can book a seat.'), 'success'); };
+                if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(url).then(done, function () { window.prompt(lpT('Copy link'), url); }); }
+                else { window.prompt(lpT('Copy link'), url); }
+            });
+        });
         // "Seats saved." etc. from a branch setting page
         try {
             var saved = sessionStorage.getItem('lbs_saved');
