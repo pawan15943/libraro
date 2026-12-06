@@ -105,10 +105,12 @@
                     @else
                     <div class="lml-paid"><small>{{ __('Payment') }}</small><b>—</b></div>
                     @endif
+                    @if(lockerEnabled())
                     <div class="lml-paid">
                         <small>{{ __('Locker') }}</small>
                         <b>{{ ($transaction && $transaction->locker_amount) ? __(':amount paid', ['amount' => $fbMoney($transaction->locker_amount)]) : __('No') }}</b>
                     </div>
+                    @endif
                 </div>
             </div>
 

@@ -155,6 +155,7 @@ try { var l1 = document.getElementById('loaderone'); if (l1) l1.style.display = 
             'learners.seat_no',
             'learners.no_expiry',
             'learners.frozen_status',
+            'learners.locker_no',
             'learner_detail.freeze_start_date',
             'learner_detail.plan_type_id',
             'learner_detail.hour',

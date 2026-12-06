@@ -17,6 +17,14 @@ class StoreLearnerRequest extends FormRequest
         return true;
     }
 
+    /** Lockers switched off for the branch (Branches → Lockers, docs/LOCKERS.md): the booking carries no locker. */
+    protected function prepareForValidation()
+    {
+        if (! lockerEnabled()) {
+            $this->merge(['toggleFieldCheckbox' => 'no', 'locker_no' => null, 'locker_amount' => 0]);
+        }
+    }
+
     public function rules()
     {
 
@@ -197,16 +205,10 @@ class StoreLearnerRequest extends FormRequest
 
             $lockerNo = $this->input('locker_no');
 
+            // free and (with the branch's locker series) inside it: LockerService, docs/LOCKERS.md
             if ($this->toggleFieldCheckbox === 'yes' && $lockerNo !== null && $lockerNo !== '') {
-
-                $exists = Learner::where('branch_id', getCurrentBranch())
-                    ->where('status', 1)
-                    ->whereNull('deleted_at')
-                    ->where('locker_no', $lockerNo)
-                    ->exists();
-
-                if ($exists) {
-                    $validator->errors()->add('locker_no', 'This locker number is already assigned to another active learner in this branch.');
+                if ($lockerError = \App\Services\LockerService::validate($lockerNo, getCurrentBranch())) {
+                    $validator->errors()->add('locker_no', $lockerError);
                 }
             }
 

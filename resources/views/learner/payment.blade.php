@@ -12,7 +12,6 @@ $transaction = currentTransaction($customer->learner_detail_id);
 
 $discountAmount = currentTransaction($customer->learner_detail_id)->discount_amount ?? null;
 $selectedDiscountType = $discountAmount ? 'amount' : '';
-$oneWeekLater = \Carbon\Carbon::parse($customer->plan_start_date)->addWeek();
 $today = \Carbon\Carbon::now();
 if ($transaction && $transaction->locker_amount > 0) {
 $hasLocker = currentTransaction($customer->learner_detail_id)->locker_amount > 0 ? 'yes' : 'no';
@@ -109,7 +108,7 @@ $paymentType='SEAT ASSIGNMENT';
 
                     <div style="display: none;" class="mb-3 idProofFields1">
                         <div class="row g-4">
-                            @if(!in_array('3', toggleHideField()) || (in_array('3', toggleHideField()) && ($hasLocker == 'yes')))
+                            @if(lockerEnabled())
                             <div class="col-lg-4 {{ !is_locker() ? 'd-none' : '' }}">
                                 <label>{{ __('Locker?') }}</label>
                                 <select name="locker" id="toggleFieldCheckbox10" class="form-control">
@@ -127,7 +126,7 @@ $paymentType='SEAT ASSIGNMENT';
                             </div>
                             <div class="col-lg-4 col-6 {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
                                 <label for="locker_no">{{ __('Locker No.') }}</label>
-                                <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="{{ __('Enter Locker No.') }}" value="{{$customer->locker_no}}" {{$locker_read}}>
+                                <x-locker-input id="locker_no10" :value="$customer->locker_no" :learner-id="$customer->id" :readonly="$locker_read" />
                                 @error('locker_no')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror

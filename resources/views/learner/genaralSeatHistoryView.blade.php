@@ -181,6 +181,7 @@
                         </div>
 
                         {{-- Column 5: Locker --}}
+                        @if(lockerEnabled())
                         <div class="info-stat-block">
                             <div class="info-icon-box info-icon-amber">
                                 <i class="fa-solid fa-lock"></i>
@@ -196,6 +197,7 @@
                                 </span>
                             </div>
                         </div>
+                        @endif
                     </div>
                 </div>
 
@@ -320,6 +322,7 @@
                         </div>
 
                         {{-- 4. Locker --}}
+                        @if(lockerEnabled())
                         <div class="mobile-info-item">
                             <div class="info-icon-box info-icon-amber">
                                 <i class="fa-solid fa-lock"></i>
@@ -335,6 +338,7 @@
                                 </span>
                             </div>
                         </div>
+                        @endif
                     </div>
 
                     {{-- Actions Section with Horizontally Scrollable Row --}}

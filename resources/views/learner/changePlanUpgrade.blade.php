@@ -190,7 +190,7 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
                         <div class="collapse @if($errors->has('locker_amount') || $errors->has('locker_no') || $errors->has('discount_amount')) show @endif" id="planAddonsCollapse">
                             <div class="plan-card-body">
                                 <div class="row g-2">
-                                    @if(!in_array('3', toggleHideField()) || (in_array('3', toggleHideField()) && ($hasLocker == 'yes')))
+                                    @if(lockerEnabled())
                                     <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
                                         <label class="form-label" for="toggleFieldCheckbox10">{{ __('Locker?') }}</label>
                                         <select name="locker" id="toggleFieldCheckbox10" class="form-select">
@@ -209,7 +209,7 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
 
                                     <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
                                         <label class="form-label" for="locker_no10">{{ __('Locker No.') }}</label>
-                                        <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read}}>
+                                        <x-locker-input id="locker_no10" :value="$customer->locker_no" :learner-id="$customer->id" :readonly="$locker_read" />
                                         @error('locker_no')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                         @enderror
@@ -389,13 +389,18 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
 
                     {{-- 6. ACTION BUTTON BAR (CANCEL BUTTON REMOVED) --}}
                     <div class="form-action-bar">
-                        @if(!$today->greaterThanOrEqualTo($oneWeekLater))
+                        @php
+                            // Change Plan window of the branch (Branches → "Change Plan"), counted from the plan start
+                            $cpDays = $changePlanDays ?? changePlanDays($customer->branch_id ?? null);
+                            $cpOpen = $changePlanOpen ?? planStartWindowOpen($customer->plan_start_date, $cpDays);
+                        @endphp
+                        @if($cpOpen)
                             <button type="submit" class="btn-submit-operation" id="changePlanSubmit">
                                 <i class="fa-solid fa-arrows-rotate"></i> {{ __('Change Plan') }}
                             </button>
                         @else
                             <div class="text-danger fw-semibold">
-                                <i class="fa-solid fa-triangle-exclamation"></i> {{ __('Change Plan is only available within 7 days of seat booking.') }}
+                                <i class="fa-solid fa-triangle-exclamation"></i> {{ $cpDays > 0 ? trans_choice('Change Plan is only available within :count day of the plan start.|Change Plan is only available within :count days of the plan start.', $cpDays, ['count' => $cpDays]) : __('Change Plan is turned off for this branch.') }}
                             </div>
                         @endif
                     </div>

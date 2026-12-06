@@ -42,7 +42,7 @@
         $seats ? ['Seats', $seats, ''] : null,
         $openHours ? ['Open', $openHours, 'hrs / day'] : null,
         ['Grace days', (int) ($branch->extend_days ?? 0), 'after expiry'],
-        ((float) ($branch->locker_amount ?? 0)) > 0 ? ['Locker', '&#8377;' . number_format($branch->locker_amount), '/ month'] : null,
+        ((float) ($branch->locker_amount ?? 0)) > 0 && lockerEnabled($branch->id) ? ['Locker', '&#8377;' . number_format($branch->locker_amount), '/ month'] : null,
         ((float) ($branch->token_money ?? 0)) > 0 ? ['Token', '&#8377;' . number_format($branch->token_money), 'refundable'] : null,
     ]);
 @endphp

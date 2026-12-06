@@ -1301,7 +1301,27 @@ class LearnerLifecycleService
                 return ['ok' => false, 'message' => __('Cannot restore learner. Plan has expired.')];
             }
 
-            DB::transaction(function () use ($learnerDetail) {
+            // the branch's restore window (Branches → "Restore", restore_days; 0 = no limit), from the delete
+            $deletedAt = $learnerDetail->deleted_at
+                ?? Learner::withTrashed()->whereKey($learnerDetail->learner_id)->value('deleted_at');
+            $branchId = (int) ($learnerDetail->branch_id ?? 0) ?: null;
+            if (! restoreWindowOpen($deletedAt, $branchId)) {
+                $days = restoreDays($branchId);
+
+                return ['ok' => false, 'message' => trans_choice(
+                    'Cannot restore learner. A deleted learner can be restored only within :count day of the delete.|Cannot restore learner. A deleted learner can be restored only within :count days of the delete.',
+                    $days, ['count' => $days]
+                )];
+            }
+
+            // the learner's old locker may have been given to someone else meanwhile: restore without it
+            $lockerFreed = null;
+            $oldLocker = Learner::withTrashed()->whereKey($learnerDetail->learner_id)->value('locker_no');
+            if ($oldLocker && \App\Services\LockerService::holders($branchId ?: getCurrentBranch(), (int) $learnerDetail->learner_id)->has((int) $oldLocker)) {
+                $lockerFreed = \App\Services\LockerService::label($oldLocker, $branchId);
+            }
+
+            DB::transaction(function () use ($learnerDetail, $lockerFreed) {
                 $learnerDetail->restore();
                 $learnerDetail->status = 1;
                 $learnerDetail->save();
@@ -1321,6 +1341,9 @@ class LearnerLifecycleService
                     if ($learner) {
                         $learner->restore();
                         $learner->status = 1;
+                        if ($lockerFreed !== null) {
+                            $learner->locker_no = null;
+                        }
                         $learner->save();
                     }
 
@@ -1366,7 +1389,8 @@ class LearnerLifecycleService
                 }
             });
 
-            return ['ok' => true, 'message' => __('Learner, learner details, and transactions restored successfully.')];
+            return ['ok' => true, 'message' => __('Learner, learner details, and transactions restored successfully.')
+                . ($lockerFreed !== null ? ' ' . __('Locker :locker is now with another learner, so it was taken off. Give a new locker from Edit Plan if needed.', ['locker' => $lockerFreed]) : '')];
         } catch (Exception $e) {
             return ['ok' => false, 'message' => $e->getMessage()];
         }

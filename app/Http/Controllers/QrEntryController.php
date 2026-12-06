@@ -509,7 +509,8 @@ class QrEntryController extends Controller
             if ($learnerId) {
 
                 $today        = Carbon::today();
-                $expiryLimit  = Carbon::today()->addDays(7);
+                // renewal window of this branch (renewWindowDays())
+                $expiryLimit  = Carbon::today()->addDays(renewWindowDays($branch->id));
 
                 /* 1️⃣ Active plan (if any) */
                 $activePlan = LearnerDetail::where('learner_id', $learnerId)
@@ -797,6 +798,12 @@ class QrEntryController extends Controller
             return redirect()->route('library.home')->with('error', __('This is a pending-fee payment. Approve it from Online / QR bookings on the dashboard.'));
         }
 
+        // lockers off for the branch (Branches → Lockers, docs/LOCKERS.md): the approved booking carries no locker
+        $lockerBranch = $request->booking_id ? Booking::where('id', $request->booking_id)->value('branch_id') : null;
+        if (! lockerEnabled($lockerBranch ?: null)) {
+            $request->merge(['locker' => 'no', 'locker_no' => null, 'locker_amount' => 0]);
+        }
+
         if(!$request->direct_validate && !isset($request->direct_validate)){
 
         $rules = [
@@ -872,6 +879,17 @@ class QrEntryController extends Controller
         if ($validator->fails()) {
             
             return redirect()->back()->withErrors($validator)->withInput();
+        }
+        // the locker must be free and (with the branch's locker series) inside it; a renewal keeps its own
+        if ($request->input('locker') === 'yes' && $request->filled('locker_no')) {
+            $lockerBooking = Booking::find($request->booking_id);
+            $lockerLearnerId = $lockerBooking && $lockerBooking->transaction_id
+                ? LearnerTransaction::withoutGlobalScopes()->where('id', $lockerBooking->transaction_id)->value('learner_id')
+                : null;
+            $lockerError = \App\Services\LockerService::validate($request->locker_no, $lockerBooking->branch_id ?? getCurrentBranch(), $lockerLearnerId ? (int) $lockerLearnerId : null);
+            if ($lockerError) {
+                return redirect()->back()->withErrors(['locker_no' => $lockerError])->withInput();
+            }
         }
     
 
@@ -1016,7 +1034,8 @@ class QrEntryController extends Controller
             if ($learnerId && $customerfind) {
 
                 $today        = Carbon::today();
-                $expiryLimit  = Carbon::today()->addDays(7);
+                // renewal window of the booking's branch (renewWindowDays()), same rule as the form
+                $expiryLimit  = Carbon::today()->addDays(renewWindowDays((int) $bookingurl->branch_id));
 
                 /* 1️⃣ Active plan (if any) */
                 $activePlan = LearnerDetail::where('learner_id', $learnerId)
@@ -1334,8 +1353,10 @@ class QrEntryController extends Controller
         }
         $today = Carbon::today();
         $diffInDays = $today->diffInDays($customer_detail->plan_end_date, false);
-        if($diffInDays > 5){
-            return redirect()->back()->with('error', 'Plan is Active now please try before 5 days of your expiry or contact library owner')->withInput(); 
+        // renewal window of this branch (renewWindowDays(), Branches → "Renew opens")
+        $renewWindow = renewWindowDays($branch->id);
+        if ($diffInDays > $renewWindow) {
+            return redirect()->back()->with('error', trans_choice('Your plan is still active. You can renew from :count day before it ends, or contact the library.|Your plan is still active. You can renew from :count days before it ends, or contact the library.', $renewWindow, ['count' => $renewWindow]))->withInput();
         }
         $transactions = LearnerTransaction::withoutGlobalScopes()->leftJoin('learner_detail','learner_detail.id','=','learner_transactions.learner_detail_id')->where('learner_transactions.learner_id', $customer->id)->select('learner_transactions.locker_amount','discount_amount','total_amount','paid_amount','pending_amount','learner_detail.plan_price_id')->get();
        

@@ -1,0 +1,96 @@
+/* Libraro — locker map (locker/map.blade.php, docs/LOCKERS.md). Light + dark via the panel tokens. */
+body.lp .lkm { --lkm-free: #0f9f6e; --lkm-booked: #2563eb; --lkm-due: #de3b3d; --lkm-exp: #eb881f; --lkm-ext: #b45309; --lkm-frozen: #0891b2; }
+
+/* filter cards */
+body.lp .lkm-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+body.lp .lkm-stat { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 14px; border: 1.5px solid var(--lp-line, rgba(0,0,0,.08)); border-radius: 18px; background: var(--lp-card); color: var(--lp-ink); text-align: left; cursor: pointer; transition: border-color .18s, box-shadow .18s, transform .18s; }
+body.lp .lkm-stat:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15, 23, 42, .06); }
+body.lp .lkm-stat.is-on { border-color: var(--lp-acc); box-shadow: 0 0 0 4px oklch(0.5 0.14 264 / .1); }
+body.lp .lkm-stat > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+body.lp .lkm-stat b { font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+body.lp .lkm-stat small { font-size: 12px; font-weight: 600; color: var(--lp-mut2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lkm-stat-ic { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: oklch(0.5 0.14 264 / .08); color: var(--lp-acc); }
+body.lp .lkm-stat-ic .lb-i { width: 18px; height: 18px; }
+body.lp .lkm-stat.is-booked .lkm-stat-ic { background: rgba(37, 99, 235, .1); color: var(--lkm-booked); }
+body.lp .lkm-stat.is-free .lkm-stat-ic { background: rgba(15, 159, 110, .12); color: var(--lkm-free); }
+body.lp .lkm-stat.is-due .lkm-stat-ic { background: rgba(222, 59, 61, .1); color: var(--lkm-due); }
+body.lp .lkm-stat.is-expiring .lkm-stat-ic { background: rgba(235, 136, 31, .14); color: var(--lkm-exp); }
+
+/* search + legend */
+body.lp .lkm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+body.lp .lkm-search { display: flex; align-items: center; gap: 8px; flex: 0 1 320px; height: 42px; margin: 0; padding: 0 14px; border: 1.5px solid var(--lp-line2, rgba(0,0,0,.1)); border-radius: 980px; background: var(--lp-card); }
+body.lp .lkm-search:focus-within { border-color: var(--lp-acc); }
+body.lp .lkm-search .lb-i { width: 16px; height: 16px; color: var(--lp-mut2); }
+body.lp .lkm-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14px; color: var(--lp-ink); }
+body.lp .lkm-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; font-weight: 600; color: var(--lp-mut); }
+body.lp .lkm-legend span { display: inline-flex; align-items: center; gap: 6px; }
+body.lp .lkm-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+body.lp .lkm-legend .is-free { --c: var(--lkm-free); } body.lp .lkm-legend .is-booked { --c: var(--lkm-booked); }
+body.lp .lkm-legend .is-due { --c: var(--lkm-due); } body.lp .lkm-legend .is-expiring { --c: var(--lkm-exp); }
+body.lp .lkm-legend .is-ext { --c: var(--lkm-ext); } body.lp .lkm-legend .is-frozen { --c: var(--lkm-frozen); }
+
+/* lockers */
+body.lp .lkm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-bottom: 18px; }
+body.lp .lkm-cell { --c: var(--lkm-booked); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px 12px 12px; border: 1.5px solid color-mix(in oklab, var(--c) 28%, transparent); border-radius: 16px; background: linear-gradient(180deg, color-mix(in oklab, var(--c) 9%, var(--lp-card)) 0%, var(--lp-card) 70%); color: var(--lp-ink); text-align: left; cursor: pointer; overflow: hidden; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, border-color .18s; animation: lkmIn .35s cubic-bezier(.2,.8,.2,1) both; }
+body.lp .lkm-cell::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+body.lp .lkm-cell:hover { transform: translateY(-2px); border-color: var(--c); box-shadow: 0 10px 22px color-mix(in oklab, var(--c) 18%, transparent); }
+body.lp .lkm-cell:focus-visible { outline: 0; box-shadow: 0 0 0 4px color-mix(in oklab, var(--c) 30%, transparent); }
+body.lp .lkm-cell[hidden] { display: none; }
+body.lp .lkm-cell.is-free { --c: var(--lkm-free); border-style: dashed; background: var(--lp-card); }
+body.lp .lkm-cell.is-due { --c: var(--lkm-due); }
+body.lp .lkm-cell.is-expiring { --c: var(--lkm-exp); }
+body.lp .lkm-cell.is-extension { --c: var(--lkm-ext); }
+body.lp .lkm-cell.is-frozen { --c: var(--lkm-frozen); }
+body.lp .lkm-cell-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 6px; }
+body.lp .lkm-no { font-size: 15px; font-weight: 800; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lkm-cell-ic { flex: none; width: 16px; height: 16px; color: var(--c); }
+/* the two vents of a locker door */
+body.lp .lkm-door { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 8px; }
+body.lp .lkm-door i { display: block; width: 34px; height: 3px; border-radius: 3px; background: color-mix(in oklab, var(--c) 35%, transparent); }
+body.lp .lkm-name { max-width: 100%; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lkm-name--free { color: var(--lkm-free); }
+body.lp .lkm-sub { max-width: 100%; font-size: 11.5px; font-weight: 600; color: var(--lp-mut2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lkm-cell.is-due .lkm-sub { color: var(--lkm-due); }
+body.lp .lkm-cell.is-expiring .lkm-sub, body.lp .lkm-cell.is-extension .lkm-sub { color: var(--lkm-exp); }
+body.lp .lkm-none { padding: 30px 0; text-align: center; font-size: 14px; color: var(--lp-mut); }
+@keyframes lkmIn { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.lp .lkm-cell { animation: none; transition: none; } }
+
+/* booking sheet */
+body.lp .lkm-modal .modal-dialog { max-width: 460px; }
+body.lp .lkm-badge { --c: var(--lkm-booked); display: inline-flex; align-items: center; gap: 6px; flex: none; height: 40px; padding: 0 12px; border-radius: 12px; background: color-mix(in oklab, var(--c) 12%, transparent); color: var(--c); }
+body.lp .lkm-badge .lb-i { width: 16px; height: 16px; }
+body.lp .lkm-badge b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+body.lp .lkm-badge.is-free { --c: var(--lkm-free); } body.lp .lkm-badge.is-due { --c: var(--lkm-due); }
+body.lp .lkm-badge.is-expiring { --c: var(--lkm-exp); } body.lp .lkm-badge.is-extension { --c: var(--lkm-ext); } body.lp .lkm-badge.is-frozen { --c: var(--lkm-frozen); }
+body.lp .lkm-modal .modal-header small { display: block; font-size: 13px; color: var(--lp-mut); }
+body.lp .lkm-modal .modal-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; }
+body.lp .lkm-pay { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 14px 16px; border-radius: 16px; }
+body.lp .lkm-pay span { font-size: 13px; font-weight: 700; }
+body.lp .lkm-pay b { grid-row: span 2; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+body.lp .lkm-pay small { font-size: 12px; color: var(--lp-mut); }
+body.lp .lkm-pay.is-paid { background: var(--lp-ok-soft); color: var(--lp-ok-ink); }
+body.lp .lkm-pay.is-due { background: var(--lp-bad-soft); color: var(--lp-bad-ink); }
+body.lp .lkm-grp { padding: 4px 14px; border: 1px solid var(--lp-soft2); border-radius: 16px; }
+body.lp .lkm-grp h3 { margin: 8px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--lp-mut2); }
+body.lp .lkm-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--lp-soft2); font-size: 14px; }
+body.lp .lkm-grp h3 + .lkm-row { border-top: 0; }
+body.lp .lkm-row span { color: var(--lp-mut); }
+body.lp .lkm-row b { font-weight: 600; text-align: right; color: var(--lp-ink); }
+body.lp .lkm-row b.is-ok { color: var(--lp-ok); } body.lp .lkm-row b.is-bad { color: var(--lp-bad); }
+body.lp .lkm-acts { display: flex; gap: 8px; }
+body.lp .lkm-acts .lp-btn { flex: 1; justify-content: center; height: 44px; }
+body.lp .lkm-free-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--lp-mut); }
+
+@media (max-width: 760px) {
+    body.lp .lkm-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    body.lp .lkm-stat { padding: 10px; gap: 8px; }
+    body.lp .lkm-stat-ic { width: 32px; height: 32px; border-radius: 10px; }
+    body.lp .lkm-stat b { font-size: 18px; }
+    body.lp .lkm-search { flex: 1 1 100%; }
+    body.lp .lkm-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+}
+@media (max-width: 420px) {
+    body.lp .lkm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.lp .lkm-stats .lkm-stat:first-child { grid-column: 1 / -1; }
+}

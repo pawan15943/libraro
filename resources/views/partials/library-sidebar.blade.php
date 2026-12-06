@@ -126,7 +126,9 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                         && $user && (($checkSub && $ispaid && $isProfile && $iscomp) || $is_renew_comp || $inExtension_lib)
                         && !in_array($submenu->has_permissions, $finalHiddenName)
                         && !in_array($submenu->url, $lpHiddenUrls, true)
-                        && !($submenu->url == 'toggle.feature' && !$iscomp);
+                        && !($submenu->url == 'toggle.feature' && !$iscomp)
+                        // a menu row whose route is not deployed yet (live SQL run before the code) is skipped, not an error
+                        && (!$submenu->url || \Illuminate\Support\Facades\Route::has($submenu->url));
                 };
                 $lpParentOk = Gate::allows('has-permission', [$menu->has_permissions]);
                 // not in the library's plan but in Pro: shown with a Pro badge, a click opens the upgrade modal

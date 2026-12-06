@@ -1825,6 +1825,8 @@ class LibraryAuthController extends Controller
             'opens_at'         => \App\Services\BranchHoursService::times($branch->id)[0] ?? null,
             'closes_at'        => \App\Services\BranchHoursService::times($branch->id)[1] ?? null,
             'locker_amount'    => $branch->locker_amount ?? 0,
+            // lockers on / off (Branches → Lockers, Show / Hide option '3'): false = hide every locker field
+            'locker_enabled'   => lockerEnabled($branch->id),
             'extend_days'      => $branch->extend_days ?? 0,
 
             'fixed_billing_date' => $branch->fixed_billing_date ?? null,

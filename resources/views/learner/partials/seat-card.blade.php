@@ -84,6 +84,8 @@
                 'name' => $learnerName,
                 'mobile' => $u->mobile ?? '',
                 'profile_picture' => $u->profile_picture,
+                // locker icon on the card (docs/LOCKERS.md); label with the branch's locker series
+                'locker' => !empty($u->locker_no) && lockerEnabled() ? lockerLabel($u->locker_no) : null,
                 'is_bday' => $lsmShowDob && !empty($u->dob) && (function ($d) { try { return \Carbon\Carbon::parse($d)->format('m-d') === now()->format('m-d'); } catch (\Throwable $e) { return false; } })($u->dob),
                 'plan_name' => $u->plan_type_name ?? 'Plan',
                 'plan_type_id' => $u->plan_type_id,
@@ -338,6 +340,9 @@
                         <span class="lsm-av lsm-av--init">{{ $initials }}</span>
                     @endif
                     <span class="{{ $avatarDotClass }} lsm-av-dot" title="{{ __($sl['status']) }}" hidden></span>
+                    @if(!empty($shift['locker']))
+                        <span class="lsm-av-lk" title="{{ __('Locker :locker', ['locker' => $shift['locker']]) }}" aria-label="{{ __('Locker :locker', ['locker' => $shift['locker']]) }}"><x-lb-icon name="lock" /></span>
+                    @endif
                     {{-- fee due: the amount sits on the avatar --}}
                     @if($sl['due'] && !empty($shift['due_amount']) && $shift['due_amount'] > 0)
                         <span class="seat-due-amount-pill lsm-av-due" title="{{ __('Due: ₹:amount', ['amount' => number_format($shift['due_amount'])]) }}">₹{{ number_format($shift['due_amount']) }}</span>

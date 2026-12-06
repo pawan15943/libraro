@@ -110,7 +110,7 @@ class FeatureToggles
             '8' => ['Profile photo', 'Profile picture upload.', 'camera', 'booking', [], [], 'library'],
             '5' => ['ID proof', 'ID proof upload.', 'file-up', 'booking', [], [], 'library'],
             '4' => ['Exam', 'Exam the learner is preparing for.', 'graduation-cap', 'booking', [], [], 'library'],
-            '3' => ['Locker', 'Locker option and amount.', 'lock', 'booking', [], [], 'library'],
+            '3' => ['Locker', 'Lockers everywhere: booking fields, locker map, seat map icon and locker details. Same switch as Branches → Lockers.', 'lock', 'booking', ['lockers.map'], [], 'library'],
             '6' => ['Discount', 'Discount on the booking.', 'badge-indian-rupee', 'booking', [], [], 'library'],
             '7' => ['Other details section', 'The extra details section (photo, ID, family, address).', 'list', 'booking', [], [], 'library'],
 

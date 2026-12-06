@@ -1,0 +1,76 @@
+/* Data protection (DPDP) page — resources/views/dpdp/index.blade.php. Same hero + section look as branch settings. */
+body.lp .ldp { display: flex; flex-direction: column; gap: 14px; max-width: 900px; margin: 0; }
+body.lp .ldp-sub { margin: -4px 2px 0; font-size: 13.5px; color: var(--lp-mut); }
+
+body.lp .ldp-hero { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; border: 1.5px solid; }
+body.lp .ldp-hero.is-ok { border-color: rgba(0, 121, 61, .28); background: var(--lp-ok-soft); }
+body.lp .ldp-hero.is-due { border-color: rgba(235, 136, 31, .35); background: var(--lp-warn-soft); }
+body.lp .ldp-hero-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; color: #fff; }
+body.lp .is-ok .ldp-hero-ic { background: var(--lp-ok); }
+body.lp .is-due .ldp-hero-ic { background: var(--lp-warn); }
+body.lp .ldp-hero-ic .lb-i { width: 22px; height: 22px; }
+body.lp .ldp-hero-t { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+body.lp .ldp-hero-t b { font-size: 16px; font-weight: 700; color: var(--lp-ink); }
+body.lp .ldp-hero-t small { font-size: 13px; line-height: 1.45; color: var(--lp-ink2); }
+body.lp .ldp-hero-tag { flex: none; padding: 6px 12px; border-radius: 99px; background: var(--lp-card); font-size: 12px; font-weight: 700; color: var(--lp-ok-ink); }
+
+body.lp .ldp-sec { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 18px; border: 1px solid var(--lp-line2); background: var(--lp-card); }
+body.lp .ldp-sec-h { display: flex; align-items: flex-start; gap: 12px; }
+body.lp .ldp-sec-h > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
+body.lp .ldp-sec-h b { font-size: 15px; font-weight: 700; color: var(--lp-ink); }
+body.lp .ldp-sec-h small { font-size: 12.5px; line-height: 1.45; color: var(--lp-mut2); }
+body.lp .ldp-sec-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--lp-acc-soft2); color: var(--lp-acc); }
+body.lp .ldp-sec-ic .lb-i { width: 17px; height: 17px; }
+
+body.lp .ldp-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body.lp .ldp-role { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--lp-line2); background: var(--lp-soft3); }
+body.lp .ldp-role.is-you { border-color: rgba(29, 60, 134, .3); background: var(--lp-acc-soft); }
+body.lp .ldp-role small { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--lp-mut2); }
+body.lp .ldp-role b { font-size: 15px; font-weight: 800; color: var(--lp-acc); }
+body.lp .ldp-role p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--lp-ink2); }
+
+body.lp .ldp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+body.lp .ldp-list li { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--lp-line); }
+body.lp .ldp-list li:first-child { border-top: 0; padding-top: 0; }
+body.lp .ldp-list li:last-child { padding-bottom: 0; }
+body.lp .ldp-li-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--lp-soft2); color: var(--lp-ink2); }
+body.lp .ldp-li-ic .lb-i { width: 15px; height: 15px; }
+body.lp .ldp-list li > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+body.lp .ldp-list b { font-size: 13.5px; font-weight: 700; color: var(--lp-ink); }
+body.lp .ldp-list small { font-size: 12.5px; line-height: 1.5; color: var(--lp-mut); }
+
+body.lp .ldp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body.lp .ldp-grid li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--lp-soft3); border: 1px solid var(--lp-line); }
+body.lp .ldp-grid .lb-i { width: 18px; height: 18px; color: var(--lp-ok); margin-bottom: 2px; }
+body.lp .ldp .ldp-grid li b { display: block; font-size: 13.5px; line-height: 1.35; font-weight: 700; color: var(--lp-ink); }
+body.lp .ldp .ldp-grid li small { font-size: 12.5px; line-height: 1.45; color: var(--lp-mut); }
+
+body.lp .ldp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+body.lp .ldp-steps li { display: flex; align-items: center; gap: 12px; font-size: 13.5px; line-height: 1.45; color: var(--lp-ink2); }
+body.lp .ldp-steps li > span { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--lp-acc); color: #fff; font-size: 12.5px; font-weight: 800; }
+
+body.lp .ldp-accept { border: 1.5px solid rgba(29, 60, 134, .25); }
+body.lp .ldp-form { display: flex; flex-direction: column; gap: 12px; }
+body.lp .ldp-check { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--lp-soft3); border: 1px solid var(--lp-line2); cursor: pointer; font-weight: 500; }
+body.lp .ldp-check input { flex: none; width: 19px; height: 19px; margin: 1px 0 0; accent-color: var(--lp-acc); cursor: pointer; }
+body.lp .ldp-check span { font-size: 13.5px; line-height: 1.5; color: var(--lp-ink); text-align: left; }
+body.lp .ldp-name { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+body.lp .ldp-name span { font-size: 13px; font-weight: 600; color: var(--lp-ink2); text-align: left; }
+body.lp .ldp-name input { height: 46px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--lp-line2); background: var(--lp-card); font-size: 15px; font-weight: 600; color: var(--lp-ink); }
+body.lp .ldp-name input:focus { outline: 0; border-color: var(--lp-acc); box-shadow: 0 0 0 3px rgba(29, 60, 134, .14); }
+body.lp .ldp-form .lp-btn { align-self: flex-start; }
+body.lp .ldp-form .lef-err { margin: -4px 0 0; }
+body.lp .ldp-done, body.lp .ldp-note { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--lp-ink2); }
+body.lp .ldp-done .lb-i { flex: none; width: 18px; height: 18px; color: var(--lp-ok); }
+body.lp .ldp-note .lb-i { flex: none; width: 17px; height: 17px; color: var(--lp-acc); }
+body.lp .ldp-legal { margin: 0 4px; font-size: 12px; line-height: 1.5; color: var(--lp-mut2); }
+
+:root[data-lp-theme="dark"] body.lp .ldp-role b { color: #93b4ff; }
+
+@media (max-width: 600px) {
+    body.lp .ldp-hero, body.lp .ldp-sec { padding: 14px; }
+    body.lp .ldp-hero { flex-wrap: wrap; }
+    body.lp .ldp-hero-t { flex-basis: calc(100% - 60px); }
+    body.lp .ldp-roles, body.lp .ldp-grid { grid-template-columns: 1fr; }
+    body.lp .ldp-form .lp-btn { align-self: stretch; justify-content: center; }
+}

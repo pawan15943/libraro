@@ -689,3 +689,7 @@ body.lp .container-fluid:has(.ob-in-panel):not(:has(.ob-crumb)):not(:has(.ob-has
 .ob-libtime span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ob-shift.is-libtime .ob-tfield .lbt-field { display: none; }
 .ob-shift.is-libtime .ob-tfield .ob-libtime { display: flex; }
+
+/* locker numbers (prefix · first to last), docs/LOCKERS.md */
+.ob-affix--lk .ob-lk-pre { flex: 0 0 26%; box-shadow: 1px 0 0 var(--lb-line) !important; }
+.ob-affix--lk > span { box-shadow: none; padding: 0 4px; font-weight: 600; }

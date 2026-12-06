@@ -175,7 +175,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
                     <div class="collapse @if($errors->has('locker_amount') || $errors->has('locker_no') || $errors->has('discount_amount')) show @endif" id="planAddonsCollapse">
                         <div class="plan-card-body">
                             <div class="row g-2">
-                                @if(!in_array('3', toggleHideField()) || (in_array('3', toggleHideField()) && ($hasLocker == 'yes')))
+                                @if(lockerEnabled())
                                 <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
                                     <label class="form-label" for="toggleFieldCheckbox10">{{ __('Locker?') }}</label>
                                     <select name="locker" id="toggleFieldCheckbox10" class="form-select">
@@ -194,7 +194,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
 
                                 <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
                                     <label class="form-label" for="locker_no10">{{ __('Locker No.') }}</label>
-                                    <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read}}>
+                                    <x-locker-input id="locker_no10" :value="$customer->locker_no" :learner-id="$customer->id" :readonly="$locker_read" />
                                     @error('locker_no')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror
@@ -307,7 +307,8 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
 
                 {{-- 5. ACTION BUTTON BAR (CANCEL REMOVED) --}}
                 <div class="form-action-bar">
-                    @if($planDetails['diff_in_days'] <= 5 && $planDetails['diff_extend_day']>= 0 && !$is_renew && !$isalreadyRenew)
+                    {{-- open from the branch's renewal window (renewWindowDays()) --}}
+                    @if($planDetails['diff_in_days'] <= renewWindowDays($customer->branch_id ?? null) && $planDetails['diff_extend_day']>= 0 && !$is_renew && !$isalreadyRenew)
                         <button type="submit" class="btn-submit-operation" id="upgradePlanSubmit">
                             <i class="fa-solid fa-circle-up"></i> {{ $pageTitle }}
                         </button>

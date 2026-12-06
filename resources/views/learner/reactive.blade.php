@@ -273,7 +273,7 @@ if($customer->locker_no){
                 <div class="collapse @if($errors->has('locker_amount') || $errors->has('locker_no') || $errors->has('discount_amount')) show @endif" id="planAddonsCollapse">
                     <div class="plan-card-body">
                         <div class="row g-3">
-                            @if(!in_array('3', toggleHideField()) || (in_array('3', toggleHideField()) && ($hasLocker == 'yes')))
+                            @if(lockerEnabled())
                             <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}">
                                 <label class="form-label" for="toggleFieldCheckbox10">{{ __('Locker?') }}</label>
                                 <select name="locker" id="toggleFieldCheckbox10" class="form-select">
@@ -292,7 +292,7 @@ if($customer->locker_no){
 
                             <div class="col-md-4 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
                                 <label class="form-label" for="locker_no10">{{ __('Locker No.') }}</label>
-                                <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no10" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', $customer->locker_no) }}" {{$locker_read ?? ''}}>
+                                <x-locker-input id="locker_no10" :value="$customer->locker_no" :learner-id="$customer->id" :readonly="$locker_read ?? ''" />
                                 @error('locker_no')
                                 <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror

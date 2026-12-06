@@ -1085,3 +1085,6 @@ body.lp .lp-bnav-i.lp-bnav-main:hover { box-shadow: inset 0 1px 0 rgba(255, 255,
 :root[data-lp-theme="dark"] body.lp .lp-bnav-i.is-on { background: #fff; color: #1a2f66 !important; }
 :root[data-lp-theme="dark"] body.lp .lp-bnav-i:not(.is-on):not(.lp-bnav-main) { color: rgba(255, 255, 255, .78) !important; }
 :root[data-lp-theme="dark"] body.lp .lp-bnav-i:not(.is-on):not(.lp-bnav-main):hover { color: #fff !important; background: rgba(255, 255, 255, .1); }
+
+/* Locker dropdown (x-locker-input, docs/LOCKERS.md): "readonly" until Locker = yes, like the old text box */
+select.lb-locker-select[readonly] { pointer-events: none; opacity: .65; }

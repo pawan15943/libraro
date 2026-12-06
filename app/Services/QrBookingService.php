@@ -85,7 +85,9 @@ class QrBookingService
             else {
 
                 $planPrice = (float) $request->plan_price_id;
-                $locker    = (float) ($request->locker_amount ?? 0);
+                // lockers off for the branch (Branches → Lockers, docs/LOCKERS.md): no locker on the bill
+                $lockersOn = lockerEnabled((int) $booking->branch_id);
+                $locker    = $lockersOn ? (float) ($request->locker_amount ?? 0) : 0;
 
                 $paid_amount = (float) $request->paid_amount;
 
@@ -119,7 +121,7 @@ class QrBookingService
                 $plan_id       = $request->plan_id;
                 $plan_type_id  = $request->plan_type_id;
 
-                $locker_no = $request->locker_no;
+                $locker_no = $lockersOn ? $request->locker_no : null;
             }
 
             /*
@@ -198,7 +200,8 @@ class QrBookingService
             if ($learnerId && $customerfind) {
 
                 $today        = Carbon::today();
-                $expiryLimit  = Carbon::today()->addDays(7);
+                // renewal window of the booking's branch (renewWindowDays()), same rule as the forms
+                $expiryLimit  = Carbon::today()->addDays(renewWindowDays((int) $booking->branch_id));
 
                 /* 1️⃣ Active plan (if any) */
                 $activePlan = LearnerDetail::where('learner_id', $learnerId)
@@ -491,7 +494,8 @@ class QrBookingService
 
         if ($learnerId) {
             $today = Carbon::today();
-            $expiryLimit = Carbon::today()->addDays(7);
+            // renewal window of this branch (renewWindowDays())
+            $expiryLimit = Carbon::today()->addDays(renewWindowDays((int) $branch->id));
 
             $activePlan = LearnerDetail::where('learner_id', $learnerId)
                 ->where('status', 1)

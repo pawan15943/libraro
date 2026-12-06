@@ -168,7 +168,7 @@
                                 <div class="booking-card-collapse lbk-acc-b" id="bookingAddonCollapse" style="display: none;">
                                     <div class="booking-caps-body">
                                     <div class="row g-3">
-                                        @if(!in_array('3', toggleHideField()))
+                                        @if(lockerEnabled())
                                         <div class="col-lg-4 col-6 {{ !is_locker() ? 'd-none' : '' }}">
                                             <label for="toggleFieldCheckbox2" class="form-label">{{ __('Need a Locker ?') }}</label>
                                             <select name="toggleFieldCheckbox" id="toggleFieldCheckbox2" class="form-select">
@@ -182,7 +182,7 @@
                                         </div>
                                         <div class="col-lg-4 col-6 {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
                                             <label for="locker_no" class="form-label">{{ __('Locker No.') }}</label>
-                                            <input type="text" class="form-control digit-only" name="locker_no" id="locker_no" placeholder="{{ __('Enter Locker No.') }}" readonly>
+                                            <x-locker-input id="locker_no" :readonly="true" />
                                         </div>
                                         @endif
                                         @if(!in_array('6', toggleHideField()))
@@ -715,7 +715,7 @@ $(document).ready(function() {
                         <span id="chargeable_days_renew" class="lrn-hint"></span>
 
                         {{-- add-ons --}}
-                        @if(!in_array('3', toggleHideField()) || !in_array('6', toggleHideField()))
+                        @if(lockerEnabled() || !in_array('6', toggleHideField()))
                         <section class="lrn-card lrn-card--fold">
                             <div class="lrn-fold booking-collapsible-header" data-target="#renewAddonCollapse" role="button" tabindex="0">
                                 <h3>{{ __('Locker & discount') }} <span>{{ __('Optional') }}</span></h3>
@@ -723,7 +723,7 @@ $(document).ready(function() {
                             </div>
                             <div class="booking-card-collapse" id="renewAddonCollapse" style="display: none;">
                                 <div class="lrn-grid">
-                                    @if(!in_array('3', toggleHideField()))
+                                    @if(lockerEnabled())
                                     <div class="lrn-f {{ !is_locker() ? 'd-none' : '' }}">
                                         <label for="locker" class="form-label">{{ __('Locker') }}</label>
                                         <select name="locker" id="locker" class="form-select">
@@ -737,7 +737,7 @@ $(document).ready(function() {
                                     </div>
                                     <div class="lrn-f {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
                                         <label for="locker_no2" class="form-label">{{ __('Locker no.') }}</label>
-                                        <input type="text" class="form-control digit-only" name="locker_no" id="locker_no2" placeholder="{{ __('e.g. 12') }}" readonly>
+                                        <x-locker-input id="locker_no2" :readonly="true" :placeholder="__('e.g. 12')" />
                                     </div>
                                     @endif
                                     @if(!in_array('6', toggleHideField()))

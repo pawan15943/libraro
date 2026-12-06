@@ -339,6 +339,18 @@ Route::middleware(['portal:library', 'auth.library_or_user', 'verified.library',
     Route::get('/seat/create/{id?}', [MasterController::class, 'seatCreate'])->name('seat.create');
     Route::get('/hour/create/{id?}', [MasterController::class, 'hourCreate'])->name('hour.create');
     Route::get('/extendDay/create/{id?}', [MasterController::class, 'extendDayCreate'])->name('extendDay.create');
+    // renewal window (renewWindowDays()): days before the plan ends when Renew / Upgrade open
+    Route::get('/renew-window/create/{id?}', [MasterController::class, 'renewWindowCreate'])->name('renewWindow.create');
+    // Change Plan / Edit Plan windows (days from the plan start) and the Restore window (days after the delete)
+    Route::get('/change-plan-days/create/{id?}', [MasterController::class, 'changePlanDaysCreate'])->name('changePlanDays.create');
+    Route::get('/edit-plan-days/create/{id?}', [MasterController::class, 'editPlanDaysCreate'])->name('editPlanDays.create');
+    Route::get('/restore-days/create/{id?}', [MasterController::class, 'restoreDaysCreate'])->name('restoreDays.create');
+    // fixed billing date (also on Edit branch): plans start on this day of the month
+    Route::get('/fixed-billing/create/{id?}', [MasterController::class, 'fixedBillingCreate'])->name('fixedBilling.create')->middleware("library.can:Edit Branch");
+    // lockers (docs/LOCKERS.md): the series of a branch (Branches → "Lockers") and the locker map
+    Route::get('/lockers/series/{id?}', [MasterController::class, 'lockerSeriesCreate'])->name('lockerSeries.create')->middleware("library.can:Add Locker Amount");
+    Route::post('/lockers/series/{id}', [\App\Http\Controllers\LockerController::class, 'updateSeries'])->name('lockerSeries.update')->middleware("library.can:Add Locker Amount");
+    Route::get('/lockers/map', [\App\Http\Controllers\LockerController::class, 'index'])->name('lockers.map')->middleware("library.can:Seat Booking");
     Route::get('/locker/amount/create/{id?}', [MasterController::class, 'lockerAmountCreate'])->name('lockeramount.create');
     Route::get('/token/amount/create/{id?}', [MasterController::class, 'tokenAmountCreate'])->name('tokenAmount.create');
     Route::get('/planPrice/create/{id?}', [MasterController::class, 'planPriceCreate'])->name('planPrice.create')->middleware("library.can:Add Plan Price");
@@ -391,6 +403,9 @@ Route::middleware(['portal:library', 'auth.library_or_user', 'verified.library',
     Route::get('expired/learner/report', [ReportController::class, 'expiredLearner'])->name('expired.learner.report')->middleware("library.can:Manage Report");
     Route::post('increment-message-count', [LearnerController::class, 'incrementMessageCount'])->name('increment.message.count');
     Route::get('settings', [LibraryController::class, 'librarySetting'])->name('library.settings');
+    Route::get('data-protection', [\App\Http\Controllers\DpdpController::class, 'index'])->name('dpdp.index');
+    Route::post('data-protection/accept', [\App\Http\Controllers\DpdpController::class, 'accept'])->name('dpdp.accept');
+    Route::get('learner/{id}/consent-form', [\App\Http\Controllers\DpdpController::class, 'consentForm'])->name('dpdp.consent')->middleware("library.can:Seat Booking");
     Route::post('settings/store', [LibraryController::class, 'SettingStore'])->name('library.settings.store');
     Route::post('settings/language', [LibraryController::class, 'languageStore'])->name('library.settings.language');
     Route::get('feedback', [LibraryController::class, 'libraryFeedback'])->name('library.feedback');

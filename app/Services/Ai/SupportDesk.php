@@ -423,6 +423,7 @@ trait SupportDesk
             'id' => (int) $l->id,
             'name' => (string) $l->name,
             'deleted' => $l->deleted_at !== null,
+            'deleted_at' => $l->deleted_at ? Carbon::parse($l->deleted_at) : null,
             'learner_status' => (int) $l->status,
             'frozen' => (int) ($l->frozen_status ?? 0) === 1,
             'no_expiry' => (int) ($l->no_expiry ?? 0) === 1,

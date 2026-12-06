@@ -124,6 +124,17 @@
                             <div class="ob-affix"><span>₹</span><input type="text" id="locker_amount" name="locker_amount" class="digit-only" inputmode="numeric" maxlength="4" value="{{ old('locker_amount', '0') }}" placeholder="0" required></div>
                             <small>{{ __('0 = no lockers') }}</small>
                         </div>
+                        {{-- locker numbers (optional, docs/LOCKERS.md) --}}
+                        <div class="ob-field">
+                            <label for="locker_from">{{ __('Locker numbers') }} <span class="ob-opt">{{ __('optional') }}</span></label>
+                            <div class="ob-affix ob-affix--lk">
+                                <input type="text" name="locker_prefix" maxlength="20" value="{{ old('locker_prefix') }}" placeholder="{{ __('Prefix') }}" aria-label="{{ __('Prefix') }}" class="ob-lk-pre">
+                                <input type="text" id="locker_from" name="locker_from" class="digit-only" inputmode="numeric" maxlength="6" value="{{ old('locker_from') }}" placeholder="001" aria-label="{{ __('First locker') }}">
+                                <span>{{ __('to') }}</span>
+                                <input type="text" name="locker_to" class="digit-only" inputmode="numeric" maxlength="6" value="{{ old('locker_to') }}" placeholder="050" aria-label="{{ __('Last locker') }}">
+                            </div>
+                            @error('locker_from')<small class="ob-err">{{ $message }}</small>@else<small>{{ __('e.g. 001 to 050. Leave empty to type locker numbers freely.') }}</small>@enderror
+                        </div>
                         <div class="ob-field ob-field--full">
                             <span class="ob-label">{{ __('Library timing') }} <em>*</em></span>
                             @include('lb.partials.open-hours', ['skin' => 'ob', 'open' => '', 'close' => '', 'allDay' => false, 'canAllDay' => $canAllDay])

@@ -17,7 +17,8 @@ screenshot. The library verifies it in **Dashboard → Online / QR bookings** an
    Mobile first: library card (`qrcode/partials/branch-hero`), learner, amount, UPI QR + "Pay with UPI
    app" (phones), screenshot upload (`POST`, same URL, throttle 6/min).
    - renew: today's plan + shift price less the running offer, **plus old dues**; period = day after
-     the current plan ends → `getEndDate()`. Allowed from 7 days before the end, only for an active
+     the current plan ends → `getEndDate()`. Allowed inside the branch's renewal window (`branches.renew_window_days`, Branches →
+     "Renew opens", 0–30, default 5; read with `renewWindowDays()`), only for an active
      (or extension) plan, not after delete / close, not when a future plan exists.
    - due: all pending (`learner_transactions.pending_amount`, this branch).
    - A screenshot already waiting → the page says "Waiting for verification" (no second request).

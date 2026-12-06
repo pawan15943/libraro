@@ -295,6 +295,18 @@
                             @error('locker_amount')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('Enter 0 if you don\'t offer lockers.') }}</p>@enderror
                         </div>
 
+                        {{-- locker numbers (optional, docs/LOCKERS.md): the booking form then lists only free lockers --}}
+                        <div class="lef-f{{ $bad('locker_from') }}">
+                            <label for="locker_from">{{ __('Locker numbers') }} <span>{{ __('optional') }}</span></label>
+                            <div class="lef-in lef-in--lk">
+                                <input type="text" name="locker_prefix" maxlength="20" value="{{ old('locker_prefix') }}" placeholder="{{ __('Prefix') }}" aria-label="{{ __('Prefix') }}" class="lef-lk-pre">
+                                <input type="text" id="locker_from" name="locker_from" class="digit-only" inputmode="numeric" maxlength="6" value="{{ old('locker_from') }}" placeholder="001" aria-label="{{ __('First locker') }}">
+                                <span class="lbs-suf">{{ __('to') }}</span>
+                                <input type="text" name="locker_to" class="digit-only" inputmode="numeric" maxlength="6" value="{{ old('locker_to') }}" placeholder="050" aria-label="{{ __('Last locker') }}">
+                            </div>
+                            @error('locker_from')<p class="lef-err">{{ $message }}</p>@else<p class="lef-hint">{{ __('e.g. 001 to 050. Leave empty to type locker numbers freely.') }}</p>@enderror
+                        </div>
+
                         <div class="lef-f{{ $bad('extend_days') }}">
                             <label for="extend_days">{{ __('Grace days after expiry') }} <i>*</i></label>
                             <div class="lef-in">

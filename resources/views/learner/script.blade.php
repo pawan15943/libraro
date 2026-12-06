@@ -2167,6 +2167,8 @@
                         }
                     }
                     if (html[4]){
+                        // locker dropdown (branch locker series): the learner's own locker is not in the free list
+                        if (window.lbLockerEnsure) window.lbLockerEnsure('#locker_no2', html[4].locker_no);
                         $("#locker_no2").val(html[4].locker_no);
                         if(html[4].locker_no){
                         $("#locker_no2").removeAttr('readonly');
@@ -3082,6 +3084,7 @@
             // locker no. get
             $.get("{{ route('locker.no') }}", { learner_id: learner_id })
             .done(function (json) {
+                if (window.lbLockerEnsure) window.lbLockerEnsure('#' + addid, json.learner.locker_no); // locker dropdown: add the learner's own
                 $('#' + addid).val(json.learner.locker_no); // if you're passing an element ID
                 // or use $('.' + addid) if you're passing a class name
             })
@@ -3535,6 +3538,18 @@
 
             var daysSinceStart = diffList.length > 0 ? Math.min.apply(null, diffList) : 0;
 
+            // Change Plan / Edit Plan windows of the branch (Branches tiles; same rule as planStartWindowOpen():
+            // open while days from the plan start < the branch days, always before the plan starts, 0 = off)
+            var daysFromPlanStart = daysSinceStart;
+            if (html.plan_start_date) {
+                var psDate = parseSeatModalSafeDate(html.plan_start_date);
+                if (psDate) daysFromPlanStart = Math.floor((todayDate - psDate) / (1000 * 3600 * 24));
+            }
+            var changePlanDays = parseInt(html.change_plan_days, 10); if (isNaN(changePlanDays)) changePlanDays = 7;
+            var editPlanDays = parseInt(html.edit_plan_days, 10); if (isNaN(editPlanDays)) editPlanDays = 3;
+            var changePlanOpen = changePlanDays > 0 && daysFromPlanStart < changePlanDays;
+            var editPlanOpen = editPlanDays > 0 && daysFromPlanStart < editPlanDays;
+
             var pendingAmount = parseFloat(html.pending_amount_num !== undefined ? html.pending_amount_num : (html.pending || 0)) || 0;
             var isLearnerActive = parseInt(html.status !== undefined ? html.status : 1) !== 0;
 
@@ -3547,8 +3562,8 @@
                 $('#modalBtnEditProfile').hide();
             }
 
-            // 2. Edit Plan: Seat booking ke 3 days me Edit Plan wala Icons Show krwao (daysSinceStart <= 3) & not frozen
-            if (daysSinceStart >= 0 && daysSinceStart <= 3 && !isFrozen) {
+            // 2. Edit Plan: inside the branch's Edit Plan window (edit_plan_days from the plan start) & not frozen
+            if (editPlanOpen && !isFrozen) {
                 $('#modalBtnEditPlan, #headerEditPlanBtn').css('display', 'inline-flex').show();
             } else {
                 $('#modalBtnEditPlan, #headerEditPlanBtn').hide();
@@ -3561,15 +3576,18 @@
                 $('#modalBtnSwap').hide();
             }
 
-            // 4. Change Plan: Seat booking ke 7 days me Change Plan ka icon Aayega (daysSinceStart <= 7) & not frozen
-            if (daysSinceStart >= 0 && daysSinceStart <= 7 && !isFrozen) {
+            // 4. Change Plan: inside the branch's Change Plan window (change_plan_days from the plan start) & not frozen
+            if (changePlanOpen && !isFrozen) {
                 $('#modalBtnChangePlan').css('display', 'inline-flex').show();
             } else {
                 $('#modalBtnChangePlan').hide();
             }
 
-            // 5. Upgrade Plan: Seat expire se 5 days me upgrade plan ka icon show kro (daysRemaining <= 5) & not frozen
-            if (daysRemaining <= 5 && !isFrozen) {
+            // renewal window of the learner's branch (renewWindowDays(), sent with the learner data)
+            var renewWindow = parseInt(html.renew_window_days, 10);
+            if (isNaN(renewWindow)) renewWindow = 5;
+            // 5. Upgrade Plan: icon from the renewal window before the seat expires & not frozen
+            if (daysRemaining <= renewWindow && !isFrozen) {
                 $('#modalBtnUpgradePlan').css('display', 'inline-flex').show();
             } else {
                 $('#modalBtnUpgradePlan').hide();
@@ -3621,8 +3639,8 @@
                 $('#modalBtnDelete').hide();
             }
 
-            // 13. Renew Button: Shown 5 days before expiration until extension
-            if (daysRemaining <= 5 && !isFrozen && parseInt(html.is_renew || 0) == 0 && isLearnerActive) {
+            // 13. Renew Button: shown from the renewal window before expiration until extension
+            if (daysRemaining <= renewWindow && !isFrozen && parseInt(html.is_renew || 0) == 0 && isLearnerActive) {
                 $('#modalBtnRenew').css('display', 'inline-flex').show();
                 $('#upgrade').show();
             } else {

@@ -16,6 +16,8 @@
         $refunded = round(refund($value->id));
         $isNonExpiry = ((int) ($value->no_expiry ?? 0) === 1);
         $isDeleted = $operation == 'deleteSeat' && $value->deleted_at != null;
+        // restore only inside the branch's restore window (Branches → "Restore", 0 = no limit)
+        $canRestore = $isDeleted && restoreWindowOpen($value->deleted_at, $value->branch_id ?? null);
 
         if ($operation == 'closeSeat') {
             $stText = __('Closed seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']); $tone = 'gray';
@@ -71,7 +73,7 @@
                 <div class="lml-chips">
                     @if(!empty($value->plan_type_name))<span class="lml-chip"><i class="lml-chip-dot" style="background: {{ $shiftCol }}"></i>{{ $value->plan_type_name }}</span>@endif
                     @if(!empty($value->plan_name))<span class="lml-chip"><x-lb-icon name="calendar-range" />{{ $value->plan_name }}</span>@endif
-                    <span class="lml-chip"><x-lb-icon name="lock" />{{ optional($transaction)->locker_amount ? __('Locker ₹:amount paid', ['amount' => $transaction->locker_amount]) : __('No locker') }}</span>
+                    @if(lockerEnabled())<span class="lml-chip"><x-lb-icon name="lock" />{{ optional($transaction)->locker_amount ? __('Locker ₹:amount paid', ['amount' => $transaction->locker_amount]) : __('No locker') }}</span>@endif
                 </div>
                 <div class="lml-dur"><x-lb-icon name="calendar" /><span>{{ $duration }}</span></div>
 
@@ -100,7 +102,9 @@
 
             <div class="lml-card-act">
                 @if($isDeleted)
+                @if($canRestore)
                 <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="lp-btn lp-btn--ok restore-customer"><x-lb-icon name="rotate-ccw" />{{ __('Restore') }}</a>
+                @endif
                 @else
                 @can('has-permission', 'Reactive Seat')
                 <a href="{{ route('learners.reactive', $value->id) }}" class="lp-btn"><x-lb-icon name="refresh-cw" />{{ __('Reactivate seat') }}</a>
@@ -148,7 +152,7 @@
                     </div>
                     @endif
                     @endcan
-                    @if($isDeleted)
+                    @if($canRestore)
                     <div class="mobile-action-item">
                         <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="action-btn restore-customer" title="{{ __('Restore learner') }}"><x-lb-icon name="rotate-ccw" /></a>
                         <span class="mobile-action-label">{{ __('Restore') }}</span>

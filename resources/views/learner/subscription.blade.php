@@ -108,7 +108,7 @@
                 <div><small>Joined on</small><b>{{ $fmt($c->join_date ?? null) }}</b></div>
                 <div><small>Starts</small><b>{{ $fmt($c->plan_start_date ?? null) }}</b></div>
                 <div><small>Ends</small><b>{{ $fmt($c->plan_end_date ?? null) }}</b></div>
-                @if (!empty($c->locker_no))<div><small>Locker</small><b>No. {{ $c->locker_no }}</b></div>@endif
+                @if (!empty($c->locker_no) && lockerEnabled($c->branch_id ?? null))<div><small>Locker</small><b>No. {{ lockerLabel($c->locker_no, $c->branch_id ?? null) }}</b></div>@endif
             </div>
         </section>
     @endif

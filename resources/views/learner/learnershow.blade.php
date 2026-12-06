@@ -76,7 +76,8 @@
     {{-- ===== Hero ===== --}}
     <section class="lbi-hero is-{{ $stTone }}">
         <div class="lbi-hero-top">
-            <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('learners') }}" class="lbi-back" title="{{ __('Back') }}" aria-label="{{ __('Back') }}"><x-lb-icon name="arrow-left" /></a>
+            {{-- a consent-form download counts as the "previous" page in the session: skip it --}}
+            <a href="{{ url()->previous() !== url()->current() && !str_ends_with(url()->previous(), '/consent-form') ? url()->previous() : route('learners') }}" class="lbi-back" title="{{ __('Back') }}" aria-label="{{ __('Back') }}"><x-lb-icon name="arrow-left" /></a>
             <nav class="lbi-crumb" aria-label="{{ __('Breadcrumb') }}"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><a href="{{ route('learners') }}">{{ __('Members') }}</a><x-lb-icon name="chevron-right" /><span aria-current="page">{{ __('Profile') }}</span></nav>
             @can('has-permission', 'Edit Seat')
             <a href="{{ route('learners.edit', $c->id) }}" class="lbi-edit"><x-lb-icon name="square-pen" /><span>{{ __('Edit') }}</span></a>
@@ -120,6 +121,8 @@
             <a href="{{ route('learners.transactions', $c->id) }}" class="lbi-q"><span><x-lb-icon name="receipt-text" /></span>{{ __('Payments') }}</a>
             @endcan
             <a href="{{ route('attendance.summary', $c->id) }}" class="lbi-q"><span><x-lb-icon name="calendar-check" /></span>{{ __('Attendance') }}</a>
+            {{-- DPDP consent form (pre-filled PDF to print and sign); sends to the DPDP page until the owner accepts --}}
+            <a href="{{ route('dpdp.consent', $c->id) }}" class="lbi-q noLoader" title="{{ __('Download the pre-filled DPDP consent form to print and sign') }}"><span><x-lb-icon name="file-text" /></span>{{ __('Consent form') }}</a>
             @can('has-permission', 'Edit Seat')
             <a href="{{ route('learners.edit', $c->id) }}" class="lbi-q"><span><x-lb-icon name="square-pen" /></span>{{ __('Edit') }}</a>
             @endcan
@@ -164,7 +167,19 @@
                 @endif
                 <dl class="lbi-dl">
                     <div><dt>{{ __('Member since') }}</dt><dd>{{ $fmt($c->join_date ?? $c->created_at) }}</dd></div>
-                    <div><dt>{{ __('Locker') }}</dt><dd>{{ !empty($c->locker_no) ? __('No.') . ' ' . $c->locker_no : __('No locker') }}</dd></div>
+                    {{-- locker info (docs/LOCKERS.md): yes/no, no. (series label), its fee and the bill's payment status --}}
+                    @php
+                        $lkAmt = (float) ($transaction->locker_amount ?? 0);
+                        $lkHas = !empty($c->locker_no) || $lkAmt > 0;
+                    @endphp
+                    @if(lockerEnabled($c->branch_id ?? null))
+                    <div><dt>{{ __('Locker') }}</dt><dd>{{ $lkHas ? __('Yes') : __('No locker') }}</dd></div>
+                    @endif
+                    @if($lkHas && lockerEnabled($c->branch_id ?? null))
+                        <div><dt>{{ __('Locker no.') }}</dt><dd>{{ !empty($c->locker_no) ? lockerLabel($c->locker_no, $c->branch_id ?? null) : '—' }}</dd></div>
+                        <div><dt>{{ __('Locker amount') }}</dt><dd>{{ $lkAmt > 0 ? $inr($lkAmt) : '—' }}</dd></div>
+                        <div><dt>{{ __('Locker payment') }}</dt><dd class="{{ $pending > 0 ? 'is-bad' : 'is-ok' }}">{{ $pending > 0 ? __('Due :amount (one bill with the plan)', ['amount' => $inr($pending)]) : __('Paid with the plan') }}</dd></div>
+                    @endif
                     <div><dt>{{ __('Timings') }}</dt><dd>@if($isMulti){{ $shifts->pluck('time')->filter()->implode(', ') }}@else{{ $c->hours ? $c->start_time . ' – ' . $c->end_time . ' (' . __(':count hrs', ['count' => $c->hours]) . ')' : '—' }}@endif</dd></div>
                     <div><dt>{{ __('Days with us') }}</dt><dd>{{ __(':count days', ['count' => max(0, (int) ($c['days_since_start'] ?? 0))]) }}</dd></div>
                 </dl>

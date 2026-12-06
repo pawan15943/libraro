@@ -255,7 +255,9 @@ class Controller extends BaseController
                 }
 
                 if (count($header) == count($row)) {
-                    $csvData[] = array_merge($this->importDefaults(), array_combine($header, $row), ['csv_row' => $line]);
+                    $csvData[] = array_merge($this->importDefaults(), array_combine($header, $row), ['csv_row' => $line],
+                        // lockers off for the branch (Branches → Lockers, docs/LOCKERS.md): rows import without a locker
+                        lockerEnabled() ? [] : ['locker' => '', 'locker_no' => '']);
                 } else {
                     Log::error('CSV row does not match header format: ', $row);
                     fclose($handle);
@@ -453,6 +455,17 @@ class Controller extends BaseController
      * Time already taken on this seat for overlapping dates (main bookings and extra shifts),
      * the same overlap the booking form refuses. Runs after the older import checks.
      */
+    /** CSV import: a locker number (it is saved whenever the column is filled) must be free and, with a locker series, inside it. */
+    private function importLockerClash(array $data, ?int $excludeLearnerId = null): ?string
+    {
+        $lockerNo = trim((string) ($data['locker_no'] ?? ''));
+        if ($lockerNo === '') {
+            return null;
+        }
+
+        return \App\Services\LockerService::validate($lockerNo, getCurrentBranch(), $excludeLearnerId);
+    }
+
     private function importSeatClash($seat, PlanType $planType, Carbon $startDate, Carbon $endDate, ?int $excludeLearnerId = null): ?string
     {
         if (empty($seat) || (int) $seat <= 0 || $planType->isAnyTime()) {
@@ -859,6 +872,11 @@ class Controller extends BaseController
                             $invalidRecords[] = array_merge($data, ['error' => $clash]);
                             return;
                         }
+                        // locker: free and inside the branch's locker series (LockerService, docs/LOCKERS.md)
+                        if ($lockerClash = $this->importLockerClash($data, null)) {
+                            $invalidRecords[] = array_merge($data, ['error' => $lockerClash]);
+                            return;
+                        }
                         $learner = $this->createLearner($data, $hours, $dob, $payment_mode, $status, $plan, $planType, $seat, $start_date, $endDate, $joinDate, $is_paid, $planPrice, $pending_amount, $paid_date);
                     }
                 } elseif ($exist_check) {
@@ -874,6 +892,11 @@ class Controller extends BaseController
                         $invalidRecords[] = array_merge($data, ['error' => $clash]);
                         return;
                     }
+                    // locker: free and inside the branch's locker series (LockerService, docs/LOCKERS.md)
+                    if ($lockerClash = $this->importLockerClash($data, (int) $learnerData->id)) {
+                        $invalidRecords[] = array_merge($data, ['error' => $lockerClash]);
+                        return;
+                    }
                     $this->createLearnerDetail($learnerData->id, $plan, $status, $planType, $seat, $data, $start_date, $endDate, $joinDate, $hours, $is_paid, $planPrice, $pending_amount, $paid_date, $payment_mode);
                     \Log::info('Learner detail created', [
                         'learner_id' => $learnerData->id,
@@ -887,6 +910,11 @@ class Controller extends BaseController
                     // same time already taken on this seat (also extra shifts / advanced shift timings)
                     if ($clash = $this->importSeatClash($seat, $planType, $start_date->copy()->startOfDay(), $endDate->copy()->startOfDay(), null)) {
                         $invalidRecords[] = array_merge($data, ['error' => $clash]);
+                        return;
+                    }
+                    // locker: free and inside the branch's locker series (LockerService, docs/LOCKERS.md)
+                    if ($lockerClash = $this->importLockerClash($data, null)) {
+                        $invalidRecords[] = array_merge($data, ['error' => $lockerClash]);
                         return;
                     }
                     // If seat is not occupied, directly create learner
@@ -924,6 +952,11 @@ class Controller extends BaseController
                     $invalidRecords[] = array_merge($data, ['error' => $clash]);
                     return;
                 }
+                // locker: free and inside the branch's locker series (LockerService, docs/LOCKERS.md)
+                if ($lockerClash = $this->importLockerClash($data, $learnerData ? (int) $learnerData->id : null)) {
+                    $invalidRecords[] = array_merge($data, ['error' => $lockerClash]);
+                    return;
+                }
                 if ($already_data) {
 
                     // Update existing learner and learner detail
@@ -943,6 +976,11 @@ class Controller extends BaseController
                 // same time already taken on this seat (also extra shifts / advanced shift timings)
                 if ($clash = $this->importSeatClash($seat, $planType, $start_date->copy()->startOfDay(), $endDate->copy()->startOfDay(), null)) {
                     $invalidRecords[] = array_merge($data, ['error' => $clash]);
+                    return;
+                }
+                // locker: free and inside the branch's locker series (LockerService, docs/LOCKERS.md)
+                if ($lockerClash = $this->importLockerClash($data, null)) {
+                    $invalidRecords[] = array_merge($data, ['error' => $lockerClash]);
                     return;
                 }
                 // Create a new learner if they dont exist

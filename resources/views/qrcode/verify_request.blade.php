@@ -281,7 +281,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                 </section>
 
                 {{-- CARD 3: PLAN ADD-ONS & DISCOUNTS (COLLAPSIBLE) --}}
-                @if(!in_array('3', toggleHideField()) || !in_array('6', toggleHideField()))
+                @if(lockerEnabled() || !in_array('6', toggleHideField()))
                 <section class="lef-sec">
                     <div class="lef-sec-h lbd-coll" data-bs-toggle="collapse" data-bs-target="#planAddonsCollapse" aria-expanded="{{ $lbdAddonsOpen ? 'true' : 'false' }}" aria-controls="planAddonsCollapse">
                         <div class="lbd-sec-t">
@@ -298,7 +298,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
                     <div class="collapse {{ $lbdAddonsOpen ? 'show' : '' }}" id="planAddonsCollapse">
                         <div class="lbd-sec-b">
                             <div class="row g-3">
-                                @if(!in_array('3', toggleHideField()))
+                                @if(lockerEnabled())
                                 <div class="col-md-4 col-sm-6 form-group {{ !is_locker() ? 'd-none' : '' }}">
                                     <label class="form-label" for="toggleFieldCheckbox11">{{ __('Need a Locker?') }}</label>
                                     <select name="locker" id="toggleFieldCheckbox11" class="form-select @error('locker') is-invalid @enderror">
@@ -320,7 +320,7 @@ $seatDisplayLabel = $currentSeatNo ? (function_exists('getSeatDisplayByMainNo') 
 
                                 <div class="col-md-4 col-sm-6 form-group {{ !is_locker() ? 'd-none' : '' }}" id="extraFieldContainer2">
                                     <label class="form-label" for="locker_no11">{{ __('Locker No.') }}</label>
-                                    <input type="text" class="form-control digit-only @error('locker_no') is-invalid @enderror" name="locker_no" id="locker_no11" placeholder="{{ __('Enter Locker No.') }}" value="{{ old('locker_no', ((optional($transaction)->locker_amount > 0) && !empty(optional($learner)->locker_no)) ? $learner->locker_no : '') }}">
+                                    <x-locker-input id="locker_no11" :value="((optional($transaction)->locker_amount > 0) && !empty(optional($learner)->locker_no)) ? $learner->locker_no : ''" :learner-id="optional($learner)->id" :branch-id="$currentBranchId" />
                                     @error('locker_no')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror

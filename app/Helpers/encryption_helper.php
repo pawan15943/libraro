@@ -688,21 +688,20 @@ if (!function_exists('generateLearnerCode')) {
  function generateLearnerCode()
     {
         $prefix = "LN";
-        $lastlearner = Learner::withoutGlobalScopes()
-            ->whereNotNull('learner_no')
-            ->orderBy('id', 'DESC')
-            ->first();
+        // Highest numeric code across all libraries. Taking the "last row by id"
+        // broke when a non-numeric code (e.g. LNDEMO020) was the last row: intval()
+        // gave 0, numbering restarted at LN000001 and learner_no stopped being
+        // unique, so learners could no longer log in with it.
+        $max = (int) Learner::withoutGlobalScopes()
+            ->whereRaw("learner_no REGEXP '^LN[0-9]+$'")
+            ->max(\Illuminate\Support\Facades\DB::raw('CAST(SUBSTRING(learner_no, 3) AS UNSIGNED)'));
 
-        if ($lastlearner) {
+        do {
+            $max++;
+            $code = $prefix . str_pad($max, 6, '0', STR_PAD_LEFT);
+        } while (Learner::withoutGlobalScopes()->where('learner_no', $code)->exists());
 
-            $lastNumber = intval(substr($lastlearner->learner_no, 2));
-            $newNumber = $lastNumber + 1;
-            $randomNumber = str_pad($newNumber, 6, '0', STR_PAD_LEFT);
-        } else {
-            $randomNumber = '000001';
-        }
-
-        return $prefix . $randomNumber;
+        return $code;
     }
 }
 if (!function_exists('getPlanPrice')) {
@@ -1125,6 +1124,134 @@ if (!function_exists('getExtendDays')) {
         }
 
         return $extend_days;
+    }
+}
+
+if (!function_exists('branchDays')) {
+    /**
+     * A learner day window of a branch (Branch::DAY_WINDOWS, set on the Branches page tiles):
+     * renew_window_days, change_plan_days, edit_plan_days or restore_days. All four are read in one
+     * query and kept for the request. Public pages pass the branch id; the global scopes are skipped
+     * so it works without a login. Falls back to the default (the old fixed rule) when the branch or
+     * the column is missing.
+     */
+    function branchDays(string $column, $branch_id = null): int
+    {
+        static $cache = [];
+        [$default, $max] = Branch::DAY_WINDOWS[$column];
+        $branchId = (int) ($branch_id ?: getCurrentBranch());
+        if ($branchId <= 0) {
+            return $default;
+        }
+        if (!array_key_exists($branchId, $cache)) {
+            try {
+                $cache[$branchId] = (array) (DB::table('branches')->where('id', $branchId)
+                    ->first(array_keys(Branch::DAY_WINDOWS)) ?? []);
+            } catch (\Illuminate\Database\QueryException $e) {
+                $cache[$branchId] = []; // columns not added yet (live SQL not run): old fixed rules
+            }
+        }
+        $days = $cache[$branchId][$column] ?? null;
+
+        return $days === null ? $default : max(0, min($max, (int) $days));
+    }
+}
+
+if (!function_exists('renewWindowDays')) {
+    /**
+     * Renewal window of a branch: from how many days before the plan ends a learner can be renewed
+     * or upgraded (Branches → "Renew opens", default 5). The one source for the panel Renew / Upgrade
+     * buttons, the QR renew form, the reminder pay link, the learner app and the checks when a QR /
+     * app renewal is saved or approved.
+     */
+    function renewWindowDays($branch_id = null): int
+    {
+        return branchDays('renew_window_days', $branch_id);
+    }
+}
+
+if (!function_exists('changePlanDays')) {
+    /** Change Plan stays open for this many days from the plan start (Branches → "Change Plan", default 7; 0 = off). */
+    function changePlanDays($branch_id = null): int
+    {
+        return branchDays('change_plan_days', $branch_id);
+    }
+}
+
+if (!function_exists('editPlanDays')) {
+    /** Edit Plan stays open for this many days from the plan start (Branches → "Edit Plan", default 3; 0 = off). */
+    function editPlanDays($branch_id = null): int
+    {
+        return branchDays('edit_plan_days', $branch_id);
+    }
+}
+
+if (!function_exists('restoreDays')) {
+    /** A deleted learner can be restored within this many days of the delete (Branches → "Restore", 0 = no limit). */
+    function restoreDays($branch_id = null): int
+    {
+        return branchDays('restore_days', $branch_id);
+    }
+}
+
+if (!function_exists('lockerLabel')) {
+    /** Shown label of a locker number with the branch's series ("A-07", "007"); plain number without one. */
+    function lockerLabel($lockerNo, $branch_id = null): string
+    {
+        return \App\Services\LockerService::label($lockerNo, $branch_id);
+    }
+}
+
+if (!function_exists('lockerEnabled')) {
+    /**
+     * Lockers switched on for the branch (Branches → "Lockers" on/off, same as Show / Hide option '3').
+     * Off = no locker anywhere: forms, locker map, seat map icon, lists, profile; new bills carry no locker fee.
+     */
+    function lockerEnabled($branch_id = null): bool
+    {
+        return \App\Services\LockerService::enabled($branch_id);
+    }
+}
+
+if (!function_exists('planStartWindowOpen')) {
+    /**
+     * Change Plan / Edit Plan window: open while today is before plan start + $days (days 0 .. $days-1
+     * of the plan, and always for a plan that has not started yet). 0 days = never open.
+     */
+    function planStartWindowOpen($planStartDate, int $days): bool
+    {
+        if ($days <= 0) {
+            return false;
+        }
+        if (empty($planStartDate)) {
+            return true;
+        }
+
+        return Carbon::today()->lt(Carbon::parse($planStartDate)->startOfDay()->addDays($days));
+    }
+}
+
+if (!function_exists('planStartWindowLastDay')) {
+    /** Last day a Change Plan / Edit Plan window is open (plan start + $days - 1), or null without a start. */
+    function planStartWindowLastDay($planStartDate, int $days): ?Carbon
+    {
+        return empty($planStartDate) || $days <= 0 ? null : Carbon::parse($planStartDate)->startOfDay()->addDays($days - 1);
+    }
+}
+
+if (!function_exists('restoreWindowOpen')) {
+    /**
+     * Restore window: true when the branch has no limit (restore_days 0), when the delete date is
+     * unknown, or while today is within restore_days of the delete date.
+     */
+    function restoreWindowOpen($deletedAt, $branch_id = null): bool
+    {
+        $days = restoreDays($branch_id);
+        if ($days <= 0 || empty($deletedAt)) {
+            return true;
+        }
+
+        return Carbon::today()->lte(Carbon::parse($deletedAt)->startOfDay()->addDays($days));
     }
 }
 

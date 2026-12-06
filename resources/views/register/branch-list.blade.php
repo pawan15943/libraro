@@ -98,7 +98,18 @@
                             ['armchair', $seats, __('Seats'), 'Add Library Seats', route('seat.create', $value->id)],
                             ['clock-3', $hours ? __(':n hrs', ['n' => $hours]) : '—', __('Open daily'), 'Add Operating Hours', route('hour.create', $value->id)],
                             ['hourglass', __(':n days', ['n' => (int) ($value->extend_days ?? 0)]), __('Grace (Extend)'), 'Add Extend Days', route('extendDay.create', $value->id)],
-                            ['lock', '₹' . number_format($value->locker_amount ?? 0), __('Locker / month'), 'Add Locker Amount', route('lockeramount.create', $value->id)],
+                            // renewal window (renewWindowDays()), same permission as the grace days
+                            ['calendar-clock', __(':n days', ['n' => (int) ($value->renew_window_days ?? \App\Models\Branch::RENEW_WINDOW_DEFAULT)]), __('Renew opens'), 'Add Extend Days', route('renewWindow.create', $value->id)],
+                            // Change Plan / Edit Plan windows (days from the plan start) and Restore (days after the delete, 0 = no limit)
+                            ['arrow-left-right', changePlanDays($value->id) ? __(':n days', ['n' => changePlanDays($value->id)]) : __('Off'), __('Change Plan'), 'Add Extend Days', route('changePlanDays.create', $value->id)],
+                            ['square-pen', editPlanDays($value->id) ? __(':n days', ['n' => editPlanDays($value->id)]) : __('Off'), __('Edit Plan'), 'Add Extend Days', route('editPlanDays.create', $value->id)],
+                            ['rotate-ccw', restoreDays($value->id) ? __(':n days', ['n' => restoreDays($value->id)]) : __('No limit'), __('Restore'), 'Add Extend Days', route('restoreDays.create', $value->id)],
+                            // fixed billing date (also on Edit branch): plans start on this day of the month; empty = off
+                            ['calendar-check', !empty($value->fixed_billing_date) ? __('Day :n', ['n' => (int) $value->fixed_billing_date]) : __('Off'), __('Fixed billing'), 'Edit Branch', route('fixedBilling.create', $value->id)],
+                            // lockers in one tile (docs/LOCKERS.md): on / off, fee a month, count and range; edits on the Lockers page
+                            ['lock', !lockerEnabled($value->id) ? __('Off') : '₹' . number_format($value->locker_amount ?? 0) . __('/mo'),
+                                !lockerEnabled($value->id) ? __('Lockers') : (($lkSeries = \App\Services\LockerService::series($value->id)) ? __(':n lockers', ['n' => $lkSeries['count']]) . ' · ' . \App\Services\LockerService::rangeLabel($value->id) : __('Locker / month')),
+                                'Add Locker Amount', route('lockerSeries.create', $value->id)],
                             ['hand-coins', '₹' . number_format($value->token_money ?? 0), __('Token money'), 'Add Token Money', route('tokenAmount.create', $value->id)],
                             // the shifts page edits the current branch only
                             ['layers', $activeShifts, __('Shifts'), null, $isCurrent ? route('library.configration') : null],
@@ -110,7 +121,7 @@
                                 <span class="lbl-stat-top">
                                     <x-lb-icon :name="$ic" />
                                     @if($url && (!$perm || Gate::allows('has-permission', $perm)))
-                                        <a href="{{ $url }}" class="lbl-edit" title="{{ __('Edit :item', ['item' => mb_strtolower($label)]) }}" aria-label="{{ __('Edit :item of :branch', ['item' => mb_strtolower($label), 'branch' => $displayName]) }}"><x-lb-icon name="pencil" /></a>
+                                        <a href="{{ $url }}" class="lbl-edit" title="{{ __('Edit :item', ['item' => $ic === 'lock' ? __('lockers') : mb_strtolower($label)]) }}" aria-label="{{ __('Edit :item of :branch', ['item' => $ic === 'lock' ? __('lockers') : mb_strtolower($label), 'branch' => $displayName]) }}"><x-lb-icon name="pencil" /></a>
                                     @endif
                                 </span>
                                 <b>{{ $val }}</b><span>{{ $label }}</span>
@@ -124,7 +135,6 @@
                             @foreach($plans as $plan)
                                 <span class="lbl-chip">{{ $plan->name }}</span>
                             @endforeach
-                            @if(!empty($value->fixed_billing_date))<span class="lbl-chip is-soft">{{ __('Billing on :date', ['date' => $value->fixed_billing_date]) }}</span>@endif
                             @can('has-permission', 'Add Plan Master')
                                 @if(!\App\Support\FeatureToggles::hidden('m_plans'))
                                 <a href="{{ route('plan.index') }}" class="lbl-edit lbl-plans-edit" title="{{ __('Edit plans') }}" aria-label="{{ __('Edit plans') }}"><x-lb-icon name="pencil" /></a>

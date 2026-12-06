@@ -65,17 +65,17 @@ class LearnerAuthController extends Controller
 
         // Fallback for bcrypt hashed password
         if (!$learner) {
-            $candidate = Learner::withoutGlobalScopes()
+            // learner_no / email can repeat across libraries: check every candidate.
+            $learner = Learner::withoutGlobalScopes()
                 ->where(function ($q) use ($identifierInput, $encryptedUid) {
                     $q->where('learner_no', $identifierInput)
                       ->orWhere('email', $encryptedUid)
                       ->orWhere('email', $identifierInput);
                 })
-                ->first();
-
-            if ($candidate && $candidate->password && Hash::check($passwordInput, $candidate->password)) {
-                $learner = $candidate;
-            }
+                ->orderByDesc('status')
+                ->orderByDesc('id')
+                ->get()
+                ->first(fn ($c) => $c->password && Hash::check($passwordInput, $c->password));
         }
 
         if (!$learner) {

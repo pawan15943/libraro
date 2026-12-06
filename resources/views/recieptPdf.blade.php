@@ -1,294 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Receipt</title>
-
-    <style>
-        @page {
-            size: A4;
-            margin: 0;
-        }
-
-        /* FORCE SYSTEM FONT – FIXES TIMES NEW ROMAN */
-        * {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
-                Roboto, Helvetica, Arial, sans-serif !important;
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            padding: 0 16px 16px;
-            font-size: 13px;
-            color: #1f2937;
-        }
-
-        /* ================= TITLE ================= */
-        .receipt-title {
-            text-align: center;
-            padding: 14px 0;
-        }
-
-        .receipt-title h1 {
-            margin: 0;
-            font-size: 22px;
-            letter-spacing: 0.4px;
-            color: #0f172a;
-        }
-
-        /* ================= HEADER ================= */
-        .header {
-            background: #f1f5fb;
-            border: 1px solid #d6e0f0;
-            border-radius: 10px;
-            padding: 16px;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .logo {
-            width: 62px;
-            height: 62px;
-            border-radius: 50%;
-            overflow: hidden;
-            border: 1px solid #d6e0f0;
-            background: #fff;
-        }
-
-        .logo img {
-            width: 100%;
-            height: 100%;
-        }
-
-        .company-info h2 {
-            margin: 0;
-            font-size: 18px;
-            text-transform: uppercase;
-        }
-
-        .company-info p {
-            margin: 2px 0;
-            font-size: 12.5px;
-        }
-
-        /* ================= TABLE ================= */
-        .table-wrap {
-            background: #f1f5fb;
-            border-radius: 10px;
-            padding: 6px;
-            margin-top: 18px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-            background: #fff;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        th,
-        td {
-            padding: 12px 14px;
-            border-bottom: 1px solid #e5e7eb;
-            font-size: 13px;
-        }
-
-        th {
-            background: #f8fafc;
-            font-weight: 600;
-            text-align: left;
-        }
-
-        .section-title {
-            font-size: 14px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        /* ================= STATUS ================= */
-        .status-success {
-            color: #15803d;
-            font-weight: 600;
-        }
-
-        /* ================= TERMS ================= */
-        .terms {
-            margin-top: 18px;
-        }
-
-        .terms h4 {
-            margin: 12px 0 6px;
-            font-size: 14px;
-        }
-
-        .terms ul {
-            margin: 0;
-            padding-left: 18px;
-        }
-
-        .terms li {
-            line-height: 22px;
-            font-size: 12.5px;
-        }
-
-        /* ================= FOOTER ================= */
-        .footer {
-            margin-top: 22px;
-            padding-top: 12px;
-            border-top: 1px solid #e5e7eb;
-            font-size: 12px;
-            text-align: center;
-        }
-    </style>
+    <title>Payment Receipt {{ $invoice_ref_no ?? '' }}</title>
+    @include('receipts.partials.brand', ['part' => 'style'])
 </head>
-
 <body>
+{{--
+    Subscription receipt (ReceiptService::libraryReceiptPayload, Controller::generateReceipt). Same data as before,
+    same look as the other receipts (receipts/partials/brand).
+--}}
+@php
+    $money = function ($v) { return is_numeric($v) ? '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','), '0'), '.') : ($v ?: '—'); };
+    $date = function ($v, $fmt = 'd M Y') { if (!$v || $v === 'NA') return '—'; try { return \Carbon\Carbon::parse($v)->format($fmt); } catch (\Throwable $e) { return (string) $v; } };
+    $mode = ($payment_mode ?? null) == 1 ? 'Online' : (($payment_mode ?? null) == 2 ? 'Offline' : 'Pay Later');
+    $logoRel = !empty($branch_logo) && is_file(public_path($branch_logo)) ? $branch_logo : 'img/logo-socials.png';
+    $site = !empty($branch_slug) ? 'www.libraro.in/' . $branch_slug : 'www.libraro.in';
+    $paid = ($paid_amount ?? null) !== null && ($paid_amount ?? 'NA') !== 'NA' ? $paid_amount : ($monthly_amount ?? null);
+@endphp
 
-    <div class="receipt-title">
-        <h1>Payment Receipt</h1>
-    </div>
+@include('receipts.partials.brand', [
+    'part' => 'band',
+    'brandName' => $library_name ?? '',
+    'brandLines' => [
+        empty($library_address) ? 'Address: Not Updated Yet' : $library_address,
+        trim(implode(' · ', array_filter([$library_email ?? null, !empty($library_mobile) ? '+91 ' . $library_mobile : null]))),
+    ],
+    'brandLogo' => $logoRel,
+    'docTitle' => 'PAYMENT RECEIPT',
+    'docNo' => $invoice_ref_no ?? '—',
+    'docDate' => $date($transactiondate ?? null, 'd/m/Y'),
+])
 
-    @php
-    if($branch_logo && file_exists(public_path($branch_logo))){
-    $logo = base64_encode(file_get_contents(public_path($branch_logo)));
-    } else {
-    $logo = base64_encode(file_get_contents(public_path('img/logo-socials.png')));
-    }
-    @endphp
+<div class="rc-page">
+    <table class="rc-kpis">
+        <tr>
+            <td><div class="rc-kpi"><div class="rc-kpi-l">Invoice No.</div><div class="rc-kpi-v">{{ $invoice_ref_no ?? '—' }}</div></div></td>
+            <td><div class="rc-kpi"><div class="rc-kpi-l">Payment Date</div><div class="rc-kpi-v">{{ $date($transactiondate ?? null) }}</div></div></td>
+            <td><div class="rc-kpi is-main"><div class="rc-kpi-l">Amount Paid</div><div class="rc-kpi-v">{{ $money($paid) }}</div></div></td>
+            <td><div class="rc-kpi"><div class="rc-kpi-l">Status</div><span class="rc-stamp is-paid">SUCCESS</span></div></td>
+        </tr>
+    </table>
 
-    <!-- ================= HEADER ================= -->
-    <div class="header">
-        <div class="logo mb-2">
-            <img src="data:image/png;base64,{{ $logo }}">
-        </div>
-        <br>
+    <div class="rc-gap"></div>
 
-        <div class="company-info">
-            <h2>{{ $library_name ?? '' }}</h2>
-            <p><b>Address:</b> {{ empty($library_address) ? 'Not Updated Yet' : $library_address }} </p>
-            <p><b>Email:</b> {{ $library_email ?? 'Email Not Updated' }}</p>
-            <p><b>Mobile:</b> {{ $library_mobile ?? '' }}</p>
-            <p>
-                <b>Website:</b>
-                <a href="{{ $branch_slug ? url('library-detail/'.$branch_slug) : 'https://www.libraro.in/' }}">
-                    click here
-                </a>
-            </p>
-        </div>
-    </div>
+    <table class="rc-cols rc-avoid">
+        <tr>
+            <td class="rc-col">
+                <div class="rc-card">
+                    <div class="rc-h">Subscriber details</div>
+                    <div class="rc-big">{{ $name ?? '' }}</div>
+                    <table class="rc-kv">
+                        <tr><td class="k">Email</td><td class="v">{{ empty($email) || $email === 'NA' ? 'Not Updated Yet' : $email }}</td></tr>
+                        <tr><td class="k">Website</td><td class="v"><a href="{{ !empty($branch_slug) ? url('library-detail/' . $branch_slug) : 'https://www.libraro.in/' }}" style="color:#1d3c86;text-decoration:none;">{{ $site }}</a></td></tr>
+                    </table>
+                </div>
+            </td>
+            <td class="rc-col">
+                <div class="rc-card">
+                    <div class="rc-h">Subscription details</div>
+                    <div class="rc-big">{{ $subscription ?? '' }}</div>
+                    <table class="rc-kv">
+                        @if(!empty($month) && $month !== 'NA')<tr><td class="k">Duration</td><td class="v">{{ $month }} Month(s)</td></tr>@endif
+                        <tr><td class="k">Start date</td><td class="v">{{ $date($transactiondate ?? null) }}</td></tr>
+                        <tr><td class="k">End date</td><td class="v">{{ $date($end_date ?? null) }}</td></tr>
+                        @if(!empty($shift_timing))<tr><td class="k">Shift timing</td><td class="v">{{ $shift_timing }}</td></tr>@endif
+                    </table>
+                </div>
+            </td>
+        </tr>
+    </table>
 
-    <!-- ================= SUBSCRIBER ================= -->
-    <div class="table-wrap">
+    <div class="rc-gap"></div>
+
+    <div class="rc-items rc-avoid">
         <table>
-            <tr>
-                <th colspan="4" class="section-title">Subscriber Details</th>
-            </tr>
-            <tr>
-                <th style="width:25%">Name</th>
-                <td colspan="3">{{ $name ?? '' }}</td>
-            </tr>
-            <tr>
-                <th>Email</th>
-                <td colspan="3">{{ empty($email) ? 'Not Updated Yet' : $email }}</td>
-
-            </tr>
+            <thead><tr><th>Description</th><th class="r" style="width:30%;">Amount</th></tr></thead>
+            <tbody>
+                <tr><td>{{ $subscription ?? 'Subscription' }}<small>{{ !empty($month) && $month !== 'NA' ? $month . ' Month(s) · ' : '' }}{{ $date($transactiondate ?? null) }} – {{ $date($end_date ?? null) }}</small></td><td class="r">{{ $money($monthly_amount ?? null) }}</td></tr>
+                <tr class="is-total"><td>Total amount</td><td class="r">{{ $money($monthly_amount ?? null) }}</td></tr>
+                <tr class="is-paid"><td>Amount paid<small>{{ $date($transactiondate ?? null) }} · {{ $mode }}</small></td><td class="r">{{ $money($paid) }}</td></tr>
+            </tbody>
         </table>
     </div>
 
-    <!-- ================= SUBSCRIPTION ================= -->
-    <div class="table-wrap">
-        <table>
-            <tr>
-                <th colspan="4" class="section-title">Subscription Details</th>
-            </tr>
-            <tr>
-                <th style="width:25%">Plan</th>
-                <td style="width:25%">{{ $subscription ?? '' }}</td>
-                @if($month)
-                <th style="width:25%">Duration</th>
-                <td style="width:25%">{{ $month ?? '' }} Month(s)</td>
-                @endif
-            </tr>
-            <tr>
-                <th>Start Date</th>
-                <td>{{ $transactiondate ?? '' }}</td>
-                <th>End Date</th>
-                <td>{{ $end_date ?? '' }}</td>
-            </tr>
-            @if($shift_timing)
-            <tr>
-                <th>Shift Timing</th>
-                <td colspan="3">{{ $shift_timing ?? 'Not Available' }}</td>
-            </tr>
-            @endif
-        </table>
-    </div>
+    <div class="rc-gap"></div>
 
-    <!-- ================= PAYMENT ================= -->
-    <div class="table-wrap">
-        <table>
-            <tr>
-                <th colspan="6" class="section-title">Payment Summary</th>
-            </tr>
-            <tr>
-                <th>Invoice No</th>
-                <td>{{ $invoice_ref_no ?? '' }}</td>
-                <th>Payment Date</th>
-                <td>{{ $transactiondate ?? '' }}</td>
-                <th>Status</th>
-                <td style="color: #15803d; font-weight: 700;">SUCCESS</td>
-            </tr>
-            <tr>
-                <th>Payment Mode</th>
-                <td>
-                    @if($payment_mode == 1)
-                    Online
-                    @elseif($payment_mode == 2)
-                    Offline
-                    @else
-                    Pay Later
-                    @endif
-                </td>
-                <th>Total Amount</th>
-                <td>{{ $monthly_amount ?? '' }}</td>
-                <th>Amount Paid</th>
-                <td style="color: #15803d; font-weight: 700;">SUCCESS</td>
-            </tr>
-        </table>
-    </div>
+    <table class="rc-avoid">
+        <tr>
+            <td class="rc-notes" style="width:62%;">
+                <b style="color:#1e293b;">Terms &amp; Conditions</b>
+                <ul>
+                    <li>This is a computer-generated receipt; no signature is required.</li>
+                    <li>All subscription plans (Basic, Standard, and Premium) are non-refundable and non-transferable.</li>
+                    <li>Plan upgrades are available at any time with additional charges applied.</li>
+                </ul>
+                <b style="color:#1e293b;">Refund Policy</b>
+                <ul>
+                    <li>No refunds will be issued once the subscription is activated. Please review your plan carefully before making a purchase.</li>
+                </ul>
+            </td>
+            <td class="rc-thanks">Thank you!<small>{{ mb_strtoupper($library_name ?? '') }}</small></td>
+        </tr>
+    </table>
+</div>
 
-    <!-- ================= TERMS ================= -->
-    <div class="terms">
-        <h4>Terms & Conditions</h4>
-        <ul class="pdf_descContent">
-            {{-- <li>This receipt is not a VAT Invoice.</li>
-            <li>VAT Invoice will be provided upon request within 30 days.</li> --}}
-            <li>This is a computer-generated receipt; no signature is required.</li>
-            <li>All subscription plans (Basic, Standard, and Premium) are non-refundable and non-transferable.</li>
-            <li>Plan upgrades are available at any time with additional charges applied.</li>
-        </ul>
-        <h4>Refund Policy</h4>
-        <ul class="pdf_descContent">
-            <li>No refunds will be issued once the subscription is activated. Please review your plan carefully before making a purchase.</li>
-        </ul>
-    </div>
-
-    <!-- ================= FOOTER ================= -->
-    <div class="footer">
-        <p><b>Website: </b>{{'www.libraro.in/'.$branch_slug ?? 'www.libraro.in'}} | <b>Call Us:</b> +91-{{ $library_mobile ?? '' }}</p>
-        <p><b>Head Office:</b> {{ empty($library_address) ? '' : $library_address }}</p>
-    </div>
-
+<div class="rc-foot">
+    <table>
+        <tr>
+            <td><b>Website:</b> {{ $site }} · <b>Call us:</b> +91-{{ $library_mobile ?? '' }}@if(!empty($library_address)) · <b>Head office:</b> {{ $library_address }}@endif</td>
+            <td style="text-align:right;">Powered by <b>Libraro</b></td>
+        </tr>
+    </table>
+</div>
 </body>
-
 </html>

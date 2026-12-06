@@ -28,9 +28,6 @@ class LearnerPayLinkService
     /** Link lifetime: a reminder sent today still works for this many days. */
     public const VALID_DAYS = 15;
 
-    /** Renewal opens this many days before the plan ends (same window the approval allows). */
-    public const RENEW_WINDOW_DAYS = 7;
-
     public const TYPE_DUE = 'qr_due_payment';
 
     public const TYPE_RENEW = 'qr_renew';
@@ -281,10 +278,12 @@ class LearnerPayLinkService
             return 'Your plan has expired. Please contact the library to start it again.';
         }
 
+        // the branch's renewal window (renewWindowDays()), same as the QR renew form and the approval
+        $window = renewWindowDays((int) $learner->branch_id);
         $end = Carbon::parse($detail->plan_end_date);
-        if ($end->gt($today->copy()->addDays(self::RENEW_WINDOW_DAYS))) {
+        if ($end->gt($today->copy()->addDays($window))) {
             return 'Your plan is active till ' . $end->format('d M Y') . '. You can renew online from '
-                . $end->copy()->subDays(self::RENEW_WINDOW_DAYS)->format('d M Y') . '.';
+                . $end->copy()->subDays($window)->format('d M Y') . '.';
         }
 
         return null;

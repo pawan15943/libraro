@@ -162,6 +162,20 @@
             }
             // the learner's name, ID and mobile are already in the head of this drawer
         ];
+        // locker (docs/LOCKERS.md): yes/no, no., its fee and the payment of the one bill (plan + locker)
+        var lkAmt = parseFloat(d.locker_amount_num) || 0;
+        if (has(d.locker_label) || lkAmt > 0) {
+            groups.push({
+                key: 'l', title: T('Locker'), icon: 'lock', tone: 'acc',
+                sub: [has(d.locker_label) ? T('Locker :locker', { locker: d.locker_label }) : T('Locker'), lkAmt > 0 ? money(lkAmt) : null, due > 0 ? T(':amount due', { amount: money(due) }) : T('Paid')].filter(has).join(' · '),
+                rows: [
+                    ['Locker', T('Yes')],
+                    ['Locker no.', has(d.locker_label) ? d.locker_label : '—'],
+                    ['Locker amount', lkAmt > 0 ? money(lkAmt) : '—'],
+                    ['Payment status', due > 0 ? T('Due :amount (one bill with the plan)', { amount: money(due) }) : T('Paid with the plan'), due > 0 ? 'bad' : 'ok']
+                ]
+            });
+        }
         var gh = '';
         groups.forEach(function (g) {
             var rows = g.rows.filter(Boolean).map(function (r) {

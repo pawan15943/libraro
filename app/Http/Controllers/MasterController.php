@@ -758,6 +758,56 @@ class MasterController extends Controller
                 'info' => 'Days a learner keeps the seat after the plan ends, so they have time to renew.',
                 'hint' => '0 to 30 days. 0 frees the seat on the day the plan ends.',
             ],
+            // renewal window (renewWindowDays()): Renew / Upgrade buttons, QR renew form, reminder pay link,
+            // learner app and the checks when a QR / app renewal is saved or approved all read it
+            'renew_window_days' => [
+                'title' => 'Renew opens', 'icon' => 'calendar-clock', 'form' => 'Branch', 'type' => 'number', 'suffix' => 'days before the plan ends',
+                'value' => $branch->renew_window_days ?? Branch::RENEW_WINDOW_DEFAULT, 'min' => 0, 'max' => Branch::RENEW_WINDOW_MAX,
+                'info' => 'From how many days before the plan ends a learner can be renewed or upgraded: the Renew and Upgrade buttons, the QR renew form, the pay link in reminders and the learner app.',
+                'hint' => '0 to 30 days. 0 opens renewal only on the day the plan ends. Default is 5.',
+            ],
+            // Change Plan / Edit Plan windows (changePlanDays() / editPlanDays(), planStartWindowOpen()):
+            // the action buttons, the seat popup and the Change Plan / Edit Plan pages read them
+            'change_plan_days' => [
+                'title' => 'Change Plan', 'icon' => 'arrow-left-right', 'form' => 'Branch', 'type' => 'number', 'suffix' => 'days from the plan start',
+                'value' => changePlanDays($branch->id), 'min' => 0, 'max' => Branch::DAY_WINDOWS['change_plan_days'][1],
+                'info' => 'For how many days from the plan start a learner\'s plan or shift can be changed with Change Plan.',
+                'hint' => '0 to 30 days. 0 turns Change Plan off. Default is 7.',
+            ],
+            'edit_plan_days' => [
+                'title' => 'Edit Plan', 'icon' => 'square-pen', 'form' => 'Branch', 'type' => 'number', 'suffix' => 'days from the plan start',
+                'value' => editPlanDays($branch->id), 'min' => 0, 'max' => Branch::DAY_WINDOWS['edit_plan_days'][1],
+                'info' => 'For how many days from the plan start the plan dates can be fixed with Edit Plan.',
+                'hint' => '0 to 30 days. 0 turns Edit Plan off. Default is 3.',
+            ],
+            // locker series (LockerService, docs/LOCKERS.md): saved through route('lockerSeries.update')
+            'locker_series' => [
+                'title' => 'Lockers', 'icon' => 'lock', 'form' => 'Branch', 'type' => 'locker_series',
+                'value' => '', 'min' => 0, 'max' => \App\Services\LockerService::MAX_LOCKERS,
+                // one page for lockers: on/off (Show / Hide option '3'), the monthly fee and the series
+                'enabled' => lockerEnabled($branch->id),
+                'amount' => (int) ($branch->locker_amount ?? 0),
+                'prefix' => $branch->locker_prefix ?? '',
+                'from' => $branch->locker_from !== null ? str_pad((string) $branch->locker_from, (int) $branch->locker_pad, '0', STR_PAD_LEFT) : '',
+                'to' => $branch->locker_to !== null ? str_pad((string) $branch->locker_to, (int) $branch->locker_pad, '0', STR_PAD_LEFT) : '',
+                'info' => 'Turn lockers on, set the monthly fee and number your lockers like your seats. The booking form then lists only the free lockers, and the locker map shows who has which locker.',
+                'hint' => 'Type 001 to get 001, 002 … Add a prefix such as A- for A-001. Leave both numbers empty to type locker numbers freely, as before.',
+            ],
+            // fixed billing date (same field as Edit branch): every plan starts on this day of the month and
+            // ends the day before, whatever day the seat is booked; empty = plans start on the booking day
+            'fixed_billing_date' => [
+                'title' => 'Fixed billing date', 'icon' => 'calendar-check', 'form' => 'Branch', 'type' => 'number', 'suffix' => 'of every month',
+                'value' => $branch->fixed_billing_date ?? '', 'min' => 1, 'max' => 31, 'optional' => true,
+                'info' => 'Every learner\'s plan starts on this day of the month and ends the day before, whatever day the seat is booked.',
+                'hint' => 'Day of month, 1 to 31. Leave it empty to start each plan on its booking day.',
+            ],
+            // restore window (restoreDays(), restoreWindowOpen()): Restore buttons and the restore itself
+            'restore_days' => [
+                'title' => 'Restore', 'icon' => 'rotate-ccw', 'form' => 'Branch', 'type' => 'number', 'suffix' => 'days after the delete',
+                'value' => restoreDays($branch->id), 'min' => 0, 'max' => Branch::DAY_WINDOWS['restore_days'][1],
+                'info' => 'For how many days after a learner is deleted they can be restored. A plan that has ended is never restored; use Reactivate.',
+                'hint' => '0 to 365 days. 0 means no limit. Default is 0.',
+            ],
             'locker_amount' => [
                 'title' => 'Locker fee', 'icon' => 'lock', 'form' => 'Branch', 'type' => 'number', 'prefix' => '₹', 'suffix' => 'a month',
                 'value' => $branch->locker_amount ?? 0, 'min' => 0, 'max' => 99999,
@@ -771,6 +821,25 @@ class MasterController extends Controller
                 'hint' => 'Put 0 if you don\'t take an advance.',
             ],
         ];
+
+        // how the value reads ("5 days", "₹200", "Day 10", "Off") and the quick-pick chips on the page
+        $looks = [
+            'seats' => ['fmt' => 'seats', 'label' => 'Total seats'],
+            'hour' => ['fmt' => 'hrs'],
+            'extend_days' => ['fmt' => 'days', 'label' => 'Number of days', 'presets' => [0, 3, 5, 7, 10]],
+            'renew_window_days' => ['fmt' => 'days', 'label' => 'Number of days', 'presets' => [3, 5, 7, 10, 15]],
+            'change_plan_days' => ['fmt' => 'days', 'label' => 'Number of days', 'zero' => 'Off', 'presets' => [0, 3, 7, 15, 30]],
+            'edit_plan_days' => ['fmt' => 'days', 'label' => 'Number of days', 'zero' => 'Off', 'presets' => [0, 1, 3, 7]],
+            'restore_days' => ['fmt' => 'days', 'label' => 'Number of days', 'zero' => 'No limit', 'presets' => [0, 7, 30, 90]],
+            'fixed_billing_date' => ['fmt' => 'day', 'label' => 'Day of the month', 'presets' => ['', 1, 5, 10, 15]],
+            'locker_amount' => ['fmt' => 'money', 'label' => 'Amount', 'presets' => [0, 100, 200, 300]],
+            'token_money' => ['fmt' => 'money', 'label' => 'Amount', 'presets' => [0, 100, 200, 500]],
+        ];
+        foreach ($looks as $k => $look) {
+            if (isset($settings[$k])) {
+                $settings[$k] += $look;
+            }
+        }
 
         return view('master.branch-setting', [
             'branch' => $branch,
@@ -794,9 +863,40 @@ class MasterController extends Controller
         return $this->branchSettingPage($id, 'extend_days');
     }
 
+    public function renewWindowCreate($id = null)
+    {
+        return $this->branchSettingPage($id, 'renew_window_days');
+    }
+
+    public function changePlanDaysCreate($id = null)
+    {
+        return $this->branchSettingPage($id, 'change_plan_days');
+    }
+
+    public function editPlanDaysCreate($id = null)
+    {
+        return $this->branchSettingPage($id, 'edit_plan_days');
+    }
+
+    public function restoreDaysCreate($id = null)
+    {
+        return $this->branchSettingPage($id, 'restore_days');
+    }
+
+    public function lockerSeriesCreate($id = null)
+    {
+        return $this->branchSettingPage($id, 'locker_series');
+    }
+
+    public function fixedBillingCreate($id = null)
+    {
+        return $this->branchSettingPage($id, 'fixed_billing_date');
+    }
+
     public function lockerAmountCreate($id = null)
     {
-        return $this->branchSettingPage($id, 'locker_amount');
+        // the locker fee is edited on the Lockers page now (together with on/off and the series)
+        return redirect()->route('lockerSeries.create', $id);
     }
 
     public function tokenAmountCreate($id = null)
@@ -1046,10 +1146,16 @@ class MasterController extends Controller
             ]);
         }
         // Branch settings pages: each posts one of these fields (sometimes = only when it is sent)
-        $settingNames = ['extend_days' => 'grace days', 'locker_amount' => 'locker fee', 'token_money' => 'token money', 'hour' => 'operating hours', 'seats' => 'total seats'];
+        $settingNames = ['extend_days' => 'grace days', 'renew_window_days' => 'renewal window', 'change_plan_days' => 'change plan days', 'edit_plan_days' => 'edit plan days', 'restore_days' => 'restore days', 'fixed_billing_date' => 'fixed billing date', 'locker_amount' => 'locker fee', 'token_money' => 'token money', 'hour' => 'operating hours', 'seats' => 'total seats'];
         if($request->databasemodel == 'Branch'){
             $request->validate([
                 'extend_days' => 'sometimes|required|integer|min:0|max:30',
+                'renew_window_days' => 'sometimes|required|integer|min:0|max:' . Branch::RENEW_WINDOW_MAX,
+                'change_plan_days' => 'sometimes|required|integer|min:0|max:' . Branch::DAY_WINDOWS['change_plan_days'][1],
+                'edit_plan_days' => 'sometimes|required|integer|min:0|max:' . Branch::DAY_WINDOWS['edit_plan_days'][1],
+                'restore_days' => 'sometimes|required|integer|min:0|max:' . Branch::DAY_WINDOWS['restore_days'][1],
+                // empty = off (plans start on the booking day), same rule as Edit branch
+                'fixed_billing_date' => 'sometimes|nullable|integer|min:1|max:31',
                 'locker_amount' => 'sometimes|required|integer|min:0|max:99999',
                 'token_money' => 'sometimes|required|integer|min:0|max:99999',
             ], [], $settingNames);

@@ -251,3 +251,7 @@ body.lp .lsm-title { margin: 6px 0 0; font-size: clamp(28px, 3.2vw, 36px); lette
 /* advance on the avatar (paid over the bills; docs/LEARNER_ADVANCE.md) — same spot as a due amount, green */
 .lsm .lsm-av-due.lsm-av-adv { background: oklch(0.55 0.13 165); box-shadow: 0 4px 10px -4px oklch(0.5 0.13 165 / .6); }
 .lsm .lsm-av-wrap:has(.lsm-av-adv) { margin-bottom: 6px; }
+
+/* locker icon on the avatar (learners.locker_no, docs/LOCKERS.md); the number is in the tooltip */
+.lsm .lsm-av-lk { position: absolute; top: -4px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--lp-card); background: #2563eb; color: #fff; box-shadow: 0 4px 10px -4px rgba(37, 99, 235, .7); }
+.lsm .lsm-av-lk .lb-i { width: 10px; height: 10px; stroke-width: 2.6; }

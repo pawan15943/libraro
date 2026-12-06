@@ -2,191 +2,159 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Library Receipt</title>
-    <style>
-        @page { size: A4; margin: 14mm 12mm; }
-        body { font-family: DejaVu Sans, sans-serif; color: #334e72; font-size: 11px; margin: 0; }
-        .wrap { width: 100%; }
-        .section { border: 1px solid #d7dfec; border-radius: 10px; margin-bottom: 14px; padding: 14px 16px; page-break-inside: avoid; }
-        .title { font-size: 10px; letter-spacing: 1.8px; color: #be123c; font-weight: 700; margin-bottom: 10px; }
-        .muted { color: #5b6b86; }
-        .header-table, .info-table, .pay-history, .sum-table { width: 100%; border-collapse: collapse; }
-        .header-wrap { border-bottom: 1px solid #d7dfec; margin-bottom: 14px; padding-bottom: 10px; }
-        .header-table td { vertical-align: top; }
-        .logo-circle {
-            width: 50px; height: 50px;
-            min-width: 50px; min-height: 50px; max-width: 50px; max-height: 50px;
-            border-radius: 25px;
-            border: 1px solid #fecdd3; background: #ffe4e6; color: #9f1239;
-            text-align: center; line-height: 48px; font-size: 26px; font-weight: 700;
-            display: inline-block;
-            overflow: hidden;
-        }
-        .lib-name { font-size: 19px; line-height: 1.1; font-weight: 700; color: #0f2747; }
-        .invoice-no { color: #be123c; font-weight: 700; font-size: 12px; }
-        .right { text-align: right; }
-        .due-box {
-            border: 1px solid #fecdd3; background: #fff1f2; border-radius: 10px;
-            padding: 8px 10px; margin: 8px 0 10px 0; page-break-inside: avoid;
-        }
-        .due-main { color: #9f1239; font-weight: 700; font-size: 10px; }
-        .due-sub { color: #be123c; font-size: 9px; }
-        .due-date { color: #be123c; font-weight: 700; font-size: 12px; }
-        .info-table tr td { border-bottom: 1px solid #e2e8f0; padding: 7px 0; font-size: 11px; color: #334e72; }
-        .info-table tr:last-child td { border-bottom: none; }
-        .pay-history th {
-            text-align: left; font-size: 11px; letter-spacing: .8px; color: #475569;
-            border-bottom: 1px solid #d7dfec; padding: 0 0 10px 0;
-        }
-        .pay-history td { border-bottom: 1px solid #e2e8f0; padding: 7px 0; font-size: 11px; }
-        .pay-history tr:last-child td { border-bottom: none; }
-        .pill {
-            border: 1px solid #fde68a; background: #fffbeb; color: #92400e;
-            border-radius: 999px; padding: 2px 8px; font-size: 10px;
-        }
-        .green { color: #16a34a; font-weight: 700; }
-        .red { color: #e11d48; font-weight: 700; }
-        .sum-table td { border-bottom: 1px solid #e2e8f0; padding: 7px 0; font-size: 11px; }
-        .sum-table tr:last-child td { border-bottom: none; }
-        .sum-table .label { color: #334e72; }
-        .sum-table .val { text-align: right; color: #0f2747; }
-        .sum-table .val.green { color: #16a34a !important; font-weight: 700; }
-        .sum-table .val.red { color: #be123c !important; font-weight: 700; }
-        .sum-table .bold td { font-weight: 700; font-size: 12px; color: #0f2747; }
-        .terms { margin-top: 8px; }
-        .terms li { margin-left: 13px; color: #475569; line-height: 1.4; font-size: 10px; }
-        .footer {
-            margin-top: 6px; padding-top: 6px; border-top: 1px solid #e2e8f0;
-            color: #94a3b8; font-size: 9px;
-        }
-        .no-break { page-break-inside: avoid; }
-    </style>
+    <title>Payment Receipt {{ $invoice_ref_no }}</title>
+    @include('receipts.partials.brand', ['part' => 'style'])
 </head>
 <body>
+{{--
+    Learner fee receipt (ReceiptService::pdf, learnerReceiptPayloadByTransactionId). Branded with the library;
+    the same data as before, laid out as an invoice. Receipts stay in English.
+--}}
 @php
-    $invDate = \Carbon\Carbon::parse($invoice_date)->format('d/m/Y');
-    $genDate = now()->format('d/m/Y, h:i A');
-    $dueDate = \Carbon\Carbon::parse($plan_end_date)->format('d M Y');
-    $logoPath = !empty($branch_logo) ? public_path($branch_logo) : '';
-    $hasLogo = !empty($logoPath) && file_exists($logoPath);
-    $logoBase64 = $hasLogo ? base64_encode(file_get_contents($logoPath)) : '';
+    $money = fn ($v) => '₹' . rtrim(rtrim(number_format((float) $v, 2, '.', ','), '0'), '.');
+    $date = function ($v, $fmt = 'd M Y') { try { return $v ? \Carbon\Carbon::parse($v)->format($fmt) : '—'; } catch (\Throwable $e) { return (string) $v; } };
+    $pending = (float) ($pending_amount ?? 0);
+    $isPaid = $pending <= 0.009;
+    $currentTxnId = (int) ($current_transaction_id ?? 0);
+    // the mode of this payment: the last history row of this bill
+    $thisRows = collect($activities ?? [])->filter(fn ($a) => (int) ($a['learner_transaction_id'] ?? 0) === 0 || (int) ($a['learner_transaction_id'] ?? 0) === $currentTxnId);
+    $paidMode = optional($thisRows->last())['payment_mode'] ?? '';
+    $planLabel = trim(($plan_name ?? '') . (!empty($plan_type) ? ' · ' . $plan_type : ''), ' ·');
 @endphp
 
-<div class="wrap">
-    <div class="header-wrap">
-    <table class="header-table">
+@include('receipts.partials.brand', [
+    'part' => 'band',
+    'brandName' => $library_name,
+    'brandLines' => [!empty($library_no) ? 'Library ID: ' . $library_no : null, $library_address ?? null],
+    'brandLogo' => $branch_logo ?? '',
+    'docTitle' => 'PAYMENT RECEIPT',
+    'docNo' => $invoice_ref_no,
+    'docDate' => $date($invoice_date, 'd/m/Y'),
+])
+
+<div class="rc-page">
+    {{-- summary --}}
+    <table class="rc-kpis">
         <tr>
-            <td style="width:56px;">
-                @if($hasLogo)
-                    <div class="logo-circle">
-                        <img src="data:image/png;base64,{{ $logoBase64 }}" style="width:50px;height:50px;display:block;">
-                    </div>
-                @else
-                    <div class="logo-circle">{{ strtoupper(substr($library_name ?? 'L', 0, 1)) }}</div>
-                @endif
+            <td><div class="rc-kpi"><div class="rc-kpi-l">Receipt No.</div><div class="rc-kpi-v">{{ $invoice_ref_no }}</div></div></td>
+            <td><div class="rc-kpi"><div class="rc-kpi-l">Receipt Date</div><div class="rc-kpi-v">{{ $date($invoice_date) }}</div></div></td>
+            <td><div class="rc-kpi is-main"><div class="rc-kpi-l">Amount Paid</div><div class="rc-kpi-v">{{ $money($current_paid ?? 0) }}</div></div></td>
+            <td><div class="rc-kpi"><div class="rc-kpi-l">Status</div>
+                @if($isPaid)<span class="rc-stamp is-paid">PAID</span>@else<span class="rc-stamp is-due">BALANCE DUE</span>@endif
+            </div></td>
+        </tr>
+    </table>
+
+    <div class="rc-gap"></div>
+
+    {{-- learner + subscription --}}
+    <table class="rc-cols rc-avoid">
+        <tr>
+            <td class="rc-col">
+                <div class="rc-card">
+                    <div class="rc-h">Billed to</div>
+                    <div class="rc-big">{{ $learner_name }}</div>
+                    <table class="rc-kv">
+                        <tr><td class="k">Learner ID</td><td class="v">{{ $learner_no }}</td></tr>
+                        <tr><td class="k">Seat No.</td><td class="v">{{ $seat_no }}</td></tr>
+                        <tr><td class="k">Locker</td><td class="v">{{ ($locker_charge ?? 0) > 0 ? 'Yes' . (!empty($locker_no) ? ' · #' . lockerLabel($locker_no) : '') : 'No' }}</td></tr>
+                    </table>
+                </div>
             </td>
-            <td style="padding-left:12px;">
-                <div class="lib-name">{{ $library_name }}</div>
-                <div class="muted">ID: {{ $library_no }}</div>
-                <div class="muted">{{ $library_address }}</div>
-            </td>
-            <td class="right" style="width:38%;">
-                <div class="invoice-no">INV #{{ $invoice_ref_no }}</div>
-                <div class="muted">Invoice Date: {{ $invDate }}</div>
-                <div class="muted">Generated: {{ $genDate }}</div>
+            <td class="rc-col">
+                <div class="rc-card">
+                    <div class="rc-h">Subscription</div>
+                    <div class="rc-big">{{ $planLabel ?: '—' }}</div>
+                    <table class="rc-kv">
+                        <tr><td class="k">Starts</td><td class="v">{{ $date($plan_start_date) }}</td></tr>
+                        <tr><td class="k">Valid till</td><td class="v">{{ $date($plan_end_date) }}</td></tr>
+                        <tr><td class="k">Generated</td><td class="v">{{ now()->format('d/m/Y, h:i A') }}</td></tr>
+                    </table>
+                </div>
             </td>
         </tr>
     </table>
-    </div>
 
+    <div class="rc-gap"></div>
 
-    <div class="section no-break">
-        <div class="title">LEARNER & SUBSCRIPTION</div>
-        <table class="info-table">
-            <tr><td class="muted">Learner ID</td><td class="right">{{ $learner_no }}</td></tr>
-            <tr><td class="muted">Learner Name</td><td class="right">{{ $learner_name }}</td></tr>
-            <tr><td class="muted">Seat No.</td><td class="right">{{ $seat_no }}</td></tr>
-            <tr><td class="muted">Plan</td><td class="right">{{ $plan_name }} · {{ $plan_type }}</td></tr>
-            <tr><td class="muted">Plan Duration</td><td class="right">{{ $plan_start_date }} → {{ $plan_end_date }}</td></tr>
-            <tr><td class="muted">Locker Assigned</td><td class="right">{{ ($locker_charge ?? 0) > 0 ? 'Yes · #'. $locker_no : 'No' }}</td></tr>
+    {{-- the bill --}}
+    <div class="rc-items rc-avoid">
+        <table>
+            <thead><tr><th>Description</th><th class="r" style="width:30%;">Amount</th></tr></thead>
+            <tbody>
+                <tr><td>Plan price<small>{{ $planLabel }}</small></td><td class="r">{{ $money($plan_price) }}</td></tr>
+                <tr><td>Locker charges</td><td class="r">{{ $money($locker_charge) }}</td></tr>
+                <tr><td>Discount</td><td class="r">@if((float) $discount_amount > 0)<span class="rc-neg">− {{ $money($discount_amount) }}</span>@else{{ $money(0) }}@endif</td></tr>
+                <tr><td>Carry forward / extra<small>as of {{ now()->format('d/m/Y') }}</small></td><td class="r">{{ $money($carry_forward) }}</td></tr>
+                <tr class="is-total"><td>Final subscription price</td><td class="r">{{ $money($final_amount) }}</td></tr>
+                <tr class="is-sub is-paid"><td>Paid earlier</td><td class="r">{{ $money($paid_earlier ?? 0) }}</td></tr>
+                <tr class="is-paid"><td>Paid now<small>{{ $date($invoice_date) }}{{ $paidMode ? ' · ' . $paidMode : '' }}</small></td><td class="r">{{ $money($current_paid ?? 0) }}</td></tr>
+                <tr class="is-bal {{ $isPaid ? 'is-clear' : 'is-due' }}"><td>Balance due</td><td class="r">{{ $money($pending) }}</td></tr>
+            </tbody>
         </table>
     </div>
 
     @if(!empty($activities) && count($activities) > 1)
-    <div class="section no-break">
-        <div class="title">PAYMENT HISTORY</div>
-        <table class="pay-history">
-            <thead>
-                <tr>
-                    <th>TRXN</th>
-                    <th>DATE & TIME</th>
-                    <th>AMOUNT</th>
-                    <th>MODE</th>
-                    <th >DUE AFTER</th>
-                </tr>
-            </thead>
-            <tbody>
-            @php
-                $currentTxnId = (int) ($current_transaction_id ?? 0);
-                $carryBase = max(0, (float) ($carry_forward ?? 0));
-                $planBase = max(0, (float) ($final_amount ?? 0));
-                $carryPaid = 0;
-                $planPaid = 0;
-            @endphp
-            @foreach($activities as $i => $a)
+        <div class="rc-gap"></div>
+        <div class="rc-card rc-avoid">
+            <div class="rc-h">Payment history</div>
+            <table class="rc-hist">
+                <thead><tr><th>Type</th><th>Date &amp; time</th><th class="r">Amount</th><th>Mode</th><th class="r">Due after</th></tr></thead>
+                <tbody>
                 @php
-                    $rowAmount = (float) ($a['amount'] ?? 0);
-                    $rowTxnId = (int) ($a['learner_transaction_id'] ?? 0);
-                    if ($rowTxnId !== 0 && $rowTxnId !== $currentTxnId) {
-                        $carryPaid += $rowAmount;
-                        $dueAfter = max(0, $carryBase - $carryPaid);
-                    } else {
-                        $planPaid += $rowAmount;
-                        $dueAfter = max(0, $planBase - $planPaid);
-                    }
+                    $carryBase = max(0, (float) ($carry_forward ?? 0));
+                    $planBase = max(0, (float) ($final_amount ?? 0));
+                    $carryPaid = 0;
+                    $planPaid = 0;
                 @endphp
-                <tr>
-                    <td><em>{{ $a['payment_type'] ?: 'Cash' }}</em></td>
-                    <td>{{ $a['date'] }}</td>
-                    <td class="green">₹{{ $a['amount'] }}</td>
-                    <td><span class="pill">{{ $a['payment_mode'] ?: 'Cash' }}</span></td>
-                    <td class=" red">&#8377;{{ rtrim(rtrim(number_format($dueAfter, 2, '.', ''), '0'), '.') }}</td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-    </div>
+                @foreach($activities as $i => $a)
+                    @php
+                        $rowAmount = (float) ($a['amount'] ?? 0);
+                        $rowTxnId = (int) ($a['learner_transaction_id'] ?? 0);
+                        if ($rowTxnId !== 0 && $rowTxnId !== $currentTxnId) {
+                            $carryPaid += $rowAmount;
+                            $dueAfter = max(0, $carryBase - $carryPaid);
+                        } else {
+                            $planPaid += $rowAmount;
+                            $dueAfter = max(0, $planBase - $planPaid);
+                        }
+                    @endphp
+                    <tr class="{{ $i % 2 ? 'z' : '' }}">
+                        <td>{{ $a['payment_type'] ?: 'Cash' }}</td>
+                        <td>{{ $a['date'] }}</td>
+                        <td class="r green">{{ $money($rowAmount) }}</td>
+                        <td><span class="rc-pill">{{ $a['payment_mode'] ?: 'Cash' }}</span></td>
+                        <td class="r {{ $dueAfter > 0 ? 'red' : '' }}">{{ $money($dueAfter) }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
     @endif
 
-    <div class="section no-break">
-        <div class="title">PAYMENT SUMMARY</div>
-   
-        <table class="sum-table">
-            <tr><td class="label">Plan Price ({{ $plan_name }} · {{ $plan_type }})</td><td class="val">₹{{ $plan_price }}</td></tr>
-            <tr><td class="label">Locker Charges</td><td class="val">₹{{ $locker_charge }}</td></tr>
-            <tr><td class="label">Discount (in Amt.)</td><td class="val">₹{{ $discount_amount }}</td></tr>
-            <tr><td class="label">Carryforward / Extra (as of {{ now()->format('d/m/Y') }})</td><td class="val">₹{{ $carry_forward }}</td></tr>
-            <tr class="bold"><td>Final Subscription Price</td><td class="val">₹{{ $final_amount }}</td></tr>
-            <tr><td class="label">Paid Earlier</td><td class="val green">&#8377;{{ rtrim(rtrim(number_format((float)($paid_earlier ?? 0), 2, '.', ''), '0'), '.') }}</td></tr>
-            <tr><td class="label">Paid Amount ({{ \Carbon\Carbon::parse($invoice_date)->format('d M Y') }} � Cash)</td><td class="val green">&#8377;{{ rtrim(rtrim(number_format((float)($current_paid ?? 0), 2, '.', ''), '0'), '.') }}</td></tr>
-            <tr class="bold"><td>Pending Amt</td><td class="val red">₹{{ $pending_amount }}</td></tr>
-        </table>
-    </div>
+    <div class="rc-gap"></div>
 
-    <div class="terms">
-        <ul>
-            <li>This is a computer-generated receipt; no signature is required.</li>
-            <li>No refunds will be issued once the subscription is activated. Please review your plan carefully before making a purchase.</li>
-        </ul>
-    </div>
+    <table class="rc-avoid">
+        <tr>
+            <td class="rc-notes" style="width:62%;">
+                <b style="color:#1e293b;">Notes</b>
+                <ul>
+                    <li>This is a computer-generated receipt; no signature is required.</li>
+                    <li>No refunds will be issued once the subscription is activated. Please review your plan carefully before making a purchase.</li>
+                </ul>
+            </td>
+            <td class="rc-thanks">Thank you!<small>{{ mb_strtoupper($library_name ?? '') }} · {{ $learner_no }}</small></td>
+        </tr>
+    </table>
+</div>
 
-    <div class="footer">
-        {{ $library_name }} · {{ $learner_no }} · Computer Generated · {{ now()->format('d/m/Y') }}<br>
-        Website: www.libraro.in · Mobile: +91-8114479678 · Address: 955, Vinoba Bhave Nagar, Kota
-    </div>
+<div class="rc-foot">
+    <table>
+        <tr>
+            <td>{{ mb_strtoupper($library_name ?? '') }} · {{ $learner_no }} · Computer generated · {{ now()->format('d/m/Y') }}</td>
+            <td style="text-align:right;">Powered by <b>Libraro</b> · www.libraro.in · +91-8114479678 · 955, Vinoba Bhave Nagar, Kota</td>
+        </tr>
+    </table>
 </div>
 </body>
 </html>
-
-
-

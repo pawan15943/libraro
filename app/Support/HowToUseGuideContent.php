@@ -207,13 +207,13 @@ class HowToUseGuideContent
                 ]],
             ['cat' => 'learner', 'title' => 'Re-New Seat', 'title_hi' => 'सीट रिन्यू करें', 'was' => '/re-?new seat/i',
                 'en' => [
-                    'Renew appears 5 days before the plan ends and stays through the extension (grace) days.',
+                    'Renew appears a few days before the plan ends (5 by default; change it in Branches → Renew opens) and stays through the extension (grace) days.',
                     'Open the learner → Renew, choose plan / shift, locker or discount if needed, and the payment.',
                     'Renewing early puts the new plan “in queue” — it starts the day after the current plan ends.',
                     'Renew is hidden while a plan is frozen; after the extension days use Reactivate.',
                 ],
                 'hi' => [
-                    'Renew प्लान खत्म होने से 5 दिन पहले आता है और extension (grace) दिनों तक रहता है।',
+                    'Renew प्लान खत्म होने से कुछ दिन पहले आता है (पहले से 5 दिन; Branches → Renew opens में बदलें) और extension (grace) दिनों तक रहता है।',
                     'छात्र खोलें → Renew, प्लान / शिफ्ट, ज़रूरत हो तो लॉकर या छूट, और भुगतान चुनें।',
                     'जल्दी रिन्यू करने पर नया प्लान “queue” में रहता है — मौजूदा प्लान खत्म होने के अगले दिन शुरू होता है।',
                     'प्लान फ्रीज़ हो तो Renew छुपा रहता है; extension दिनों के बाद Reactivate करें।',
@@ -239,24 +239,24 @@ class HowToUseGuideContent
             ['cat' => 'learner', 'title' => 'Change Plan & Plan Type (Shift)', 'title_hi' => 'प्लान व शिफ्ट बदलें (Change Plan)', 'was' => '/change plan/i',
                 'en' => [
                     'Open the learner → Change Plan to move to another plan or shift.',
-                    'Available only within 7 days of the plan start date and not while frozen.',
+                    'Available only in the first days of the plan (7 by default; change it in Branches → Change Plan) and not while frozen.',
                     'Any price difference is settled on the same page.',
                 ],
                 'hi' => [
                     'दूसरे प्लान या शिफ्ट में ले जाने के लिए छात्र खोलें → Change Plan।',
-                    'यह सिर्फ प्लान शुरू होने की तारीख से 7 दिन तक और फ्रीज़ न होने पर मिलता है।',
+                    'यह सिर्फ प्लान के शुरुआती दिनों में (डिफ़ॉल्ट 7; Branches → Change Plan में बदलें) और फ्रीज़ न होने पर मिलता है।',
                     'कीमत का अंतर उसी पेज पर बराबर किया जाता है।',
                 ]],
             ['cat' => 'learner', 'title' => 'Upgrade Plan & Plan Type (Shift)', 'title_hi' => 'प्लान अपग्रेड करें', 'was' => '/upgrade/i',
                 'en' => [
-                    'Upgrade opens 5 days before the plan ends (and in the extension days).',
+                    'Upgrade opens with Renew: a few days before the plan ends (5 by default, set in Branches → Renew opens) and in the extension days.',
                     'Open the learner → Upgrade and choose the bigger plan or longer shift.',
-                    'In the first 7 days of a plan use Change Plan instead.',
+                    'In the first days of a plan (the Change Plan window) use Change Plan instead.',
                 ],
                 'hi' => [
-                    'Upgrade प्लान खत्म होने से 5 दिन पहले (और extension दिनों में) खुलता है।',
+                    'Upgrade, Renew के साथ खुलता है: प्लान खत्म होने से कुछ दिन पहले (पहले से 5 दिन, Branches → Renew opens में सेट) और extension दिनों में।',
                     'छात्र खोलें → Upgrade और बड़ा प्लान या लंबी शिफ्ट चुनें।',
-                    'प्लान के पहले 7 दिनों में इसकी जगह Change Plan करें।',
+                    'प्लान के शुरुआती दिनों में (Change Plan विंडो) इसकी जगह Change Plan करें।',
                 ]],
             ['cat' => 'learner', 'title' => 'Edit Learner\'s Profile', 'title_hi' => 'सदस्य की जानकारी बदलें', 'was' => '/edit learner/i',
                 'en' => [
@@ -272,13 +272,13 @@ class HowToUseGuideContent
             ['cat' => 'learner', 'title' => 'Edit Plan & End Date', 'title_hi' => 'प्लान व खत्म की तारीख बदलें', 'was' => '/end date/i',
                 'en' => [
                     'Open the learner → Edit Plan to change the plan dates and price.',
-                    'Allowed only within 3 days of the plan start date.',
-                    'Changing the end date turns the booking into a custom plan. After 3 days, add days with Gift Days.',
+                    'Allowed only in the first days of the plan (3 by default; change it in Branches → Edit Plan).',
+                    'Changing the end date turns the booking into a custom plan. After that, add days with Gift Days.',
                 ],
                 'hi' => [
                     'प्लान की तारीखें और कीमत बदलने के लिए छात्र खोलें → Edit Plan।',
-                    'यह सिर्फ प्लान शुरू होने के 3 दिन तक होता है।',
-                    'खत्म की तारीख बदलने पर बुकिंग कस्टम प्लान बन जाती है। 3 दिन बाद दिन जोड़ने के लिए Gift Days दें।',
+                    'यह सिर्फ प्लान के शुरुआती दिनों में होता है (डिफ़ॉल्ट 3; Branches → Edit Plan में बदलें)।',
+                    'खत्म की तारीख बदलने पर बुकिंग कस्टम प्लान बन जाती है। उसके बाद दिन जोड़ने के लिए Gift Days दें।',
                 ]],
             ['cat' => 'learner', 'title' => 'Freeze / Unfreeze', 'title_hi' => 'प्लान फ्रीज़ / अनफ्रीज़ करें', 'was' => '/freeze/i',
                 'en' => [
@@ -316,12 +316,12 @@ class HowToUseGuideContent
             ['cat' => 'learner', 'title' => 'Delete Seat, Restore and Delete for good', 'title_hi' => 'सीट डिलीट, रिस्टोर और हमेशा के लिए हटाना', 'was' => '/delete seat/i',
                 'en' => [
                     'Open the learner → Delete (with or without refund) after settling the money; the learner moves to the Deleted tab.',
-                    'Deleted by mistake? Open Learner List → Deleted and click Restore. Restore is not allowed if the plan has already ended — use Reactivate.',
+                    'Deleted by mistake? Open Learner List → Deleted and click Restore. Restore is not allowed if the plan has already ended, or after the branch\'s restore limit (Branches → Restore; no limit by default) — use Reactivate.',
                     '“Delete for good” works only on deleted or closed learners; choose to delete payments and their revenue, or keep the revenue.',
                 ],
                 'hi' => [
                     'हिसाब बराबर करके छात्र खोलें → Delete (रिफंड के साथ या बिना); छात्र Deleted टैब में चला जाता है।',
-                    'गलती से डिलीट हुआ? Learner List → Deleted खोलें और Restore दबाएं। प्लान खत्म हो चुका हो तो Restore नहीं होगा — Reactivate करें।',
+                    'गलती से डिलीट हुआ? Learner List → Deleted खोलें और Restore दबाएं। प्लान खत्म हो चुका हो, या ब्रांच की Restore लिमिट (Branches → Restore; डिफ़ॉल्ट कोई लिमिट नहीं) निकल गई हो, तो Restore नहीं होगा — Reactivate करें।',
                     '“Delete for good” सिर्फ deleted या closed छात्रों पर होता है; भुगतान और उनकी कमाई दोनों हटाएं, या कमाई रखें।',
                 ]],
             ['cat' => 'learner', 'title' => 'Reactivate Existing Learner', 'title_hi' => 'पुराने सदस्य को दोबारा चालू करें (Reactivate)', 'was' => '/reactive/i',

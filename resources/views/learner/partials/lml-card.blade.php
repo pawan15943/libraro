@@ -22,12 +22,10 @@ $isRenewUpdateFlag = $rowContextData['is_renew_update'] ?? false;
 $canRenewFlag = $rowContextData['can_renew'] ?? true;
 $statusPrecomputed = $rowContextData['status_precomputed'] ?? null;
 
-$oneWeekLater = \Carbon\Carbon::parse($value->plan_start_date)->addWeek();
 
 $due_date = $rowContextData['due_date'] ?? ($transaction->due_date ?? null);
 
 $today = \Carbon\Carbon::now();
-$threeDaysAfterStart = \Carbon\Carbon::parse($value->plan_start_date)->addDays(3);
 $operationRow = $rowContextData['operation'] ?? null;
 $operation = optional($operationRow)->operation;
 $operationDate = optional($operationRow)->created_at;
@@ -216,13 +214,16 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                     <span class="lml-chip"><i class="lml-chip-dot" style="background: {{ $lmlPalette[((int) $lmlSlot->plan_type_id) % 8] }}"></i>{{ optional($lmlSlot->planType)->name }}@if((string) $lmlSlot->seat_no !== (string) $value->seat_no) · {{ __('Seat :no', ['no' => $lmlSeatLabel($lmlSlot->seat_no)]) }}@endif</span>
                     @endforeach
                     @if(!empty($value->plan_name))<span class="lml-chip"><x-lb-icon name="calendar-range" />{{ $value->plan_name }}</span>@endif
-                    @if($transaction && $transaction->locker_amount)<span class="lml-chip"><x-lb-icon name="lock" />{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</span>@endif
+                    {{-- locker no. (branch locker series label) and its fee on this bill --}}
+                    @if(lockerEnabled($value->branch_id ?? null) && (!empty($value->locker_no) || ($transaction && (float) $transaction->locker_amount > 0)))
+                        <span class="lml-chip lml-chip--lk"><x-lb-icon name="lock" />{{ !empty($value->locker_no) ? __('Locker :locker', ['locker' => lockerLabel($value->locker_no, $value->branch_id ?? null)]) : __('Locker') }}@if($transaction && (float) $transaction->locker_amount > 0) · ₹{{ number_format((float) $transaction->locker_amount) }}@endif</span>
+                    @endif
                 </div>
                 <div class="lml-dur"><x-lb-icon name="calendar" /><span>{{ $lmlDuration }}</span></div>
 
                 {{-- labelled fields: columns in list view, one row each in card view --}}
                 <span class="lml-col lml-col-shift"><small class="lml-lbl">{{ __('Shift') }}</small><span class="lml-val"@if($lmlShiftNames->count() > 1) title="{{ $lmlShiftNames->implode(' + ') }}"@endif>{{ $lmlShiftNames->first() ?: '—' }}@if($lmlShiftNames->count() > 1) <em class="lml-more">+{{ $lmlShiftNames->count() - 1 }}</em>@endif</span></span>
-                <span class="lml-col lml-col-plan"><small class="lml-lbl">{{ __('Plan') }}</small><span class="lml-val">{{ $value->plan_name ?: '—' }}@if($transaction && $transaction->locker_amount)<small>{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</small>@endif</span></span>
+                <span class="lml-col lml-col-plan"><small class="lml-lbl">{{ __('Plan') }}</small><span class="lml-val">{{ $value->plan_name ?: '—' }}@if($transaction && $transaction->locker_amount && lockerEnabled($value->branch_id ?? null))<small>{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</small>@endif</span></span>
                 <span class="lml-col lml-col-till"><small class="lml-lbl">{{ __('Duration') }}</small><span class="lml-val">{{ $lmlDuration }}</span></span>
                 <span class="lml-col lml-col-fee"><small class="lml-lbl">{{ __('Payment') }}</small><span class="lml-val">{{ $transaction ? $lmlMoney($lmlPaid) : '—' }}@if($hasPendingBalance)<em class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}"> · {{ __(':amount due', ['amount' => $lmlMoney($totalPendingAmt)]) }}</em>@if(!empty($formattedDueDate))<small class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}">{{ $lmlOverdue ? __('Overdue since') : __('Due on') }} {{ $formattedDueDate }}</small>@endif @elseif($transaction && $lmlAdvance > 0)<em class="is-clear"> · {{ __(':amount advance', ['amount' => $lmlMoney($lmlAdvance)]) }}</em>@elseif($transaction)<em class="is-clear"> · {{ __('All paid') }}</em>@endif</span></span>
 
@@ -254,20 +255,24 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
             </div>
 
             <div class="lml-card-act">
-                {{-- one main button: Collect when a fee is due; Renew from 5 days before the plan ends until its grace (extension) period is over; otherwise View --}}
+                {{-- one main button: Collect when a fee is due; Renew from the branch's renewal window (renewWindowDays()) before the plan ends until its grace (extension) period is over; otherwise View --}}
                 @php
                     $lmlCanRenewBtn = $canRenewFlag && (int) $value->frozen_status !== 1
-                        && (int) ($planStatus['diff_in_days'] ?? 999) <= 5 && (int) ($planStatus['diff_extend_day'] ?? -1) >= 0
+                        && (int) ($planStatus['diff_in_days'] ?? 999) <= renewWindowDays($value->branch_id ?? null) && (int) ($planStatus['diff_extend_day'] ?? -1) >= 0
                         && auth()->user() && auth()->user()->can('has-permission', 'Renew Seat');
                 @endphp
                 @php
                     // past bookings (members list history filters): a deleted member is restored, an expired or closed one reactivated
                     $lmlDeleted = !empty($value->deleted_at);
+                    // restore only inside the branch's restore window (Branches → "Restore", 0 = no limit)
+                    $lmlCanRestore = $lmlDeleted && restoreWindowOpen($value->deleted_at, $value->branch_id ?? null);
                     $lmlCanReactivate = (int) $value->status === 0 && (int) $value->frozen_status !== 1
                         && auth()->user() && auth()->user()->can('has-permission', 'Reactive Seat');
                 @endphp
-                @if($lmlDeleted)
+                @if($lmlCanRestore)
                 <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="lp-btn lp-btn--ok restore-customer"><x-lb-icon name="rotate-ccw" /><span>{{ __('Restore') }}</span></a>
+                @elseif($lmlDeleted)
+                <a href="{{ route('learners.show', $value->id) }}" class="lp-btn lp-btn--ghost lml-viewbtn" data-lsd-open="{{ $value->id }}" data-lsd-variant="member"><x-lb-icon name="eye" /><span>{{ __('View details') }}</span></a>
                 @elseif($hasPendingBalance)
                 <a href="javascript:void(0)" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" class="lp-btn settlement-learner lml-collect"><x-lb-icon name="indian-rupee" /><span><em>{{ __('Collect') }} </em>{{ $lmlMoney($totalPendingAmt) }}</span></a>
                 @elseif($lmlCanRenewBtn)
@@ -299,7 +304,7 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                 @else
                     @include('learner.partials.learner-actions', ['isMobile' => true])
                 @endif
-                @if($lmlDeleted)
+                @if($lmlCanRestore)
                 <div class="mobile-action-item">
                     <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="action-btn restore-customer" title="{{ __('Restore learner') }}"><x-lb-icon name="rotate-ccw" /></a>
                     <span class="mobile-action-label">{{ __('Restore') }}</span>

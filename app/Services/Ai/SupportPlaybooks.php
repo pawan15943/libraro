@@ -7,7 +7,7 @@ namespace App\Services\Ai;
  * which data check finds the cause, and the fix in English and Hindi.
  *
  * Rules follow the panel's behaviour (see the `guidelines` table and the learner action code):
- * Edit profile 3 days after booking · Change plan first 7 days · Renew / Upgrade / reminders from
+ * Edit plan / Change plan in the branch windows from the plan start (default 3 / 7 days) · Renew / Upgrade / reminders from
  * 5 days before expiry through the extension days (default 5) · Freeze & Gift days only on an
  * active plan · Reactivate only for expired / deleted / closed · Restore in the Deleted list.
  *
@@ -82,7 +82,7 @@ class SupportPlaybooks
                 'keys' => ['renew button', 'renew option', 'renew not showing', 'renew not visible', 'cannot renew', 'can t renew', 'unable to renew', 'renew nahi', 'renew nahi ho raha', 'renew ka button', 'renew ka option', 'renew nahi dikh', 'रिन्यू का बटन', 'रिन्यू नहीं', 'रिन्यू नहीं दिख', 'रिन्यू का ऑप्शन'],
                 'title' => ['Renew button is not showing', 'रिन्यू का बटन नहीं दिख रहा'],
                 'steps' => [
-                    ['Renew appears 5 days before the plan ends and stays through the extension days after it (the number of extension days is your branch setting).', 'Renew प्लान खत्म होने से 5 दिन पहले आता है और उसके बाद के extension दिनों तक रहता है (extension के दिन आपकी ब्रांच सेटिंग से तय होते हैं)।'],
+                    ['Renew appears a few days before the plan ends (5 by default; set it in Branches → Renew opens) and stays through the extension days after it (also a branch setting).', 'Renew प्लान खत्म होने से कुछ दिन पहले आता है (पहले से 5 दिन; Branches → Renew opens में सेट करें) और उसके बाद के extension दिनों तक रहता है (यह भी ब्रांच सेटिंग है)।'],
                     ['Renew is hidden while the plan is frozen — Unfreeze first.', 'प्लान फ्रीज़ हो तो Renew छुपा रहता है — पहले Unfreeze करें।'],
                     ['If the learner already renewed early, the new plan waits as “Plan in Queue” — no second renew is needed.', 'अगर छात्र पहले ही रिन्यू कर चुका है, तो नया प्लान “Plan in Queue” में रहता है — दोबारा रिन्यू की ज़रूरत नहीं।'],
                     ['After the extension days are over, use Reactivate instead of Renew.', 'Extension के दिन खत्म होने के बाद Renew की जगह Reactivate करें।'],
@@ -114,7 +114,7 @@ class SupportPlaybooks
                 'title' => ['Upgrade plan option is not showing', 'Upgrade प्लान का ऑप्शन नहीं दिख रहा'],
                 'steps' => [
                     ['Upgrade appears 5 days before the plan ends and stays through the extension days.', 'Upgrade प्लान खत्म होने से 5 दिन पहले आता है और extension दिनों तक रहता है।'],
-                    ['Within the first 7 days after booking, use Change Plan instead.', 'बुकिंग के पहले 7 दिन में इसकी जगह Change Plan का उपयोग करें।'],
+                    ['In the Change Plan window (first 7 days by default, Branches → Change Plan), use Change Plan instead.', 'Change Plan विंडो में (डिफ़ॉल्ट पहले 7 दिन, Branches → Change Plan) इसकी जगह Change Plan का उपयोग करें।'],
                 ],
                 'more' => [['Check the plan you want to move to has a price for that shift (Plan Price master).', 'देखें कि जिस प्लान में ले जाना है उसकी उस शिफ्ट की कीमत सेट है (Plan Price मास्टर)।']],
                 'links' => [['learners.upgrade', 'Open upgrade page', 'अपग्रेड पेज खोलें', 'learner']],
@@ -125,8 +125,8 @@ class SupportPlaybooks
                 'keys' => ['change plan', 'change plan not showing', 'change shift', 'shift change nahi', 'plan change nahi', 'plan badal nahi', 'shift badal nahi', 'प्लान बदल नहीं', 'शिफ्ट बदल नहीं', 'चेंज प्लान'],
                 'title' => ['Change plan / shift option is not showing', 'प्लान / शिफ्ट बदलने का ऑप्शन नहीं दिख रहा'],
                 'steps' => [
-                    ['Change Plan shows only for 7 days from the plan start date, and not while the plan is frozen.', 'Change Plan सिर्फ प्लान शुरू होने की तारीख से 7 दिन तक दिखता है, और फ्रीज़ के दौरान नहीं।'],
-                    ['After 7 days, wait for the renewal window and use Upgrade or Renew with the new plan / shift.', '7 दिन के बाद रिन्यूअल समय का इंतज़ार करें और नए प्लान / शिफ्ट के साथ Upgrade या Renew करें।'],
+                    ['Change Plan shows only for the branch\'s Change Plan days from the plan start date (7 by default, Branches → Change Plan), and not while the plan is frozen.', 'Change Plan सिर्फ प्लान शुरू होने की तारीख से ब्रांच के Change Plan दिनों तक दिखता है (डिफ़ॉल्ट 7, Branches → Change Plan), और फ्रीज़ के दौरान नहीं।'],
+                    ['After that, wait for the renewal window and use Upgrade or Renew with the new plan / shift.', 'उसके बाद रिन्यूअल समय का इंतज़ार करें और नए प्लान / शिफ्ट के साथ Upgrade या Renew करें।'],
                 ],
                 'more' => [['To move the learner to another seat now, use Swap Seat — it works any time during an active plan.', 'छात्र को अभी दूसरी सीट पर ले जाने के लिए Swap Seat करें — यह चालू प्लान में कभी भी होता है।']],
                 'related' => ['upgrade_missing', 'swap_seat'],
@@ -136,9 +136,9 @@ class SupportPlaybooks
                 'keys' => ['wrong end date', 'end date wrong', 'expiry date wrong', 'change end date', 'plan end date galat', 'expiry galat', 'end date badalni', 'तारीख गलत', 'एंड डेट गलत', 'समाप्ति तिथि गलत'],
                 'title' => ['Plan end date is wrong', 'प्लान खत्म होने की तारीख गलत है'],
                 'steps' => [
-                    ['The end date is worked out from the start date and the plan length — fix the start date in Edit plan (allowed within 3 days of the start).', 'खत्म की तारीख शुरू की तारीख और प्लान की अवधि से बनती है — Edit plan में शुरू की तारीख ठीक करें (शुरू होने के 3 दिन तक)।'],
+                    ['The end date is worked out from the start date and the plan length — fix the start date in Edit plan (allowed in the Edit Plan window, 3 days from the start by default).', 'खत्म की तारीख शुरू की तारीख और प्लान की अवधि से बनती है — Edit plan में शुरू की तारीख ठीक करें (Edit Plan विंडो में, डिफ़ॉल्ट शुरू होने के 3 दिन तक)।'],
                     ['If days were added by Gift Days or Unfreeze, the end date moves forward on purpose.', 'अगर Gift Days या Unfreeze से दिन जुड़े हैं, तो तारीख जानबूझकर आगे खिसकती है।'],
-                    ['After 3 days, add missing days with Gift Days.', '3 दिन के बाद, छूटे दिन Gift Days से जोड़ें।'],
+                    ['After that, add missing days with Gift Days.', 'उसके बाद, छूटे दिन Gift Days से जोड़ें।'],
                 ],
                 'more' => [['Check the plan length (month days) in Plan master — a wrong plan length gives a wrong end date for every new booking.', 'Plan मास्टर में प्लान की अवधि (महीने के दिन) देखें — गलत अवधि से हर नई बुकिंग की तारीख गलत आती है।']],
                 'related' => ['freeze_not_working', 'gift_days_not_working'],
@@ -174,9 +174,9 @@ class SupportPlaybooks
                 'steps' => [
                     ['Open the learner → actions → “Edit Seat Booking Details” to change name, mobile and other details.', 'छात्र खोलें → actions → “Edit Seat Booking Details” से नाम, मोबाइल और बाकी जानकारी बदलें।'],
                     ['It is hidden while the plan is frozen, or when “Hide Edit Seat Plan Option” is on for the branch.', 'प्लान फ्रीज़ हो, या ब्रांच में “Hide Edit Seat Plan Option” चालू हो, तो यह छुपा रहता है।'],
-                    ['The plan start date can be changed only within 3 days of the start.', 'प्लान की शुरू की तारीख सिर्फ शुरू होने के 3 दिन तक बदली जा सकती है।'],
+                    ['The plan start date can be changed only in the Edit Plan window (3 days from the start by default, Branches → Edit Plan).', 'प्लान की शुरू की तारीख सिर्फ Edit Plan विंडो में बदली जा सकती है (डिफ़ॉल्ट शुरू होने के 3 दिन, Branches → Edit Plan)।'],
                 ],
-                'more' => [['Plan or shift changes are not done from Edit Profile — use Change Plan (first 7 days) or Upgrade / Renew.', 'प्लान या शिफ्ट Edit Profile से नहीं बदलते — Change Plan (पहले 7 दिन) या Upgrade / Renew करें।']],
+                'more' => [['Plan or shift changes are not done from Edit Profile — use Change Plan (in its window, 7 days by default) or Upgrade / Renew.', 'प्लान या शिफ्ट Edit Profile से नहीं बदलते — Change Plan (उसकी विंडो में, डिफ़ॉल्ट 7 दिन) या Upgrade / Renew करें।']],
                 'related' => ['change_plan_missing'],
             ],
             'deleted_by_mistake' => [
@@ -186,7 +186,7 @@ class SupportPlaybooks
                 'steps' => [
                     ['Open the learner list and switch the filter to Deleted learners.', 'Learner list खोलें और फ़िल्टर में Deleted learners चुनें।'],
                     ['Find the learner and click Restore — they come back with their history.', 'छात्र ढूंढें और Restore पर क्लिक करें — वे अपनी पूरी हिस्ट्री के साथ वापस आ जाएंगे।'],
-                    ['If the plan has already ended, Restore is not allowed — use Reactivate to start a new plan instead.', 'अगर प्लान पहले ही खत्म हो गया है, तो Restore नहीं होगा — इसकी जगह Reactivate से नया प्लान शुरू करें।'],
+                    ['If the plan has already ended, or the branch\'s restore limit is over (Branches → Restore; no limit by default), Restore is not allowed — use Reactivate to start a new plan instead.', 'अगर प्लान पहले ही खत्म हो गया है, या ब्रांच की Restore लिमिट निकल गई है (Branches → Restore; डिफ़ॉल्ट कोई लिमिट नहीं), तो Restore नहीं होगा — इसकी जगह Reactivate से नया प्लान शुरू करें।'],
                 ],
                 'more' => [['Permanent Delete cannot be undone — if the learner was permanently deleted, add them again as a new learner.', 'Permanent Delete वापस नहीं होता — अगर छात्र हमेशा के लिए डिलीट हुआ है, तो उसे नए छात्र की तरह फिर से जोड़ें।']],
                 'links' => [['seats', 'Open learner list', 'छात्र सूची खोलें']],

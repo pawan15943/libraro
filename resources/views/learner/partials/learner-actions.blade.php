@@ -4,8 +4,10 @@
     $learner_id = $learner_id ?? ($value->id ?? null);
     $learner_detail_id = $learner_detail_id ?? ($value->learner_detail_id ?? null);
     $today = $today ?? \Carbon\Carbon::now();
-    $oneWeekLater = $oneWeekLater ?? (!empty($value->plan_start_date) ? \Carbon\Carbon::parse($value->plan_start_date)->addWeek() : \Carbon\Carbon::now()->addWeek());
-    $threeDaysAfterStart = $threeDaysAfterStart ?? (!empty($value->plan_start_date) ? \Carbon\Carbon::parse($value->plan_start_date)->addDays(3) : \Carbon\Carbon::now()->addDays(3));
+    // Change Plan / Edit Plan windows of the learner's branch, counted from the plan start
+    // (Branches → "Change Plan" / "Edit Plan" tiles; planStartWindowOpen() in encryption_helper)
+    $changePlanOpen = planStartWindowOpen($value->plan_start_date ?? null, changePlanDays($value->branch_id ?? null));
+    $editPlanOpen = planStartWindowOpen($value->plan_start_date ?? null, editPlanDays($value->branch_id ?? null));
     $hiddenFields = $hiddenFields ?? (function_exists('toggleHideField') ? toggleHideField() : []);
     $currentBranchName = $currentBranchName ?? (function_exists('getCurrentBranchName') ? getCurrentBranchName() : '');
     $isNotificationActive = $isNotificationActive ?? (function_exists('notificationActive') ? notificationActive() : false);
@@ -129,8 +131,10 @@
         @endif
     @endif
 
+    {{-- renewal window of the learner's branch (renewWindowDays(), Branches → "Renew opens") --}}
+    @php $renewWindow = renewWindowDays($value->branch_id ?? null); @endphp
     {{-- 5. Renew Seat --}}
-    @if($canRenewFlag && $value->frozen_status != 1 && $planStatus['diff_in_days'] <= 5)
+    @if($canRenewFlag && $value->frozen_status != 1 && $planStatus['diff_in_days'] <= $renewWindow)
         @can('has-permission','Renew Seat')
             @if($isModalAction)
                 <a href="javascript:void(0)" class="modal-op-item renew_extend" id="modalBtnRenew" data-seat_no="{{$value->seat_no}}" data-user="{{$learner_id}}" data-end_date="{{$value->plan_end_date}}" data-learner_detail="{{$learner_detail_id}}" data-bs-toggle="tooltip" title="{{ __('Renew Plan') }}">
@@ -328,7 +332,7 @@
 
     {{-- 8. Change Plan --}}
     @can('has-permission', 'Change Plan')
-        @if(!in_array('14', $hiddenFields) && !$today->greaterThanOrEqualTo($oneWeekLater) && $value->frozen_status != 1)
+        @if(!in_array('14', $hiddenFields) && $changePlanOpen && $value->frozen_status != 1)
             @if($isModalAction)
                 <a href="{{route('learner.change.plan',$value->id)}}" class="modal-op-item" id="modalBtnChangePlan" data-bs-toggle="tooltip" title="{{ __('Change Plan') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fa fa-arrow-up-short-wide"></i></div>
@@ -384,8 +388,8 @@
     @endif
 @endcan
 
-    {{-- 10. Upgrade Seat --}}
-    @if($planStatus['diff_in_days'] <= 5 && $planStatus['diff_extend_day']>= 0 )
+    {{-- 10. Upgrade Seat (same window as Renew) --}}
+    @if($planStatus['diff_in_days'] <= $renewWindow && $planStatus['diff_extend_day']>= 0 )
         @can('has-permission', 'Upgrade Seat Plan')
             @if(!in_array('13', $hiddenFields) && $value->frozen_status != 1)
                 @if($isModalAction)
@@ -654,7 +658,7 @@
         @endif
 
         {{-- 20. Edit Plan Details (Pro plan) --}}
-        @if($today->lessThanOrEqualTo($threeDaysAfterStart) && auth()->user()->can('has-permission', 'Edit Plan'))
+        @if($editPlanOpen && auth()->user()->can('has-permission', 'Edit Plan'))
             @if($isModalAction)
                 <a href="{{route('learners.edit.plan',$value->id)}}" class="modal-op-item" id="modalBtnEditPlan" data-bs-toggle="tooltip" title="{{ __('Edit Plan Details') }}">
                     <div class="op-icon-circle shadow-sm"><i class="fa-solid fa-pen-to-square"></i></div>

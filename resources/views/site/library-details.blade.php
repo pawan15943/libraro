@@ -242,7 +242,7 @@
                     @if($bkTotalSeats)<div class="dp-fact dp-fact--1"><i><x-lb-icon name="armchair" /></i><span>{{ $t('Total seats') }}</span><b>{{ $bkTotalSeats }}</b></div>@endif
                     @if(count($bkSeatsOut))<div class="dp-fact dp-fact--2"><i><x-lb-icon name="circle-check" /></i><span>{{ $t('Seats with a free shift') }}</span><b>{{ $bkFreeSeats }}</b></div>@endif
                     @if($hours)<div class="dp-fact dp-fact--3"><i><x-lb-icon name="clock-3" /></i><span>{{ $t('Open') }}</span><b>{{ $hours }}</b></div>@endif
-                    <div class="dp-fact dp-fact--5"><i><x-lb-icon name="lock" /></i><span>{{ $t('Lockers') }}</span><b>{{ (int) $library->locker_amount > 0 ? $t('Available') : $t('Not available') }}</b></div>
+                    <div class="dp-fact dp-fact--5"><i><x-lb-icon name="lock" /></i><span>{{ $t('Lockers') }}</span><b>{{ (int) $library->locker_amount > 0 && lockerEnabled($library->id) ? $t('Available') : $t('Not available') }}</b></div>
                     @if($minPrice)<div class="dp-fact dp-fact--6"><i><x-lb-icon name="indian-rupee" /></i><span>{{ $t('Fees from') }}</span><b>₹{{ number_format((float) $minPrice) }}{{ $t('/mo') }}</b></div>@endif
                     @if($library->working_days)@php($nf = ($bkTotalSeats ? 1 : 0) + (count($bkSeatsOut) ? 1 : 0) + ($hours ? 1 : 0) + 1 + ($minPrice ? 1 : 0))<div class="dp-fact dp-fact--4 dp-fact--wide dp-span3-{{ (3 - $nf % 3) % 3 ?: 3 }} dp-span2-{{ $nf % 2 ? 1 : 2 }}"><i><x-lb-icon name="calendar-days" /></i><span>{{ $t('Days') }}</span><b>{{ $library->working_days }}</b></div>@endif
                 </div>

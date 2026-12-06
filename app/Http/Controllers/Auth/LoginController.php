@@ -137,8 +137,19 @@ class LoginController extends Controller
 
                 $remember = $request->has('remember');
 
-                // ✅ Attempt login using learner guard
-                if (Auth::guard('learner')->attempt($credentials, $remember)) {
+                // learner_no is not unique across libraries for older data (see
+                // generateLearnerCode), so guard()->attempt() would only check the
+                // first row. Check every learner with this number, active ones first.
+                $matched = Learner::withoutGlobalScopes()
+                    ->where('learner_no', $credentials['learner_no'])
+                    ->whereNull('deleted_at')
+                    ->orderByDesc('status')
+                    ->orderByDesc('id')
+                    ->get()
+                    ->first(fn ($l) => $l->password && Hash::check($credentials['password'], $l->password));
+
+                if ($matched) {
+                    Auth::guard('learner')->login($matched, $remember);
                     logoutOtherGuards('learner'); // 🔥 CORE FIX
                     $user = Auth::guard('learner')->user();
 

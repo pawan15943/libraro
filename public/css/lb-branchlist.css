@@ -47,7 +47,15 @@ body.lp .lbl-edit:hover { background: oklch(0.5 0.14 264 / .12); color: var(--lp
 body.lp .lbl-edit .lb-i { width: 13px; height: 13px; }
 body.lp .lbl-stats b { font-size: 17px; font-weight: 700; color: var(--lp-ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: none; }
 body.lp .lbl-stats > div > span:last-child { font-size: 12px; font-weight: 600; color: var(--lp-mut2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 420px) { body.lp .lbl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a short last row stretches: one tile takes the whole row, two tiles share it */
+body.lp .lbl-stats > div:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+body.lp .lbl-stats > div:last-child:nth-child(3n+2) { grid-column: span 2; }
+@media (max-width: 420px) {
+    body.lp .lbl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.lp .lbl-stats > div:last-child:nth-child(3n+1),
+    body.lp .lbl-stats > div:last-child:nth-child(3n+2) { grid-column: auto; }
+    body.lp .lbl-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 
 /* plans (library wide, shown on every branch) */
 body.lp .lbl-plans { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

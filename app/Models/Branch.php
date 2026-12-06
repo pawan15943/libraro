@@ -15,6 +15,24 @@ class Branch extends Model
     protected $guarded = [];
     use SoftDeletes;
 
+    /** Renewal window (renewWindowDays()): days before a plan ends when it can be renewed / upgraded. */
+    public const RENEW_WINDOW_DEFAULT = 5;
+
+    public const RENEW_WINDOW_MAX = 30;
+
+    /**
+     * Learner day windows a branch can change (branchDays()): column => [default, max].
+     * Defaults are the old fixed rules. change_plan_days / edit_plan_days count from the plan start
+     * (open while today < start + days; 0 turns the option off); restore_days counts from the delete
+     * (0 = no limit, only "plan not ended" is checked).
+     */
+    public const DAY_WINDOWS = [
+        'renew_window_days' => [self::RENEW_WINDOW_DEFAULT, self::RENEW_WINDOW_MAX],
+        'change_plan_days' => [7, 30],
+        'edit_plan_days' => [3, 30],
+        'restore_days' => [0, 365],
+    ];
+
     protected $casts = [
         'features' => 'array',
         'library_images' => 'array',
@@ -26,7 +44,8 @@ class Branch extends Model
 
     public function hour()
     {
-        return $this->hasOne(Hour::class, 'branch_id'); // or hasMany if needed
+        // this branch's own row, not the current branch's (Hour's HasBranch scope would hide other branches)
+        return $this->hasOne(Hour::class, 'branch_id')->withoutGlobalScope('branch');
     }
 
     public function planTypes()

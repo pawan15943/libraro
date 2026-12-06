@@ -134,6 +134,10 @@ class BranchController extends Controller
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,svg,webp|max:2048',
             'library_images.*' => 'nullable|image|mimes:jpeg,png,jpg,svg,webp|max:2048',
             'locker_amount'=>'required',
+            // optional locker series (docs/LOCKERS.md), turned into columns by LockerService::seriesFromInput
+            'locker_prefix'=>'nullable|string|max:20',
+            'locker_from'=>'nullable|digits_between:1,6',
+            'locker_to'=>'nullable|digits_between:1,6',
             'token_money'=>'nullable',
             'upi_id'          => 'nullable',
             'extend_days'=>'required',
@@ -188,6 +192,17 @@ class BranchController extends Controller
         try {
 
         $validated['library_id']=getLibraryId();
+
+        // locker series (optional): "001" – "050" → locker_from / locker_to / locker_pad
+        [$lockerCols, $lockerError] = \App\Services\LockerService::seriesFromInput($request->locker_prefix, $request->locker_from, $request->locker_to, -1);
+        if ($lockerError) {
+            DB::rollBack();
+            return back()->withInput()->withErrors(['locker_from' => $lockerError]);
+        }
+        unset($validated['locker_prefix'], $validated['locker_from'], $validated['locker_to']);
+        if ($lockerCols['locker_from'] !== null) {
+            $validated = array_merge($validated, $lockerCols);
+        }
 
         $slug = Str::slug($request->name);
 
@@ -923,6 +938,10 @@ class BranchController extends Controller
             'library_logo'            => 'nullable|image|mimes:jpeg,png,jpg,svg,webp|max:2048',
             'library_images.*'=> 'nullable|image|mimes:jpeg,png,jpg,svg,webp|max:2048',
             'locker_amount'   => 'required',
+            // optional locker series (docs/LOCKERS.md)
+            'locker_prefix'   => 'nullable|string|max:20',
+            'locker_from'     => 'nullable|digits_between:1,6',
+            'locker_to'       => 'nullable|digits_between:1,6',
             'token_money'     => 'nullable',
             'upi_id'          => 'nullable',
             'extend_days'     => 'required',
@@ -966,7 +985,17 @@ class BranchController extends Controller
             $validator->after(fn ($v) => $v->errors()->add($hours['field'], $hours['error']));
         }
 
+        // locker series (optional): checked before the rest so its message shows on the field
+        [$lockerCols, $lockerError] = \App\Services\LockerService::seriesFromInput($request->locker_prefix, $request->locker_from, $request->locker_to, -1);
+        if ($lockerError) {
+            $validator->after(fn ($v) => $v->errors()->add('locker_from', $lockerError));
+        }
+
         $validated = $validator->validated();
+        unset($validated['locker_prefix'], $validated['locker_from'], $validated['locker_to']);
+        if ($lockerCols && $lockerCols['locker_from'] !== null) {
+            $validated = array_merge($validated, $lockerCols);
+        }
 
         $validated['features'] = $request->features ?? null;
         $validated['google_map'] = $request->google_map ?? null;

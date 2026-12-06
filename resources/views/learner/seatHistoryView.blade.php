@@ -70,6 +70,8 @@
         $dueDate = optional($transaction)->due_date ? date('j M Y', strtotime($transaction->due_date)) : null;
         $isNonExpiry = ((int) ($value->no_expiry ?? 0) === 1);
         $isDeleted = $operation == 'deleteSeat' && $value->deleted_at != null;
+        // restore only inside the branch's restore window (Branches → "Restore", 0 = no limit)
+        $canRestore = $isDeleted && restoreWindowOpen($value->deleted_at, $value->branch_id ?? null);
 
         if ($operation == 'closeSeat') {
             $stText = __('Closed seat on :date', ['date' => $operationDate ? date('j M Y', strtotime($operationDate)) : '']); $tone = 'gray';
@@ -123,7 +125,7 @@
                 <div class="lml-chips">
                     @if(!empty($value->planType->name))<span class="lml-chip"><i class="lml-chip-dot" style="background: {{ $shiftCol }}"></i>{{ $value->planType->name }}</span>@endif
                     @if(!empty($value->plan->name))<span class="lml-chip"><x-lb-icon name="calendar-range" />{{ $value->plan->name }}</span>@endif
-                    @if(optional($transaction)->locker_amount)<span class="lml-chip"><x-lb-icon name="lock" />{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</span>@endif
+                    @if(optional($transaction)->locker_amount && lockerEnabled())<span class="lml-chip"><x-lb-icon name="lock" />{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</span>@endif
                 </div>
                 <div class="lml-dur"><x-lb-icon name="calendar" /><span>{{ $duration }}</span></div>
 
@@ -189,7 +191,7 @@
                     <span class="mobile-action-label">{{ __('WhatsApp') }}</span>
                 </div>
                 @endif
-                @if($isDeleted)
+                @if($canRestore)
                 <div class="mobile-action-item">
                     <a href="#" data-id="{{ $learner_id }}" data-learnerDetail="{{ $learner_detail_id }}" data-seat="{{ $value->seat_no }}" class="action-btn restore-customer" title="{{ __('Restore learner') }}"><x-lb-icon name="rotate-ccw" /></a>
                     <span class="mobile-action-label">{{ __('Restore') }}</span>

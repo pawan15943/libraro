@@ -458,8 +458,10 @@ class LearnerController extends Controller
         $customer = $this->fetchCustomerData($customerId, $is_renew, $status = 1, $detailStatus = 1, $perPage = 10, $paginate = false);
         $customer_detail = LearnerDetail::where('learner_id', $customerId)->orderBy('id', 'Desc')->first();
 
-        $oneWeekLater = Carbon::parse($customer->plan_start_date)->addWeek();
-        $showButton = Carbon::now()->greaterThanOrEqualTo($oneWeekLater);
+        // Change Plan window of the branch (Branches → "Change Plan"), counted from the plan start
+        $changePlanDays = changePlanDays($customer->branch_id ?? null);
+        $changePlanOpen = planStartWindowOpen($customer->plan_start_date, $changePlanDays);
+        $showButton = ! $changePlanOpen;
         $plantype = PlanType::get();
         $otherPlantype = LearnerDetail::where('learner_id', '!=', $customerId)
             ->where('seat_no', $customer_detail->seat_no)
@@ -490,7 +492,7 @@ class LearnerController extends Controller
 
         $view = $routeName === 'learner.change.plan' ? 'learner.changePlanUpgrade' : 'learner.upgradePlan';
 
-        return view($view, compact('customer',  'available_seat', 'showButton', 'is_renew', 'filteredPlanTypes', 'isalreadyRenew','hasLocker','discountAmount','selectedDiscountType','today','locker_amt','oneWeekLater'));
+        return view($view, compact('customer',  'available_seat', 'showButton', 'is_renew', 'filteredPlanTypes', 'isalreadyRenew','hasLocker','discountAmount','selectedDiscountType','today','locker_amt','changePlanDays','changePlanOpen'));
     }
    
     //renew and learner  Upgrade
@@ -542,7 +544,6 @@ class LearnerController extends Controller
         // reactivate is a new booking: only the manual discount carries forward (docs/GLOBAL_DISCOUNT.md)
         $discountAmount = $currentTransaction ? ($currentTransaction->manualDiscount() ?: null) : null;
         $selectedDiscountType = $discountAmount ? 'amount' : '';
-        $oneWeekLater = \Carbon\Carbon::parse($customer->plan_start_date)->addWeek();
         $today = \Carbon\Carbon::now();
         if($hasLocker === 'yes'){
             $locker_amt=$lockerAmount;
@@ -555,7 +556,7 @@ class LearnerController extends Controller
             return response()->json($customer);
         } else {
 
-            return view('learner.reactive', compact('customer', 'available_seat','hasLocker','discountAmount','selectedDiscountType','oneWeekLater','today','locker_amt'));
+            return view('learner.reactive', compact('customer', 'available_seat','hasLocker','discountAmount','selectedDiscountType','today','locker_amt'));
         }
     }
 
@@ -2550,7 +2551,6 @@ class LearnerController extends Controller
         $hasLocker = $lockerAmount > 0 ? 'yes' : 'no';
         $discountAmount = optional($currentTransaction)->discount_amount ?? null;
         $selectedDiscountType = $discountAmount ? 'amount' : '';
-        $oneWeekLater = \Carbon\Carbon::parse($customer->plan_start_date)->addWeek();
         $today = \Carbon\Carbon::now();
         if($hasLocker === 'yes'){
             $locker_amt=$lockerAmount;
@@ -2566,7 +2566,11 @@ class LearnerController extends Controller
             ? 'learner.edit-plan'
             : 'learner.learnerEdit';
 
-        return view($view, compact('customer', 'available_seat','hasLocker','discountAmount','selectedDiscountType','oneWeekLater','today','locker_amt'));
+        // Edit Plan window of the branch (Branches → "Edit Plan"), counted from the plan start
+        $editPlanDays = editPlanDays($customer->branch_id ?? null);
+        $editPlanOpen = planStartWindowOpen($customer->plan_start_date, $editPlanDays);
+
+        return view($view, compact('customer', 'available_seat','hasLocker','discountAmount','selectedDiscountType','today','locker_amt','editPlanDays','editPlanOpen'));
     }
     public function showLearner(Request $request, $id = null)
     {
@@ -2689,10 +2693,8 @@ class LearnerController extends Controller
         $overdueFlag = $rowContextData['overdue'] ?? false;
         $canRenewFlag = $rowContextData['can_renew'] ?? (!$is_renew_update);
 
-        $oneWeekLater = !empty($value->plan_start_date) ? \Carbon\Carbon::parse($value->plan_start_date)->addWeek() : \Carbon\Carbon::now()->addWeek();
         $due_date = $rowContextData['due_date'] ?? ($transaction->due_date ?? null);
         $today = \Carbon\Carbon::now();
-        $threeDaysAfterStart = !empty($value->plan_start_date) ? \Carbon\Carbon::parse($value->plan_start_date)->addDays(3) : \Carbon\Carbon::now()->addDays(3);
         $learner_id = $value->id;
 
         $hiddenFields = toggleHideField();
@@ -2707,8 +2709,6 @@ class LearnerController extends Controller
             'learner_id' => $learner_id,
             'learner_detail_id' => $learner_detail_id,
             'today' => $today,
-            'oneWeekLater' => $oneWeekLater,
-            'threeDaysAfterStart' => $threeDaysAfterStart,
             'hiddenFields' => $hiddenFields,
             'currentBranchName' => $currentBranchName,
             'isNotificationActive' => $isNotificationActive,
@@ -2725,7 +2725,17 @@ class LearnerController extends Controller
         ])->render();
 
         $customer['actions_html'] = $actionsHtml;
-        $customer['can_renew_membership'] = ($planStatus['diff_extend_day'] >= 0 && $canRenewFlag && (int)($customer->frozen_status ?? 0) !== 1 && $planStatus['diff_in_days'] <= 5 && auth()->user()->can('has-permission', 'Renew Seat'));
+        // renewal window of the learner's branch (renewWindowDays()); the seat popup JS reads it too
+        $customer['renew_window_days'] = renewWindowDays($customer->branch_id ?? null);
+        // Change Plan / Edit Plan windows (days from the plan start); the seat popup JS reads them too
+        $customer['change_plan_days'] = changePlanDays($customer->branch_id ?? null);
+        $customer['edit_plan_days'] = editPlanDays($customer->branch_id ?? null);
+        // locker info for the drawer (docs/LOCKERS.md): no. with the branch's series, fee on the current bill
+        // lockers off for the branch (Branches → Lockers): the drawer shows no locker group
+        $lockersOn = lockerEnabled($customer->branch_id ?? null);
+        $customer['locker_label'] = $lockersOn && !empty($customer->locker_no) ? lockerLabel($customer->locker_no, $customer->branch_id ?? null) : null;
+        $customer['locker_amount_num'] = $lockersOn ? (float) (optional($transaction)->locker_amount ?? 0) : 0;
+        $customer['can_renew_membership'] = ($planStatus['diff_extend_day'] >= 0 && $canRenewFlag && (int)($customer->frozen_status ?? 0) !== 1 && $planStatus['diff_in_days'] <= $customer['renew_window_days'] && auth()->user()->can('has-permission', 'Renew Seat'));
 
         if ($request->expectsJson() || $request->has('id')) {
             return response()->json($customer);

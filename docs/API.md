@@ -920,6 +920,7 @@ Identical to `POST library/branch/configure` above — this is a second route al
 | data.opens_at | string (H:i)\|null | from `hour.open_time`; null when open 24 hours or not set |
 | data.closes_at | string (H:i)\|null | opens_at + operating_hours; null like opens_at |
 | data.locker_amount | integer | |
+| data.locker_enabled | boolean | lockers on for the branch (Branches → Lockers / Show-Hide option `3`); false = hide every locker field. Bookings and renewals then ignore `locker_no` / `locker_amount` |
 | data.extend_days | integer | |
 | data.fixed_billing_date | integer\|null | |
 | data.library_logo | string | URL |
@@ -2580,7 +2581,7 @@ All under `/api/v1/library/learners/*` (route prefix). Middleware: `auth:library
 | discount_amount | numeric | no | min:0. The library's running global offer (`docs/GLOBAL_DISCOUNT.md`) is applied by the server: the booking gets the bigger of the offer and this discount. |
 | extra_as | string | no | enum: advance\|price; default advance. `price` (payment_mode 1/2): the paid amount above the bill raises this plan's price instead of becoming an advance — only when the branch's `allow_higher_price` is on and the user has the "Charge Above Plan Price" permission, otherwise ignored (docs/LEARNER_ADVANCE.md) |
 | locker_amount | numeric | no | required if `toggleFieldCheckbox=yes` |
-| locker_no | numeric | no | required if `toggleFieldCheckbox=yes` |
+| locker_no | numeric | no | required if `toggleFieldCheckbox=yes`. Must not be held by another active learner of the branch; when the branch has a locker series (`branches.locker_from`–`locker_to`, docs/LOCKERS.md) it must also be inside it — 422 `locker_no` otherwise |
 | sended_message_type | string | no | enum: whatsapp\|text\|both\|no |
 | no_expiry | integer | yes | enum: 0,1 |
 | due_date | string (date) | no | required if payment_mode=3 (paylater) or pending amount > 0 (custom rule) |
@@ -3030,7 +3031,7 @@ None — no request body
 | discountType | string | no | enum: amount\|percentage |
 | discount_amount | numeric | no | custom rule: required if discountType set; forbidden if not; max 100 when percentage. The library's running global offer (`docs/GLOBAL_DISCOUNT.md`) is applied by the server for every payment_type except EDIT/EDITLEARNER: the booking gets the bigger of the offer and this discount, and the offer part is stored in `learner_transactions.global_discount_id` / `global_discount_amount`. |
 | locker | string | no | enum: yes\|no |
-| locker_no | mixed | no | required_if locker=yes |
+| locker_no | mixed | no | required_if locker=yes. Must not be held by another active learner of the branch; with a branch locker series it must be inside it, except the learner's own current locker (docs/LOCKERS.md) — 422 `locker_no` otherwise |
 | locker_amount | numeric | no | |
 | seat_no | numeric | no | |
 | learner_detail | mixed | no | |
@@ -3823,7 +3824,7 @@ Same fields/engine as the staff `POST library/learners/operation` with `payment_
 | discountType | string | no | amount\|percentage |
 | discount_amount | numeric | no | required if discountType set |
 | locker | string | no | yes\|no |
-| locker_no | integer | required if locker=yes | |
+| locker_no | integer | required if locker=yes | same locker rules as `POST library/learners/operation` (free, inside the branch locker series; own locker kept) |
 | locker_amount | numeric | no | |
 | due_date | string (date) | required if payment_mode=3 | |
 | no_expiry | integer | no | 0\|1 |

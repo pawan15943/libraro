@@ -1050,7 +1050,7 @@ class LibraroAiService
             : $this->note($this->t('No plan prices are set for this branch yet.', 'इस ब्रांच के लिए अभी कोई प्लान कीमत सेट नहीं है।'), 'warn');
 
         $extra = [];
-        if ($branch && (float) $branch->locker_amount > 0) {
+        if ($branch && (float) $branch->locker_amount > 0 && lockerEnabled($this->branchId)) {
             $extra[] = $this->stat($this->t('Locker charge', 'लॉकर शुल्क'), $this->inr((float) $branch->locker_amount), 'neutral');
         }
         if ($branch && (float) $branch->token_money > 0) {
@@ -1211,12 +1211,23 @@ class LibraroAiService
 
     private function lockers(): array
     {
+        // lockers switched off for the branch (Branches → Lockers, docs/LOCKERS.md)
+        if (! lockerEnabled($this->branchId)) {
+            return $this->reply('lockers', 'fa-lock', $this->t('Lockers', 'लॉकर'), [
+                $this->note($this->t('Lockers are turned off for this branch. Turn them on from Branches → Lockers.', 'इस ब्रांच में लॉकर बंद हैं। Branches → Lockers से चालू करें।'), 'info'),
+            ]);
+        }
         $rows = DB::table('learners')->where('branch_id', $this->branchId)->whereNull('deleted_at')->where('status', 1)
             ->whereNotNull('locker_no')->where('locker_no', '!=', '')->where('locker_no', '!=', '0')
             ->orderByRaw('CAST(locker_no AS UNSIGNED)')->get(['id', 'name', 'locker_no', 'seat_no']);
         $charge = (float) DB::table('branches')->where('id', $this->branchId)->value('locker_amount');
 
         $stats = [$this->stat($this->t('Lockers in use', 'उपयोग में लॉकर'), (string) $rows->count(), 'info')];
+        // with the branch's locker series: how many are free (docs/LOCKERS.md)
+        if ($series = \App\Services\LockerService::series($this->branchId)) {
+            $free = count(\App\Services\LockerService::options($this->branchId));
+            $stats[] = $this->stat($this->t('Free lockers', 'खाली लॉकर'), $free . ' / ' . $series['count'], $free > 0 ? 'good' : 'bad');
+        }
         if ($charge > 0) {
             $stats[] = $this->stat($this->t('Locker charge', 'लॉकर शुल्क'), $this->inr($charge), 'neutral');
         }
@@ -1225,7 +1236,7 @@ class LibraroAiService
             $this->stats($stats),
             $rows->isNotEmpty()
                 ? $this->table([$this->t('Locker', 'लॉकर'), $this->t('Learner', 'छात्र'), $this->t('Seat', 'सीट')],
-                    $rows->take(40)->map(fn ($r) => [(string) $r->locker_no, ['text' => (string) $r->name, 'url' => $this->url('learners.show', $r->id)], $this->seatLabel($r->seat_no)])->all(), max(0, $rows->count() - 40))
+                    $rows->take(40)->map(fn ($r) => [lockerLabel($r->locker_no, $this->branchId), ['text' => (string) $r->name, 'url' => $this->url('learners.show', $r->id)], $this->seatLabel($r->seat_no)])->all(), max(0, $rows->count() - 40))
                 : $this->note($this->t('No locker is assigned right now.', 'अभी कोई लॉकर किसी को नहीं दिया गया है।'), 'info'),
         ], [], [$this->t('How to assign a locker?', 'लॉकर कैसे अलॉट करें?')]);
     }
@@ -1428,7 +1439,7 @@ class LibraroAiService
             $this->stat($this->t('Last attendance', 'आखिरी हाजिरी'), $lastPunch ? $this->date($lastPunch) : '—', 'neutral'),
         ];
         if (! empty($l->locker_no)) {
-            $stats[] = $this->stat($this->t('Locker', 'लॉकर'), (string) $l->locker_no, 'neutral');
+            $stats[] = $this->stat($this->t('Locker', 'लॉकर'), lockerLabel($l->locker_no, $this->branchId), 'neutral');
         }
         if ((int) ($l->frozen_status ?? 0) === 1) {
             $stats[] = $this->stat($this->t('Status', 'स्थिति'), $this->t('Frozen', 'फ्रीज़'), 'warn');
@@ -1438,7 +1449,9 @@ class LibraroAiService
         }
 
         $next = [];
-        if ($left !== null && $left <= 5) {
+        // renew opens with the branch's renewal window (renewWindowDays())
+        $renewWindow = renewWindowDays($this->branchId);
+        if ($left !== null && $left <= $renewWindow) {
             $next[] = $this->t('How to renew a seat?', 'सीट रिन्यू कैसे करें?');
         }
         if ($due > 0) {
@@ -1456,7 +1469,7 @@ class LibraroAiService
         } elseif ($left !== null && $left <= 5 && (int) ($l->no_expiry ?? 0) !== 1) {
             $actions[] = $this->waAction($l, $left < 0 ? 'expired' : 'expiring', ['date' => $detail->plan_end_date ?? null]);
         }
-        if ($left !== null && $left <= 5 && $this->can('Renew Seat')) {
+        if ($left !== null && $left <= $renewWindow && $this->can('Renew Seat')) {
             $actions[] = $this->linkAction($this->t('Renew', 'रिन्यू करें'), 'learner.renew.plan', ['id' => $id], 'fa-arrows-rotate');
         }
         $blocks = [$this->stats($stats)];

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  *  - most actions (Renew, Upgrade, Change plan, Swap, ID card, Close, reminders) hide once ext_left < 0;
  *  - Renew / Upgrade: days_left ≤ 5, not frozen, Renew also needs no queued plan;
  *  - Change plan: today < plan_start_date + 7 days;  Edit start date: ≤ plan_start_date + 3 days;
- *  - Freeze: frozen or days_left ≥ 0;  Reactivate: learners.status = 0;  Restore refused if the plan ended;
+ *  - Freeze: frozen or days_left ≥ 0;  Reactivate: learners.status = 0;  Restore refused if the plan ended or the branch restore window (restore_days) is over;
  *  - an option can also be hidden by the branch's "Hide … option" toggles, a missing permission in
  *    the library's Libraro plan, or (staff) a missing staff permission.
  */
@@ -145,11 +145,12 @@ trait SupportChecks
             $out[] = $this->finding('good',
                 'Already renewed: the next plan ('.($L['queued']['plan'] ?? '—').') starts on '.$this->d($L['queued']['start']).' — that is why Renew is hidden (“Plan in Queue”). Nothing to do.',
                 'पहले ही रिन्यू हो चुका है: अगला प्लान ('.($L['queued']['plan'] ?? '—').') '.$this->d($L['queued']['start']).' से शुरू होगा — इसी वजह से Renew छुपा है (“Plan in Queue”)। कुछ करने की ज़रूरत नहीं।');
-        } elseif ($L['days_left'] !== null && $L['days_left'] > 5) {
-            $from = $L['end']->copy()->subDays(5);
+        } elseif ($L['days_left'] !== null && $L['days_left'] > ($win = renewWindowDays($this->branchId))) {
+            // the branch's renewal window (renewWindowDays(), Branches → "Renew opens")
+            $from = $L['end']->copy()->subDays($win);
             $out[] = $this->finding('warn',
-                'Renew is not open yet. It shows from '.$this->d($from).' (5 days before the plan ends on '.$this->d($L['end']).').',
-                'Renew अभी नहीं खुला। यह '.$this->d($from).' से दिखेगा (प्लान '.$this->d($L['end']).' को खत्म होने से 5 दिन पहले)।');
+                'Renew is not open yet. It shows from '.$this->d($from).' ('.$win.' days before the plan ends on '.$this->d($L['end']).', set in Branches → Renew opens).',
+                'Renew अभी नहीं खुला। यह '.$this->d($from).' से दिखेगा (प्लान '.$this->d($L['end']).' को खत्म होने से '.$win.' दिन पहले, Branches → Renew opens में सेट)।');
         } else {
             $out[] = $this->finding('good',
                 'Renew should be visible now'.($L['ext_left'] !== null ? ' — until '.$this->d($L['end']->copy()->addDays($L['extend_days'])).' (end + extension days).' : '.'),
@@ -179,8 +180,8 @@ trait SupportChecks
         if (count($out) > 1) {
             return $out;
         }
-        if ($L['days_left'] !== null && $L['days_left'] > 5) {
-            $out[] = $this->finding('warn', 'Upgrade opens on '.$this->d($L['end']->copy()->subDays(5)).' (5 days before the plan ends).', 'Upgrade '.$this->d($L['end']->copy()->subDays(5)).' से खुलेगा (प्लान खत्म होने से 5 दिन पहले)।');
+        if ($L['days_left'] !== null && $L['days_left'] > ($win = renewWindowDays($this->branchId))) {
+            $out[] = $this->finding('warn', 'Upgrade opens on '.$this->d($L['end']->copy()->subDays($win)).' ('.$win.' days before the plan ends).', 'Upgrade '.$this->d($L['end']->copy()->subDays($win)).' से खुलेगा (प्लान खत्म होने से '.$win.' दिन पहले)।');
         } else {
             $out[] = $this->finding('good', 'Upgrade should be visible now.', 'Upgrade अभी दिखना चाहिए।');
         }
@@ -197,10 +198,17 @@ trait SupportChecks
         if (count($out) > 1 || ! $L['start']) {
             return $out;
         }
-        $until = $L['start']->copy()->addDays(7);
-        $out[] = Carbon::today()->lt($until)
-            ? $this->finding('good', 'Change Plan is open until '.$this->d($until->copy()->subDay()).' (7 days from the plan start).', 'Change Plan '.$this->d($until->copy()->subDay()).' तक खुला है (प्लान शुरू होने से 7 दिन)।')
-            : $this->finding('bad', 'Change Plan closed on '.$this->d($until).' — it is open only for 7 days from the plan start ('.$this->d($L['start']).'). Use Upgrade / Renew in the renewal window.', 'Change Plan '.$this->d($until).' को बंद हो गया — यह प्लान शुरू ('.$this->d($L['start']).') से सिर्फ 7 दिन खुला रहता है। रिन्यूअल के समय Upgrade / Renew करें।');
+        // the branch's Change Plan window (Branches → "Change Plan", planStartWindowOpen())
+        $days = changePlanDays($this->branchId);
+        if ($days <= 0) {
+            $out[] = $this->finding('bad', 'Change Plan is turned off for this branch (Branches → Change Plan). Use Upgrade / Renew in the renewal window.', 'इस ब्रांच के लिए Change Plan बंद है (Branches → Change Plan)। रिन्यूअल के समय Upgrade / Renew करें।');
+
+            return $out;
+        }
+        $until = $L['start']->copy()->startOfDay()->addDays($days);
+        $out[] = planStartWindowOpen($L['start'], $days)
+            ? $this->finding('good', 'Change Plan is open until '.$this->d($until->copy()->subDay()).' ('.$days.' days from the plan start).', 'Change Plan '.$this->d($until->copy()->subDay()).' तक खुला है (प्लान शुरू होने से '.$days.' दिन)।')
+            : $this->finding('bad', 'Change Plan closed on '.$this->d($until).' — it is open only for '.$days.' days from the plan start ('.$this->d($L['start']).'). Use Upgrade / Renew in the renewal window.', 'Change Plan '.$this->d($until).' को बंद हो गया — यह प्लान शुरू ('.$this->d($L['start']).') से सिर्फ '.$days.' दिन खुला रहता है। रिन्यूअल के समय Upgrade / Renew करें।');
 
         return $out;
     }
@@ -212,10 +220,12 @@ trait SupportChecks
         }
         $out = array_merge([$this->planLine($L)], $this->learnerBlockers($L, false));
         if ($L['start'] && ! $L['frozen'] && ! $L['deleted']) {
-            $until = $L['start']->copy()->addDays(3);
-            $out[] = Carbon::today()->lte($until)
+            // the branch's Edit Plan window (Branches → "Edit Plan", planStartWindowOpen())
+            $days = editPlanDays($this->branchId);
+            $until = planStartWindowLastDay($L['start'], $days);
+            $out[] = planStartWindowOpen($L['start'], $days)
                 ? $this->finding('good', 'The plan start date can still be edited until '.$this->d($until).'.', 'प्लान की शुरू की तारीख '.$this->d($until).' तक बदली जा सकती है।')
-                : $this->finding('info', 'The plan start date can no longer be edited (only within 3 days of the start). Name, mobile and other details stay editable from Edit Seat Booking Details.', 'प्लान की शुरू की तारीख अब नहीं बदल सकती (सिर्फ शुरू होने के 3 दिन तक)। नाम, मोबाइल और बाकी जानकारी Edit Seat Booking Details से बदल सकते हैं।');
+                : $this->finding('info', 'The plan start date can no longer be edited (only within '.$days.' days of the start). Name, mobile and other details stay editable from Edit Seat Booking Details.', 'प्लान की शुरू की तारीख अब नहीं बदल सकती (सिर्फ शुरू होने के '.$days.' दिन तक)। नाम, मोबाइल और बाकी जानकारी Edit Seat Booking Details से बदल सकते हैं।');
         }
 
         return $out;
@@ -231,8 +241,9 @@ trait SupportChecks
             $out[] = $this->finding('info', 'The plan is frozen — on Unfreeze, the frozen days are added to the end date.', 'प्लान फ्रीज़ है — Unfreeze करने पर फ्रीज़ के दिन खत्म की तारीख में जुड़ जाते हैं।');
         }
         if ($L['start']) {
-            $until = $L['start']->copy()->addDays(3);
-            $out[] = Carbon::today()->lte($until)
+            $days = editPlanDays($this->branchId);
+            $until = planStartWindowLastDay($L['start'], $days);
+            $out[] = planStartWindowOpen($L['start'], $days)
                 ? $this->finding('good', 'The end date follows the start date and plan length. You can still fix the start date until '.$this->d($until).' (Edit plan).', 'खत्म की तारीख शुरू की तारीख और प्लान की अवधि से बनती है। शुरू की तारीख '.$this->d($until).' तक ठीक कर सकते हैं (Edit plan)।')
                 : $this->finding('warn', 'The start date can no longer be edited. To add days, use Gift Days; for a wrong booking, send it to Libraro support.', 'शुरू की तारीख अब नहीं बदल सकती। दिन जोड़ने के लिए Gift Days दें; गलत बुकिंग हो तो Libraro सपोर्ट को भेजें।');
         }
@@ -284,6 +295,14 @@ trait SupportChecks
         }
         if ($L['end'] && $L['end']->lt(Carbon::today())) {
             return [$this->finding('warn', $L['name'].' is in the Deleted list, but the plan ended on '.$this->d($L['end']).', so Restore will refuse. Use Reactivate to give a new plan.', $L['name'].' Deleted लिस्ट में हैं, पर प्लान '.$this->d($L['end']).' को खत्म हो गया, इसलिए Restore नहीं होगा। नया प्लान देने के लिए Reactivate करें।')];
+        }
+
+        // the branch's restore window (Branches → "Restore", 0 = no limit)
+        if (! restoreWindowOpen($L['deleted_at'] ?? null, $this->branchId)) {
+            $days = restoreDays($this->branchId);
+            $last = $L['deleted_at']->copy()->startOfDay()->addDays($days);
+
+            return [$this->finding('warn', $L['name'].' was deleted on '.$this->d($L['deleted_at']).'. This branch allows Restore only within '.$days.' days of the delete (till '.$this->d($last).'), so Restore will refuse. Use Reactivate, or raise the limit in Branches → Restore.', $L['name'].' '.$this->d($L['deleted_at']).' को डिलीट हुए थे। यह ब्रांच डिलीट के '.$days.' दिन तक ('.$this->d($last).' तक) ही Restore करने देती है, इसलिए Restore नहीं होगा। Reactivate करें, या Branches → Restore में लिमिट बढ़ाएँ।')];
         }
 
         return [$this->finding('good', $L['name'].' is in the Deleted list and the plan is still running — Restore will bring them back as they were.', $L['name'].' Deleted लिस्ट में हैं और प्लान अभी चालू है — Restore करने पर वे पहले जैसे वापस आ जाएंगे।')];

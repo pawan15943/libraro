@@ -78,6 +78,26 @@ class LearnerOperationRequest extends FormRequest
             }
         }
 
+        // lockers switched off for the branch (Branches → Lockers, docs/LOCKERS.md): a renewal, upgrade or
+        // reactivation carries no locker and frees the old one; Edit / Change Plan / profile edits leave the
+        // running bill's locker as it is (no locker keys = carried over, LearnerOperationService::resolveLockerInput)
+        if (! lockerEnabled($this->input('branch_id') ?: null)) {
+            if (in_array($this->payment_type, ['CHANGE PLAN', 'EDIT', 'EDITLEARNER'], true)) {
+                foreach (['locker', 'locker_no', 'locker_amount'] as $k) {
+                    unset($data[$k]);
+                    $this->request->remove($k);
+                    $this->query->remove($k);
+                    if ($this->isJson()) {
+                        $this->json()->remove($k);
+                    }
+                }
+            } else {
+                $data['locker'] = 'no';
+                $data['locker_no'] = null;
+                $data['locker_amount'] = 0;
+            }
+        }
+
         if ($data !== []) {
             $this->merge($data);
         }
@@ -299,17 +319,10 @@ class LearnerOperationRequest extends FormRequest
 
             $lockerNo = $this->input('locker_no');
 
+            // free and (with the branch's locker series) inside it; the learner's own locker is fine
             if ($this->locker === 'yes' && $lockerNo !== null && $lockerNo !== '') {
-
-                $exists = Learner::where('branch_id', getCurrentBranch())
-                    ->where('status', 1)
-                    ->whereNull('deleted_at')
-                    ->where('locker_no', $lockerNo)
-                    ->where('id', '!=', $this->learner_id)
-                    ->exists();
-
-                if ($exists) {
-                    $validator->errors()->add('locker_no', 'This locker number is already assigned to another active learner in this branch.');
+                if ($lockerError = \App\Services\LockerService::validate($lockerNo, getCurrentBranch(), $this->learner_id ? (int) $this->learner_id : null)) {
+                    $validator->errors()->add('locker_no', $lockerError);
                 }
             }
 
