@@ -1,5 +1,7 @@
 /* Libraro — new booking popup (#seatAllotmentModal, learner/popup.blade.php).
-   Step 1: seat, shift, plan, dates, locker/discount and the price.  Step 2: learner, payment and optional details.
+   One page: seat · learner (photo, name, mobile, birthday, email) · shift · plan and dates · payment
+   · optional locker & discount, reminders and more details. (.lbk--one; the old two-step code below
+   still works for a modal without .lbk--one.)
    The original selects/inputs stay in the form and keep every existing handler in learner/script.blade.php
    (seat rules, prices, validation, submit). This file only:
      - runs the 2 steps,
@@ -23,7 +25,14 @@
     var generalOk = $m.attr('data-general-ok') === '1';
 
     /* ---------------- steps ---------------- */
+    var onePage = $m.hasClass('lbk--one');
     function go(step) {
+        if (onePage) {
+            // one page: everything is always shown
+            $m.attr('data-lbk-step', 1);
+            renderShifts(); renderPlans(); renderModes(); renderIdChips(); paintRecap(); paintTotals();
+            return;
+        }
         $m.attr('data-lbk-step', step);
         var body = $m.find('.modal-body')[0]; if (body) body.scrollTop = 0;
         if (step === 1) { renderShifts(); renderPlans(); }
@@ -40,7 +49,7 @@
         $('#lbkSeatPick, #lbkShiftBox, #lbkPlans').removeClass('is-invalid');
         $('#plan_start_date').removeClass('is-invalid');
         if ($('#general_seat').val() === 'no' && !($('#seat_id').val() || $('#seat_no').val())) { errs.push(T('Choose a seat.')); $('#lbkSeatPick').addClass('is-invalid'); }
-        if (!$('#plan_type_id').val()) { errs.push(T('Select a shift.')); $('#lbkShiftBox').addClass('is-invalid'); }
+        if (!$('#plan_type_id').val() && !(onePage && !planPicked())) { errs.push(T('Select a shift.')); $('#lbkShiftBox').addClass('is-invalid'); }
         var timed = timedShift();
         $('#lbkTimingBox').removeClass('is-invalid');
         if (timed && (!$('#shift_start_time').val() || !$('#shift_end_time').val())) { errs.push(T('Enter the shift timing.')); $('#lbkTimingBox').addClass('is-invalid'); }
@@ -83,6 +92,16 @@
     $m.on('click', '.lbk-progress i:last-child, .lbk-steps span:last-child', function () { if ($m.attr('data-lbk-step') === '1' && step1Ok()) go(2); });
     document.addEventListener('submit', function (e) {
         if (e.target !== form) return;
+        if (onePage) {
+            // check the whole page at once and take the user to the first thing to fix
+            var ok1 = step1Ok(), ok2 = step2Ok();
+            if (!(ok1 && ok2)) {
+                e.preventDefault(); e.stopImmediatePropagation();
+                var bad = $m.find('.lbk-one .is-invalid')[0] || $m.find('.lbk-err:not([hidden])')[0];
+                if (bad && bad.scrollIntoView) bad.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+            return;
+        }
         if ($m.attr('data-lbk-step') === '1') {
             e.preventDefault(); e.stopImmediatePropagation();
             if (step1Ok()) go(2);
@@ -93,6 +112,7 @@
         }
     }, true);
     $('#bookSeatSubmitBtn').on('click', function () {
+        if (onePage) return;
         setTimeout(function () { if ($m.find('.lbk-step[data-step="1"] .is-invalid').length) go(1); }, 30);
     });
 
@@ -148,13 +168,19 @@
         var general = $('#general_seat').val() === 'yes';
         var sel = curSeat();
         var html = '';
+        if (seatList === null) {
+            // loading: shimmer tiles in the seats' own size, then the whole list comes in at once
+            for (var k = 0; k < 8; k++) html += '<span class="lbk-seat is-skel" data-v="sk' + k + '" aria-hidden="true"><i class="lbk-skel-ic"></i><i class="lbk-skel-l"></i></span>';
+            patchList($rail[0], html);
+            $('#lbkSeatEmpty').prop('hidden', true);
+            $('#lbkSeatHint').html('<i class="lbk-skel-l lbk-skel-hint"></i>');
+            return;
+        }
         if (generalOk && !q) {
             html += '<button type="button" class="lbk-seat is-general' + (general ? ' is-on' : '') + '" data-seat="" role="option" aria-selected="' + general + '">' + ic('users-round') + '<b>' + T('General') + '</b><small>(' + T('Any') + ')</small></button>';
         }
         var shown = 0;
-        if (seatList === null) {
-            html += '<span class="lbk-rail-load"><i></i><i></i><i></i><i></i></span>';
-        } else {
+        {
             seatList.forEach(function (s) {
                 var L = seatLabel(s);
                 var hay = (L.main + ' ' + L.name + ' ' + L.code + ' ' + (s.display || '')).toLowerCase();
@@ -164,8 +190,8 @@
                 html += '<button type="button" class="lbk-seat' + (on ? ' is-on' : '') + '" data-seat="' + esc(L.main) + '" role="option" aria-selected="' + on + '">' + ic('armchair') + '<b>' + esc(L.name) + '</b>' + (L.code ? '<small>(' + esc(L.code) + ')</small>' : '') + '</button>';
             });
         }
-        var keep = $rail[0] ? $rail[0].scrollLeft : 0, first = !$rail.children('.lbk-seat').length;
-        $rail.html(html);
+        var keep = $rail[0] ? $rail[0].scrollLeft : 0, first = !$rail.children('.lbk-seat:not(.is-skel)').length;
+        patchList($rail[0], html);
         $('#lbkSeatEmpty').prop('hidden', seatList === null || shown > 0 || (!q && generalOk));
         var free = seatList ? seatList.length : 0;
         $('#lbkSeatHint').text(seatList ? T(':num free', { num: free }) : '');
@@ -248,7 +274,7 @@
             var on = custom ? customOn() : v === val;
             html += '<button type="button" class="lbk-chip' + (on ? ' is-on' : '') + '" data-v="' + esc(custom ? '__custom' : v) + '" role="option" aria-selected="' + on + '">' + (on ? ic('check') : '') + esc(custom ? T('Custom') : $(this).text().trim()) + '</button>';
         });
-        $('#lbkPlans').html(html || '<span class="lbk-note">' + T('No plans set up yet') + '</span>');
+        patchList(document.getElementById('lbkPlans'), html || '<span class="lbk-note">' + T('No plans set up yet') + '</span>');
         $('#lbkPlanHint').text(val && num($('#plan_price_id').val()) ? money(num($('#plan_price_id').val())) : '');
     }
     $m.on('click', '.lbk-chip', function () {
@@ -267,7 +293,37 @@
     });
 
     var SHIFT_IC = { 1: 'sun', 2: 'sunrise', 3: 'sunset', 8: 'clock-3', 9: 'moon', 10: 'lock', 11: 'crown' };
+    // one page: the shift is chosen after the plan (a custom plan counts once it is picked)
+    function planPicked() { return !!$('#plan_id3').val() || $('#plan_id3 option:selected').is('[data-custom-trigger]'); }
+    function shiftLocked() { return onePage && !planPicked(); }
+    // skeleton cards stand in while the shifts load (or wake up after the plan), so the box never jumps
+    // Update a tile list in place: the same tiles keep their DOM nodes and only their state changes
+    // (classes, labels, price), so picking a shift or a plan never rebuilds or re-animates the tiles
+    function keyOf(el) { return el.hasAttribute('data-seat') ? 's:' + el.getAttribute('data-seat') : el.getAttribute('data-v'); }
+    function patchList(box, html) {
+        if (!box) return;
+        var tmp = document.createElement('div'); tmp.innerHTML = html;
+        var now = tmp.children, old = box.children, same = now.length === old.length && now.length > 0;
+        for (var i = 0; same && i < now.length; i++) {
+            var a = keyOf(now[i]), b = keyOf(old[i]);
+            if (a === null || a !== b) same = false;
+        }
+        if (!same) { box.innerHTML = html; return; }
+        for (var j = 0; j < now.length; j++) {
+            var n = now[j], o = old[j];
+            Array.prototype.slice.call(o.attributes).forEach(function (at) { if (at.name !== 'style' && !n.hasAttribute(at.name)) o.removeAttribute(at.name); });
+            Array.prototype.forEach.call(n.attributes, function (at) { if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value); });
+            if (o.innerHTML !== n.innerHTML) o.innerHTML = n.innerHTML;
+        }
+    }
+    function skelHtml(k) {
+        var h = '';
+        for (var i = 0; i < k; i++) h += '<div class="lbk-shift is-skel" data-v="skel-' + i + '" aria-hidden="true"><i class="lbk-skel-ic"></i><span class="lbk-skel-t"><i class="lbk-skel-l"></i><i class="lbk-skel-l"></i></span></div>';
+        return h;
+    }
     function renderShifts() {
+        var locked = shiftLocked();
+        $('#lbkShiftBox').toggleClass('is-locked', locked);
         xPrune();
         var val = String($('#plan_type_id').val() || ''), html = '', n = 0, placeholder = '';
         var price = num($('#plan_price_id').attr('data-base') !== undefined ? $('#plan_price_id').attr('data-base') : $('#plan_price_id').val());
@@ -293,17 +349,26 @@
                 (cb ? '<span class="lbk-shift-cb' + (on || extra ? ' is-on' : '') + '" aria-hidden="true">' + (on || extra ? ic('check') : '') + '</span>'
                     : '<span class="lbk-shift-ic" aria-hidden="true">' + ic(on ? 'check' : (SHIFT_IC[meta.day] || 'clock')) + '</span>') +
                 '<span class="lbk-shift-t"><b>' + esc(t) + '</b>' +
-                '<small>' + esc(off ? offTxt : timeTxt) + (cost ? ' · <strong>' + money(cost) + '</strong>' : '') + '</small></span></div>';
+                '<small>' + esc(off ? offTxt : timeTxt) + (cost && !onePage ? ' · <strong>' + money(cost) + '</strong>' : '') + '</small></span></div>';
         });
-        if (!n) html = '<span class="lbk-note lbk-shift-empty">' + esc(/loading/i.test(placeholder) || placeholder === T('Loading shifts...') ? T('Loading shifts…') : (placeholder && !/choose/i.test(placeholder) && placeholder !== T('Choose Shift') && placeholder !== T('Choose Seat First') ? placeholder : ($('#general_seat').val() === 'no' && !curSeat() ? T('Choose a seat first') : T('No shifts available')))) + '</span>';
-        $('#lbkShifts').html(html);
+        var loading = !n && (/loading/i.test(placeholder) || placeholder === T('Loading shifts...'));
+        if (loading) html = skelHtml(Math.max(2, Math.min($('#lbkShifts .lbk-shift').length, 6)) || 3);
+        else if (!n) html = '<span class="lbk-note lbk-shift-empty">' + esc(/loading/i.test(placeholder) || placeholder === T('Loading shifts...') ? T('Loading shifts…') : (placeholder && !/choose/i.test(placeholder) && placeholder !== T('Choose Shift') && placeholder !== T('Choose Seat First') ? placeholder : ($('#general_seat').val() === 'no' && !curSeat() ? T('Choose a seat first') : T('No shifts available')))) + '</span>';
+        patchList(document.getElementById('lbkShifts'), html);
         var picked = (val ? 1 : 0) + xPicked.length;
         $('#lbkShiftHead').text(picked > 1 ? T(':num shifts', { num: picked }) : T('Shift'));
         var canMulti = numberedSeat() && $('#plan_type_id option').filter(function () { return this.value && optMode(this.value) === 'fixed'; }).length > 1;
         $('#lbkShiftNote').text(canMulti ? T('Tap more to add') : '').prop('hidden', !canMulti);
+        // one page, no plan yet: the shifts show but wait for the plan
+        if (locked && n) {
+            $('#lbkShifts .lbk-shift:not(.is-skel)').addClass('is-wait').attr({ 'aria-disabled': 'true', tabindex: '-1' });
+            $('#lbkShiftNote').html(ic('lock') + esc(T('Choose a plan first'))).addClass('is-wait').prop('hidden', false);
+        } else {
+            $('#lbkShiftNote').removeClass('is-wait');
+        }
     }
     $m.on('click', '.lbk-shift', function () {
-        if ($(this).hasClass('is-off')) return;
+        if ($(this).hasClass('is-off') || shiftLocked()) return;
         holdScroll();
         toggleShift(String($(this).attr('data-v') || ''));
     });
@@ -336,7 +401,7 @@
         }
         renderShifts();
     }
-    $(document).on('change', '#plan_id3', function () { if ($m.hasClass('show')) renderPlans(); });
+    $(document).on('change', '#plan_id3', function () { if ($m.hasClass('show')) { renderPlans(); renderShifts(); } });
     $(document).on('change', '#plan_type_id', function () { if ($m.hasClass('show')) renderShifts(); });
     var shiftSel = document.getElementById('plan_type_id');
     if (shiftSel && window.MutationObserver) new MutationObserver(function () { if ($m.hasClass('show')) renderShifts(); }).observe(shiftSel, { childList: true });
@@ -570,9 +635,10 @@
             var v = String(this.value || ''); if (!v) return;
             var on = v === val, d = MODE[v] || ['wallet', $(this).text().trim(), ''];
             html += '<button type="button" class="lbk-mode' + (on ? ' is-on' : '') + '" data-v="' + esc(v) + '" role="radio" aria-checked="' + on + '">' +
-                '<i class="lbk-radio"></i>' + ic(d[0]) + '<span><b>' + esc(T(d[1])) + '</b><small>' + esc(T(d[2])) + '</small></span></button>';
+                (onePage ? '<i class="lbk-mode-ic" aria-hidden="true">' + ic(d[0]) + '</i><span class="lbk-mode-t"><b>' + esc(T(d[1])) + '</b><small>' + esc(T(d[2])) + '</small></span><i class="lbk-radio"></i>'
+                    : '<i class="lbk-radio"></i>' + ic(d[0]) + '<span><b>' + esc(T(d[1])) + '</b><small>' + esc(T(d[2])) + '</small></span>') + '</button>';
         });
-        $('#lbkModes').html(html);
+        patchList(document.getElementById('lbkModes'), html);
     }
     $m.on('click', '.lbk-mode', function () {
         $('#lbkModes').removeClass('is-invalid');
@@ -611,8 +677,9 @@
     }
 
     /* ---------------- start date shown as "12 Oct 2026", like Valid till ---------------- */
-    (function () {
-        var inp = document.getElementById('plan_start_date');
+    // the custom plan's valid-till date (#lbkCustomEnd) gets the same look
+    ['plan_start_date', 'lbkCustomEnd'].forEach(function (id) {
+        var inp = document.getElementById(id);
         var txt = inp && inp.parentNode.querySelector('.lbk-date-txt');
         if (!inp || !txt) return;
         function paint() {
@@ -632,7 +699,7 @@
         // tapping the text opens the calendar
         txt.addEventListener('click', function () { if (inp.showPicker) { try { inp.showPicker(); } catch (e) { inp.focus(); } } else inp.focus(); });
         paint();
-    })();
+    });
 
     /* ---------------- valid till, totals, add-ons summary ---------------- */
     var endEl = document.getElementById('end_date_show');
@@ -718,7 +785,7 @@
     $(document).on('input change', '#discountType, #discount_amount, #plan_price_id', function () {
         if (!$m.hasClass('show')) return;
         var msg = discountError(), $e = $('#lbkDiscErr');
-        if (!$e.length) $e = $('<p class="lbk-ferr" id="lbkDiscErr" role="alert"></p>').insertAfter('#discount_amount');
+        if (!$e.length) $e = $('<p class="lbk-ferr" id="lbkDiscErr" role="alert"></p>').insertAfter($('#discount_amount').closest('.lbk-disc').length ? $('#discount_amount').closest('.lbk-disc') : $('#discount_amount'));
         $e.text(msg).prop('hidden', !msg);
         $('#discount_amount').toggleClass('is-invalid', !!msg);
     });
@@ -732,7 +799,7 @@
         $('#lbkPop').prop('hidden', !open);
         $(this).attr('aria-expanded', String(open));
     });
-    $(document).on('click', function (e) { if (!$(e.target).closest('#lbkPop, #lbkPopBtn').length) { $('#lbkPop').prop('hidden', true); $('#lbkPopBtn').attr('aria-expanded', 'false'); } });
+    $(document).on('click', function (e) { if (onePage) return; if (!$(e.target).closest('#lbkPop, #lbkPopBtn').length) { $('#lbkPop').prop('hidden', true); $('#lbkPopBtn').attr('aria-expanded', 'false'); } });
 
     /* ---------------- accordions ---------------- */
     function setAcc($acc, open, instant) {
@@ -783,7 +850,7 @@
     });
 
     // "Add photo" text under the big avatar opens the same picker
-    $m.on('click', '.lbk-photo--hero .avatar-inline-info', function () { $('#bookingAvatarTrigger').trigger('click'); });
+    $m.on('click', '.lbk-photo--hero .avatar-inline-info, .lbk-photo--mini .avatar-inline-info, .lbk-photo--left .avatar-inline-info', function () { $('#bookingAvatarTrigger').trigger('click'); });
     $('#bookingAvatarTrigger').on('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(this).trigger('click'); } });
 })(window.jQuery);
 
@@ -814,8 +881,12 @@
         }).observe(el, { childList: true, subtree: true, characterData: true });
     }
     // tile lists: stagger the tiles in
+    function ids(el) { return Array.prototype.map.call(el.children, function (c) { return c.hasAttribute('data-seat') ? 's:' + c.getAttribute('data-seat') : (c.getAttribute('data-v') || c.textContent); }).join('|'); }
     ['#lbkSeats', '#lbkShifts', '#lbkPlans'].forEach(function (sel) {
         watch(sel, function (el) {
+            var now = ids(el);
+            if (el._lbkIds === now) return;
+            el._lbkIds = now;
             Array.prototype.forEach.call(el.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 10)); });
             replay(el, 'lbk-swap-list');
         });

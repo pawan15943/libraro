@@ -93,7 +93,13 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
      data-cur-plan="{{ $customer->plan_name ?? optional($customer->plan ?? null)->name }}"
      data-cur-shift="{{ $customer->plan_type_name ?? optional($customer->plantype ?? null)->name }}"
      data-cur-start="{{ $customer->plan_start_date }}" data-cur-end="{{ $customer->plan_end_date }}"
-     data-new-start="{{ $start_date }}">
+     data-new-start="{{ $start_date }}"
+     data-cur-plan-id="{{ $customer->plan_id }}" data-cur-shift-id="{{ $customer->plan_type_id }}"
+     data-cur-total="{{ (int) round((float) optional(currentTransaction($customer->learner_detail_id))->total_amount) }}"
+     data-cur-paid="{{ (int) round((float) optional(currentTransaction($customer->learner_detail_id))->paid_amount) }}"
+     data-cur-price="{{ (int) round((float) $customer->plan_price_id) }}"
+     data-cur-locker="{{ (int) round((float) $locker_amt) }}"
+     data-cur-discount="{{ (int) round((float) (optional(currentTransaction($customer->learner_detail_id))->discount_amount ?? 0)) }}">
     <div class="lop-grid">
         <div class="lsw-sheet lop-main">
             @include('learner.partials.op-head')
@@ -217,21 +223,21 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
                                     @endif
 
                                     @if(!in_array('6', toggleHideField()) || (in_array('6', toggleHideField()) && $discountAmount))
-                                    <div class="col-md-6 form-group">
-                                        <label class="form-label" for="discountType10">{{ __('Discount Type') }}</label>
-                                        <select id="discountType10" class="form-select" name="discountType">
-                                            <option value="">{{ __('Select Discount Type') }}</option>
-                                            <option value="amount" {{ old('discountType', $selectedDiscountType) == 'amount' ? 'selected' : '' }}>{{ __('Amount') }}</option>
-                                            <option value="percentage" {{ old('discountType', $selectedDiscountType) == 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="col-md-6 form-group">
-                                        <label class="form-label" for="discount_amount10">{{ __('Discount Amount') }} (<span id="typeVal10">INR / %</span>)</label>
-                                        <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="0" name="discount_amount"
-                                        value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : ((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0) ? (int) round((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0)) : '0') }}" readonly>
+                                    {{-- type and amount sit together in one field, split by a divider (as on the booking form) --}}
+                                    <div class="col-12 form-group lop-disc-col">
+                                        <label class="form-label" for="discount_amount10">{{ __('Discount') }} ( <span id="typeVal10">INR / %</span> )</label>
+                                        <div class="lbk-disc">
+                                            <select id="discountType10" class="form-select" name="discountType" aria-label="{{ __('Discount Type') }}">
+                                                <option value="">{{ __('Discount Type') }}</option>
+                                                <option value="amount" {{ old('discountType', $selectedDiscountType) == 'amount' ? 'selected' : '' }}>{{ __('Amount') }}</option>
+                                                <option value="percentage" {{ old('discountType', $selectedDiscountType) == 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
+                                            </select>
+                                            <span class="lbk-disc-sep" aria-hidden="true"></span>
+                                            <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="{{ __('Enter Discount Amount') }}" name="discount_amount"
+                                            value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : ((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0) ? (int) round((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0)) : '0') }}" readonly>
+                                        </div>
                                         @error('discount_amount')
-                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                        <span class="invalid-feedback d-block" role="alert"><strong>{{ $message }}</strong></span>
                                         @enderror
                                     </div>
                                     @endif
@@ -362,8 +368,8 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
                                 <div class="col-md-4 form-group">
                                     <label class="form-label" for="due_date10">{{ __('Choose Due Date') }} <span class="required-star" id="due_date_star" style="{{ (old('refund_pay_timing') == 'later' || old('payment_mode') == '3' || (float)$pendingAbs > 0) ? '' : 'display: none;' }}">*</span></label>
                                     <div class="date-picker-input-wrap position-relative">
-                                        <input type="text" id="due_date10" class="form-control duedate @error('due_date') is-invalid @enderror" placeholder="YYYY-MM-DD" name="due_date" value="{{ old('due_date', $customer->due_date ?? '') }}" readonly autocomplete="off">
-                                        <i class="fa-regular fa-calendar-days date-input-calendar-icon"></i>
+                                        {{-- the browser's own date picker; the page scripts still lock it (readonly) when no due date is needed --}}
+                                        <input type="date" id="due_date10" class="form-control lop-native-date @error('due_date') is-invalid @enderror" name="due_date" min="{{ now()->toDateString() }}" value="{{ old('due_date', $customer->due_date ? substr((string) $customer->due_date, 0, 10) : '') }}" readonly autocomplete="off">
                                     </div>
                                     <span class="invalid-feedback d-block" id="due_date_client_error" style="{{ $errors->has('due_date') ? '' : 'display: none !important;' }}">
                                         <strong>{{ $errors->first('due_date') }}</strong>
@@ -421,17 +427,14 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        if (typeof flatpickr !== 'undefined') {
-            flatpickr("#due_date10", {
-                dateFormat: "Y-m-d",
-                minDate: "today",
-                disableMobile: "true",
-                allowInput: true,
-                onChange: function(selectedDates, dateStr) {
-                    if (dateStr) {
-                        $('#due_date10').removeClass('is-invalid');
-                        $('#due_date_client_error').hide().find('strong').text('');
-                    }
+        // native date picker: open it on a click anywhere in the field, clear the error once a date is set
+        var dueEl = document.getElementById('due_date10');
+        if (dueEl) {
+            dueEl.addEventListener('click', function () { if (!dueEl.readOnly && typeof dueEl.showPicker === 'function') { try { dueEl.showPicker(); } catch (e) {} } });
+            dueEl.addEventListener('change', function () {
+                if (dueEl.value) {
+                    $('#due_date10').removeClass('is-invalid');
+                    $('#due_date_client_error').hide().find('strong').text('');
                 }
             });
         }

@@ -144,3 +144,8 @@ body.lp .lbl-web .lpg-round { width: 34px; height: 34px; background: var(--lp-ca
 body.lp .lbl-web .lpg-round .lb-i { width: 15px; height: 15px; }
 body.lp .lbl-web-open { flex: none; height: 34px; gap: 6px; }
 body.lp .lbl-web-open .lb-i { width: 14px; height: 14px; }
+
+/* branch settings tiles folded under a summary (closed by default) so the card stays short */
+body.lp .lbl-setfold .lbl-stats { padding: 0 12px 12px; }
+body.lp .lbl-setfold[open] .lbl-stats { animation: lblFoldIn .25s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes lblFoldIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

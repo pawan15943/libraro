@@ -131,6 +131,9 @@
                             ['layers', $activeShifts, __('Shifts'), null, $isCurrent ? route('library.configration') : null],
                         ];
                     @endphp
+                    {{-- folded by default so the card stays short: seats, hours, windows, lockers, token money, shifts --}}
+                    <details class="lbl-shifts lbl-setfold">
+                        <summary><x-lb-icon name="settings" />{{ __('Branch settings') }}<em>{{ count($tiles) }}</em><x-lb-icon name="chevron-down" /></summary>
                     <div class="lbl-stats">
                         @foreach($tiles as [$ic, $val, $label, $perm, $url])
                             <div>
@@ -144,6 +147,7 @@
                             </div>
                         @endforeach
                     </div>
+                    </details>
 
                     @if(isset($plans) && $plans->isNotEmpty())
                         <div class="lbl-plans">

@@ -215,3 +215,19 @@
         try { history.replaceState({ lml: 1 }, '', location.href); } catch (e) {}
     });
 })(window.jQuery);
+
+/* member card (card view): the arrow in the photo row shows / hides the Shift · Plan · Duration · Payment tiles */
+(function ($) {
+    if (!$) return;
+    $(document).on('click', '.lml-card--member .lml-fold', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var card = this.closest('.lml-card--member');
+        var open = !card.classList.contains('is-open');
+        card.classList.toggle('is-open', open);
+        var t = this.getAttribute(open ? 'data-hide' : 'data-show');
+        this.setAttribute('aria-expanded', open ? 'true' : 'false');
+        this.setAttribute('title', t);
+        this.setAttribute('aria-label', t);
+    });
+})(window.jQuery);

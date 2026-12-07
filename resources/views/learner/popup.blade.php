@@ -11,7 +11,7 @@
     $lbkShifts = \App\Models\PlanType::where('branch_id', getCurrentBranch())->whereNull('deleted_at')->get(['id', 'name', 'branch_id', 'parent_id', 'start_time', 'end_time', 'day_type_id', 'booking_mode'])
         ->mapWithKeys(fn ($pt) => [$pt->id => ['s' => $pt->bookingTimes()[0], 'e' => $pt->bookingTimes()[1], 'time' => $pt->isAnyTime() ? $pt->timeLabel() : (($pt->start_time && $pt->end_time) ? $lbkFmt($pt->start_time) . ' – ' . $lbkFmt($pt->end_time) : ''), 'day' => (int) $pt->day_type_id]]);
 @endphp
-<div class="modal fade booking-modal-module lbk" id="seatAllotmentModal" tabindex="-1" data-bs-focus="false" aria-labelledby="lbkTitle" aria-hidden="true" data-lbk-step="1"
+<div class="modal fade booking-modal-module lbk lbk--one" id="seatAllotmentModal" tabindex="-1" data-bs-focus="false" aria-labelledby="lbkTitle" aria-hidden="true" data-lbk-step="1"
      data-general-ok="{{ $lbkGeneralOk ? '1' : '0' }}" data-seats-url="{{ route('getAvailableSeats') }}" data-shifts='@json($lbkShifts)'>
     <div class="modal-dialog lbk-dialog">
         <div id="success-message" class="alert alert-success" style="display:none;"></div>
@@ -30,8 +30,6 @@
                     <button type="button" class="lbk-head-edit" data-lbk-edit title="{{ __('Change seat, shift or plan') }}" aria-label="{{ __('Change seat, shift or plan') }}"><x-lb-icon name="pencil" /></button>
                     <button type="button" class="lbk-x" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button>
                 </div>
-                <div class="lbk-progress" aria-hidden="true"><i></i><i></i></div>
-                <div class="lbk-steps"><span class="lbk-stepno">1 · {{ __('Seat & plan') }}</span><span>2 · {{ __('Details') }}</span></div>
             </div>
             <form id="seatAllotmentForm">
                 @csrf
@@ -42,8 +40,9 @@
 
                         <input type="hidden" class="form-control char-only" name="seat_no" value="" id="seat_no" autocomplete="off">
 
-                        {{-- ===== STEP 1 · Seat, shift & plan ===== --}}
-                        <div class="lbk-step" data-step="1">
+                        {{-- ===== One page: seat · learner (photo) · plan · shift · dates · locker & discount · payment · optional extras ===== --}}
+                        <div class="lbk-step lbk-one" data-step="1">
+                            <div class="lbk-recap" id="lbkRecap"></div>
 
                             {{-- seat --}}
                             <div class="lbk-label lbk-label--row" id="lbkSeatSec">
@@ -78,6 +77,74 @@
                                 </div>
                             </div>
 
+                            {{-- learner: photo, name, mobile, then birthday and email when the branch shows them --}}
+                            <section class="lbk-sec lbk-sec--who" aria-label="{{ __('Learner') }}">
+                                {{-- photo: on the left with "Choose photo" and the formats beside it (optional) --}}
+                                @if(!in_array('8', $lbkHidden))
+                                <div class="lbk-photo lbk-photo--left">
+                                    <div class="lbk-photo-btn" id="bookingAvatarTrigger" title="{{ __('Add a photo (optional)') }}" role="button" tabindex="0" aria-label="{{ __('Add a photo (optional)') }}">
+                                        <div class="lbk-photo-ring" id="bookingAvatarCircle">
+                                            <x-lb-icon name="user-round" id="bookingAvatarDefaultIcon" />
+                                            <img id="bookingAvatarPreview" src="" alt="{{ __('Profile Photo') }}" style="display:none;">
+                                        </div>
+                                        <span class="lbk-photo-badge"><x-lb-icon name="camera" /></span>
+                                    </div>
+                                    <div class="avatar-inline-info">
+                                        <b id="bookingAvatarTitle">{{ __('Choose photo') }} <em class="lbk-optl">{{ __('optional') }}</em></b>
+                                        <small id="bookingAvatarSubtext">{{ __('JPG, PNG or WEBP') }}</small>
+                                    </div>
+                                    <input type="file" class="d-none image-cropper" name="profile_picture_image" id="profile_picture" autocomplete="off" accept=".jpeg, .jpg, .png, .webp" />
+                                    <img class="preview-img d-none" style="display:none !important; visibility:hidden !important; position:absolute !important;" alt="Preview">
+                                </div>
+                                @endif
+                                <div class="lbk-who">
+                                    <div class="lbk-grid lbk-who-f">
+                                        <div class="lbk-f">
+                                            <label for="name" class="form-label">{{ __('Full name') }} <span class="required-star">*</span></label>
+                                            <div class="lbk-ifield"><x-lb-icon name="user-round" class="lbk-ifield-ic" /><input type="text" class="form-control" name="name" id="name" placeholder="{{ __("Learner's name") }}" autocomplete="off"></div>
+                                        </div>
+                                        <div class="lbk-f">
+                                            <label for="mobile" class="form-label">{{ __('Mobile') }} <span class="required-star">*</span></label>
+                                            <div class="lbk-ifield"><x-lb-icon name="smartphone" class="lbk-ifield-ic" /><input type="text" inputmode="numeric" class="form-control digit-only" maxlength="10" minlength="10" name="mobile" id="mobile" placeholder="{{ __('10 digits') }}" autocomplete="off"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @if(!in_array('1', $lbkHidden) || !in_array('2', $lbkHidden))
+                                <div class="lbk-grid lbk-grid--mt">
+                                    @if(!in_array('2', $lbkHidden))
+                                    <div class="lbk-f">
+                                        <label for="dob" class="form-label">{{ __('Birthday') }} <small class="lbk-optl">{{ __('optional') }}</small></label>
+                                        <div class="booking-date-group lbk-ifield">
+                                            <x-lb-icon name="cake" class="lbk-ifield-ic" />
+                                            <input type="date" class="form-control" name="dob" id="dob" max="<?php echo date('Y-m-d', strtotime('-5 years')); ?>">
+                                            <x-lb-icon name="calendar-days" class="lbk-date-ic" />
+                                        </div>
+                                    </div>
+                                    @endif
+                                    @if(!in_array('1', $lbkHidden))
+                                    <div class="lbk-f">
+                                        <label for="email" class="form-label">{{ __('Email') }} <small class="lbk-optl">{{ __('optional') }}</small></label>
+                                        <div class="lbk-ifield"><x-lb-icon name="mail" class="lbk-ifield-ic" /><input type="email" class="form-control" name="email" id="email" placeholder="name@email.com" autocomplete="off"></div>
+                                        <span class="text-danger small" id="email-error"></span>
+                                    </div>
+                                    @endif
+                                </div>
+                                @endif
+                            </section>
+
+                            {{-- plan --}}
+                            <div class="lbk-label lbk-label--row"><span>{{ __('Plan') }}</span><em class="lbk-opt" id="lbkPlanHint"></em></div>
+                            <div class="lbk-chips" id="lbkPlans" role="listbox" aria-label="{{ __('Plan') }}"></div>
+                            <div class="lbk-native">
+                                <label for="plan_id3" class="form-label">{{ __('Plan') }} <span class="required-star">*</span></label>
+                                <select name="plan_id" id="plan_id3" class="form-select lbk-select">
+                                    <option value="">{{ __('Choose a plan') }}</option>
+                                    @foreach($plans as $key => $value)
+                                    <option value="{{$value->id}}">{{$value->name}}</option>
+                                    @endforeach
+                                    @include('learner.partials.custom-plan-options')
+                                </select>
+                            </div>
                             {{-- shift: every shift as a compact tile --}}
                             <section class="lbk-box lbk-shiftbox" id="lbkShiftBox">
                                 <div class="lbk-box-h">
@@ -117,19 +184,7 @@
                                 </div>
                             </div>
 
-                            {{-- plan --}}
-                            <div class="lbk-label lbk-label--row"><span>{{ __('Plan') }}</span><em class="lbk-opt" id="lbkPlanHint"></em></div>
-                            <div class="lbk-chips" id="lbkPlans" role="listbox" aria-label="{{ __('Plan') }}"></div>
-                            <div class="lbk-native">
-                                <label for="plan_id3" class="form-label">{{ __('Plan') }} <span class="required-star">*</span></label>
-                                <select name="plan_id" id="plan_id3" class="form-select lbk-select">
-                                    <option value="">{{ __('Choose a plan') }}</option>
-                                    @foreach($plans as $key => $value)
-                                    <option value="{{$value->id}}">{{$value->name}}</option>
-                                    @endforeach
-                                    @include('learner.partials.custom-plan-options')
-                                </select>
-                            </div>
+                            {{-- dates: start and valid till --}}
                             <div class="lbk-grid lbk-grid--mt">
                                 <div class="lbk-f">
                                     <label for="plan_start_date" class="form-label">{{ __('Starts on') }} <span class="required-star">*</span></label>
@@ -145,19 +200,15 @@
                                     <span class="form-label">{{ __('Valid till') }}</span>
                                     <div class="lbk-ro" id="lbkValidTill">{{ __('Pick a plan') }}</div>
                                     {{-- custom plan: the owner sets the valid-till date here (docs/CUSTOM_PLAN.md) --}}
-                                    <input type="date" class="form-control" id="lbkCustomEnd" aria-label="{{ __('Valid till') }}" hidden>
+                                    <div class="booking-date-group lbk-enddate">
+                                        <input type="date" class="form-control lbk-date-fmt" id="lbkCustomEnd" aria-label="{{ __('Valid till') }}" hidden>
+                                        <span class="lbk-date-txt" aria-hidden="true"></span>
+                                        <x-lb-icon name="calendar-days" class="lbk-date-ic" />
+                                    </div>
                                     <span id="end_date_show" class="info-hint lbk-native-hint"></span>
                                 </div>
                                 <input type="hidden" id="plan_price_id" class="form-control" name="plan_price_id" placeholder="Example : 00 Rs" readonly>
                             </div>
-                            @include('learner.partials.custom-plan-dates', ['select' => '#plan_id3', 'start' => '#plan_start_date', 'end' => '#lbkCustomEnd', 'endDisplay' => '#lbkValidTill', 'priceInputId' => 'lbkCustomPrice'])
-
-                            {{-- extra shifts picked on the shift cards (same seat): hidden inputs, one booking and transaction (docs/ADVANCED_SHIFTS.md) --}}
-                            <div id="lbkExtras" hidden data-price-url="{{ route('getPricePlanwise') }}" data-allowed="{{ libraryPlanAllows('Multiple Shifts') ? '1' : '0' }}"></div>
-                            @if(planLocked('Multiple Shifts'))
-                            <button type="button" class="lbk-pro-more is-pro-locked" data-pro-lock="{{ __('More than one shift in a booking') }}"><i class="fa-solid fa-layer-group"></i>{{ __('Book more shifts on this seat') }}<span class="lp-pro-badge">Pro</span></button>
-                            @endif
-
                             @if(!in_array('3', $lbkHidden) || !in_array('6', $lbkHidden))
                             <div class="lbk-acc booking-caps-collapse-card" data-acc>
                                 <button type="button" class="lbk-acc-h" aria-expanded="false" aria-controls="bookingAddonCollapse">
@@ -186,17 +237,18 @@
                                         </div>
                                         @endif
                                         @if(!in_array('6', toggleHideField()))
-                                        <div class="col-lg-6">
-                                            <label for="discountType" class="form-label">{{ __('Discount Type') }}</label>
-                                            <select id="discountType" class="form-select" name="discountType">
-                                                <option value="">{{ __('Discount Type') }}</option>
-                                                <option value="amount">{{ __('Amount') }}</option>
-                                                <option value="percentage">{{ __('Percentage') }}</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-lg-6">
-                                            <label for="discount_amount" class="form-label">{{ __('Discount Amount') }} ( <span id="typeVal">INR / %</span> )</label>
-                                            <input type="text" class="form-control digit-only" name="discount_amount" id="discount_amount" placeholder="{{ __('Enter Discount Amount') }}">
+                                        <div class="col-12">
+                                            <label for="discount_amount" class="form-label">{{ __('Discount') }} ( <span id="typeVal">INR / %</span> )</label>
+                                            {{-- type and amount sit together in one field, split by a divider --}}
+                                            <div class="lbk-disc">
+                                                <select id="discountType" class="form-select" name="discountType" aria-label="{{ __('Discount Type') }}">
+                                                    <option value="">{{ __('Discount Type') }}</option>
+                                                    <option value="amount">{{ __('Amount') }}</option>
+                                                    <option value="percentage">{{ __('Percentage') }}</option>
+                                                </select>
+                                                <span class="lbk-disc-sep" aria-hidden="true"></span>
+                                                <input type="text" class="form-control digit-only" name="discount_amount" id="discount_amount" placeholder="{{ __('Enter Discount Amount') }}">
+                                            </div>
                                         </div>
                                         @endif
                                     </div>
@@ -204,75 +256,13 @@
                                 </div>
                             </div>
                             @endif
-
-                            {{-- price summary --}}
-                            <div class="lbk-sum" id="lbkSum">
-                                <div id="lbkSumLines"></div>
-                                <div class="lbk-sum-t"><span>{{ __('Total') }}</span><b id="lbkSumTotal">₹0</b></div>
-                            </div>
-
-                            <div class="lbk-err" id="lbkStep1Err" hidden></div>
-                        </div>
-
-                        {{-- ===== STEP 2 · Learner details & payment ===== --}}
-                        <div class="lbk-step" data-step="2">
-                            <div class="lbk-recap" id="lbkRecap"></div>
-
-                            {{-- learner photo: big, centred, above the learner card (optional) --}}
-                            @if(!in_array('8', $lbkHidden))
-                            <div class="lbk-photo lbk-photo--hero">
-                                <div class="lbk-photo-btn" id="bookingAvatarTrigger" title="{{ __('Add a photo (optional)') }}" role="button" tabindex="0" aria-label="{{ __('Add a photo (optional)') }}">
-                                    <div class="lbk-photo-ring" id="bookingAvatarCircle">
-                                        <x-lb-icon name="user-round" id="bookingAvatarDefaultIcon" />
-                                        <img id="bookingAvatarPreview" src="" alt="{{ __('Profile Photo') }}" style="display:none;">
-                                    </div>
-                                    <span class="lbk-photo-badge"><x-lb-icon name="camera" /></span>
-                                </div>
-                                <div class="avatar-inline-info">
-                                    <b id="bookingAvatarTitle">{{ __('Add photo') }}</b>
-                                    <small id="bookingAvatarSubtext">{{ __('optional') }}</small>
-                                </div>
-                                <input type="file" class="d-none image-cropper" name="profile_picture_image" id="profile_picture" autocomplete="off" accept=".jpeg, .jpg, .png, .webp" />
-                                <img class="preview-img d-none" style="display:none !important; visibility:hidden !important; position:absolute !important;" alt="Preview">
-                            </div>
+                            @include('learner.partials.custom-plan-dates', ['select' => '#plan_id3', 'start' => '#plan_start_date', 'end' => '#lbkCustomEnd', 'endDisplay' => '#lbkValidTill', 'priceInputId' => 'lbkCustomPrice'])
+                            {{-- extra shifts picked on the shift cards (same seat): hidden inputs, one booking and transaction (docs/ADVANCED_SHIFTS.md) --}}
+                            <div id="lbkExtras" hidden data-price-url="{{ route('getPricePlanwise') }}" data-allowed="{{ libraryPlanAllows('Multiple Shifts') ? '1' : '0' }}"></div>
+                            @if(planLocked('Multiple Shifts'))
+                            <button type="button" class="lbk-pro-more is-pro-locked" data-pro-lock="{{ __('More than one shift in a booking') }}"><i class="fa-solid fa-layer-group"></i>{{ __('Book more shifts on this seat') }}<span class="lp-pro-badge">Pro</span></button>
                             @endif
-                            {{-- learner: photo, name, mobile; email and birthday only when the branch shows them --}}
-                            <section class="lbk-sec">
-                                <div class="lbk-sec-h"><x-lb-icon name="user-round" /><b>{{ __('Learner') }}</b>
-                                </div>
-                                <div class="lbk-who">
-                                    <div class="lbk-grid lbk-who-f">
-                                        <div class="lbk-f">
-                                            <label for="name" class="form-label">{{ __('Full name') }} <span class="required-star">*</span></label>
-                                            <input type="text" class="form-control" name="name" id="name" placeholder="{{ __("Learner's name") }}" autocomplete="off">
-                                        </div>
-                                        <div class="lbk-f">
-                                            <label for="mobile" class="form-label">{{ __('Mobile') }} <span class="required-star">*</span></label>
-                                            <input type="text" inputmode="numeric" class="form-control digit-only" maxlength="10" minlength="10" name="mobile" id="mobile" placeholder="{{ __('10 digits') }}" autocomplete="off">
-                                        </div>
-                                    </div>
-                                </div>
-                                @if(!in_array('1', $lbkHidden) || !in_array('2', $lbkHidden))
-                                <div class="lbk-grid lbk-grid--mt">
-                                    @if(!in_array('1', $lbkHidden))
-                                    <div class="lbk-f">
-                                        <label for="email" class="form-label">{{ __('Email') }} <small class="lbk-optl">{{ __('optional') }}</small></label>
-                                        <input type="email" class="form-control" name="email" id="email" placeholder="name@email.com" autocomplete="off">
-                                        <span class="text-danger small" id="email-error"></span>
-                                    </div>
-                                    @endif
-                                    @if(!in_array('2', $lbkHidden))
-                                    <div class="lbk-f">
-                                        <label for="dob" class="form-label">{{ __('Birthday') }} <small class="lbk-optl">{{ __('optional') }}</small></label>
-                                        <div class="booking-date-group">
-                                            <input type="date" class="form-control" name="dob" id="dob" max="<?php echo date('Y-m-d', strtotime('-5 years')); ?>">
-                                            <x-lb-icon name="calendar-days" class="lbk-date-ic" />
-                                        </div>
-                                    </div>
-                                    @endif
-                                </div>
-                                @endif
-                            </section>
+
 
                             {{-- payment: how, how much now, when the rest is due (only when something is due), then the total --}}
                             <section class="lbk-sec">
@@ -291,7 +281,10 @@
                                 <div class="lbk-grid lbk-grid--mt booking-payment-card">
                                     <div class="lbk-f">
                                         <label for="paid_amount" class="form-label">{{ __('Paying now (₹)') }} <span class="required-star">*</span></label>
-                                        <input id="paid_amount" inputmode="numeric" class="form-control digit-only" name="paid_amount" placeholder="0">
+                                        <div class="lbk-payrow">
+                                            <input id="paid_amount" inputmode="numeric" class="form-control digit-only" name="paid_amount" placeholder="0">
+                                            <button type="button" class="lbk-bd-btn" id="lbkPopBtn" aria-expanded="false" aria-controls="lbkPop"><x-lb-icon name="receipt-text" /><span>{{ __('Breakdown') }}</span></button>
+                                        </div>
                                         <span id="pending_amt" class="info-hint lbk-due"></span>
                                     </div>
                                     <div class="lbk-f form-group lbk-duef">
@@ -303,19 +296,14 @@
                                         <span class="invalid-feedback d-block booking-date-error-msg" id="due_date_error" style="display: none !important;"></span>
                                     </div>
                                 </div>
+                                {{-- the price breakdown, as a ticket; the Breakdown button opens it --}}
+                                <div class="lbk-pop lbk-ticket" id="lbkPop" hidden role="region" aria-label="{{ __('Price breakdown') }}">
+                                    <div class="lbk-pop-h"><x-lb-icon name="receipt-text" />{{ __('Price breakdown') }}</div>
+                                    <div id="lbkPopLines"></div>
+                                    <div class="lbk-pop-t"><span>{{ __('Total') }}</span><span id="lbkPopTotal">₹0</span></div>
+                                </div>
                                 @include('learner.partials.extra-as')
 
-                                <div class="lbk-totalbox">
-                                    <div class="lbk-pop" id="lbkPop" hidden role="dialog" aria-label="{{ __('Price breakdown') }}">
-                                        <div class="lbk-pop-h">{{ __('Price breakdown') }}</div>
-                                        <div id="lbkPopLines"></div>
-                                        <div class="lbk-pop-t"><span>{{ __('Total') }}</span><span id="lbkPopTotal">₹0</span></div>
-                                    </div>
-                                    <button type="button" class="lbk-total-btn" id="lbkPopBtn" aria-expanded="false">
-                                        <span><small id="lbkTotal2K">{{ __('Total payable') }}</small><b id="lbkTotal2">₹0</b></span>
-                                        <span class="lbk-bd"><x-lb-icon name="receipt-text" />{{ __('Breakdown') }}</span>
-                                    </button>
-                                </div>
                             </section>
 
                             <div class="lbk-acc" data-acc>
@@ -469,13 +457,20 @@
                             </div>
                             @endif
 
+                            {{-- price lines, filled by lb-booking.js; the payment card shows the total and the breakdown --}}
+                            <div class="lbk-sum" id="lbkSum" hidden>
+                                <div id="lbkSumLines"></div>
+                                <div class="lbk-sum-t"><span>{{ __('Total') }}</span><b id="lbkSumTotal">₹0</b></div>
+                            </div>
+
+                            <div class="lbk-err" id="lbkStep1Err" hidden></div>
                             <div class="lbk-err" id="lbkStep2Err" hidden></div>
                         </div>
 
                     </div>
                 </div>
 
-                {{-- Footer: step 1 → Continue · total;  step 2 → back + Book seat · total --}}
+                {{-- Footer: Book seat · total (one page; Back and Continue stay hidden for the old step handlers) --}}
                 <div class="modal-footer booking-modal-footer lbk-foot">
                     <button type="button" class="lbk-back" id="lbkBack" aria-label="{{ __('Back to seat & shift') }}"><x-lb-icon name="arrow-left" /><span>{{ __('Back') }}</span></button>
                     <div class="lbk-total"><small id="lbkTotalK">{{ __('Total payable') }}</small><b id="lbkTotal">₹0</b></div>

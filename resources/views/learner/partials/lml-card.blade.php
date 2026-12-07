@@ -206,6 +206,8 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                         </div>
                     </div>
                     <span class="lml-st lml-st--{{ $lmlTagTone }}">{{ __($dotTitle) }}</span>
+                    {{-- card view: shows / hides the Shift · Plan · Duration · Payment tiles (hidden by default) --}}
+                    <button type="button" class="lml-fold" aria-expanded="false" title="{{ __('Show details') }}" aria-label="{{ __('Show details') }}" data-show="{{ __('Show details') }}" data-hide="{{ __('Hide details') }}"><x-lb-icon name="chevron-down" /></button>
                 </div>
 
                 <div class="lml-chips">
@@ -222,10 +224,12 @@ $lmlOverdue = $hasPendingBalance && (empty($lmlDueRaw) || \Carbon\Carbon::parse(
                 <div class="lml-dur"><x-lb-icon name="calendar" /><span>{{ $lmlDuration }}</span></div>
 
                 {{-- labelled fields: columns in list view, one row each in card view --}}
+                <div class="lml-facts">
                 <span class="lml-col lml-col-shift"><small class="lml-lbl">{{ __('Shift') }}</small><span class="lml-val"@if($lmlShiftNames->count() > 1) title="{{ $lmlShiftNames->implode(' + ') }}"@endif>{{ $lmlShiftNames->first() ?: '—' }}@if($lmlShiftNames->count() > 1) <em class="lml-more">+{{ $lmlShiftNames->count() - 1 }}</em>@endif</span></span>
                 <span class="lml-col lml-col-plan"><small class="lml-lbl">{{ __('Plan') }}</small><span class="lml-val">{{ $value->plan_name ?: '—' }}@if($transaction && $transaction->locker_amount && lockerEnabled($value->branch_id ?? null))<small>{{ __('Locker') }} ₹{{ $transaction->locker_amount }}</small>@endif</span></span>
                 <span class="lml-col lml-col-till"><small class="lml-lbl">{{ __('Duration') }}</small><span class="lml-val">{{ $lmlDuration }}</span></span>
                 <span class="lml-col lml-col-fee"><small class="lml-lbl">{{ __('Payment') }}</small><span class="lml-val">{{ $transaction ? $lmlMoney($lmlPaid) : '—' }}@if($hasPendingBalance)<em class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}"> · {{ __(':amount due', ['amount' => $lmlMoney($totalPendingAmt)]) }}</em>@if(!empty($formattedDueDate))<small class="{{ $lmlOverdue ? 'is-due' : 'is-due-soon' }}">{{ $lmlOverdue ? __('Overdue since') : __('Due on') }} {{ $formattedDueDate }}</small>@endif @elseif($transaction && $lmlAdvance > 0)<em class="is-clear"> · {{ __(':amount advance', ['amount' => $lmlMoney($lmlAdvance)]) }}</em>@elseif($transaction)<em class="is-clear"> · {{ __('All paid') }}</em>@endif</span></span>
+                </div>
 
                 <div class="lml-money">
                     <div class="lml-paid">

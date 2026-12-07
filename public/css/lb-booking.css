@@ -635,3 +635,250 @@ body.lp .lbk .lbk-acc-chev .lb-i { transition: transform .3s cubic-bezier(.16, 1
 }
 /* picked seat: floor name readable on the gradient (light and dark) */
 body.lp .lbk .lbk-seat.is-on small { opacity: 1; color: rgba(255, 255, 255, .82) !important; }
+
+/* ===================== One-page booking (.lbk--one) =====================
+   Seat · learner (photo, name, mobile, birthday, email) · shift · plan and dates · payment
+   · optional extras, all on one page; the footer is a single "Book seat" button with the amount. */
+.lbk--one .lbk-recap { display: none !important; }
+body.lp .lbk--one .lbk-head-edit, .lbk--one .lbk-sub-plan { display: none !important; }
+body.lp .lbk--one .lbk-foot .lbk-next, body.lp .lbk--one .lbk-foot .lbk-back, body.lp .lbk--one .lbk-foot .lbk-total { display: none !important; }
+body.lp .lbk--one .lbk-foot .lbk-submit { display: inline-flex !important; flex: 1; justify-content: center; height: 52px; font-size: 16px; }
+
+/* learner: a small photo beside name and mobile */
+body.lp .lbk--one .lbk-sec--who { margin-top: 18px; }
+body.lp .lbk--one .lbk-who { display: flex; align-items: center; gap: 16px; }
+body.lp .lbk--one .lbk-who .lbk-who-f { flex: 1; min-width: 0; }
+@media (max-width: 575.98px) {
+    body.lp .lbk--one .lbk-who { gap: 12px; }
+    body.lp .lbk--one .lbk-who .lbk-who-f { grid-template-columns: minmax(0, 1fr); }
+}
+body.lp .lbk--one .lbk-who .lbk-photo-btn, body.lp .lbk--one .lbk-who .lbk-photo-ring { width: 72px; height: 72px; }
+body.lp .lbk--one .lbk-who .lbk-photo-badge { width: 24px; height: 24px; }
+body.lp .lbk--one .lbk-who .lbk-photo-ring .lb-i { width: 30px; height: 30px; }
+body.lp .lbk--one .lbk-who .avatar-inline-info { display: none; }
+body.lp .lbk--one .lbk-who .lbk-photo { flex: none; padding: 22px 0 0 !important; }
+
+/* sections after the learner card start a little lower */
+body.lp .lbk--one .lbk-shiftbox { margin-top: 18px; }
+body.lp .lbk--one .lbk-one > .lbk-sec { margin-top: 18px; }
+
+/* the optional accordions: same size as the old step 2 */
+body.lp .lbk--one .lbk-acc { margin-top: 12px; border-radius: 18px !important; }
+body.lp .lbk--one .lbk-acc-h { min-height: 58px; padding: 10px 12px; }
+body.lp .lbk--one .lbk-acc-ic { width: 36px; height: 36px; border-radius: 11px; }
+body.lp .lbk--one .lbk-acc-ic .lb-i { width: 18px; height: 18px; }
+body.lp .lbk--one .lbk-acc-t b { font-size: 15px; }
+body.lp .lbk--one .lbk-acc-t small { font-size: 12.5px; }
+body.lp .lbk--one .lbk-err { margin-top: 12px; }
+/* the photo sits at the top of the learner card */
+body.lp .lbk--one .lbk-sec--who .lbk-photo.lbk-photo--hero { margin: 0 0 16px !important; gap: 6px; }
+/* a smaller photo in the learner card */
+body.lp .lbk--one .lbk-sec--who .lbk-photo-btn, body.lp .lbk--one .lbk-sec--who .lbk-photo-ring { width: 72px; height: 72px; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo-ring { box-shadow: 0 0 0 5px oklch(0.5 0.14 264 / .05); }
+body.lp .lbk--one .lbk-sec--who .lbk-photo-ring .lb-i { width: 30px; height: 30px; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo-badge { right: 0; bottom: 0; width: 26px !important; height: 26px !important; border-width: 2px; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo-badge .lb-i { width: 12px !important; height: 12px !important; }
+body.lp .lbk--one .lbk-sec--who .avatar-inline-info b { font-size: 13px !important; }
+body.lp .lbk--one .lbk-sec--who .avatar-inline-info small { font-size: 11.5px !important; }
+
+/* the learner card: no heading, a soft gradient behind photo and fields; the fields stay white */
+body.lp .lbk--one .lbk-sec--who {
+    position: relative; overflow: hidden; padding: 22px 18px 18px;
+    border: 1px solid oklch(0.5 0.14 264 / .1);
+    background:
+        radial-gradient(120% 60% at 50% 0%, oklch(0.62 0.12 250 / .08), transparent 62%),
+        linear-gradient(165deg, oklch(0.5 0.14 264 / .035), oklch(0.7 0.1 210 / .025) 55%, var(--lp-card));
+    box-shadow: none !important;
+}
+body.lp .lbk--one .lbk-sec--who .lbk-photo-ring { background: var(--lp-card); }
+body.lp .lbk--one .lbk-sec--who .form-control { background-color: var(--lp-card); }
+body.lp .lbk--one .lbk-sec--who .form-label { color: var(--lp-ink2); }
+
+/* shift waits for the plan: the tiles show, greyed, until a plan is picked; they light up smoothly */
+body.lp .lbk--one .lbk-shift { transition: opacity .25s ease, filter .25s ease, border-color .2s, background-color .2s; }
+body.lp .lbk--one .lbk-shift.is-wait { opacity: .45; filter: grayscale(1); cursor: not-allowed; pointer-events: none; }
+body.lp .lbk--one .lbk-shift-hint.is-wait { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 980px; background: oklch(0.74 0.15 70 / .16); color: var(--lp-warn-ink, #8a5a12) !important; font-size: 12px; font-weight: 700; }
+body.lp .lbk--one .lbk-shift-hint.is-wait .lb-i { width: 12px; height: 12px; }
+
+/* payment: paying now with the Breakdown button on its right */
+body.lp .lbk--one .lbk-payrow { display: flex; align-items: stretch; gap: 8px; }
+body.lp .lbk--one .lbk-payrow .form-control { flex: 1; min-width: 0; }
+body.lp .lbk--one .lbk-bd-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 14px; border: 1px solid oklch(0.5 0.14 264 / .2); background: linear-gradient(160deg, oklch(0.5 0.14 264 / .1), oklch(0.5 0.14 264 / .03)); color: var(--lp-acc-ink); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s; }
+body.lp .lbk--one .lbk-bd-btn .lb-i { width: 16px; height: 16px; }
+body.lp .lbk--one .lbk-bd-btn:hover, body.lp .lbk--one .lbk-bd-btn[aria-expanded="true"] { background: var(--lp-acc); border-color: var(--lp-acc); color: #fff; }
+@media (max-width: 379.98px) { body.lp .lbk--one .lbk-bd-btn span { display: none; } }
+
+/* the breakdown as a ticket: dashed edges, punched notches, total at the foot */
+body.lp .lbk--one .lbk-pop.lbk-ticket {
+    position: relative; inset: auto; bottom: auto; z-index: auto; margin-top: 14px; overflow: visible;
+    border: 1.5px dashed oklch(0.5 0.14 264 / .28); border-radius: 16px; box-shadow: none;
+    background: linear-gradient(180deg, oklch(0.5 0.14 264 / .05), var(--lp-card) 70%);
+    transform-origin: 50% 0; animation: lbkTicket .26s cubic-bezier(.2, .8, .2, 1) both;
+}
+body.lp .lbk--one .lbk-pop.lbk-ticket[hidden] { display: none; }
+@keyframes lbkTicket { from { opacity: 0; transform: translateY(-6px) scaleY(.96); } to { opacity: 1; transform: none; } }
+body.lp .lbk--one .lbk-ticket .lbk-pop-h { display: flex; align-items: center; gap: 6px; padding: 12px 16px 10px; color: var(--lp-acc-ink); }
+body.lp .lbk--one .lbk-ticket .lbk-pop-h .lb-i { width: 15px; height: 15px; }
+body.lp .lbk--one .lbk-ticket .lbk-pop-l { padding: 9px 16px; border-top: 1px dashed var(--lp-line2); }
+body.lp .lbk--one .lbk-ticket .lbk-pop-t { position: relative; margin-top: 4px; padding: 14px 16px; background: transparent; border-top: 1.5px dashed oklch(0.5 0.14 264 / .28); font-size: 17px; font-weight: 800; color: var(--lp-acc-ink); }
+body.lp .lbk--one .lbk-ticket .lbk-pop-t::before, body.lp .lbk--one .lbk-ticket .lbk-pop-t::after {
+    content: ''; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--lp-card); border: 1.5px dashed oklch(0.5 0.14 264 / .28);
+}
+body.lp .lbk--one .lbk-ticket .lbk-pop-t::before { left: -10px; clip-path: inset(0 0 0 50%); }
+body.lp .lbk--one .lbk-ticket .lbk-pop-t::after { right: -10px; clip-path: inset(0 50% 0 0); }
+
+/* payment type: an icon tile, the name with its description, the radio on the right */
+body.lp .lbk--one .lbk-sec .lbk-modes { gap: 10px; }
+body.lp .lbk--one .lbk-sec .lbk-mode { flex-direction: row; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; transition: border-color .2s, background-color .2s, box-shadow .2s, transform .15s; }
+body.lp .lbk--one .lbk-sec .lbk-mode:active { transform: scale(.98); }
+body.lp .lbk--one .lbk-sec .lbk-mode .lbk-radio { position: relative; top: auto; right: auto; flex: none; margin-left: auto; }
+body.lp .lbk--one .lbk-mode-ic { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; background: oklch(0.5 0.14 264 / .08); color: var(--lp-acc-ink); transition: background-color .2s, color .2s; }
+body.lp .lbk--one .lbk-mode-ic .lb-i { width: 19px; height: 19px; }
+body.lp .lbk--one .lbk-mode[data-v="1"] .lbk-mode-ic { background: oklch(0.6 0.13 250 / .12); color: oklch(0.45 0.14 250); }
+body.lp .lbk--one .lbk-mode[data-v="2"] .lbk-mode-ic { background: oklch(0.65 0.13 155 / .14); color: oklch(0.45 0.12 155); }
+body.lp .lbk--one .lbk-mode[data-v="3"] .lbk-mode-ic { background: oklch(0.75 0.14 70 / .18); color: oklch(0.5 0.12 60); }
+body.lp .lbk--one .lbk-mode.is-on .lbk-mode-ic { background: var(--lp-acc); color: #fff; }
+body.lp .lbk--one .lbk-sec .lbk-mode .lbk-mode-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
+body.lp .lbk--one .lbk-sec .lbk-mode .lbk-mode-t b { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lbk--one .lbk-sec .lbk-mode .lbk-mode-t small { display: block; font-size: 12px; color: var(--lp-mut2); white-space: normal; overflow: visible; max-width: none; }
+@media (max-width: 575.98px) {
+    /* phones: three narrow cards, so the icon tile and radio sit on top and the name + description below */
+    body.lp .lbk--one .lbk-sec .lbk-modes { gap: 8px; }
+    body.lp .lbk--one .lbk-sec .lbk-mode { position: relative; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; }
+    body.lp .lbk--one .lbk-sec .lbk-mode .lbk-radio { position: absolute; top: 10px; right: 10px; }
+    body.lp .lbk--one .lbk-mode-ic { width: 32px; height: 32px; border-radius: 10px; }
+    body.lp .lbk--one .lbk-mode-ic .lb-i { width: 17px; height: 17px; }
+    body.lp .lbk--one .lbk-sec .lbk-mode .lbk-mode-t { width: 100%; }
+    body.lp .lbk--one .lbk-sec .lbk-mode .lbk-mode-t b { font-size: 13.5px; }
+    body.lp .lbk--one .lbk-sec .lbk-mode .lbk-mode-t small { font-size: 11px; display: block !important; }
+    body.lp .lbk--one .lbk-bd-btn { padding: 0 12px; }
+}
+
+/* shift skeleton: placeholder cards while the shifts load, so nothing jumps */
+body.lp .lbk .lbk-shifts .lbk-shift.is-skel { pointer-events: none; cursor: default; border-color: var(--lp-line2); background: var(--lp-card); }
+.lbk-skel-ic, .lbk-skel-l { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--lp-line2) 0%, oklch(0.96 0.01 264) 40%, var(--lp-line2) 80%); background-size: 220% 100%; animation: lbkSkel 1.2s ease-in-out infinite; }
+.lbk-skel-ic { width: 26px; height: 26px; flex: none; }
+.lbk-skel-t { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.lbk-skel-l { height: 9px; width: 70%; border-radius: 5px; }
+.lbk-skel-l + .lbk-skel-l { width: 45%; }
+@keyframes lbkSkel { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .lbk-skel-ic, .lbk-skel-l { animation: none; } }
+
+/* the radio keeps its own box, so its dot can never spill over the card */
+body.lp .lbk--one .lbk-mode .lbk-radio { position: relative !important; overflow: hidden; }
+@media (max-width: 575.98px) { body.lp .lbk--one .lbk-sec .lbk-mode .lbk-radio { position: absolute !important; } }
+/* tiles change state smoothly in place */
+body.lp .lbk .lbk-shifts .lbk-shift, body.lp .lbk .lbk-chip { transition: opacity .25s ease, filter .25s ease, border-color .2s, background-color .2s, color .2s; }
+.lbk-shift-ic { transition: background-color .2s, color .2s; }
+
+/* learner card: a soft cover band on top, the photo sitting on its edge, icon fields below */
+body.lp .lbk--one .lbk-sec--who { position: relative; overflow: hidden; padding: 0 16px 16px !important; border: 1px solid var(--lp-line2) !important; border-radius: 20px !important; background: var(--lp-card) !important; }
+body.lp .lbk--one .lbk-sec--who::before {
+    content: ''; position: absolute; inset: 0 0 auto 0; height: 64px; pointer-events: none;
+    background:
+        radial-gradient(120% 140% at 0% 0%, oklch(0.62 0.12 250 / .16), transparent 60%),
+        radial-gradient(120% 140% at 100% 0%, oklch(0.7 0.1 200 / .14), transparent 60%),
+        linear-gradient(180deg, oklch(0.5 0.14 264 / .06), oklch(0.5 0.14 264 / .02));
+    border-bottom: 1px solid oklch(0.5 0.14 264 / .06);
+}
+body.lp .lbk--one .lbk-sec--who > * { position: relative; }
+body.lp .lbk--one .lbk-photo.lbk-photo--hero { margin: 26px 0 6px !important; gap: 6px; }
+body.lp .lbk--one .lbk-photo--hero .lbk-photo-btn, body.lp .lbk--one .lbk-photo--hero .lbk-photo-ring { width: 76px; height: 76px; }
+body.lp .lbk--one .lbk-photo--hero .lbk-photo-ring { border: 3px solid var(--lp-card); background: linear-gradient(160deg, oklch(0.95 0.03 255), oklch(0.9 0.05 255)); color: oklch(0.5 0.14 264 / .6); box-shadow: 0 0 0 1px oklch(0.5 0.14 264 / .14), 0 10px 22px -12px rgba(20, 40, 110, .45); }
+body.lp .lbk--one .lbk-photo--hero .lbk-photo-btn:hover .lbk-photo-ring { box-shadow: 0 0 0 2px var(--lp-acc), 0 10px 22px -12px rgba(20, 40, 110, .45); }
+body.lp .lbk--one .lbk-photo--hero .lbk-photo-ring .lb-i { width: 32px; height: 32px; }
+body.lp .lbk--one .lbk-photo--hero .lbk-photo-badge { right: -2px; bottom: 0; width: 26px !important; height: 26px !important; border-width: 2px; }
+body.lp .lbk--one .lbk-photo--hero .lbk-photo-badge .lb-i { width: 12px !important; height: 12px !important; }
+body.lp .lbk--one .lbk-photo--hero .avatar-inline-info { display: flex; align-items: center; gap: 6px; }
+body.lp .lbk--one .lbk-photo--hero .avatar-inline-info b { font-size: 13.5px; color: var(--lp-acc-ink); }
+body.lp .lbk--one .lbk-photo--hero .avatar-inline-info small { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 980px; background: var(--lp-soft2); color: var(--lp-mut2); }
+body.lp .lbk--one .lbk-sec--who .form-label { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+body.lp .lbk--one .lbk-sec--who .lbk-optl { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 980px; background: var(--lp-soft2); color: var(--lp-mut2); }
+body.lp .lbk--one .lbk-sec--who .lbk-grid--mt { margin-top: 12px; }
+/* fields with a leading icon */
+body.lp .lbk .lbk-ifield { position: relative; }
+body.lp .lbk .lbk-ifield > .lbk-ifield-ic { position: absolute; left: 14px; top: 23px; transform: translateY(-50%); width: 17px; height: 17px; color: var(--lp-mut3, #9aa0aa); pointer-events: none; z-index: 2; transition: color .15s; }
+body.lp .lbk .lbk-ifield > .form-control { padding-left: 42px !important; height: 46px; min-height: 46px; background-color: oklch(0.985 0.004 264) !important; border-radius: 13px; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+body.lp .lbk .lbk-ifield > .form-control:focus { background-color: var(--lp-card) !important; border-color: var(--lp-acc); box-shadow: 0 0 0 3px oklch(0.5 0.14 264 / .12); }
+body.lp .lbk .lbk-ifield:focus-within > .lbk-ifield-ic { color: var(--lp-acc); }
+body.lp .lbk .lbk-ifield .lbk-date-txt { left: 42px; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo.lbk-photo--hero { margin: 24px 0 10px !important; gap: 8px; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--hero .avatar-inline-info { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--hero .avatar-inline-info b, body.lp .lbk--one .lbk-sec--who .lbk-photo--hero .avatar-inline-info small { display: inline-block; }
+
+/* ===== learner card: plain white card, a small photo centred on top, fields in a 2x2 grid ===== */
+body.lp .lbk--one .lbk-sec--who { padding: 16px !important; border-radius: 20px !important; border: 1px solid var(--lp-line2) !important; background: var(--lp-card) !important; box-shadow: none !important; overflow: visible; }
+body.lp .lbk--one .lbk-sec--who::before { content: none; display: none; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo.lbk-photo--mini { margin: 2px 0 14px !important; padding: 0 !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-btn, body.lp .lbk--one .lbk-photo--mini .lbk-photo-ring { width: 56px; height: 56px; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-btn { transition: transform .15s; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-btn:hover { transform: translateY(-1px); }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-ring { border: 1.5px dashed oklch(0.5 0.14 264 / .35); background: oklch(0.5 0.14 264 / .05); color: oklch(0.5 0.14 264 / .6); box-shadow: none; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-btn:hover .lbk-photo-ring { border-color: var(--lp-acc); color: var(--lp-acc); }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-ring:has(img[style*="inline"]) { border: 2px solid var(--lp-acc); }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-ring .lb-i { width: 24px; height: 24px; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-badge { right: -3px; bottom: -3px; width: 22px !important; height: 22px !important; border-width: 2px; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-badge .lb-i { width: 11px !important; height: 11px !important; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--mini .avatar-inline-info { display: flex; align-items: center; gap: 6px; line-height: 1.2; cursor: pointer; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--mini .avatar-inline-info b { display: inline; font-size: 13px; font-weight: 700; color: var(--lp-acc-ink); }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--mini .avatar-inline-info small { display: inline; font-size: 12px; color: var(--lp-mut2); }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--mini .avatar-inline-info small::before { content: '\00b7'; margin-right: 6px; }
+body.lp .lbk--one .lbk-sec--who .lbk-grid--mt { margin-top: 12px; padding-top: 0; border-top: 0; }
+
+/* payment cards: a smaller icon tile so the description fits on one line */
+body.lp .lbk--one .lbk-sec .lbk-mode { gap: 9px; padding: 11px 12px; }
+body.lp .lbk--one .lbk-mode-ic { width: 30px; height: 30px; border-radius: 9px; }
+body.lp .lbk--one .lbk-mode-ic .lb-i { width: 16px; height: 16px; }
+body.lp .lbk--one .lbk-sec .lbk-mode .lbk-mode-t small { white-space: nowrap; }
+body.lp .lbk--one .lbk-sec .lbk-mode .lbk-radio { width: 18px; height: 18px; }
+@media (max-width: 575.98px) {
+    body.lp .lbk--one .lbk-mode-ic { width: 28px; height: 28px; border-radius: 8px; }
+    body.lp .lbk--one .lbk-mode-ic .lb-i { width: 15px; height: 15px; }
+}
+body.lp .lbk--one .lbk-sec--who .lbk-photo--mini .avatar-inline-info small { display: none !important; }
+
+/* custom plan valid-till: "22 Dec 2026" like Starts on; the group hides with its date field */
+body.lp .lbk .lbk-enddate:has(> input[hidden]) { display: none; }
+
+/* discount: type + amount in one field, split by a thin divider */
+body.lp .lbk .lbk-disc { display: flex; align-items: stretch; border: 1.5px solid var(--lp-line2); border-radius: 14px; background: var(--lp-card); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+body.lp .lbk .lbk-disc:focus-within { border-color: var(--lp-acc); box-shadow: 0 0 0 3px oklch(0.5 0.14 264 / .12); }
+body.lp .lbk .lbk-disc > .form-select, body.lp .lbk .lbk-disc > .form-control { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background-color: transparent !important; min-width: 0; }
+body.lp .lbk .lbk-disc > .form-select { flex: 0 0 42%; font-weight: 600; }
+body.lp .lbk .lbk-disc > .form-control { flex: 1; }
+body.lp .lbk .lbk-disc-sep { flex: none; width: 1px; margin: 10px 0; background: var(--lp-line2); }
+body.lp .lbk .lbk-disc:has(.is-invalid) { border-color: #c0362c; }
+body.lp .lbk .lbk-disc > .form-select, body.lp .lbk .lbk-disc > .form-control { font-size: 14.5px; }
+body.lp .lbk .lbk-disc > .form-select { flex-basis: 46%; padding-right: 30px; background-position: right 10px center; text-overflow: ellipsis; }
+
+/* learner photo: just the circle (no "Add photo" / "optional" text), a little bigger */
+body.lp .lbk--one .lbk-sec--who .lbk-photo--mini .avatar-inline-info { display: none !important; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo.lbk-photo--mini { margin: 4px 0 16px !important; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-btn, body.lp .lbk--one .lbk-photo--mini .lbk-photo-ring { width: 76px; height: 76px; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-ring .lb-i { width: 32px; height: 32px; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-badge { width: 26px !important; height: 26px !important; right: -2px; bottom: -2px; }
+body.lp .lbk--one .lbk-photo--mini .lbk-photo-badge .lb-i { width: 12px !important; height: 12px !important; }
+
+/* learner photo: circle on the left, "Choose photo" + the file types beside it */
+body.lp .lbk--one .lbk-sec--who .lbk-photo.lbk-photo--left { margin: 0 0 16px !important; padding: 0 0 16px !important; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; text-align: left; border-bottom: 1px dashed var(--lp-line2) !important; }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-btn, body.lp .lbk--one .lbk-photo--left .lbk-photo-ring { width: 64px; height: 64px; }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-btn { transition: transform .15s; }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-btn:hover { transform: translateY(-1px); }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-ring { border: 1.5px dashed oklch(0.5 0.14 264 / .35); background: oklch(0.5 0.14 264 / .05); color: oklch(0.5 0.14 264 / .6); box-shadow: none; }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-btn:hover .lbk-photo-ring { border-color: var(--lp-acc); color: var(--lp-acc); }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-ring:has(img[style*="inline"]) { border: 2px solid var(--lp-acc); }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-ring .lb-i { width: 28px; height: 28px; }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-badge { width: 24px !important; height: 24px !important; right: -3px; bottom: -3px; border-width: 2px; }
+body.lp .lbk--one .lbk-photo--left .lbk-photo-badge .lb-i { width: 11px !important; height: 11px !important; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--left .avatar-inline-info { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; cursor: pointer; line-height: 1.25; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--left .avatar-inline-info b { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--lp-acc-ink); }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--left .avatar-inline-info b .lbk-optl { font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 980px; background: var(--lp-soft2); color: var(--lp-mut2); }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--left .avatar-inline-info small { display: block; font-size: 12.5px; color: var(--lp-mut2); letter-spacing: .01em; }
+body.lp .lbk--one .lbk-sec--who .lbk-photo--left .avatar-inline-info:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
+/* seats: shimmer tiles while the list loads */
+body.lp .lbk .lbk-seat.is-skel { cursor: default; pointer-events: none; border-color: var(--lp-line2); gap: 8px; }
+body.lp .lbk .lbk-seat.is-skel .lbk-skel-ic { width: 22px; height: 22px; border-radius: 7px; }
+body.lp .lbk .lbk-seat.is-skel .lbk-skel-l { width: 44px; height: 8px; }
+.lbk-skel-hint { display: inline-block; width: 46px; height: 9px; vertical-align: middle; }

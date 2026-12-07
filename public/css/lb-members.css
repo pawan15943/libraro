@@ -767,3 +767,29 @@ body.lp .lml-card--member .lml-who-t h3, body.lp .lml-card--member .lml-who-t h3
     .lml .lml-card--inline .lml-rcpt2 .lp-btn span { display: none; }
     .lml .lml-card--inline .lml-card-act > .lml-callbtn { flex: 0 0 42px; width: 42px; padding: 0; }
 }
+
+/* ===== member card, card view: photo row centred; an arrow folds the Shift · Plan · Duration · Payment
+   rows (closed by default); the rows keep their original look ===== */
+.lml-fold { display: none; }
+.lml-facts { display: contents; }
+@media (max-width: 991.98px) {
+    .lml .lml-grid .lml-card--member .lml-who { align-items: center; }
+    .lml .lml-grid .lml-card--member .lml-fold { display: inline-flex; }
+    .lml .lml-grid .lml-card--member:not(.is-open) .lml-facts { display: none; }
+    .lml .lml-grid .lml-card--member.is-open .lml-facts { display: block; }
+}
+@media (min-width: 992px) {
+    .lml .lml-grid:not(.is-list) .lml-card--member .lml-who { align-items: center; }
+    .lml .lml-grid:not(.is-list) .lml-card--member .lml-fold { display: inline-flex; }
+    .lml .lml-grid:not(.is-list) .lml-card--member:not(.is-open) .lml-facts { display: none; }
+    .lml .lml-grid:not(.is-list) .lml-card--member.is-open .lml-facts { display: block; }
+}
+.lml .lml-card--member .lml-facts { animation: lmlTileIn .26s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes lmlTileIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lml .lml-card--member .lml-col { animation: none !important; } }
+body.lp .lml-card--member .lml-fold { flex: none; width: 34px; height: 34px; margin-left: auto; align-items: center; justify-content: center; padding: 0; border-radius: 50%; border: 1px solid var(--lp-line2); background: var(--lp-card); color: var(--lp-mut); cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+body.lp .lml-card--member .lml-fold:hover { border-color: var(--lp-acc); color: var(--lp-acc-ink); }
+body.lp .lml-card--member .lml-fold .lb-i { width: 17px; height: 17px; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+body.lp .lml-card--member.is-open .lml-fold { background: oklch(0.5 0.14 264 / .08); color: var(--lp-acc-ink); border-color: oklch(0.5 0.14 264 / .2); }
+body.lp .lml-card--member.is-open .lml-fold .lb-i { transform: rotate(180deg); }
+.lml .lml-grid .lml-card--member .lml-card-body { align-content: start; }
