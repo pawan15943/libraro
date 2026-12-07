@@ -247,7 +247,7 @@
                                                     <option value="percentage">{{ __('Percentage') }}</option>
                                                 </select>
                                                 <span class="lbk-disc-sep" aria-hidden="true"></span>
-                                                <input type="text" class="form-control digit-only" name="discount_amount" id="discount_amount" placeholder="{{ __('Enter Discount Amount') }}">
+                                                <input type="text" class="form-control digit-only" name="discount_amount" id="discount_amount" placeholder="{{ __('Amt.') }}">
                                             </div>
                                         </div>
                                         @endif

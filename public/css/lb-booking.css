@@ -850,7 +850,7 @@ body.lp .lbk .lbk-disc > .form-control { flex: 1; }
 body.lp .lbk .lbk-disc-sep { flex: none; width: 1px; margin: 10px 0; background: var(--lp-line2); }
 body.lp .lbk .lbk-disc:has(.is-invalid) { border-color: #c0362c; }
 body.lp .lbk .lbk-disc > .form-select, body.lp .lbk .lbk-disc > .form-control { font-size: 14.5px; }
-body.lp .lbk .lbk-disc > .form-select { flex-basis: 46%; padding-right: 30px; background-position: right 10px center; text-overflow: ellipsis; }
+body.lp .lbk .lbk-disc > .form-select { flex-basis: 60%; padding-right: 30px; background-position: right 10px center; text-overflow: ellipsis; }
 
 /* learner photo: just the circle (no "Add photo" / "optional" text), a little bigger */
 body.lp .lbk--one .lbk-sec--who .lbk-photo--mini .avatar-inline-info { display: none !important; }

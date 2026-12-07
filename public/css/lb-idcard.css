@@ -69,3 +69,61 @@ body.lp .idp-fit #idpSheetHost { width: 210mm; transform: scale(var(--s)); trans
 }
 body.lp .idp-note .idp-k { font: inherit; font-weight: 700; color: var(--lp-ink2); }
 body.lp .idp-count { font-size: 15px; font-weight: 700; color: var(--lp-ink); }
+
+/* ---------- one member: the card on a stage + one download ---------- */
+body.lp .idv { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+body.lp .idv-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+body.lp .idv-title { min-width: 0; }
+body.lp .idv-title h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--lp-ink); }
+body.lp .idv-title p { margin: 2px 0 0; font-size: 13.5px; font-weight: 600; color: var(--lp-mut2); }
+body.lp .idv-dl { position: relative; }
+body.lp .idv-dl-btn { height: 46px; padding: 0 16px 0 18px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 14px; background: var(--lp-acc); color: #fff !important; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 22px -12px rgba(29, 60, 134, .7); transition: transform .15s, box-shadow .2s, opacity .2s; }
+body.lp .idv-dl-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -12px rgba(29, 60, 134, .75); }
+body.lp .idv-dl-btn .lb-i { width: 18px; height: 18px; color: #fff; }
+body.lp .idv-dl-btn .idv-chev { width: 16px; height: 16px; opacity: .8; transition: transform .2s; }
+body.lp .idv-dl-btn[aria-expanded="true"] .idv-chev { transform: rotate(180deg); }
+body.lp .idv-dl-btn.is-busy { opacity: .75; cursor: progress; }
+body.lp .idv-dl-btn.is-busy .lb-i:first-child { animation: idvSpin 1s linear infinite; }
+@keyframes idvSpin { to { transform: rotate(360deg); } }
+body.lp .idv-menu { position: absolute; z-index: 40; right: 0; top: calc(100% + 8px); width: 290px; padding: 6px; border-radius: 16px; border: 1px solid var(--lp-line2); background: var(--lp-card); box-shadow: 0 24px 48px -20px rgba(15, 23, 42, .35), 0 2px 6px -2px rgba(15, 23, 42, .12); animation: idvIn .16s cubic-bezier(.2, .8, .2, 1); }
+@keyframes idvIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+body.lp .idv-menu button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border: 0; border-radius: 12px; background: transparent; color: var(--lp-ink); text-align: left; font-family: inherit; cursor: pointer; transition: background-color .15s; }
+body.lp .idv-menu button:hover, body.lp .idv-menu button:focus-visible { outline: 0; background: var(--lp-soft2); }
+body.lp .idv-menu button > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+body.lp .idv-menu b { font-size: 14.5px; font-weight: 700; }
+body.lp .idv-menu small { font-size: 12.5px; color: var(--lp-mut2); }
+body.lp .idv-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+body.lp .idv-ic .lb-i { width: 18px; height: 18px; }
+body.lp .idv-ic.is-jpg { background: oklch(0.72 0.15 155 / .14); color: var(--lp-ok-ink); }
+body.lp .idv-ic.is-pdf { background: oklch(0.7 0.16 25 / .12); color: oklch(0.52 0.18 25); }
+/* a calm grey stage, light gradient, no shadows */
+/* no box around the card: it sits straight on the page */
+body.lp .idv-stage { position: relative; padding: 28px 0 8px; }
+body.lp #idvHost { position: relative; max-width: 560px; margin: 0 auto; }
+body.lp .idv-flipbar { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
+body.lp .idv-seg { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, .7); border: 1px solid rgba(15, 23, 42, .08); }
+body.lp .idv-seg button { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--lp-mut); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background-color .2s, color .2s; }
+body.lp .idv-seg button.is-on { background: #fff; color: var(--lp-ink); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+:root[data-lp-theme="dark"] body.lp .idv-seg { background: rgba(255, 255, 255, .06); }
+:root[data-lp-theme="dark"] body.lp .idv-seg button.is-on { background: rgba(255, 255, 255, .14); }
+body.lp .idv-flip-btn { height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border-radius: 12px; border: 1px solid rgba(15, 23, 42, .1); background: rgba(255, 255, 255, .7); color: var(--lp-ink); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background-color .2s; }
+body.lp .idv-flip-btn:hover { background: #fff; }
+body.lp .idv-flip-btn .lb-i { width: 16px; height: 16px; }
+body.lp .idv-err { margin: 0; padding: 10px 14px; border-radius: 12px; background: oklch(0.7 0.16 25 / .1); color: oklch(0.5 0.18 25); font-size: 13.5px; font-weight: 600; }
+@media (max-width: 575.98px) {
+    body.lp .idv-head { align-items: stretch; }
+    body.lp .idv-dl, body.lp .idv-dl-btn { width: 100%; justify-content: center; }
+    body.lp .idv-menu { left: 0; right: 0; width: auto; }
+    body.lp .idv-stage { padding: 18px 0 4px; }
+}
+
+/* ---------- many members: the same clean page, A4 sheets to print ---------- */
+body.lp .idb-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+body.lp .idb-opt { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+body.lp .idb-lbl { font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--lp-mut); }
+body.lp .idb-bar .idp-switch { margin: 0; }
+body.lp .idb-hint p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--lp-ink2); }
+body.lp .idb-hint .idp-note { margin-top: 4px; }
+body.lp .idb-stage { padding: 8px 0 0; border-radius: 0; background: transparent; }
+body.lp .idb-stage .idp-fit { margin: 0 auto; }
+@media (max-width: 640px) { body.lp .idb-bar .idv-seg button { padding: 0 10px; } }

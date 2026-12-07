@@ -41,6 +41,7 @@
         try { times = JSON.parse(box.getAttribute('data-times') || '{}') || {}; } catch (e) {}
         try { cands = JSON.parse(box.getAttribute('data-candidates') || '[]') || []; } catch (e) {}
         var tBox = q('[data-os-timing]', box), tStart = q('#osShiftStart', box), tEnd = q('#osShiftEnd', box), tNote = q('[data-os-timing-note]', box);
+        var tTrack = q('[data-os-track]', box), tAlert = q('[data-os-timing-alert]', box), tServer = q('[data-os-timing-server]', box);
         var addBox = q('[data-os-add]', box), list = q('[data-os-list]', box), inputs = q('[data-os-inputs]', box);
         var priceRO = priceEl.hasAttribute('readonly');
         var picked = [], prices = {}, base = null;
@@ -110,9 +111,41 @@
             tEnd.readOnly = m === 'duration';
             if (!on) return;
             syncEnd();
-            var anyTime = o && String(o.getAttribute('data-s') || '').slice(0, 5) === '00:00' && String(o.getAttribute('data-e') || '').slice(0, 5) === '00:00';
-            var w = o ? (label(o.getAttribute('data-s')) + ' – ' + label(o.getAttribute('data-e'))) : '';
-            tNote.textContent = (m === 'duration' ? T(':hrs hr shift.', { hrs: num(o.getAttribute('data-hours')) }) + ' ' : T('Set the time and the price.') + ' ') + (anyTime ? T('Any time of the day.') : (w.trim() !== '–' ? T('Allowed :range.', { range: w }) : ''));
+            var hrs = num(o && o.getAttribute('data-hours'));
+            var ws = toMin(o && o.getAttribute('data-s')), we = toMin(o && o.getAttribute('data-e'));
+            var anyTime = ws === null || we === null || ws === we;
+            if (!anyTime && we <= ws) we += 1440;          // a window past midnight
+            var ICON_CLOCK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+            var ICON_SUN = '<svg viewBox="0 0 24 24"><path d="M4 12h16M4 12a8 8 0 0 1 16 0"/><path d="M12 4V2"/></svg>';
+            var pill = function (ic, text) { return '<span class="los-pill">' + ic + esc(text) + '</span>'; };
+            tNote.innerHTML = (m === 'duration' ? pill(ICON_CLOCK, T(':hrs hr shift', { hrs: hrs })) : pill(ICON_CLOCK, T('Set the time and the price.'))) +
+                pill(ICON_SUN, anyTime ? T('Any time of the day.') : T('Allowed :range', { range: label(fromMin(ws)) + ' – ' + label(fromMin(we)) }));
+            // where the picked time sits inside the allowed window, and one plain line when it does not fit
+            var s = toMin(tStart.value), e = toMin(tEnd.value), len = null;
+            if (s !== null) len = m === 'duration' ? Math.round(hrs * 60) : (e === null ? null : (e > s ? e - s : e + 1440 - s));
+            var bad = '';
+            if (!anyTime && s !== null && len) {
+                var ss = s < ws ? s + 1440 : s, span = we - ws;
+                if (len > span) bad = T('This shift is longer than the allowed :range.', { range: label(fromMin(ws)) + ' – ' + label(fromMin(we)) });
+                else if (ss + len > we) bad = m === 'duration'
+                    ? T('Start between :from and :until so the :len hr shift ends by :close.', { from: label(fromMin(ws)), until: label(fromMin(we - len)), len: hrs, close: label(fromMin(we)) })
+                    : T('Keep the shift between :from and :close.', { from: label(fromMin(ws)), close: label(fromMin(we)) });
+                if (tTrack) {
+                    var a = Math.max(0, Math.min(100, (ss - ws) / span * 100)), b = Math.max(0, Math.min(100, (ss + len - ws) / span * 100));
+                    var sel2 = q('[data-os-track-sel]', tTrack);
+                    var wd = Math.max(b - a, 4); sel2.style.width = wd + '%'; sel2.style.left = Math.min(a, 100 - wd) + '%';   // past the window: a red stub at its edge
+                }
+            }
+            if (tTrack) {
+                tTrack.hidden = anyTime || s === null || !len;
+                tTrack.classList.toggle('is-bad', !!bad);
+                q('[data-os-track-from]', tTrack).textContent = anyTime ? '' : label(fromMin(ws));
+                q('[data-os-track-to]', tTrack).textContent = anyTime ? '' : label(fromMin(we));
+            }
+            if (tAlert) { tAlert.textContent = bad; tAlert.hidden = !bad; }
+            // the server's note was about the time sent last; once the page knows better, show its own
+            if (tServer) tServer.hidden = !!bad || (tServer.getAttribute('data-for') !== null && tServer.getAttribute('data-for') !== tStart.value);
+            [tStart, tEnd].forEach(function (x) { var f = x.nextElementSibling && x.nextElementSibling.classList.contains('lbt-field') ? x.nextElementSibling : null; x.classList.toggle('is-invalid', !!bad); if (f) f.classList.toggle('is-invalid', !!bad); });
         }
 
         /* ---- added shifts ---- */
@@ -199,8 +232,8 @@
         if (planEl) planEl.addEventListener('change', function () { picked.forEach(loadPrice); setTimeout(syncLock, 0); });
         if (startEl) startEl.addEventListener('change', function () { picked.forEach(loadPrice); });
         if (tStart) {
-            tStart.addEventListener('change', function () { syncEnd(); paintAdd(); });
-            tEnd.addEventListener('change', function () { paintAdd(); });
+            tStart.addEventListener('change', function () { syncEnd(); paintTiming(); paintAdd(); });
+            tEnd.addEventListener('change', function () { paintTiming(); paintAdd(); });
         }
         if (seatInput) seatInput.addEventListener('change', function () { picked = []; prices = {}; writeInputs(); writeTotal(); refreshSeat(); });
         form.addEventListener('change', function (e) { if (e.target && e.target.name === 'drop_slot_ids[]') setTimeout(paintAdd, 0); });

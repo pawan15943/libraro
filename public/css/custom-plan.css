@@ -9,7 +9,26 @@
 /* Plan pages: advanced shift timing and added shifts (learner/partials/op-shift-extras) */
 .los-timing, .los-add { margin-top: 12px; }
 .los-timing[hidden], .los-add[hidden] { display: none; }
-.los-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.los-note { display: block; margin-top: 6px; font-size: 13px; color: var(--lb-muted, #6b7280); }
+.los-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
+.los-t { min-width: 0; }
+.los-arrow { display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 11px; border-radius: 50%; background: var(--lp-soft2, #f1f2f4); color: var(--lp-mut, #6b7280); }
+.los-arrow svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.los-note { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 12.5px; color: var(--lb-muted, #6b7280); }
+.los-note:empty { display: none; }
+.los-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 980px; background: var(--lp-soft2, #f1f2f4); color: var(--lp-ink2, #374151); font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.los-pill svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
+/* the allowed window as a slim bar, the picked time on it */
+.los-track { margin-top: 12px; }
+.los-track[hidden] { display: none; }
+.los-track-bar { position: relative; height: 8px; border-radius: 980px; background: var(--lp-soft2, #eceef1); overflow: hidden; }
+.los-track-sel { position: absolute; top: 0; bottom: 0; border-radius: 980px; background: var(--lp-acc, #1d3c86); transition: left .25s cubic-bezier(.2, .8, .2, 1), width .25s cubic-bezier(.2, .8, .2, 1), background-color .2s; }
+.los-track.is-bad .los-track-sel { background: var(--lb-danger, #d23b3b); }
+.los-track-ends { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11.5px; font-weight: 600; color: var(--lp-mut2, #8a8f98); }
+/* one plain line when the time does not fit */
+.los-alert { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(210, 59, 59, .08); color: #b42318; font-size: 13px; font-weight: 600; line-height: 1.45; letter-spacing: 0; }
+.los-alert::before { content: '!'; flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: #d23b3b; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1; }
+.los-alert[hidden] { display: none; }
+:root[data-lp-theme="dark"] .los-alert { background: rgba(240, 100, 90, .14); color: #ffb4ab; }
+@media (max-width: 420px) { .los-row { gap: 6px; } .los-arrow { width: 22px; height: 22px; } }
 .los-add > .form-label { display: flex; align-items: baseline; gap: 8px; }
 .los-opt { font-style: normal; font-weight: 500; font-size: 12px; color: var(--lb-muted, #6b7280); }

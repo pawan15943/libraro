@@ -94,6 +94,10 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
      data-cur-shift="{{ $customer->plan_type_name ?? optional($customer->plantype ?? null)->name }}"
      data-cur-start="{{ $customer->plan_start_date }}" data-cur-end="{{ $customer->plan_end_date }}"
      data-new-start="{{ $start_date }}"
+     @php $cpCurShift = \App\Models\PlanType::withoutGlobalScopes()->find($customer->plan_type_id); @endphp
+     data-cur-shift-time="{{ $cpCurShift ? __($cpCurShift->timeLabel()) : '' }}"
+     {{-- each plan's end date from this start, the same way the change is saved (getEndDate) --}}
+     data-new-ends='@json(collect($plans)->mapWithKeys(fn ($p) => [$p->id => getEndDate($p->id, $start_date, $customer->branch_id ?? null)->format('Y-m-d')]))'
      data-cur-plan-id="{{ $customer->plan_id }}" data-cur-shift-id="{{ $customer->plan_type_id }}"
      data-cur-total="{{ (int) round((float) optional(currentTransaction($customer->learner_detail_id))->total_amount) }}"
      data-cur-paid="{{ (int) round((float) optional(currentTransaction($customer->learner_detail_id))->paid_amount) }}"
@@ -220,6 +224,13 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                         @enderror
                                     </div>
+                                    @elseif($hasLocker === 'yes')
+                                    {{-- lockers are off for the branch: the running bill keeps its locker (LearnerOperationRequest
+                                         drops these keys and the service carries it over), so the page totals count it too --}}
+                                    <div class="col-12 d-none" data-locker-carried="{{ (int) round((float) $locker_amt) }}">
+                                        <input type="hidden" id="toggleFieldCheckbox10" value="yes">
+                                        <input type="hidden" id="locker_amount10" value="{{ (int) round((float) $locker_amt) }}">
+                                    </div>
                                     @endif
 
                                     @if(!in_array('6', toggleHideField()) || (in_array('6', toggleHideField()) && $discountAmount))
@@ -233,7 +244,7 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
                                                 <option value="percentage" {{ old('discountType', $selectedDiscountType) == 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
                                             </select>
                                             <span class="lbk-disc-sep" aria-hidden="true"></span>
-                                            <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="{{ __('Enter Discount Amount') }}" name="discount_amount"
+                                            <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="{{ __('Amt.') }}" name="discount_amount"
                                             value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : ((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0) ? (int) round((float)(currentTransaction($customer->learner_detail_id)->discount_amount ?? 0)) : '0') }}" readonly>
                                         </div>
                                         @error('discount_amount')

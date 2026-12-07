@@ -56,6 +56,12 @@ if($customer->locker_no){
 }else{
     $locker_read='readonly';
 }
+// the bill of the last plan, for the "Last plan" card
+$reLastTxn = $customer->learner_detail_id ? currentTransaction($customer->learner_detail_id) : null;
+// who is coming back: shown on top of the "Last plan" card (the page has no member card)
+$reName = trim((string) $customer->name) ?: __('Learner');
+$reInitials = collect(explode(' ', $reName))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'L';
+$rePhoto = ($customer->profile_picture ?? null) && file_exists(public_path($customer->profile_picture)) ? asset($customer->profile_picture) : '';
 @endphp
 
 {{-- Scoped CSS for Learner Reactive Plan Module --}}
@@ -69,7 +75,16 @@ if($customer->locker_no){
      data-cur-plan="{{ $customer->plan_name ?? optional($customer->plan ?? null)->name }}"
      data-cur-shift="{{ $customer->plan_type_name ?? optional($customer->plantype ?? null)->name }}"
      data-cur-start="{{ $customer->plan_start_date }}" data-cur-end="{{ $customer->plan_end_date }}"
-     data-new-start="">
+     data-new-start=""
+     data-who-name="{{ $reName }}" data-who-ini="{{ $reInitials }}" data-who-photo="{{ $rePhoto }}"
+     data-who-uid="{{ $customer->learner_no ?: '#' . $customer->id }}" data-who-mobile="{{ $customer->mobile }}"
+     data-cur-plan-id="{{ $customer->plan_id }}" data-cur-shift-id="{{ $customer->plan_type_id }}"
+     data-cur-seat="{{ $customer->seat_no ? __('Seat :no', ['no' => getSeatDisplayShortFloorName($customer->seat_no) ?? $customer->seat_no]) : __('General') }}"
+     data-cur-total="{{ (int) round((float) optional($reLastTxn)->total_amount) }}"
+     data-cur-paid="{{ (int) round((float) optional($reLastTxn)->paid_amount) }}"
+     data-cur-price="{{ (int) round((float) $customer->plan_price_id) }}"
+     data-cur-locker="{{ (int) round((float) $locker_amt) }}"
+     data-cur-discount="{{ (int) round((float) (optional($reLastTxn)->discount_amount ?? 0)) }}">
     <div class="lop-grid">
         <div class="lsw-sheet lop-main">
             @include('learner.partials.op-head')
@@ -142,8 +157,9 @@ if($customer->locker_no){
                         </div>
 
                         <div class="col-md-4 form-group">
-                            <label class="form-label" for="plan_price10">{{ __('Plan Price') }} <span class="required-star">*</span></label>
-                            <input id="plan_price10" class="form-control price-highlight-input @error('plan_price_id') is-invalid @enderror" name="plan_price_id" value="{{ old('plan_price_id') }}" readonly placeholder="{{ __('Plan Price') }}">
+                            <label class="form-label" for="plan_price10">{{ __('Plan price (₹)') }} <span class="required-star">*</span></label>
+                            {{-- editable, as on the booking form: the owner can settle on another price for this term --}}
+                            <input id="plan_price10" inputmode="numeric" class="form-control digit-only price-highlight-input @error('plan_price_id') is-invalid @enderror" name="plan_price_id" value="{{ old('plan_price_id') }}" placeholder="0">
                             @error('plan_price_id')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -236,13 +252,17 @@ if($customer->locker_no){
                         </div>
 
                         <div class="col-md-6 form-group">
-                            <label class="form-label" for="start_date10">{{ __('Plan Starts On') }} <span class="required-star">*</span></label>
+                            <label class="form-label" for="start_date10">{{ __('Starts on') }} <span class="required-star">*</span></label>
                             <input type="date" class="form-control @error('plan_start_date') is-invalid @enderror" placeholder="{{ __('Plan Starts On') }}" name="plan_start_date" id="start_date10" min="{{ \Carbon\Carbon::parse($customer->plan_end_date)->format('Y-m-d') }}" value="{{ old('plan_start_date', now()->lt(\Carbon\Carbon::parse($customer->plan_end_date)) ? \Carbon\Carbon::parse($customer->plan_end_date)->format('Y-m-d') : now()->format('Y-m-d')) }}">
                             @error('plan_start_date')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
                             </span>
                             @enderror
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label class="form-label" for="re_end_date">{{ __('Valid till') }}</label>
+                            <input type="text" id="re_end_date" class="form-control" readonly placeholder="{{ __('Pick a plan') }}" data-url="{{ route('getChargeableDays') }}" tabindex="-1">
                         </div>
                         <div class="col-md-6 form-group">
                             @include('learner.partials.custom-plan-dates', ['select' => '#plan_id10', 'start' => '#start_date10', 'price' => '#plan_price10'])
@@ -300,20 +320,20 @@ if($customer->locker_no){
                             @endif
 
                             @if(!in_array('6', toggleHideField()) || (in_array('6', toggleHideField()) && $discountAmount))
-                            <div class="col-md-6 form-group">
-                                <label class="form-label" for="discountType10">{{ __('Discount Type') }}</label>
-                                <select id="discountType10" class="form-select" name="discountType">
-                                    <option value="">{{ __('Select Discount Type') }}</option>
-                                    <option value="amount" {{ old('discountType', $selectedDiscountType) === 'amount' ? 'selected' : '' }}>{{ __('Amount') }}</option>
-                                    <option value="percentage" {{ old('discountType', $selectedDiscountType) === 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-6 form-group">
-                                <label class="form-label" for="discount_amount10">{{ __('Discount Amount') }} (<span id="typeVal10">INR / %</span>)</label>
-                                <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="0" name="discount_amount" value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : (int) round((float) ($discountAmount ?? 0)) }}" readonly>
+                            {{-- type and amount sit together in one field, split by a divider (as on the booking form) --}}
+                            <div class="col-12 form-group lop-disc-col">
+                                <label class="form-label" for="discount_amount10">{{ __('Discount') }} ( <span id="typeVal10">INR / %</span> )</label>
+                                <div class="lbk-disc">
+                                    <select id="discountType10" class="form-select" name="discountType" aria-label="{{ __('Discount Type') }}">
+                                        <option value="">{{ __('Discount Type') }}</option>
+                                        <option value="amount" {{ old('discountType', $selectedDiscountType) === 'amount' ? 'selected' : '' }}>{{ __('Amount') }}</option>
+                                        <option value="percentage" {{ old('discountType', $selectedDiscountType) === 'percentage' ? 'selected' : '' }}>{{ __('Percentage') }}</option>
+                                    </select>
+                                    <span class="lbk-disc-sep" aria-hidden="true"></span>
+                                    <input type="text" id="discount_amount10" class="form-control @error('discount_amount') is-invalid @enderror" placeholder="{{ __('Amt.') }}" name="discount_amount" value="{{ old('discount_amount') !== null ? (int) round((float) old('discount_amount')) : (int) round((float) ($discountAmount ?? 0)) }}" readonly>
+                                </div>
                                 @error('discount_amount')
-                                <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                <span class="invalid-feedback d-block" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
                             @endif
@@ -797,6 +817,32 @@ $(document).ready(function () {
             return false;
         }
     });
+
+    // Pay later, as on the booking form: nothing is collected now, the whole bill gets a due date
+    $(document).on('change', '#reactive [name="payment_mode"]', function () {
+        var $t = $('#total_amount10');
+        if ($(this).val() === '3') {
+            if (!$t.prop('readonly')) $t.attr('data-before-later', $t.val());
+            $t.val(0).prop('readonly', true).trigger('input');
+        } else if ($t.prop('readonly')) {
+            $t.prop('readonly', false);
+            if (window.lpReactiveRecalc) window.lpReactiveRecalc(); else $t.val($t.attr('data-before-later') || '').trigger('input');
+        }
+    });
+
+    // Valid till: the end date of the new term, from the plan and the start date
+    var $reEnd = $('#re_end_date'), reEndCache = {};
+    function reFmt(d) { var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+    function reEndDate() {
+        var plan = $('#plan_id10').val(), start = $('#start_date10').val();
+        if (!plan || !start) { $reEnd.val(''); return; }
+        var key = plan + '_' + start;
+        var show = function (r) { $reEnd.val(r && r.end_date ? reFmt(r.end_date) : ''); };
+        if (reEndCache[key]) { show(reEndCache[key]); return; }
+        $.get($reEnd.data('url'), { plan_id: plan, plan_start_date: start }, function (r) { reEndCache[key] = r; show(r); });
+    }
+    $(document).on('change', '#plan_id10, #start_date10', function () { setTimeout(reEndDate, 50); });
+    reEndDate();
 
     // The last plan and shift come pre-selected: load their price (extra shifts of a multi-shift
     // booking included) once the shared learner script is ready, unless a failed save kept one

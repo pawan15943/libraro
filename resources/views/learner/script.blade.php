@@ -700,6 +700,12 @@
         }
         if (!$paymentMode.length) return;
 
+        // reactivate works like the booking form: Pay Later is always offered (the whole bill becomes due)
+        if ($paymentMode.closest('#reactive').length) {
+            if (!$paymentMode.find('option[value="3"]').length) $paymentMode.append('<option value="3">' + lpT('Pay Later') + '</option>');
+            return;
+        }
+
         // "Now" is restricted to Online/Offline only (see
         // syncPaymentModeOptionsForTiming) - Pay Later must never come back,
         // even when the pending amount happens to be 0.
@@ -1089,8 +1095,12 @@
         const autoPaid = planPrice + lockerAmount - discountAmount;
         const advUsed = pageAdvanceUsed(autoPaid + previous_pending);
         $('#pageAdvance [data-adv="use"]').text('− ₹' + Math.round(advUsed).toLocaleString('en-IN'));
- 
-        $('#total_amount10').val(Math.round(Math.max(0, autoPaid - advUsed) ?? 0));
+        // reactivate: pay later keeps "Paying now" at 0
+        const isReactive = $('input[name="payment_type"]').val() === 'REACTIVE';
+
+        if (!(isReactive && $('#total_amount10').prop('readonly'))) {
+            $('#total_amount10').val(Math.round(Math.max(0, autoPaid - advUsed) ?? 0));
+        }
 
         // -------- Different Logic for CHANGE PLAN vs RENEW/UPGRADE ----------
         const paymentType = $('input[name="payment_type"]').val(); // hidden field already in form
@@ -1117,8 +1127,13 @@
         } else {
             // For RENEW / UPGRADE -> always fresh total, no difference calc
             $('#diffrence_amount10').val('');
+            // reactivate: keep "stays due" in step with every price / locker / discount change
+            if (isReactive) calculatePending(parseFloat($('#total_amount10').val()) || 0);
         }
     }
+    // reactivate: the plan price is editable (as on the booking form)
+    $(document).on('input', '#reactive #plan_price10', function () { calculatePaidAmount(); });
+    window.lpReactiveRecalc = function () { calculatePaidAmount(); };
 
     // When refund_pay_timing = 'later', the entire difference is owed/refunded later, so Pending
     // must equal the full difference. Pay Later also hides the diffrence_amount input

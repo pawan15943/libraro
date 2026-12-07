@@ -26,18 +26,25 @@
      data-times='@json($osTimes)' data-candidates='@json($osCandidates)'>
     @if($timing ?? true)
     <div class="los-timing" data-os-timing hidden>
+        {{-- start → end, the allowed window as a slim bar, and one plain line when the time does not fit (lb-opshift.js) --}}
         <div class="los-row">
-            <div>
+            <div class="los-t">
                 <label class="form-label" for="osShiftStart">{{ __('Shift starts at') }} <span class="required-star">*</span></label>
                 <input type="text" class="form-control" name="shift_start_time" id="osShiftStart" data-lb-time value="{{ old('shift_start_time') }}" disabled>
             </div>
-            <div>
+            <span class="los-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            <div class="los-t">
                 <label class="form-label" for="osShiftEnd">{{ __('Shift ends at') }} <span class="required-star">*</span></label>
                 <input type="text" class="form-control" name="shift_end_time" id="osShiftEnd" data-lb-time value="{{ old('shift_end_time') }}" disabled>
             </div>
         </div>
-        <small class="los-note" data-os-timing-note></small>
-        @error('shift_start_time')<span class="invalid-feedback d-block" role="alert"><strong>{{ $message }}</strong></span>@enderror
+        <div class="los-note" data-os-timing-note></div>
+        <div class="los-track" data-os-track hidden aria-hidden="true">
+            <div class="los-track-bar"><span class="los-track-sel" data-os-track-sel></span></div>
+            <div class="los-track-ends"><span data-os-track-from></span><span data-os-track-to></span></div>
+        </div>
+        <div class="los-alert" data-os-timing-alert role="alert" hidden></div>
+        @error('shift_start_time')<div class="los-alert is-server" data-os-timing-server data-for="{{ old('shift_start_time') }}" role="alert">{{ $message }}</div>@enderror
     </div>
     @endif
     <div class="los-add" data-os-add hidden>

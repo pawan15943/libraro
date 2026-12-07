@@ -42,7 +42,7 @@
 
     function buildChips(id) {
         var cfg = CHIPS[id];
-        if (op === 'change') return;   // change plan: plan + shift dropdowns in the new plan card
+        if (op === 'change' || op === 'reactive') return;   // change plan / reactivate: plan + shift dropdowns in the new plan card
         if (cfg.onlyIn && cfg.onlyIn !== op) return;
         var sel = form.querySelector('select[id="' + id + '"]');
         if (!sel) return;
@@ -225,21 +225,29 @@
         }
     }
 
-    if (op === 'change') {
+    var RE = op === 'reactive';
+    if (op === 'change' || RE) {
         var planSel = form.querySelector('select[id="plan_id10"]'), shiftSel = form.querySelector('select[id="plan_type_id10"]');
         var planCard = planSel ? planSel.closest('.plan-card') : null;
         cmp = document.createElement('section');
         cmp.className = 'lop-cmp';
         cmp.setAttribute('aria-label', T('Plan change'));
         cmp.innerHTML =
-            '<article class="lop-pc is-cur"><span class="lop-pc-k">' + ic('calendar-days') + esc(T('Current plan')) + '<em class="lop-pc-tag is-same" data-c="left"></em></span>' +
+            '<article class="lop-pc is-cur">' + (RE ? (function () {
+                var nm = root.getAttribute('data-who-name') || '', ph = root.getAttribute('data-who-photo') || '', mob = root.getAttribute('data-who-mobile') || '';
+                return '<div class="lop-who"><span class="lop-who-av">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(root.getAttribute('data-who-ini') || 'L')) + '</span>' +
+                    '<span class="lop-who-t"><b>' + esc(nm) + '</b><span><em>' + esc(T('UID: :no', { no: root.getAttribute('data-who-uid') || '' })) + '</em>' + (mob ? '<small>' + ic('smartphone') + esc(mob) + '</small>' : '') + '</span></span></div>';
+            })() : '') + '<span class="lop-pc-k">' + ic(RE ? 'history' : 'calendar-days') + esc(T(RE ? 'Last plan' : 'Current plan')) + '<em class="lop-pc-tag is-same" data-c="left"></em></span>' +
                 '<div class="lop-pc-pick is-static"><div class="lop-dd"><div class="lop-dd-btn"><span class="lop-dd-ic">' + ic('calendar-days') + '</span><span class="lop-dd-v"><i class="lop-dd-cap">' + esc(T('Plan')) + '</i><span class="lop-dd-line"><b data-c="plan"></b></span></span></div></div>' +
-                '<div class="lop-dd"><div class="lop-dd-btn"><span class="lop-dd-ic">' + ic('clock') + '</span><span class="lop-dd-v"><i class="lop-dd-cap">' + esc(T('Shift')) + '</i><span class="lop-dd-line"><b data-c="shift"></b><small data-c="shiftt"></small></span></span></div></div></div>' +
+                '<div class="lop-dd"><div class="lop-dd-btn"><span class="lop-dd-ic">' + ic('clock') + '</span><span class="lop-dd-v"><i class="lop-dd-cap">' + esc(T('Shift')) + '</i><span class="lop-dd-line"><b data-c="shift"></b><small data-c="shiftt"></small></span></span></div></div>' +
+                '<div class="lop-dd" data-c="ctimerow" hidden><div class="lop-dd-btn"><span class="lop-dd-ic">' + ic('alarm-clock') + '</span><span class="lop-dd-v"><i class="lop-dd-cap">' + esc(T('Shift time')) + '</i><span class="lop-dd-line"><b data-c="ctime"></b></span></span></div></div>' +
+                (RE ? '<div class="lop-dd"><div class="lop-dd-btn"><span class="lop-dd-ic">' + ic('armchair') + '</span><span class="lop-dd-v"><i class="lop-dd-cap">' + esc(T('Seat')) + '</i><span class="lop-dd-line"><b data-c="seat"></b></span></span></div></div>' : '') + '</div>' +
                 '<span class="lop-pc-d" data-c="dates"></span>' +
                 '<ul class="lop-pc-bill" data-c="cbill"></ul></article>' +
             '<div class="lop-cmp-mid" aria-hidden="true"><i class="lop-cmp-arrow">' + ic('arrow-right') + '</i></div>' +
             '<article class="lop-pc is-new"><span class="lop-pc-k">' + ic('sparkles') + esc(T('New plan')) + '<em class="lop-pc-tag" data-c="tag"></em></span>' +
-                '<div class="lop-pc-pick"></div><div class="row g-2 lop-pc-more"></div>' +
+                (RE ? '<div class="lop-rc-seat"></div>' : '') +
+                '<div class="lop-pc-pick"></div>' + (RE ? '<div class="lop-rc-add" hidden></div>' : '') + '<div class="row g-2 lop-pc-more"></div>' +
                 '<span class="lop-pc-d" data-c="ndates"></span>' +
                 '<ul class="lop-pc-bill" data-c="bill"></ul></article>';
         if (planCard) planCard.parentNode.insertBefore(cmp, planCard);
@@ -254,9 +262,61 @@
         }
         if (planCard) {
             // price (editable for a custom plan / free shift), custom dates, shift timing: under the dropdowns
-            ['plan_price10'].forEach(function (id) { var f = form.querySelector('[id="' + id + '"]'); var c = f && f.closest('[class*="col-"]'); if (c) { c.className = 'col-12 form-group lop-pc-price'; more.appendChild(c); } });
+            ['plan_price10'].concat(RE ? ['start_date10', 're_end_date'] : []).forEach(function (id) { var f = form.querySelector('[id="' + id + '"]'); var c = f && f.closest('[class*="col-"]'); if (c) { c.className = 'col-12 form-group ' + (id === 'plan_price10' ? 'lop-pc-price' : id === 're_end_date' ? 'lop-pc-end' : 'lop-pc-start'); more.appendChild(c); } });
+            // reactivate: the seat comes first in the new plan card
+            if (RE) {
+                // start date reads "7 Dec 2026", as on the booking form (the native field stays for the picker)
+                var sdI = form.querySelector('input[id="start_date10"]');
+                if (sdI) { var wrapD = document.createElement('div'); wrapD.className = 'lop-datebox'; sdI.parentNode.insertBefore(wrapD, sdI); wrapD.appendChild(sdI); wrapD.insertAdjacentHTML('beforeend', '<span class="lop-date-txt" aria-hidden="true"></span>' + ic('calendar-days'));
+                    wrapD.addEventListener('click', function () { if (typeof sdI.showPicker === 'function') { try { sdI.showPicker(); } catch (e) {} } }); }
+            }
+            if (RE) { var seatCol = form.querySelector('select[id="new_seat_id2"]'); seatCol = seatCol && seatCol.closest('[class*="col-"]'); if (seatCol) { seatCol.className = 'lop-seat-col'; cmp.querySelector('.lop-rc-seat').appendChild(seatCol); } }
             Array.prototype.forEach.call(planCard.querySelectorAll('[data-custom-plan-box], [data-op-shifts]'), function (b) { var c = b.closest('.col-12') || b; more.appendChild(c); });
             planCard.classList.add('lop-quiet');
+        }
+        // duration / free shift: its time is picked in a modal and shown as a row under the shift
+        var tBox = form.querySelector('[data-os-timing]');
+        if (tBox && shiftSel) {
+            var tmRow = document.createElement('button');
+            tmRow.type = 'button'; tmRow.className = 'lop-dd-btn lop-tm-row'; tmRow.hidden = true;
+            tmRow.setAttribute('aria-haspopup', 'dialog');
+            tmRow.innerHTML = '<span class="lop-dd-ic">' + ic('alarm-clock') + '</span><span class="lop-dd-v"><i class="lop-dd-cap">' + esc(T('Shift time')) + '</i><span class="lop-dd-line"><b></b></span></span><span class="lop-tm-edit">' + ic('pencil') + '</span>';
+            pick.appendChild(tmRow);
+            var tm = document.createElement('div');
+            tm.className = 'lop-tm'; tm.hidden = true;
+            tm.innerHTML = '<div class="lop-tm-d" role="dialog" aria-modal="true" aria-labelledby="lopTmTitle">' +
+                '<div class="lop-tm-h"><span class="lop-tm-ic">' + ic('alarm-clock') + '</span><div><b id="lopTmTitle">' + esc(T('Shift time')) + '</b><small data-tm-shift></small></div>' +
+                '<button type="button" class="lop-ad-x lop-tm-x" aria-label="' + esc(T('Close')) + '">' + ic('x') + '</button></div>' +
+                '<div class="lop-tm-b"></div><div class="lop-tm-f"><button type="button" class="lop-ad-done lop-tm-done">' + esc(T('Done')) + '</button></div></div>';
+            var opsCol = tBox.closest('.col-12');
+            tm.querySelector('.lop-tm-b').appendChild(tBox);
+            // the fields now sit outside the form: they still post with it
+            if (!form.id) form.id = 'lopForm';
+            Array.prototype.forEach.call(tBox.querySelectorAll('input[name]'), function (i) { i.setAttribute('form', form.id); });
+            if (opsCol && !opsCol.querySelector('input:not([type=hidden]), select, button')) opsCol.style.display = 'none';
+            document.body.appendChild(tm);
+            var tmOpen = function (on) {
+                tm.hidden = !on; document.documentElement.classList.toggle('lop-tm-lock', on);
+                tmRow.setAttribute('aria-expanded', on ? 'true' : 'false');
+                if (on) {
+                    var o = shiftSel.options[shiftSel.selectedIndex];
+                    tm.querySelector('[data-tm-shift]').textContent = o ? (o.getAttribute('data-label') || o.text.trim()) : '';
+                    var f = tBox.querySelector('#osShiftStart + .lbt-field') || tBox.querySelector('#osShiftStart');
+                    setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) {} }, 30);
+                } else { try { tmRow.focus({ preventScroll: true, focusVisible: false }); } catch (e) { tmRow.focus(); } }
+                paintAll();
+            };
+            tmRow.addEventListener('click', function () { tmOpen(true); });
+            tm.querySelector('.lop-tm-x').addEventListener('click', function () { tmOpen(false); });
+            tm.querySelector('.lop-tm-done').addEventListener('click', function () { tmOpen(false); });
+            tm.addEventListener('click', function (e) { if (e.target === tm) tmOpen(false); });
+            tm.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.lbt-pop.is-open')) { e.preventDefault(); tmOpen(false); } });
+            // a new duration / free shift: ask for its time straight away
+            shiftSel.addEventListener('change', function () {
+                setTimeout(function () { if (!tBox.hidden && !val('osShiftStart')) tmOpen(true); }, 60);
+            });
+            cmp.tm = { row: tmRow, box: tBox, modal: tm };
+            if (tBox.querySelector('[data-os-timing-server]')) setTimeout(function () { if (!tBox.hidden) tmOpen(true); }, 300);
         }
         var carry = form.querySelector('[data-carry-shifts]');
         if (carry) cmp.querySelector('.is-new').insertBefore(carry, cmp.querySelector('[data-c="ndates"]'));
@@ -283,11 +343,20 @@
         var cStart = root.getAttribute('data-cur-start'), cEnd = root.getAttribute('data-cur-end');
         q('plan').textContent = cp;
         q('shift').textContent = cs;
-        var cst = shiftSub(curShiftId); q('shiftt').textContent = cst; q('shiftt').hidden = !cst;
+        // the time the learner holds now gets its own row; the shift line then says nothing ("Not free" is about others)
+        var ctime = root.getAttribute('data-cur-shift-time') || '';
+        q('ctimerow').hidden = !ctime; q('ctime').textContent = ctime;
+        var cst = ctime ? '' : shiftSub(curShiftId); q('shiftt').textContent = cst; q('shiftt').hidden = !cst;
         q('dates').textContent = (cStart ? fmtDate(cStart) + ' – ' : '') + (fmtDate(cEnd) || '—');
         var em = cEnd && String(cEnd).match(/^(\d{4})-(\d{2})-(\d{2})/), left = 0;
         if (em) { var now = new Date(); now.setHours(0, 0, 0, 0); left = Math.max(0, Math.round((new Date(+em[1], +em[2] - 1, +em[3]) - now) / 864e5)); }
-        q('left').textContent = T(':n days left', { n: left });
+        if (RE) {
+            // the last plan has ended (or is about to): say how long ago
+            var ago = 0; if (em) { var n0 = new Date(); n0.setHours(0, 0, 0, 0); ago = Math.round((n0 - new Date(+em[1], +em[2] - 1, +em[3])) / 864e5); }
+            q('left').textContent = ago > 0 ? T('Ended :n days ago', { n: ago }) : ago === 0 ? T('Ends today') : T(':n days left', { n: -ago });
+            q('seat').textContent = root.getAttribute('data-cur-seat') || T('General');
+            var dtx = form.querySelector('.lop-date-txt'); if (dtx) { var fd = fmtDate(val('start_date10')); if (dtx.textContent !== fd) dtx.textContent = fd; }
+        } else q('left').textContent = T(':n days left', { n: left });
         // the same breakdown as the new card, for what the learner holds now
         var cPrice = +root.getAttribute('data-cur-price') || 0, cLocker = +root.getAttribute('data-cur-locker') || 0, cDisc = +root.getAttribute('data-cur-discount') || 0;
         var cli = function (k, v, cls) { return '<li class="' + (cls || '') + '"><span>' + esc(T(k)) + '</span><b>' + v + '</b></li>'; };
@@ -298,19 +367,36 @@
             cli('Total', money(curTotal), 'is-total') +
             cli('Already paid', '− ' + money(paid)) +
             cli(cDue > 0 ? 'Pending' : 'Fully paid', money(cDue), 'is-res ' + (cDue > 0 ? 'is-warn' : 'is-ok'));
+        if (RE) {
+            var tile = function (k, v, cls) { return '<li class="' + (cls || '') + '"><span>' + esc(T(k)) + '</span><b>' + v + '</b></li>'; };
+            cbill = tile('Plan price', money(cPrice || curTotal)) +
+                (cLocker ? tile('Locker', money(cLocker)) : '') +
+                (cDisc ? tile('Discount', '− ' + money(cDisc), 'is-minus') : '') +
+                tile('Paid', money(paid)) +
+                tile(cDue > 0 ? 'Pending' : 'Fully paid', money(cDue), 'is-res ' + (cDue > 0 ? 'is-warn' : 'is-ok'));
+        }
         var cb = q('cbill'); if (cb.innerHTML !== cbill) cb.innerHTML = cbill;
         var planSel = el('plan_id10'), so = planSel && planSel.options[planSel.selectedIndex];
         var custom = isCustomOpt(so);
         var total = num('total_amount10');
         var planChanged = (val('plan_id10') || '') !== String(curPlanId) || custom, shiftChanged = String(val('plan_type_id10') || '') !== String(curShiftId) || extrasCount() > 0;
-        var changed = planChanged || shiftChanged || Math.round(total) !== Math.round(curTotal);
+        var changed = RE || planChanged || shiftChanged || Math.round(total) !== Math.round(curTotal);
         cmp.classList.toggle('is-changed', changed);
         var tag = q('tag');
-        tag.textContent = !changed ? T('No change') : planChanged && shiftChanged ? T('Plan + shift') : planChanged ? T('New plan') : shiftChanged ? T('New shift') : T('New price');
+        tag.textContent = RE ? T('Reactivation') : !changed ? T('No change') : planChanged && shiftChanged ? T('Plan + shift') : planChanged ? T('New plan') : shiftChanged ? T('New shift') : T('New price');
         tag.classList.toggle('is-same', !changed);
         var billed = (el('chargeable_days10') && el('chargeable_days10').textContent.trim()) || '';
-        var nStart = root.getAttribute('data-new-start') || val('start_date10');
-        q('ndates').textContent = (nStart ? T('Starts :date', { date: fmtDate(nStart) }) : '') + (billed ? ' · ' + billed : '');
+        var nStart = (RE ? val('start_date10') : '') || root.getAttribute('data-new-start') || val('start_date10');
+        // start – end, like the current plan card: a custom plan's own end date, else the plan's end from this start
+        var nEnd = '';
+        if (!RE) {
+            var ends = {}; try { ends = JSON.parse(root.getAttribute('data-new-ends') || '{}'); } catch (e) {}
+            var ce = cmp.querySelector('[data-custom-end]');
+            if (custom && ce && ce.value) nEnd = ce.value;
+            else if (ends[val('plan_id10')]) nEnd = ends[val('plan_id10')];
+            else if (String(val('plan_id10')) === String(curPlanId)) nEnd = cEnd;
+        }
+        q('ndates').textContent = nStart ? (nEnd ? fmtDate(nStart) + ' – ' + fmtDate(nEnd) : T('Starts :date', { date: fmtDate(nStart) })) + (billed ? ' · ' + billed : '') : billed;
         // the whole breakdown: plan price, locker, discount, new total, already paid → collect / refund
         var price = num('plan_price10'), locker = num('locker_amount10');
         var hasLocker = el('toggleFieldCheckbox10') ? val('toggleFieldCheckbox10') === 'yes' : false;
@@ -322,6 +408,14 @@
             li('New total', money(total), 'is-total') +
             li('Already paid', '− ' + money(paid)) +
             li(d > 0 ? 'Collect from learner' : d < 0 ? 'Refund to learner' : 'Nothing to settle', money(d), 'is-res ' + (d > 0 ? 'is-col' : d < 0 ? 'is-ref' : 'is-zero'));
+        if (RE) {
+            // reactivate: a fresh term, nothing paid on it yet; old dues are added in Payment
+            var rt = Math.max(0, price + (hasLocker ? locker : 0) - disc);
+            bill = li('Plan price', money(price)) +
+                (hasLocker && locker > 0 ? li('Locker', '+ ' + money(locker)) : '') +
+                (disc ? li('Discount', '− ' + money(disc), 'is-minus') : '') +
+                li('New term total', money(rt), 'is-res ' + (rt > 0 ? 'is-col' : 'is-zero'));
+        }
         var billEl = q('bill'); if (billEl.innerHTML !== bill) billEl.innerHTML = bill;
         var key = [changed, val('plan_id10'), val('plan_type_id10'), total].join('|');
         if (lastCmp && key !== lastCmp && changed) { var nb = cmp.querySelector('.is-new'); nb.classList.remove('is-pulse'); void nb.offsetWidth; nb.classList.add('is-pulse'); }
@@ -349,6 +443,7 @@
         if (dt && num('discount_amount10') > 0) parts.push(T(':amount off', { amount: dt === 'percentage' ? num('discount_amount10') + '%' : money(num('discount_amount10')) }));
         addonSum.textContent = parts.length ? parts.join(' · ') : T('None');
         addonSum.classList.toggle('is-on', parts.length > 0);
+        if (RE) addonSum.hidden = !parts.length;
     }
 
 
@@ -401,7 +496,7 @@
     (function () {
         var col = function (id) { var f = form.querySelector('[id="' + id + '"]'); return f ? f.closest('[class*="col-"]') : null; };
         var collapse = form.querySelector('#planAddonsCollapse');
-        if (!collapse) return;
+        if (!collapse || op === 'reactive') return;   // reactivate: the booking-form fold in the new plan card
         var card = collapse.closest('.plan-card'); if (!card) return;
         card.classList.add('lop-addons');
         var head = card.querySelector('.plan-card-header');
@@ -441,6 +536,101 @@
             var on = k === 'locker' ? val('toggleFieldCheckbox10') === 'yes' : !!val('discountType10');
             row.classList.toggle('is-on', on);
         });
+        paintAd();
+    }
+
+    /* ---------------- reactivate: locker & discount right in the new plan card ---------------- */
+    (function () {
+        if (!RE || !cmp) return;
+        var box = cmp.querySelector('.lop-rc-add'), collapse = form.querySelector('#planAddonsCollapse');
+        if (!box || !collapse) return;
+        var card = collapse.closest('.plan-card'), body = collapse.querySelector('.plan-card-body') || collapse;
+        if (!body.querySelector('select:not([type=hidden]), input:not([type=hidden])')) { if (card) card.classList.add('lop-quiet'); return; }
+        // the same fold as the booking form: icon, title + "Optional", what is on, chevron
+        box.className = 'lop-rc-add lop-acc';
+        box.innerHTML = '<button type="button" class="lop-acc-h" aria-expanded="false"><span class="lop-acc-ic">' + ic('layers') + '</span>' +
+            '<span class="lop-acc-t"><b>' + esc(T('Locker & discount')) + '<em>' + esc(T('Optional')) + '</em></b><small></small></span><span class="lop-acc-chev">' + ic('chevron-down') + '</span></button><div class="lop-acc-b"></div>';
+        box.querySelector('.lop-acc-b').appendChild(body);
+        var h = box.querySelector('.lop-acc-h');
+        h.addEventListener('click', function () { var on = !box.classList.contains('is-open'); box.classList.toggle('is-open', on); h.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+        addonSum = box.querySelector('.lop-acc-t small');
+        box.hidden = false;
+        if (body.querySelector('.is-invalid')) { box.classList.add('is-open'); h.setAttribute('aria-expanded', 'true'); }
+        if (card) card.classList.add('lop-quiet');
+    })();
+
+    /* ---------------- change plan: locker & discount behind one icon in the new plan card (popover) ---------------- */
+    var ad = null;
+    (function () {
+        if (op !== 'change' || !cmp) return;
+        var newCard = cmp.querySelector('.lop-pc.is-new'), head = newCard && newCard.querySelector('.lop-pc-k');
+        var collapse = form.querySelector('#planAddonsCollapse');
+        if (!head || !collapse) return;
+        var card = collapse.closest('.plan-card');
+        var body = collapse.querySelector('.plan-card-body') || collapse;
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'lop-ad-btn';
+        btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', T('Locker & discount')); btn.title = T('Locker & discount');
+        btn.innerHTML = ic('sliders-horizontal') + '<em class="lop-ad-n" hidden></em>';
+        head.appendChild(btn);
+        // reset: start over from what the page opened with (a fresh load, so every script starts clean too)
+        var rst = document.createElement('button');
+        rst.type = 'button'; rst.className = 'lop-ad-btn lop-reset';
+        rst.setAttribute('aria-label', T('Reset')); rst.title = T('Reset');
+        rst.innerHTML = ic('rotate-ccw');
+        rst.addEventListener('click', function () {
+            rst.disabled = true; rst.classList.add('is-busy');
+            window.location.replace(window.location.pathname + window.location.search);
+        });
+        head.insertBefore(rst, btn);
+        var pop = document.createElement('div');
+        pop.className = 'lop-ad-pop'; pop.hidden = true;
+        pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', T('Locker & discount'));
+        pop.innerHTML = '<div class="lop-ad-h"><b>' + esc(T('Locker & discount')) + '</b><button type="button" class="lop-ad-x" aria-label="' + esc(T('Close')) + '">' + ic('x') + '</button></div>' +
+            '<div class="lop-ad-b"></div><div class="lop-ad-f"><button type="button" class="lop-ad-done">' + esc(T('Done')) + '</button></div>';
+        newCard.appendChild(pop);
+        var pb = pop.querySelector('.lop-ad-b');
+        // the real fields move in (ids, names and page scripts unchanged); the old fold card goes quiet
+        var lockerShown = !!(el('toggleFieldCheckbox10') && el('toggleFieldCheckbox10').type !== 'hidden' && !el('toggleFieldCheckbox10').closest('.d-none'));
+        var discShown = !!form.querySelector('.lbk-disc') || addonSets.some(function (r) { return r.getAttribute('data-set') === 'discount'; });
+        if (lockerShown || discShown) pb.appendChild(body);
+        else body.style.display = 'none';
+        if (card) card.classList.add('lop-quiet');
+        // what is not editable here, in plain words
+        var carried = form.querySelector('[data-locker-carried]');
+        var note = function (icon, text) { return '<p class="lop-ad-note">' + ic(icon) + '<span>' + esc(text) + '</span></p>'; };
+        var notes = '';
+        if (!lockerShown) notes += note('key-round', carried ? T('Locker :amount stays on this bill. Lockers are off for this branch.', { amount: money(+carried.getAttribute('data-locker-carried') || 0) }) : T('Lockers are off for this branch.'));
+        if (!discShown) notes += note('tag', T('Discount is hidden for this branch (Show / Hide Options).'));
+        if (notes) pb.insertAdjacentHTML('beforeend', '<div class="lop-ad-notes">' + notes + '</div>');
+        function open(on) {
+            if (on) dds.forEach(function (x) { x.close(false); });
+            pop.hidden = !on; btn.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+            newCard.classList.toggle('has-pop', on);
+            if (on) { var f = pop.querySelector('select:not([type=hidden]), input:not([type=hidden]):not([readonly])'); if (f) f.focus({ preventScroll: true }); }
+        }
+        btn.addEventListener('click', function () { open(pop.hidden); });
+        pop.querySelector('.lop-ad-x').addEventListener('click', function () { open(false); btn.focus(); });
+        pop.querySelector('.lop-ad-done').addEventListener('click', function () { open(false); btn.focus(); });
+        pop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); open(false); btn.focus(); } });
+        document.addEventListener('click', function (e) {
+            if (pop.hidden) return;
+            var path = e.composedPath ? e.composedPath() : [];
+            if (path.indexOf(pop) >= 0 || path.indexOf(btn) >= 0 || pop.contains(e.target) || btn.contains(e.target)) return;
+            if (!document.body.contains(e.target)) return;   // a re-rendered list inside the popover
+            open(false);
+        });
+        ad = { btn: btn, pop: pop, open: open };
+        if (pb.querySelector('.is-invalid')) open(true);   // a server error on locker / discount: show it
+    })();
+    function paintAd() {
+        if (!ad) return;
+        var n = (val('toggleFieldCheckbox10') === 'yes' ? 1 : 0) + (val('discountType10') && num('discount_amount10') > 0 ? 1 : 0);
+        var em = ad.btn.querySelector('.lop-ad-n');
+        em.hidden = !n; em.textContent = n;
+        ad.btn.classList.toggle('is-on', n > 0);
+        ad.btn.classList.toggle('is-invalid', !!ad.pop.querySelector('.is-invalid'));
     }
 
     /* ---------------- compact payment: stat strip + only the fields that need a decision ---------------- */
@@ -464,7 +654,11 @@
         var isDiffFlow = !!diff;
         if (timing) { timing.classList.add('lop-g-full'); grid.appendChild(timing); }
         if (isDiffFlow) { grid.appendChild(diff); } else if (total && total.closest('.lop-pay')) { grid.appendChild(total); var tl = total.querySelector('label'); if (tl) tl.innerHTML = 'Collecting now <span class="required-star">*</span>'; }
-        if (isDiffFlow) {
+        if (RE) {
+            // as on the booking form: how it is paid first, then paying now | rest due on
+            if (mode) { mode.classList.add('lop-g-full'); grid.insertBefore(mode, grid.firstChild); }
+            if (due) grid.appendChild(due);
+        } else if (isDiffFlow) {
             if (due) grid.appendChild(due);
             if (mode) { mode.classList.add('lop-g-full'); grid.appendChild(mode); }
         } else {
@@ -478,13 +672,13 @@
         grid.insertAdjacentElement('afterend', hold);
         Array.prototype.forEach.call(body.querySelectorAll('.row, .action-card-rows'), function (r) { if (!r.querySelector('input:not([type=hidden]), select, textarea')) r.style.display = 'none'; });
         pay = { card: card, strip: strip, diffFlow: isDiffFlow, when: null, res: null, modes: null };
-        if (op === 'change') {
+        if (op === 'change' || RE) {
             // the money first, in one line: collect / refund / nothing
             // the amount is in the new plan card; this card only asks when and how
             var ht = card.querySelector('.plan-header-title'); if (ht) ht.textContent = T('Payment');
             // payment mode as option cards (the select stays the source of truth)
             var modes = document.createElement('div'); modes.className = 'lop-modes'; modes.setAttribute('role', 'radiogroup');
-            var ml = form.querySelector('label[for="payment_mode10"]'); if (ml) { if (!ml.id) ml.id = 'lopLab_payment_mode10'; modes.setAttribute('aria-labelledby', ml.id); }
+            var ml = form.querySelector('label[for="' + modeSel.id + '"]'); if (ml) { if (!ml.id) ml.id = 'lopLab_payment_mode10'; modes.setAttribute('aria-labelledby', ml.id); }
             modeSel.classList.add('lop-native'); modeSel.setAttribute('tabindex', '-1');
             modeSel.insertAdjacentElement('afterend', modes);
             modes.addEventListener('click', function (e) {
@@ -495,6 +689,25 @@
                 paintAll();
             });
             pay.modes = modes;
+            if (RE) {
+                // the booking form's payment box: a heading, the mode cards, "Paying now" + Breakdown, the due date when something is due
+                modes.classList.add('is-book');
+                card.classList.add('lop-paybook');
+                body.insertAdjacentHTML('afterbegin', '<div class="lop-sec-h">' + ic('wallet') + '<b>' + esc(T('Payment')) + '</b></div>');
+                var tc = col('total_amount10');
+                if (tc) {
+                    var tl2 = tc.querySelector('label'); if (tl2) tl2.innerHTML = esc(T('Paying now (₹)')) + ' <span class="required-star">*</span>';
+                    var ti = tc.querySelector('input'), row = document.createElement('div'); row.className = 'lop-payrow';
+                    ti.parentNode.insertBefore(row, ti); row.appendChild(ti);
+                    row.insertAdjacentHTML('beforeend', '<button type="button" class="lop-bd-btn" aria-expanded="false">' + ic('receipt-text') + '<span>' + esc(T('Breakdown')) + '</span></button>');
+                    pay.hint = document.createElement('span'); pay.hint.className = 'lop-pay-hint'; tc.appendChild(pay.hint);
+                    pay.tick = document.createElement('div'); pay.tick.className = 'lop-ticket'; pay.tick.hidden = true;
+                    tc.parentNode.insertBefore(pay.tick, tc.nextSibling);
+                    var bd = row.querySelector('.lop-bd-btn');
+                    bd.addEventListener('click', function () { var on = pay.tick.hidden; pay.tick.hidden = !on; bd.setAttribute('aria-expanded', on ? 'true' : 'false'); bd.classList.toggle('is-on', on); });
+                }
+                var dc = col('due_date10'); if (dc) { var dl = dc.querySelector('label'); if (dl) { var star = dl.querySelector('.required-star'); dl.textContent = T('Rest due on') + ' '; if (star) dl.appendChild(star); } }
+            }
         }
         var tsel = form.querySelector('select[id="refund_pay_timing10"]');
         if (tsel && op === 'change') {
@@ -517,6 +730,29 @@
             pay.when = when;
         }
     })();
+    // as on the booking form for a reactivation
+    var BOOK_PAY = { '1': ['smartphone', 'Online', 'UPI / card'], '2': ['banknote', 'Cash', 'At the desk'], '3': ['clock', 'Pay later', 'Collect later'] };
+    function paintModes() {
+        if (!pay || !pay.modes) return;
+        // the page rewrites the options (pay later → only "Pay Later"), so the cards follow them
+        var mSel = form.querySelector('select[id="payment_mode10"]') || form.querySelector('select[name="payment_mode"]');
+        var MAP = RE ? BOOK_PAY : PAY;
+        var mOpts = Array.prototype.filter.call(mSel.options, function (o) { return o.value !== ''; });
+        var mSig = mOpts.map(function (o) { return o.value + (o.disabled ? 'x' : ''); }).join(',');
+        if (pay.modes.getAttribute('data-sig') !== mSig) {
+            pay.modes.setAttribute('data-sig', mSig);
+            pay.modes.setAttribute('data-n', mOpts.length);
+            pay.modes.innerHTML = mOpts.map(function (o) {
+                var m = MAP[o.value] || ['wallet', o.text.trim(), ''];
+                return '<button type="button" class="lop-mode" role="radio" data-v="' + esc(o.value) + '"' + (o.disabled ? ' disabled' : '') + '><span class="lop-mode-ic">' + ic(m[0]) + '</span>' +
+                    '<span class="lop-mode-t"><b>' + esc(T(m[1])) + '</b><small>' + esc(T(m[2])) + '</small></span><i class="lop-when-r" aria-hidden="true"></i></button>';
+            }).join('');
+        }
+        if (!RE && mOpts.length === 1 && mSel.value !== mOpts[0].value && !mOpts[0].disabled) { mSel.value = mOpts[0].value; mSel.dispatchEvent(new Event('change', { bubbles: true })); }
+        var mv = mSel.value;
+        Array.prototype.forEach.call(pay.modes.querySelectorAll('.lop-mode'), function (b) { var on = b.getAttribute('data-v') === mv; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+        pay.modes.classList.toggle('is-invalid', mSel.classList.contains('is-invalid'));
+    }
     function stat(label, amount, cls) { return '<div class="lop-stat ' + (cls || '') + '"><span>' + esc(T(label)) + '</span><b>' + money(amount) + '</b></div>'; }
     function paintPay() {
         if (!pay) return;
@@ -538,8 +774,8 @@
                 if (rb.textContent !== rv) { rb.textContent = rv; rb.classList.remove('is-bump'); void rb.offsetWidth; rb.classList.add('is-bump'); }
                 pay.res.querySelector('.lop-res-s').textContent = T(':new new price − :paid paid', { 'new': money(total), paid: money(prevPaid) });
             }
-            if (pay.modes) {
-                // the page rewrites the options (pay later → only "Pay Later"), so the cards follow them
+            paintModes();
+            if (false) {
                 var mSel = el('payment_mode10'), mOpts = Array.prototype.filter.call(mSel.options, function (o) { return o.value !== ''; });
                 var mSig = mOpts.map(function (o) { return o.value + (o.disabled ? 'x' : ''); }).join(',');
                 if (pay.modes.getAttribute('data-sig') !== mSig) {
@@ -588,6 +824,29 @@
             var price = num('plan_price10'), locker = num('locker_amount10'), dtotal = Math.max(0, price + locker - discountValue(price + locker));
             var prev = num('previous_pending10');
             html = stat('Term total', dtotal) + (prev ? stat('Old dues', prev, 'is-warn') : '') + stat('Stays pending', pending, pending > 0 ? 'is-warn' : 'is-ok');
+            if (RE) {
+                html = '';
+                paintModes();
+                if (pay.hint) {
+                    var ht = mode === '3' ? T('Full :amount is due · pick the date', { amount: money(dtotal + prev) }) : pending > 0 ? T(':amount stays due · pick the date', { amount: money(pending) }) : '';
+                    if (pay.hint.textContent !== ht) pay.hint.textContent = ht;
+                    pay.hint.hidden = !ht;
+                }
+                if (pay.tick) {
+                    // the price breakdown, as a ticket (the booking form's Breakdown)
+                    var pName = optText('plan_id10'), sName = optText('plan_type_id10');
+                    var lk = el('toggleFieldCheckbox10') ? val('toggleFieldCheckbox10') === 'yes' : locker > 0;
+                    var dsc = discountValue(price + (lk ? locker : 0));
+                    var row2 = function (k, sub, v, cls) { return '<div class="lop-tk-l ' + (cls || '') + '"><span>' + esc(k) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><b>' + v + '</b></div>'; };
+                    var tk = '<div class="lop-tk-h">' + ic('receipt-text') + esc(T('Price breakdown')) + '</div><div class="lop-tk-b">' +
+                        row2(pName || T('Plan fee'), sName, money(price)) +
+                        (lk && locker ? row2(T('Locker'), '', money(locker)) : '') +
+                        (dsc ? row2(T('Discount'), val('discountType10') === 'percentage' ? num('discount_amount10') + '%' : T('Flat'), '− ' + money(dsc), 'is-ok') : '') +
+                        (prev ? row2(T('Old dues'), T('Pending from earlier'), money(prev)) : '') +
+                        '</div><div class="lop-tk-t"><span>' + esc(T('Total')) + '</span><span>' + money(Math.max(0, price + (lk ? locker : 0) - dsc) + prev) + '</span></div>';
+                    if (pay.tick.innerHTML !== tk) pay.tick.innerHTML = tk;
+                }
+            }
         }
         if (pay.strip.innerHTML !== html) pay.strip.innerHTML = html;
         var needDue = mode === '3' || pending > 0 || timing === 'later';
@@ -600,7 +859,7 @@
     var bar = form.querySelector('.form-action-bar');
     var due = null;
     if (bar) { due = document.createElement('div'); due.className = 'lop-due'; due.innerHTML = '<span></span><strong></strong>'; bar.insertBefore(due, bar.firstChild); }
-    if (aside && op === 'change') { aside.remove(); aside = null; }
+    if (aside && (op === 'change' || op === 'reactive')) { aside.remove(); aside = null; }
     if (aside) {
         aside.innerHTML = '<section class="lop-bill"><div class="lop-bill-h">' + ic('receipt-text') + '<h4>' + T(op === 'other' ? 'Payment summary' : 'Bill summary') + '</h4><span>' + T('Live') + '</span></div><ul class="lop-lines"></ul><div class="lop-due-box"><span class="lop-due-k"></span><strong class="lop-due-v"></strong><span class="lop-due-s"></span></div><div class="lop-after"></div></section>' +
             '';
@@ -696,7 +955,21 @@
 
     function paintAll() {
         Object.keys(CHIPS).forEach(buildChips);
-        paintJourney(); paintCmp(); paintAddons(); paintSets(); paintPay(); paintSeats(); paintBill();
+        paintJourney(); paintCmp(); paintTm(); paintAddons(); paintSets(); paintPay(); paintSeats(); paintBill();
+    }
+    // the shift time row under the shift: "10:00 PM – 2:00 AM", or a nudge to pick one
+    function tmLabel(v) { var x = /^(\d{1,2}):(\d{2})/.exec(v || ''); if (!x) return ''; var h = +x[1] % 24, m = +x[2]; return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
+    function paintTm() {
+        var t = cmp && cmp.tm; if (!t) return;
+        t.row.hidden = t.box.hidden;
+        if (t.box.hidden) { if (!t.modal.hidden) { t.modal.hidden = true; document.documentElement.classList.remove('lop-tm-lock'); } return; }
+        var s = tmLabel(val('osShiftStart')), e = tmLabel(val('osShiftEnd'));
+        var alert = t.box.querySelector('[data-os-timing-alert]'), srv = t.box.querySelector('[data-os-timing-server]');
+        var bad = (alert && !alert.hidden) || (srv && !srv.hidden);
+        var txt = s ? s + ' – ' + (e || '…') : T('Pick a time');
+        var b = t.row.querySelector('b'); if (b.textContent !== txt) b.textContent = txt;
+        t.row.classList.toggle('is-empty', !s);
+        t.row.classList.toggle('is-invalid', !!bad);
     }
 
     // values are filled by AJAX / other scripts without events, so repaint on input and on a light timer

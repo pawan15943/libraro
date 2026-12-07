@@ -48,24 +48,55 @@
 .ic .ic-sign { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; font-size: 5.5pt; color: #64748b; }
 .ic .ic-sign-line { padding-top: 1mm; min-width: 26mm; text-align: center; border-top: .25mm solid #94a3b8; }
 
-/* ---------- Classic (wide) ---------- */
-.ic-classic .ic-band { height: 12mm; display: flex; align-items: center; gap: 2.5mm; padding: 0 4mm; background: linear-gradient(120deg, var(--ic), var(--ic-d)); color: #fff; }
-.ic-classic .ic-band.is-thin { height: 9mm; }
-.ic-classic .ic-brand-t { display: flex; flex-direction: column; min-width: 0; }
-.ic-classic .ic-brand-t b { font-size: 9pt; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ic-classic .ic-brand-t small { font-size: 5.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
-.ic-classic .ic-body { display: flex; gap: 2.5mm; padding: 2.5mm 3mm 0 4mm; }
-.ic-classic .ic-photo { width: 16mm; height: 20mm; border-radius: 2mm; border: .5mm solid var(--ic); font-size: 14pt; }
-.ic-classic .ic-main { flex: 1; min-width: 0; }
-.ic-classic .ic-uid { margin: .6mm 0 1.6mm; padding: .4mm 1.6mm; border-radius: 1mm; background: var(--ic-l); }
-.ic-classic .ic-facts { display: grid; gap: 1mm; }
-.ic-classic .ic-facts div { display: flex; gap: 2mm; align-items: baseline; min-width: 0; }
-.ic-classic .ic-facts dt { width: 12mm; flex: none; white-space: nowrap; }
-.ic-classic .ic-scan { margin-left: auto; }
-.ic-classic .ic-qr { width: 21mm; height: 21mm; }
-.ic-classic .ic-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 5.5mm; display: flex; align-items: center; justify-content: space-between; padding: 0 4mm; background: var(--ic-l); border-top: .5mm solid var(--ic); font-size: 6pt; font-weight: 600; color: var(--ic-d); }
-.ic-classic .ic-back { padding: 3mm 4mm; }
-.ic-classic .ic-back .ic-sign { bottom: 3mm; padding: 0 4mm; }
+/* ---------- Classic (wide): deep band, gold hairline, fine guilloche, QR tile ---------- */
+.ic-classic { --gold: #c8a252; border-color: #dfe3ea; background: #fff; isolation: isolate; }
+.ic-classic .ic-guil { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background:
+        radial-gradient(60mm 34mm at 100% 100%, color-mix(in srgb, var(--ic) 7%, transparent), transparent 70%),
+        repeating-radial-gradient(circle at 0 100%, transparent 0 1.1mm, color-mix(in srgb, var(--ic) 6%, transparent) 1.1mm 1.25mm),
+        #fff; }
+.ic-classic .ic-band { position: relative; height: 11.5mm; display: flex; align-items: center; gap: 2.4mm; padding: 0 3.6mm 0 3.8mm; color: #fff; overflow: hidden;
+    background: radial-gradient(40mm 18mm at 85% -20%, rgba(255, 255, 255, .22), transparent 70%), linear-gradient(115deg, var(--ic) 0%, var(--ic-d) 100%); }
+.ic-classic .ic-band::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .14;
+    background: repeating-linear-gradient(135deg, #fff 0 .15mm, transparent .15mm 1.6mm); -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000); mask-image: linear-gradient(90deg, transparent 35%, #000); }
+.ic-classic .ic-band.is-thin { height: 9.5mm; }
+.ic-classic .ic-band .ic-logo { width: 7.2mm; height: 7.2mm; box-shadow: 0 0 0 .45mm rgba(255, 255, 255, .45); }
+.ic-classic .ic-brand-t { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; gap: .3mm; }
+.ic-classic .ic-brand-t b { font-size: 8.6pt; font-weight: 800; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ic-classic .ic-brand-t small { font-size: 4.8pt; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; opacity: .82; }
+.ic-classic .ic-pill { position: relative; z-index: 1; margin-left: auto; flex: none; padding: .55mm 1.8mm; border-radius: 5mm; border: .25mm solid rgba(255, 255, 255, .55); font-size: 4.8pt; font-weight: 800; letter-spacing: .2em; color: #fff; background: rgba(255, 255, 255, .1); }
+.ic-classic .ic-pill.is-ghost { letter-spacing: .08em; }
+.ic-classic .ic-gold { display: block; height: .55mm; background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 55%, #fff), var(--gold) 40%, color-mix(in srgb, var(--gold) 70%, #000) 100%); }
+.ic-classic .ic-body { display: flex; align-items: flex-start; gap: 2.8mm; padding: 2.7mm 3.4mm 0 3.8mm; }
+.ic-classic .ic-photo-wrap { flex: none; padding: .5mm; border-radius: 2.4mm; background: linear-gradient(150deg, var(--ic), var(--gold)); }
+.ic-classic .ic-photo { width: 15.6mm; height: 19.6mm; border-radius: 2mm; border: .45mm solid #fff; font-size: 13pt; }
+.ic-classic .ic-main { flex: 1; min-width: 0; padding-top: .3mm; }
+.ic-classic .ic-name { font-size: 10.5pt; line-height: 1.12; color: #0b1220; }
+.ic-classic .ic-uid { display: inline-flex; align-items: center; gap: 1mm; margin: .9mm 0 1.9mm; padding: 0; background: none; font-size: 7pt; font-weight: 800; letter-spacing: .08em; color: var(--ic-d); font-variant-numeric: tabular-nums; }
+.ic-classic .ic-uid i { font-style: normal; padding: .25mm 1mm; border-radius: .8mm; background: var(--ic); color: #fff; font-size: 4.6pt; letter-spacing: .12em; }
+.ic-classic .ic-facts { display: grid; grid-template-columns: auto 1fr; gap: 1.5mm 4mm; }
+.ic-classic .ic-facts div { display: flex; flex-direction: column; gap: .35mm; min-width: 0; }
+.ic-classic .ic-facts div.is-wide { grid-column: 1 / -1; }
+.ic-classic .ic-facts dt { font-size: 4.6pt; letter-spacing: .14em; color: #8a94a6; }
+.ic-classic .ic-facts dd { font-size: 7.2pt; font-weight: 800; color: #111827; }
+.ic-classic .ic-scan { margin-left: auto; flex: none; display: flex; flex-direction: column; align-items: center; gap: .9mm; }
+.ic-classic .ic-qr { width: 19mm; height: 19mm; padding: 1.2mm; border-radius: 1.8mm; background: #fff; border: .25mm solid #e5e7eb; box-sizing: border-box; }
+.ic-classic .ic-scan-t { font-size: 4.2pt; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--ic-d); }
+.ic-classic .ic-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 5.2mm; display: flex; align-items: center; justify-content: space-between; padding: 0 3.8mm; font-size: 5.6pt; font-weight: 700; letter-spacing: .02em; color: #fff;
+    background: linear-gradient(115deg, var(--ic-d), var(--ic)); }
+.ic-classic .ic-foot::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: .35mm; background: var(--gold); }
+/* back */
+.ic-classic .ic-wm { position: absolute; right: 3.5mm; top: 13mm; z-index: -1; font-size: 34pt; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: color-mix(in srgb, var(--ic) 7%, transparent); }
+.ic-classic .ic-back { padding: 2.8mm 3.8mm; }
+.ic-classic .ic-back .ic-k { font-size: 4.8pt; letter-spacing: .16em; color: var(--ic-d); }
+.ic-classic .ic-back .ic-addr { margin-top: .9mm; font-size: 7.2pt; font-weight: 700; line-height: 1.32; color: #0b1220; }
+.ic-classic .ic-back .ic-contact { margin-top: 1mm; font-size: 6.2pt; font-weight: 600; color: #374151; }
+.ic-classic .ic-back .ic-rules { margin-top: 2mm; padding: 0; list-style: none; font-size: 5.7pt; line-height: 1.5; color: #4b5563; }
+.ic-classic .ic-back .ic-rules li { position: relative; padding-left: 2.6mm; }
+.ic-classic .ic-back .ic-rules li::before { content: ''; position: absolute; left: 0; top: 1.05mm; width: 1.1mm; height: 1.1mm; border-radius: 50%; background: var(--gold); }
+.ic-classic .ic-back .ic-sign { bottom: 2.8mm; padding: 0 3.8mm; font-size: 5.2pt; color: #6b7280; }
+.ic-classic .ic-back .ic-sign i { font-style: normal; display: block; font-size: 4.4pt; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #9ca3af; }
+.ic-classic .ic-back .ic-sign-line { border-top-color: #9ca3af; }
 
 /* ---------- Modern (tall) ---------- */
 .ic-modern { text-align: center; }
@@ -129,3 +160,10 @@
     .idp-sheet { box-shadow: none; min-height: 0; height: 296mm; overflow: hidden; break-after: page; page-break-after: always; }
     .idp-sheet:last-child { break-after: auto; page-break-after: auto; }
 }
+/* small line icons (phone, mail) instead of font glyphs, so they print the same everywhere */
+.ic .ic-contact span { display: inline-flex; align-items: center; gap: .9mm; }
+.ic .ic-gi { width: 2.3mm; height: 2.3mm; flex: none; color: var(--ic); }
+
+/* bulk print, one side only: two cards a row, 8 a sheet (blank keeps a mirrored back in its column) */
+.idp-sheet.is-grid { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-content: start; gap: 8mm; }
+.idp-sheet .idb-blank { visibility: hidden; border: 0; }
