@@ -64,6 +64,28 @@ class MultiShiftService
     }
 
     /**
+     * The kept extra shifts one by one, priced for the plan (the operation pages' price breakdown).
+     *
+     * @param  int[]  $dropIds
+     * @return array<int, array{id:int, plan_type_id:int, name:string, time:string, seat:string, price:float}>
+     */
+    public function carryLines(LearnerDetail $detail, $planId, $startDate, $branchId, array $dropIds = []): array
+    {
+        return $this->slotsOf($detail, $dropIds)->map(function ($slot) use ($planId, $startDate, $branchId) {
+            $type = PlanType::withoutGlobalScopes()->find((int) $slot->plan_type_id);
+
+            return [
+                'id' => (int) $slot->id,
+                'plan_type_id' => (int) $slot->plan_type_id,
+                'name' => (string) optional($type)->name,
+                'time' => $type ? __($type->timeLabel()) : '',
+                'seat' => (string) $slot->seat_no,
+                'price' => $this->priceOf((int) $slot->plan_type_id, $planId, $startDate, $branchId),
+            ];
+        })->values()->all();
+    }
+
+    /**
      * Copies the kept extra shifts of $from onto the new booking $to (renew, upgrade,
      * reactivate), priced for the new plan and checked for the new period.
      *

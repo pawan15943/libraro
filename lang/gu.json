@@ -5333,5 +5333,18 @@
     "Includes old dues :amount": "જૂની બાકી :amount સામેલ",
     "Total :amount": "કુલ :amount",
     "Plan price (₹)": "પ્લાન કિંમત (₹)",
-    "Full :amount is due · pick the date": "પૂરા :amount બાકી · તારીખ પસંદ કરો"
+    "Full :amount is due · pick the date": "પૂરા :amount બાકી · તારીખ પસંદ કરો",
+    "Plan can be changed within :count day of booking start.|Plan can be changed within :count days of booking start.": "બુકિંગ શરૂ થયાના :count દિવસમાં પ્લાન બદલી શકાય છે.|બુકિંગ શરૂ થયાના :count દિવસમાં પ્લાન બદલી શકાય છે.",
+    "Last day: :date": "છેલ્લો દિવસ: :date",
+    "Closed on :date": ":date થી બંધ",
+    ":from – :until": ":from – :until",
+    "Upgrade opens :count day before the seat expires and stays open till the extension (grace) days end.|Upgrade opens :count days before the seat expires and stays open till the extension (grace) days end.": "સીટ પૂરી થવાના :count દિવસ પહેલાંથી એક્સટેન્શન (ગ્રેસ) દિવસો પૂરા થાય ત્યાં સુધી અપગ્રેડ કરી શકાય છે.|સીટ પૂરી થવાના :count દિવસ પહેલાંથી એક્સટેન્શન (ગ્રેસ) દિવસો પૂરા થાય ત્યાં સુધી અપગ્રેડ કરી શકાય છે.",
+    "Upgrade opens :count day before the seat expires and stays open till the seat expires.|Upgrade opens :count days before the seat expires and stays open till the seat expires.": "સીટ પૂરી થવાના :count દિવસ પહેલાંથી સીટ પૂરી થાય ત્યાં સુધી અપગ્રેડ કરી શકાય છે.|સીટ પૂરી થવાના :count દિવસ પહેલાંથી સીટ પૂરી થાય ત્યાં સુધી અપગ્રેડ કરી શકાય છે.",
+    "Renew opens :count day before the seat expires and stays open till the extension (grace) days end.|Renew opens :count days before the seat expires and stays open till the extension (grace) days end.": "સીટ પૂરી થવાના :count દિવસ પહેલાંથી એક્સટેન્શન (ગ્રેસ) દિવસો પૂરા થાય ત્યાં સુધી રિન્યૂ કરી શકાય છે.|સીટ પૂરી થવાના :count દિવસ પહેલાંથી એક્સટેન્શન (ગ્રેસ) દિવસો પૂરા થાય ત્યાં સુધી રિન્યૂ કરી શકાય છે.",
+    "Renew opens :count day before the seat expires and stays open till the seat expires.|Renew opens :count days before the seat expires and stays open till the seat expires.": "સીટ પૂરી થવાના :count દિવસ પહેલાંથી સીટ પૂરી થાય ત્યાં સુધી રિન્યૂ કરી શકાય છે.|સીટ પૂરી થવાના :count દિવસ પહેલાંથી સીટ પૂરી થાય ત્યાં સુધી રિન્યૂ કરી શકાય છે.",
+    "Upgrade is not open right now. See the dates above.": "હમણાં અપગ્રેડ ખુલ્લું નથી. ઉપરની તારીખો જુઓ.",
+    "Renew is not open right now. See the dates above.": "હમણાં રિન્યૂ ખુલ્લું નથી. ઉપરની તારીખો જુઓ.",
+    "Shifts total": "બધી શિફ્ટનો કુલ",
+    "No. :no": "નં. :no",
+    "Shift times": "શિફ્ટના સમય"
 }

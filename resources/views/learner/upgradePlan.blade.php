@@ -81,10 +81,50 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
      data-cur-plan="{{ $customer->plan_name ?? optional($customer->plan ?? null)->name }}"
      data-cur-shift="{{ $customer->plan_type_name ?? optional($customer->plantype ?? null)->name }}"
      data-cur-start="{{ $customer->plan_start_date }}" data-cur-end="{{ $customer->plan_end_date }}"
-     data-new-start="{{ $start_date }}">
+     data-new-start="{{ $start_date }}"
+     @php
+         // the current plan card and the new plan's end dates (change plan look, lb-opplan.js)
+         $upTxn = currentTransaction($customer->learner_detail_id);
+         $upShift = \App\Models\PlanType::withoutGlobalScopes()->find($customer->plan_type_id);
+     @endphp
+     data-has-errors="{{ $errors->any() ? 1 : 0 }}"
+     @php
+         // the booking's shifts one by one for the current plan card's bill: extra shifts at their own price, the main shift the rest
+         $cShSlots = \App\Models\LearnerDetailSlot::where('learner_detail_id', $customer->learner_detail_id)->orderBy('id')->get();
+         $cShMain = \App\Models\PlanType::withoutGlobalScopes()->find($customer->plan_type_id);
+         $cShRows = $cShSlots->map(function ($sl) { $t = \App\Models\PlanType::withoutGlobalScopes()->find($sl->plan_type_id); return ['name' => (string) optional($t)->name, 'time' => $t ? __($t->timeLabel()) : '', 'price' => round((float) $sl->price, 2)]; })->values();
+         $cShRows->prepend(['name' => (string) optional($cShMain)->name, 'time' => $cShMain ? __($cShMain->timeLabel()) : '', 'price' => round((float) $customer->plan_price_id - (float) $cShSlots->sum('price'), 2)]);
+     @endphp
+     data-cur-shifts='@json($cShSlots->isNotEmpty() ? $cShRows->values() : [])'
+     data-cur-plan-id="{{ $customer->plan_id }}" data-cur-shift-id="{{ $customer->plan_type_id }}"
+     data-cur-total="{{ (int) round((float) optional($upTxn)->total_amount) }}"
+     data-cur-paid="{{ (int) round((float) optional($upTxn)->paid_amount) }}"
+     data-cur-price="{{ (int) round((float) $customer->plan_price_id) }}"
+     data-cur-locker="{{ (int) round((float) optional($upTxn)->locker_amount) }}"
+     data-cur-discount="{{ (int) round((float) (optional($upTxn)->discount_amount ?? 0)) }}"
+     data-cur-shift-time="{{ $upShift ? __($upShift->timeLabel()) : '' }}"
+     data-new-ends='@json(collect($plans)->mapWithKeys(fn ($p) => [$p->id => getEndDate($p->id, $start_date, $customer->branch_id ?? null)->format('Y-m-d')]))'>
     <div class="lop-grid">
         <div class="lsw-sheet lop-main">
             @include('learner.partials.op-head')
+            @php
+                // the renew / upgrade window of the branch: N days before the seat expires → end of the extension (grace) days
+                $upWin = renewWindowDays($customer->branch_id ?? null);
+                $upExt = (int) (function_exists('getExtendDays') ? getExtendDays($customer->branch_id ?? null) : 0);
+                $upEnd = $customer->plan_end_date ? \Carbon\Carbon::parse($customer->plan_end_date)->startOfDay() : null;
+                $upIsRenew = Route::currentRouteName() == 'learner.renew.plan';
+                $upOpen = $planDetails['diff_in_days'] <= $upWin && $planDetails['diff_extend_day'] >= 0;
+            @endphp
+            {{-- the rule in plain words, with this seat's dates --}}
+            <div class="lop-rule lop-rule-top {{ $upOpen ? '' : 'is-off' }}" role="note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <span>
+                    {{ $upExt > 0
+                        ? trans_choice(($upIsRenew ? 'Renew' : 'Upgrade') . ' opens :count day before the seat expires and stays open till the extension (grace) days end.|' . ($upIsRenew ? 'Renew' : 'Upgrade') . ' opens :count days before the seat expires and stays open till the extension (grace) days end.', $upWin, ['count' => $upWin])
+                        : trans_choice(($upIsRenew ? 'Renew' : 'Upgrade') . ' opens :count day before the seat expires and stays open till the seat expires.|' . ($upIsRenew ? 'Renew' : 'Upgrade') . ' opens :count days before the seat expires and stays open till the seat expires.', $upWin, ['count' => $upWin]) }}
+                    @if($upEnd)<b>{{ __(':from – :until', ['from' => $upEnd->copy()->subDays($upWin)->format('j M Y'), 'until' => $upEnd->copy()->addDays($upExt)->format('j M Y')]) }}</b>@endif
+                </span>
+            </div>
             <div class="lsw-body lop-form-body">
         <form action="{{ $route }}" method="POST" enctype="multipart/form-data" id="{{ $ids }}">
             @csrf
@@ -268,8 +308,8 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
                             <div class="col-md-4 form-group" id="dueDateCol10">
                                 <label class="form-label" for="due_date10">{{ __('Choose Due Date') }} <span class="required-star" id="due_date_star" style="{{ (old('payment_mode') == '3' || (float)old('pending_amount', 0) > 0) ? '' : 'display: none;' }}">*</span></label>
                                 <div class="date-picker-input-wrap position-relative">
-                                    <input type="text" id="due_date10" class="form-control duedate @error('due_date') is-invalid @enderror" placeholder="YYYY-MM-DD" name="due_date" value="{{ old('due_date', $customer->due_date ?? '') }}" readonly autocomplete="off">
-                                    <i class="fa-regular fa-calendar-days date-input-calendar-icon"></i>
+                                    {{-- the browser's own date picker (as on Change Plan); the page scripts still lock it (readonly) when no due date is needed --}}
+                                    <input type="date" id="due_date10" class="form-control lop-native-date @error('due_date') is-invalid @enderror" name="due_date" min="{{ now()->toDateString() }}" value="{{ old('due_date', $customer->due_date ? substr((string) $customer->due_date, 0, 10) : '') }}" readonly autocomplete="off">
                                 </div>
                                 <span class="invalid-feedback d-block" id="due_date_client_error" style="{{ $errors->has('due_date') ? '' : 'display: none !important;' }}">
                                     <strong>{{ $errors->first('due_date') }}</strong>
@@ -314,7 +354,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
                         </button>
                     @else
                         <div class="text-danger fw-semibold">
-                            <i class="fa-solid fa-triangle-exclamation"></i> {{ ($is_renew ?? false) || ($isalreadyRenew ?? false) ? __('Next term is already booked for this learner.') : (Route::currentRouteName() == 'learner.renew.plan' ? __('Renewal opens 5 days before the plan ends, or during the extension days.') : __('Upgrade opens 5 days before the plan ends, or during the extension days.')) }}
+                            <i class="fa-solid fa-triangle-exclamation"></i> {{ ($is_renew ?? false) || ($isalreadyRenew ?? false) ? __('Next term is already booked for this learner.') : ($upIsRenew ? __('Renew is not open right now. See the dates above.') : __('Upgrade is not open right now. See the dates above.')) }}
                         </div>
                     @endif
                 </div>
@@ -335,28 +375,11 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        if (typeof flatpickr !== 'undefined') {
-            flatpickr("#due_date10", {
-                dateFormat: "Y-m-d",
-                minDate: "today",
-                disableMobile: "true",
-                allowInput: true,
-                onChange: function(selectedDates, dateStr) {
-                    if (dateStr) {
-                        $('#due_date10').removeClass('is-invalid');
-                        $('#due_date_client_error').hide().find('strong').text('');
-                    }
-                }
-            });
-        }
-
-        // Calendar icon click opens picker
-        $(document).on('click', '.date-input-calendar-icon', function() {
-            const input = $(this).siblings('.duedate')[0];
-            if (input && input._flatpickr) {
-                input._flatpickr.open();
-            } else if (input) {
-                input.focus();
+        // a picked due date clears its error (native date input, no flatpickr)
+        $('#due_date10').on('change input', function () {
+            if (this.value) {
+                $(this).removeClass('is-invalid');
+                $('#due_date_client_error').hide().find('strong').text('');
             }
         });
 
@@ -409,9 +432,7 @@ $pageTitle = Route::currentRouteName() == 'learner.renew.plan' ? __('Renew Plan'
                     const dueDateEl = document.getElementById('due_date10');
                     if (dueDateEl) {
                         dueDateEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        if (dueDateEl._flatpickr) {
-                            dueDateEl._flatpickr.open();
-                        }
+                        if (!dueDateEl.readOnly && dueDateEl.showPicker) { try { dueDateEl.showPicker(); } catch (err) {} }
                     }
                     return false;
                 } else {

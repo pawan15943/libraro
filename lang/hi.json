@@ -5333,5 +5333,18 @@
     "Includes old dues :amount": "पुराना बकाया :amount शामिल",
     "Total :amount": "कुल :amount",
     "Plan price (₹)": "प्लान कीमत (₹)",
-    "Full :amount is due · pick the date": "पूरा :amount बाकी · तारीख चुनें"
+    "Full :amount is due · pick the date": "पूरा :amount बाकी · तारीख चुनें",
+    "Plan can be changed within :count day of booking start.|Plan can be changed within :count days of booking start.": "बुकिंग शुरू होने के :count दिन के अंदर प्लान बदला जा सकता है।|बुकिंग शुरू होने के :count दिनों के अंदर प्लान बदला जा सकता है।",
+    "Last day: :date": "आखिरी दिन: :date",
+    "Closed on :date": ":date से बंद",
+    ":from – :until": ":from – :until",
+    "Upgrade opens :count day before the seat expires and stays open till the extension (grace) days end.|Upgrade opens :count days before the seat expires and stays open till the extension (grace) days end.": "सीट खत्म होने से :count दिन पहले से एक्सटेंशन (ग्रेस) दिन खत्म होने तक अपग्रेड कर सकते हैं।|सीट खत्म होने से :count दिन पहले से एक्सटेंशन (ग्रेस) दिन खत्म होने तक अपग्रेड कर सकते हैं।",
+    "Upgrade opens :count day before the seat expires and stays open till the seat expires.|Upgrade opens :count days before the seat expires and stays open till the seat expires.": "सीट खत्म होने से :count दिन पहले से सीट खत्म होने तक अपग्रेड कर सकते हैं।|सीट खत्म होने से :count दिन पहले से सीट खत्म होने तक अपग्रेड कर सकते हैं।",
+    "Renew opens :count day before the seat expires and stays open till the extension (grace) days end.|Renew opens :count days before the seat expires and stays open till the extension (grace) days end.": "सीट खत्म होने से :count दिन पहले से एक्सटेंशन (ग्रेस) दिन खत्म होने तक रिन्यू कर सकते हैं।|सीट खत्म होने से :count दिन पहले से एक्सटेंशन (ग्रेस) दिन खत्म होने तक रिन्यू कर सकते हैं।",
+    "Renew opens :count day before the seat expires and stays open till the seat expires.|Renew opens :count days before the seat expires and stays open till the seat expires.": "सीट खत्म होने से :count दिन पहले से सीट खत्म होने तक रिन्यू कर सकते हैं।|सीट खत्म होने से :count दिन पहले से सीट खत्म होने तक रिन्यू कर सकते हैं।",
+    "Upgrade is not open right now. See the dates above.": "अभी अपग्रेड खुला नहीं है। ऊपर तारीखें देखें।",
+    "Renew is not open right now. See the dates above.": "अभी रिन्यू खुला नहीं है। ऊपर तारीखें देखें।",
+    "Shifts total": "सभी शिफ्ट का कुल",
+    "No. :no": "नं. :no",
+    "Shift times": "शिफ्ट के समय"
 }

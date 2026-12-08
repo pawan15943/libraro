@@ -338,7 +338,7 @@ body.lp .lop-pc.is-new.is-pulse { animation: lopPcPulse .45s ease; }
 }
 @media (prefers-reduced-motion: reduce) { body.lp .lop-pc { animation: none !important; } }
 /* the compare card already says paid / new price / difference */
-body.lp .lop[data-op="change"] .lop-stats { display: none; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-stats { display: none; }
 
 /* ===== now / later: two option cards ===== */
 body.lp .lop-when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -365,7 +365,7 @@ body.lp .lop-when.is-refund .lop-when-o.is-on .lop-when-r::after { background: v
 }
 
 /* ===== change plan v2: the new plan card holds the plan + shift dropdowns ===== */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-cmp { grid-template-columns: minmax(0, .85fr) auto minmax(0, 1.25fr); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-cmp { grid-template-columns: minmax(0, .85fr) auto minmax(0, 1.25fr); }
 body.lp .lop-cmp:not(.is-changed) .lop-pc.is-new { display: flex; }
 body.lp .lop-cmp:not(.is-changed) .lop-pc.is-new { border-color: var(--lp-line2); box-shadow: none; background: var(--lp-card); }
 body.lp .lop-cmp:not(.is-changed) .lop-pc.is-new .lop-pc-k { color: var(--lp-mut2); }
@@ -380,6 +380,17 @@ body.lp .lop-pc-more > [class*="col-"]:has(> .los > [data-os-timing][hidden]):no
 body.lp .lop-pc-price:has(input[readonly]) { display: none; }
 body.lp .lop-pc-price .form-label { font-size: 12px !important; color: var(--lp-mut) !important; }
 body.lp .lop-pc.is-new > .lp-carry { margin-top: 10px; }
+/* the carry box in the narrow new-plan card: title over its note, tighter rows, a small remove pill */
+body.lp .lop-pc.is-new > .lp-carry { border-radius: 14px; font-size: 12.5px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-h { flex-direction: column; align-items: flex-start; gap: 1px; padding: 9px 12px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-h b { font-size: 13px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-h small { font-size: 11.5px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-row { gap: 9px; min-height: 0; padding: 8px 10px 8px 12px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-no { width: 22px; height: 22px; border-radius: 7px; font-size: 11.5px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-t b { font-size: 13px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-t small { font-size: 11.5px; line-height: 1.35; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-x { gap: 5px; padding: 4px 8px; font-size: 11.5px; }
+body.lp .lop-pc.is-new > .lp-carry .lp-carry-x input[type="checkbox"] { width: 14px; height: 14px; }
 body.lp .lop-pc.is-new > .lop-pc-d:empty { display: none; }
 body.lp .lop-pc.is-new > .lop-pc-d { margin-top: 10px; }
 
@@ -460,9 +471,9 @@ body.lp .lop-res-t b { font-size: 26px; font-weight: 800; letter-spacing: -.02em
 body.lp .lop-res-t b.is-bump { animation: lopBump .35s cubic-bezier(.2, .8, .2, 1); }
 body.lp .lop-res-s { margin-left: auto; text-align: right; font-size: 12.5px; font-weight: 600; color: var(--lp-mut2); font-variant-numeric: tabular-nums; }
 /* nothing to settle: no now / later question */
-body.lp .lop[data-op="change"] .lop-pay[data-settle="none"] .lop-pay-grid > [class*="col-"]:has(#refund_pay_timing10, #diffrence_amount10) { display: none !important; }
-body.lp .lop[data-op="change"] .lop-pay .plan-card-header { display: none !important; }
-body.lp .lop[data-op="change"] .lop-pay .plan-card-body { padding-top: 16px !important; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle="none"] .lop-pay-grid > [class*="col-"]:has(#refund_pay_timing10, #diffrence_amount10) { display: none !important; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay .plan-card-header { display: none !important; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay .plan-card-body { padding-top: 16px !important; }
 
 /* payment mode cards */
 body.lp .lop-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -481,7 +492,7 @@ body.lp .lop-mode.is-on .lop-when-r { border-color: var(--lp-acc); }
 body.lp .lop-mode.is-on .lop-when-r::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--lp-acc); }
 body.lp .lop-modes.is-invalid .lop-mode { border-color: #c0362c; }
 @media (max-width: 767.98px) {
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-cmp { grid-template-columns: 1fr; }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-cmp { grid-template-columns: 1fr; }
     body.lp .lop-modes { grid-template-columns: 1fr; }
     body.lp .lop-mode { padding: 10px 12px; }
     body.lp .lop-res-s { display: none; }
@@ -498,39 +509,39 @@ body.lp .lop-modes[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)
 @media (max-width: 767.98px) { body.lp .lop-modes[data-n] { grid-template-columns: 1fr; } }
 
 /* ===== change plan v3: equal cards with gradients, compact dropdowns, the breakdown in the new card ===== */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-cmp { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc { padding: 18px; border-radius: 22px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur {
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-cmp { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc { padding: 18px; border-radius: 22px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur {
     border-color: oklch(0.6 0.03 260 / .22);
     background: radial-gradient(130% 90% at 0% 0%, oklch(0.93 0.025 260 / .75), transparent 60%), linear-gradient(180deg, oklch(0.985 0.004 260), var(--lp-card) 70%);
 }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-new,
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-cmp:not(.is-changed) .lop-pc.is-new {
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-new,
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-cmp:not(.is-changed) .lop-pc.is-new {
     border-color: oklch(0.5 0.14 264 / .28);
     background: radial-gradient(120% 80% at 100% 0%, oklch(0.5 0.14 264 / .13), transparent 58%), radial-gradient(90% 70% at 0% 100%, oklch(0.7 0.12 200 / .09), transparent 60%), var(--lp-card);
     box-shadow: 0 18px 36px -26px rgba(29, 60, 134, .55);
 }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-cmp:not(.is-changed) .lop-pc.is-new .lop-pc-k { color: var(--lp-acc-ink); }
-:root[data-lp-theme="dark"] body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur { background: radial-gradient(130% 90% at 0% 0%, oklch(0.4 0.03 260 / .35), transparent 60%), var(--lp-card); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur .lop-pc-f { margin-top: auto; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-cmp:not(.is-changed) .lop-pc.is-new .lop-pc-k { color: var(--lp-acc-ink); }
+:root[data-lp-theme="dark"] body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur { background: radial-gradient(130% 90% at 0% 0%, oklch(0.4 0.03 260 / .35), transparent 60%), var(--lp-card); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur .lop-pc-f { margin-top: auto; }
 
 /* plan + shift: one grouped box, two rows */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc-pick { display: flex; flex-direction: column; gap: 0; margin-top: 4px; border: 1.5px solid var(--lp-line2); border-radius: 16px; background: var(--lp-card); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc-pick > .lop-dd + .lop-dd { border-top: 1px solid var(--lp-soft2); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd-btn { min-height: 0; padding: 9px 12px 9px 9px; border: 0; border-radius: 0; background: transparent; gap: 10px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd:first-child .lop-dd-btn { border-radius: 14px 14px 0 0; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd:last-child .lop-dd-btn { border-radius: 0 0 14px 14px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd-btn:hover:not(:disabled) { background: var(--lp-soft4); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd.is-open .lop-dd-btn, body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd-btn:focus-visible { box-shadow: inset 0 0 0 2px var(--lp-acc); background: oklch(0.5 0.14 264 / .04); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd.is-invalid .lop-dd-btn { box-shadow: inset 0 0 0 2px #c0362c; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd-ic { width: 32px; height: 32px; border-radius: 10px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd-ic .lb-i { width: 16px; height: 16px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc-pick { display: flex; flex-direction: column; gap: 0; margin-top: 4px; border: 1.5px solid var(--lp-line2); border-radius: 16px; background: var(--lp-card); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc-pick > .lop-dd + .lop-dd { border-top: 1px solid var(--lp-soft2); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd-btn { min-height: 0; padding: 9px 12px 9px 9px; border: 0; border-radius: 0; background: transparent; gap: 10px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd:first-child .lop-dd-btn { border-radius: 14px 14px 0 0; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd:last-child .lop-dd-btn { border-radius: 0 0 14px 14px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd-btn:hover:not(:disabled) { background: var(--lp-soft4); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd.is-open .lop-dd-btn, body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd-btn:focus-visible { box-shadow: inset 0 0 0 2px var(--lp-acc); background: oklch(0.5 0.14 264 / .04); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd.is-invalid .lop-dd-btn { box-shadow: inset 0 0 0 2px #c0362c; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd-ic { width: 32px; height: 32px; border-radius: 10px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd-ic .lb-i { width: 16px; height: 16px; }
 body.lp .lop-dd-cap { display: block; font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--lp-mut2); line-height: 1.2; }
 body.lp .lop-dd-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 body.lp .lop-dd-line b { flex: none; max-width: 100%; }
 body.lp .lop-dd-line small:not([hidden])::before { content: '· '; }
 body.lp .lop-dd-line small { flex: 1 1 auto; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-dd-pop { top: calc(100% + 4px); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-dd-pop { top: calc(100% + 4px); }
 
 /* breakdown */
 body.lp .lop-pc-bill { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px dashed var(--lp-line2); display: flex; flex-direction: column; gap: 7px; }
@@ -562,75 +573,75 @@ body.lp .lop-pc-bill.is-cur-bill { margin-top: auto; }
 body.lp .lop-pc.is-cur { gap: 4px; }
 body.lp .lop-pc.is-cur .lop-pc-d { margin-bottom: 12px; }
 @media (max-width: 767.98px) {
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-cmp { grid-template-columns: 1fr; }
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc { padding: 16px; }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-cmp { grid-template-columns: 1fr; }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc { padding: 16px; }
 }
 body.lp .lop .lop-disc-col { margin-top: 8px !important; }
 
 /* current plan card: same layout as the new card, a warm tint so the two read apart */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur {
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur {
     border-color: oklch(0.75 0.06 70 / .45);
     background: radial-gradient(120% 80% at 0% 0%, oklch(0.93 0.05 75 / .7), transparent 58%), radial-gradient(90% 70% at 100% 100%, oklch(0.94 0.03 30 / .5), transparent 60%), var(--lp-card);
     box-shadow: 0 18px 36px -28px rgba(120, 80, 20, .35);
 }
-:root[data-lp-theme="dark"] body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur { background: radial-gradient(120% 80% at 0% 0%, oklch(0.45 0.06 70 / .3), transparent 58%), var(--lp-card); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur .lop-pc-k { color: var(--lp-warn-ink); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur .lop-pc-tag { background: oklch(0.78 0.14 60 / .18); color: var(--lp-warn-ink); }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur .lop-dd-ic { background: oklch(0.78 0.14 60 / .18); color: var(--lp-warn-ink); }
+:root[data-lp-theme="dark"] body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur { background: radial-gradient(120% 80% at 0% 0%, oklch(0.45 0.06 70 / .3), transparent 58%), var(--lp-card); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur .lop-pc-k { color: var(--lp-warn-ink); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur .lop-pc-tag { background: oklch(0.78 0.14 60 / .18); color: var(--lp-warn-ink); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur .lop-dd-ic { background: oklch(0.78 0.14 60 / .18); color: var(--lp-warn-ink); }
 body.lp .lop-pc-pick.is-static .lop-dd-btn { cursor: default; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc-pick.is-static .lop-dd-btn:hover { background: transparent; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur .lop-pc-d { margin: 10px 0 0; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc.is-cur .lop-pc-bill { margin-top: 12px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc-pick.is-static .lop-dd-btn:hover { background: transparent; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur .lop-pc-d { margin: 10px 0 0; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc.is-cur .lop-pc-bill { margin-top: 12px; }
 body.lp .lop-pc-bill li.is-res.is-warn { background: oklch(0.78 0.14 60 / .16); color: var(--lp-warn-ink); }
 body.lp .lop-pc-bill li.is-res.is-warn b { color: var(--lp-warn-ink); }
 /* both bills start at the same height */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc { justify-content: flex-start; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc { justify-content: flex-start; }
 
 /* locker & discount fold: rounded on hover too */
 body.lp .lop .lop-addons.is-fold { overflow: hidden !important; }
 
 /* ===== change plan: payment, compact; collect = light green, refund = light red ===== */
-body.lp .lop[data-op="change"] .lop-pay[data-settle="collect"] { --st: oklch(0.55 0.15 155); --st-ink: var(--lp-ok-ink); --st-bg: oklch(0.72 0.15 155 / .09); --st-ring: oklch(0.6 0.15 155 / .45); }
-body.lp .lop[data-op="change"] .lop-pay[data-settle="refund"] { --st: oklch(0.58 0.19 25); --st-ink: oklch(0.5 0.18 25); --st-bg: oklch(0.7 0.16 25 / .08); --st-ring: oklch(0.6 0.18 25 / .45); }
-:root[data-lp-theme="dark"] body.lp .lop[data-op="change"] .lop-pay[data-settle="refund"] { --st-ink: oklch(0.78 0.13 25); }
-body.lp .lop[data-op="change"] .lop-pay .plan-card-body { padding: 16px 18px 18px !important; }
-body.lp .lop[data-op="change"] .lop-pay .lop-pay-grid { gap: 12px; }
-body.lp .lop[data-op="change"] .lop-pay .form-label { margin-bottom: 7px !important; font-size: 13px !important; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle="collect"] { --st: oklch(0.55 0.15 155); --st-ink: var(--lp-ok-ink); --st-bg: oklch(0.72 0.15 155 / .09); --st-ring: oklch(0.6 0.15 155 / .45); }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle="refund"] { --st: oklch(0.58 0.19 25); --st-ink: oklch(0.5 0.18 25); --st-bg: oklch(0.7 0.16 25 / .08); --st-ring: oklch(0.6 0.18 25 / .45); }
+:root[data-lp-theme="dark"] body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle="refund"] { --st-ink: oklch(0.78 0.13 25); }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay .plan-card-body { padding: 16px 18px 18px !important; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay .lop-pay-grid { gap: 12px; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay .form-label { margin-bottom: 7px !important; font-size: 13px !important; }
 /* now / later */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-when { gap: 8px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-when-o { padding: 10px 12px; gap: 10px; border-radius: 14px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-when-ic { width: 32px; height: 32px; border-radius: 10px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-when-ic .lb-i { width: 16px; height: 16px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-when-t b { font-size: 14.5px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-when-t small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-when-r { width: 18px; height: 18px; }
-body.lp .lop[data-op="change"] .lop-pay[data-settle] .lop-when .lop-when-o.is-on { border-color: var(--st); background: var(--st-bg); box-shadow: inset 0 0 0 1px var(--st); }
-body.lp .lop[data-op="change"] .lop-pay[data-settle] .lop-when .lop-when-o.is-on .lop-when-ic { background: var(--st); color: #fff; }
-body.lp .lop[data-op="change"] .lop-pay[data-settle] .lop-when .lop-when-o.is-on .lop-when-r { border-color: var(--st); }
-body.lp .lop[data-op="change"] .lop-pay[data-settle] .lop-when .lop-when-o.is-on .lop-when-r::after { background: var(--st); }
-body.lp .lop[data-op="change"] .lop-pay[data-settle] .lop-when .lop-when-o.is-on b { color: var(--st-ink); }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-when { gap: 8px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-when-o { padding: 10px 12px; gap: 10px; border-radius: 14px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-when-ic { width: 32px; height: 32px; border-radius: 10px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-when-ic .lb-i { width: 16px; height: 16px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-when-t b { font-size: 14.5px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-when-t small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-when-r { width: 18px; height: 18px; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle] .lop-when .lop-when-o.is-on { border-color: var(--st); background: var(--st-bg); box-shadow: inset 0 0 0 1px var(--st); }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle] .lop-when .lop-when-o.is-on .lop-when-ic { background: var(--st); color: #fff; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle] .lop-when .lop-when-o.is-on .lop-when-r { border-color: var(--st); }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle] .lop-when .lop-when-o.is-on .lop-when-r::after { background: var(--st); }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle] .lop-when .lop-when-o.is-on b { color: var(--st-ink); }
 /* the amount: tinted like the choice, ₹ inside */
-body.lp .lop[data-op="change"] .lop-pay [class*="col-"]:has(> #diffrence_amount10) { position: relative; }
-body.lp .lop[data-op="change"] .lop-pay #diffrence_amount10 { height: 46px !important; min-height: 46px; padding-left: 34px !important; border-radius: 12px !important; font-size: 17px !important; font-weight: 800 !important; font-variant-numeric: tabular-nums; }
-body.lp .lop[data-op="change"] .lop-pay[data-settle] #diffrence_amount10 { border-color: var(--st-ring) !important; background: var(--st-bg) !important; color: var(--st-ink) !important; }
-body.lp .lop[data-op="change"] .lop-pay[data-settle] #diffrence_amount10:focus { box-shadow: 0 0 0 3px var(--st-bg) !important; border-color: var(--st) !important; }
-body.lp .lop[data-op="change"] .lop-pay [class*="col-"]:has(> #diffrence_amount10)::after { content: '₹'; position: absolute; left: 14px; bottom: 12px; font-size: 16px; font-weight: 800; color: var(--st-ink, var(--lp-mut)); pointer-events: none; }
-body.lp .lop[data-op="change"] .lop-pay [class*="col-"]:has(> #diffrence_amount10):has(.invalid-feedback:not(:empty))::after { display: none; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay [class*="col-"]:has(> #diffrence_amount10) { position: relative; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay #diffrence_amount10 { height: 46px !important; min-height: 46px; padding-left: 34px !important; border-radius: 12px !important; font-size: 17px !important; font-weight: 800 !important; font-variant-numeric: tabular-nums; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle] #diffrence_amount10 { border-color: var(--st-ring) !important; background: var(--st-bg) !important; color: var(--st-ink) !important; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay[data-settle] #diffrence_amount10:focus { box-shadow: 0 0 0 3px var(--st-bg) !important; border-color: var(--st) !important; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay [class*="col-"]:has(> #diffrence_amount10)::after { content: '₹'; position: absolute; left: 14px; bottom: 12px; font-size: 16px; font-weight: 800; color: var(--st-ink, var(--lp-mut)); pointer-events: none; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay [class*="col-"]:has(> #diffrence_amount10):has(.invalid-feedback:not(:empty))::after { display: none; }
 /* amount + due date side by side, payment mode below */
-body.lp .lop[data-op="change"] .lop-pay .lop-pay-grid > [class*="col-"]:has(#diffrence_amount10):only-child { grid-column: auto; }
+body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay .lop-pay-grid > [class*="col-"]:has(#diffrence_amount10):only-child { grid-column: auto; }
 /* payment mode cards, compact */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-modes { gap: 8px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-mode { padding: 10px 12px; border-radius: 14px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-mode-ic { width: 32px; height: 32px; border-radius: 10px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-mode-t b { font-size: 14.5px; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-mode .lop-when-r { width: 18px; height: 18px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-modes { gap: 8px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-mode { padding: 10px 12px; border-radius: 14px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-mode-ic { width: 32px; height: 32px; border-radius: 10px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-mode-t b { font-size: 14.5px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-mode .lop-when-r { width: 18px; height: 18px; }
 @media (max-width: 767.98px) {
-    body.lp .lop[data-op="change"] .lop-pay .plan-card-body { padding: 14px !important; }
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-modes[data-n] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-modes[data-n="1"] { grid-template-columns: 1fr; }
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-mode { flex-direction: column; align-items: flex-start; gap: 6px; position: relative; }
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-mode .lop-when-r { position: absolute; top: 12px; right: 12px; }
-    body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-mode-t small { white-space: normal; }
+    body.lp .lop:is([data-op="change"], [data-op="upgrade"]) .lop-pay .plan-card-body { padding: 14px !important; }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-modes[data-n] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-modes[data-n="1"] { grid-template-columns: 1fr; }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-mode { flex-direction: column; align-items: flex-start; gap: 6px; position: relative; }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-mode .lop-when-r { position: absolute; top: 12px; right: 12px; }
+    body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-mode-t small { white-space: normal; }
 }
 /* the new plan card's result follows the same colours: collect green, refund red */
 body.lp .lop-pc-bill li.is-res.is-col { background: oklch(0.72 0.15 155 / .12); color: var(--lp-ok-ink); }
@@ -766,13 +777,13 @@ body.lp .lop-tm .lop-ad-done { height: 40px; padding: 0 22px; border: 0; border-
 body.lp .lop .lop-pc-pick > .lop-dd:has(+ .lop-tm-row[hidden]) .lop-dd-btn { border-radius: 0 0 14px 14px; }
 
 /* change plan / reactivate: both bills sit at the bottom of their cards, so they line up */
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc > .lop-pc-bill { margin-top: auto !important; }
-body.lp .lop:is([data-op="change"], [data-op="reactive"]) .lop-pc > .lop-pc-d { margin-bottom: 14px; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc > .lop-pc-bill { margin-top: auto !important; }
+body.lp .lop:is([data-op="change"], [data-op="reactive"], [data-op="upgrade"]) .lop-pc > .lop-pc-d { margin-bottom: 14px; }
 
 /* ===== reactivate v2: to the point — no member card, no bill summary; who sits on the last plan card ===== */
 body.lp .lop[data-op="reactive"] .lop-body-top .lmc { display: none; }
 body.lp .lop[data-op="reactive"] .lop-body-top:not(:has(.lef-alert)) { display: none; }
-body.lp .lop[data-op="reactive"] .lop-stats:empty { display: none; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-stats:empty { display: none; }
 body.lp .lop-who { display: flex; align-items: center; gap: 14px; margin: -2px 0 14px; padding-bottom: 14px; border-bottom: 1px dashed oklch(0.75 0.06 70 / .45); }
 body.lp .lop-who-av { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(135deg, #1d3c86, #3b63c4); color: #fff; font-size: 18px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 10px 20px -12px rgba(29, 60, 134, .8); }
 body.lp .lop-who-av img { width: 100%; height: 100%; object-fit: cover; }
@@ -872,13 +883,13 @@ body.lp .lop-date-txt { position: absolute; left: 17px; top: 50%; transform: tra
 body.lp .lop-datebox > .lb-i { position: absolute; right: 16px; top: 50%; width: 22px; height: 22px; transform: translateY(-50%); color: var(--lp-acc-ink); pointer-events: none; }
 
 /* payment: the booking form's box */
-body.lp .lop[data-op="reactive"] .lop-paybook { border-radius: 22px; }
-body.lp .lop[data-op="reactive"] .lop-paybook > .plan-card-header { display: none !important; }
-body.lp .lop[data-op="reactive"] .lop-paybook .plan-card-body { padding: 20px 22px 22px !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook { border-radius: 22px; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook > .plan-card-header { display: none !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook .plan-card-body { padding: 20px 22px 22px !important; }
 body.lp .lop-sec-h { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 body.lp .lop-sec-h .lb-i { width: 24px; height: 24px; color: var(--lp-acc-ink); }
 body.lp .lop-sec-h b { font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--lp-ink); }
-body.lp .lop[data-op="reactive"] .lop-paybook label[for="payment_mode"] { display: none !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook label[for="payment_mode"] { display: none !important; }
 body.lp .lop-modes.is-book { gap: 12px; }
 body.lp .lop-modes.is-book .lop-mode { flex-direction: row; align-items: center; gap: 12px; min-height: 76px; padding: 12px 14px; border-radius: 18px; border-width: 1.5px; }
 body.lp .lop-modes.is-book .lop-mode .lop-when-r { position: relative; top: auto; right: auto; margin-left: auto; width: 24px; height: 24px; }
@@ -893,9 +904,9 @@ body.lp .lop-modes.is-book .lop-mode-t small { font-size: 14px; color: var(--lp-
 body.lp .lop-modes.is-book .lop-mode.is-on { border-color: var(--lp-acc); background: oklch(0.5 0.14 264 / .05); box-shadow: inset 0 0 0 1px var(--lp-acc); }
 body.lp .lop-modes.is-book .lop-mode.is-on .lop-when-r { border-color: var(--lp-acc); }
 body.lp .lop-modes.is-book .lop-mode.is-on .lop-when-r::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--lp-acc); }
-body.lp .lop[data-op="reactive"] .lop-paybook .lop-pay-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 16px; }
-body.lp .lop[data-op="reactive"] .lop-paybook .lop-pay-grid > [class*="col-"] { width: auto !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
-body.lp .lop[data-op="reactive"] .lop-paybook[data-need-due="0"] .lop-pay-grid > [class*="col-"]:has(#due_date10) { display: none !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook .lop-pay-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 16px; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook .lop-pay-grid > [class*="col-"] { width: auto !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook[data-need-due="0"] .lop-pay-grid > [class*="col-"]:has(#due_date10) { display: none !important; }
 body.lp .lop-payrow { display: flex; gap: 14px; align-items: stretch; }
 body.lp .lop-payrow > input { flex: 1; min-width: 0; height: 58px !important; min-height: 58px; border-radius: 16px !important; border-width: 1.5px !important; font-size: 18px !important; background: var(--lp-card) !important; }
 body.lp .lop-payrow > input[readonly] { background: var(--lp-soft4, #f7f7f5) !important; }
@@ -920,12 +931,12 @@ body.lp .lop-tk-t { display: flex; justify-content: space-between; margin-top: 8
     body.lp .lop-modes.is-book .lop-mode-t small { display: block; }
     body.lp .lop-bd-btn { padding: 0 14px; font-size: 15px; }
     body.lp .lop-bd-btn span { display: none; }
-    body.lp .lop[data-op="reactive"] .lop-paybook .plan-card-body { padding: 16px !important; }
+    body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook .plan-card-body { padding: 16px !important; }
 }
 body.lp .lop-datebox input::-webkit-datetime-edit { opacity: 0; }
-body.lp .lop[data-op="reactive"] .lop-paybook .lop-pay-grid { grid-template-columns: minmax(0, 1fr) !important; }
-body.lp .lop[data-op="reactive"] .lop-paybook .lop-pay-grid > * { flex-basis: 100% !important; }
-body.lp .lop[data-op="reactive"] .lop-paybook .lop-pay-grid { margin-top: 0 !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook .lop-pay-grid { grid-template-columns: minmax(0, 1fr) !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook .lop-pay-grid > * { flex-basis: 100% !important; }
+body.lp .lop:is([data-op="reactive"], [data-op="upgrade"]) .lop-paybook .lop-pay-grid { margin-top: 0 !important; }
 body.lp .lop .lop-paybook .lop-pay-grid > .lop-ticket { padding: 14px 16px !important; }
 body.lp .lop .lop-paybook .lop-payrow > input.form-control { background: var(--lp-card) !important; border-color: var(--lp-line2) !important; box-shadow: none; }
 body.lp .lop .lop-paybook .lop-payrow > input.form-control:focus { border-color: var(--lp-acc) !important; box-shadow: 0 0 0 4px oklch(0.5 0.14 264 / .12) !important; }
@@ -966,3 +977,54 @@ body.lp .lop .lop-ticket .lop-tk-t::before,
 body.lp .lop .lop-ticket .lop-tk-t::after { content: "";  position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px dashed var(--tk-line); background: var(--lp-card); }
 body.lp .lop .lop-ticket .lop-tk-t::before { left: -12px; clip-path: inset(0 0 0 50%); }
 body.lp .lop .lop-ticket .lop-tk-t::after { right: -12px; clip-path: inset(0 50% 0 0); }
+
+/* upgrade: the change plan look (two cards) with the booking-style payment box */
+body.lp .lop[data-op="upgrade"] .lop-paybook .form-label { margin-bottom: 8px !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--lp-ink) !important; }
+body.lp .lop[data-op="upgrade"] .lop-pc-tag:not(.is-same) { background: oklch(0.72 0.15 155 / .14); color: var(--lp-ok-ink); }
+
+/* change plan / upgrade: the window rule in plain words, above the save bar */
+body.lp .lop .lop-rule { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: oklch(0.5 0.14 264 / .06); color: var(--lp-ink2); font-size: 13.5px; font-weight: 500; line-height: 1.5; }
+body.lp .lop .lop-rule > i { flex: none; margin-top: 3px; color: var(--lp-acc-ink); }
+body.lp .lop .lop-rule b { display: inline-block; margin-left: 4px; font-weight: 700; color: var(--lp-ink); white-space: nowrap; }
+body.lp .lop .lop-rule.is-off { background: oklch(0.78 0.14 60 / .14); }
+body.lp .lop .lop-rule.is-off > i { color: var(--lp-warn-ink); }
+
+/* bills: one line per shift (name + time), the shifts' total, locker no. / discount type in the label */
+body.lp .lop .lop-pc-bill li.is-shift { align-items: flex-start; }
+body.lp .lop .lop-pc-bill li.is-shift > span { display: flex; flex-direction: column; min-width: 0; }
+body.lp .lop .lop-pc-bill li.is-shift > span small { font-size: 11.5px; font-weight: 600; color: var(--lp-mut2); }
+body.lp .lop .lop-pc-bill li.is-sub { border-top: 1px dashed var(--lp-line2); padding-top: 6px; }
+body.lp .lop .lop-pc-bill li.is-sub span { font-weight: 700; color: var(--lp-ink2); }
+/* a fixed shift's time row: read-only, no pencil; the shift line then needs no time of its own */
+body.lp .lop .lop-pc-pick > .lop-tm-row.is-static { cursor: default; }
+body.lp .lop .lop-pc-pick > .lop-tm-row.is-static:hover { background: transparent; }
+body.lp .lop .lop-pc-pick > .lop-tm-row.is-static .lop-tm-edit { display: none; }
+body.lp .lop .lop-pc-pick > .lop-tm-row.is-static b { color: var(--lp-ink); }
+body.lp .lop .lop-pc-pick:has(> .lop-tm-row.is-static:not([hidden])) > .lop-dd:nth-child(2) .lop-dd-line small { display: none; }
+
+/* multi-shift: every shift's time in the Shift time row, one line each (time, then the shift's name) */
+body.lp .lop .lop-tls { display: flex; flex-direction: column; gap: 3px; margin-top: 1px; }
+body.lp .lop .lop-tls[hidden], body.lp .lop .lop-dd-line[hidden] { display: none; }
+body.lp .lop .lop-tl { display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 1.3; }
+body.lp .lop .lop-tl b { font-size: 14px; font-weight: 700; color: var(--lp-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.lp .lop .lop-tl small { font-size: 12px; color: var(--lp-mut2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.lp .lop .lop-tl small::before { content: "· "; }
+body.lp .lop .lop-tm-row.is-multi { align-items: flex-start; }
+
+/* upgrade: the payment box laid out as on Change Plan: paying now | due date, the breakdown, then the payment mode cards */
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-pay-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 16px; row-gap: 16px; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-pay-grid > * { flex-basis: auto !important; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-pay-grid > .lop-g-full, body.lp .lop[data-op="upgrade"] .lop-paybook .lop-pay-grid > .lop-ticket { grid-column: 1 / -1; }
+body.lp .lop[data-op="upgrade"] .lop-paybook[data-need-due="0"] .lop-pay-grid > [class*="col-"]:has(#due_date10) { display: block !important; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-payrow { gap: 10px; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-bd-btn { padding: 0 16px; font-size: 15px; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-native-date { height: 58px !important; min-height: 58px; border-radius: 16px !important; border-width: 1.5px !important; font-size: 17px !important; }
+@media (max-width: 767.98px) {
+    body.lp .lop[data-op="upgrade"] .lop-paybook .lop-pay-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+/* three mode cards in the upgrade box: the short note wraps instead of being cut ("At the de…") */
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-modes.is-book .lop-mode { gap: 10px; padding: 12px; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-modes.is-book .lop-mode-ic { width: 38px; height: 38px; flex: none; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-modes.is-book .lop-mode-t b { font-size: 15.5px; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-modes.is-book .lop-mode-t small { font-size: 12.5px; white-space: normal; overflow: visible; }
+body.lp .lop[data-op="upgrade"] .lop-paybook .lop-modes.is-book .lop-mode .lop-when-r { flex: none; width: 22px; height: 22px; }

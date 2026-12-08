@@ -5333,5 +5333,18 @@
     "Includes old dues :amount": "பழைய நிலுவை :amount சேர்த்து",
     "Total :amount": "மொத்தம் :amount",
     "Plan price (₹)": "திட்ட விலை (₹)",
-    "Full :amount is due · pick the date": "முழு :amount நிலுவை · தேதியைத் தேர்ந்தெடுக்கவும்"
+    "Full :amount is due · pick the date": "முழு :amount நிலுவை · தேதியைத் தேர்ந்தெடுக்கவும்",
+    "Plan can be changed within :count day of booking start.|Plan can be changed within :count days of booking start.": "முன்பதிவு தொடங்கிய :count நாளுக்குள் திட்டத்தை மாற்றலாம்.|முன்பதிவு தொடங்கிய :count நாட்களுக்குள் திட்டத்தை மாற்றலாம்.",
+    "Last day: :date": "கடைசி நாள்: :date",
+    "Closed on :date": ":date முதல் மூடப்பட்டது",
+    ":from – :until": ":from – :until",
+    "Upgrade opens :count day before the seat expires and stays open till the extension (grace) days end.|Upgrade opens :count days before the seat expires and stays open till the extension (grace) days end.": "இருக்கை முடிவதற்கு :count நாள் முன்பிலிருந்து நீட்டிப்பு (கிரேஸ்) நாட்கள் முடியும் வரை மேம்படுத்தலாம்.|இருக்கை முடிவதற்கு :count நாட்கள் முன்பிலிருந்து நீட்டிப்பு (கிரேஸ்) நாட்கள் முடியும் வரை மேம்படுத்தலாம்.",
+    "Upgrade opens :count day before the seat expires and stays open till the seat expires.|Upgrade opens :count days before the seat expires and stays open till the seat expires.": "இருக்கை முடிவதற்கு :count நாள் முன்பிலிருந்து இருக்கை முடியும் வரை மேம்படுத்தலாம்.|இருக்கை முடிவதற்கு :count நாட்கள் முன்பிலிருந்து இருக்கை முடியும் வரை மேம்படுத்தலாம்.",
+    "Renew opens :count day before the seat expires and stays open till the extension (grace) days end.|Renew opens :count days before the seat expires and stays open till the extension (grace) days end.": "இருக்கை முடிவதற்கு :count நாள் முன்பிலிருந்து நீட்டிப்பு (கிரேஸ்) நாட்கள் முடியும் வரை புதுப்பிக்கலாம்.|இருக்கை முடிவதற்கு :count நாட்கள் முன்பிலிருந்து நீட்டிப்பு (கிரேஸ்) நாட்கள் முடியும் வரை புதுப்பிக்கலாம்.",
+    "Renew opens :count day before the seat expires and stays open till the seat expires.|Renew opens :count days before the seat expires and stays open till the seat expires.": "இருக்கை முடிவதற்கு :count நாள் முன்பிலிருந்து இருக்கை முடியும் வரை புதுப்பிக்கலாம்.|இருக்கை முடிவதற்கு :count நாட்கள் முன்பிலிருந்து இருக்கை முடியும் வரை புதுப்பிக்கலாம்.",
+    "Upgrade is not open right now. See the dates above.": "இப்போது மேம்படுத்தல் திறக்கப்படவில்லை. மேலே உள்ள தேதிகளைப் பார்க்கவும்.",
+    "Renew is not open right now. See the dates above.": "இப்போது புதுப்பித்தல் திறக்கப்படவில்லை. மேலே உள்ள தேதிகளைப் பார்க்கவும்.",
+    "Shifts total": "அனைத்து ஷிஃப்ட் மொத்தம்",
+    "No. :no": "எண் :no",
+    "Shift times": "ஷிஃப்ட் நேரங்கள்"
 }

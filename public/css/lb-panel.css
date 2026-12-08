@@ -821,6 +821,9 @@ body.lp .libraro-motivational-banner-module h2.made-inindia { padding: 20px 0 0 
 .lp-carry-no { width: 26px; height: 26px; flex: none; border-radius: 8px; display: grid; place-items: center; background: oklch(0.5 0.14 264 / .1); color: var(--lp-acc-ink, #1d3c86); font-size: 12.5px; font-weight: 800; }
 .lp-carry-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .lp-carry-t b { font-size: 14px; }
+/* each row is a <label>: style.css paints "label span" red */
+.lp-carry-t { color: var(--lp-ink, #16181d); }
+.lp-carry-x { color: var(--lp-ink2, #374151); }
 .lp-carry-t small { font-size: 12px; color: var(--lp-mut2, #6b6b6b); }
 .lp-carry-x { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 980px; border: 1px solid var(--lp-line2, #d9d9dc); font-size: 12.5px; font-weight: 600; color: var(--lp-mut2, #6b6b6b); }
 .lp-carry-x em { font-style: normal; }

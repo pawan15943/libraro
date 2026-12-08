@@ -5333,5 +5333,18 @@
     "Includes old dues :amount": "ਪੁਰਾਣਾ ਬਕਾਇਆ :amount ਸ਼ਾਮਲ",
     "Total :amount": "ਕੁੱਲ :amount",
     "Plan price (₹)": "ਪਲਾਨ ਕੀਮਤ (₹)",
-    "Full :amount is due · pick the date": "ਪੂਰਾ :amount ਬਕਾਇਆ · ਤਾਰੀਖ ਚੁਣੋ"
+    "Full :amount is due · pick the date": "ਪੂਰਾ :amount ਬਕਾਇਆ · ਤਾਰੀਖ ਚੁਣੋ",
+    "Plan can be changed within :count day of booking start.|Plan can be changed within :count days of booking start.": "ਬੁਕਿੰਗ ਸ਼ੁਰੂ ਹੋਣ ਦੇ :count ਦਿਨ ਅੰਦਰ ਪਲਾਨ ਬਦਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।|ਬੁਕਿੰਗ ਸ਼ੁਰੂ ਹੋਣ ਦੇ :count ਦਿਨਾਂ ਅੰਦਰ ਪਲਾਨ ਬਦਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
+    "Last day: :date": "ਆਖਰੀ ਦਿਨ: :date",
+    "Closed on :date": ":date ਤੋਂ ਬੰਦ",
+    ":from – :until": ":from – :until",
+    "Upgrade opens :count day before the seat expires and stays open till the extension (grace) days end.|Upgrade opens :count days before the seat expires and stays open till the extension (grace) days end.": "ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਐਕਸਟੈਂਸ਼ਨ (ਗ੍ਰੇਸ) ਦਿਨ ਖਤਮ ਹੋਣ ਤੱਕ ਅੱਪਗ੍ਰੇਡ ਕਰ ਸਕਦੇ ਹੋ।|ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਐਕਸਟੈਂਸ਼ਨ (ਗ੍ਰੇਸ) ਦਿਨ ਖਤਮ ਹੋਣ ਤੱਕ ਅੱਪਗ੍ਰੇਡ ਕਰ ਸਕਦੇ ਹੋ।",
+    "Upgrade opens :count day before the seat expires and stays open till the seat expires.|Upgrade opens :count days before the seat expires and stays open till the seat expires.": "ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਸੀਟ ਖਤਮ ਹੋਣ ਤੱਕ ਅੱਪਗ੍ਰੇਡ ਕਰ ਸਕਦੇ ਹੋ।|ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਸੀਟ ਖਤਮ ਹੋਣ ਤੱਕ ਅੱਪਗ੍ਰੇਡ ਕਰ ਸਕਦੇ ਹੋ।",
+    "Renew opens :count day before the seat expires and stays open till the extension (grace) days end.|Renew opens :count days before the seat expires and stays open till the extension (grace) days end.": "ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਐਕਸਟੈਂਸ਼ਨ (ਗ੍ਰੇਸ) ਦਿਨ ਖਤਮ ਹੋਣ ਤੱਕ ਰੀਨਿਊ ਕਰ ਸਕਦੇ ਹੋ।|ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਐਕਸਟੈਂਸ਼ਨ (ਗ੍ਰੇਸ) ਦਿਨ ਖਤਮ ਹੋਣ ਤੱਕ ਰੀਨਿਊ ਕਰ ਸਕਦੇ ਹੋ।",
+    "Renew opens :count day before the seat expires and stays open till the seat expires.|Renew opens :count days before the seat expires and stays open till the seat expires.": "ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਸੀਟ ਖਤਮ ਹੋਣ ਤੱਕ ਰੀਨਿਊ ਕਰ ਸਕਦੇ ਹੋ।|ਸੀਟ ਖਤਮ ਹੋਣ ਤੋਂ :count ਦਿਨ ਪਹਿਲਾਂ ਤੋਂ ਸੀਟ ਖਤਮ ਹੋਣ ਤੱਕ ਰੀਨਿਊ ਕਰ ਸਕਦੇ ਹੋ।",
+    "Upgrade is not open right now. See the dates above.": "ਹੁਣ ਅੱਪਗ੍ਰੇਡ ਖੁੱਲ੍ਹਾ ਨਹੀਂ ਹੈ। ਉੱਪਰ ਤਾਰੀਖਾਂ ਵੇਖੋ।",
+    "Renew is not open right now. See the dates above.": "ਹੁਣ ਰੀਨਿਊ ਖੁੱਲ੍ਹਾ ਨਹੀਂ ਹੈ। ਉੱਪਰ ਤਾਰੀਖਾਂ ਵੇਖੋ।",
+    "Shifts total": "ਸਾਰੀਆਂ ਸ਼ਿਫਟਾਂ ਦਾ ਕੁੱਲ",
+    "No. :no": "ਨੰ. :no",
+    "Shift times": "ਸ਼ਿਫ਼ਟ ਦੇ ਸਮੇਂ"
 }

@@ -1714,6 +1714,26 @@ class LearnerController extends Controller
             $branchId
         );
 
+        // breakdown=1 (operation pages' bill): every shift on its own line, the total as above
+        if ($request->boolean('breakdown')) {
+            $type = PlanType::withoutGlobalScopes()->find((int) $request->plan_type_id);
+            $slots = [];
+            if ($request->filled('learner_id')) {
+                $current = LearnerDetail::where('learner_id', (int) $request->learner_id)->latest('id')->first();
+                if ($current) {
+                    $dropIds = array_values(array_filter(array_map('intval', (array) $request->input('drop_slot_ids', []))));
+                    $slots = app(\App\Services\MultiShiftService::class)->carryLines($current, $request->plan_id, $request->plan_start_date, $branchId, $dropIds);
+                }
+            }
+            $main = round((float) $result['price'], 2);
+
+            return response()->json([
+                'total' => round($main + array_sum(array_column($slots, 'price')), 2),
+                'main' => ['name' => (string) optional($type)->name, 'time' => $type ? __($type->timeLabel()) : '', 'price' => $main],
+                'slots' => $slots,
+            ]);
+        }
+
         // Operation forms send learner_id: a multi-shift booking's extra shifts are part of its price
         if ($request->filled('learner_id')) {
             $current = LearnerDetail::where('learner_id', (int) $request->learner_id)->latest('id')->first();

@@ -98,6 +98,14 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
      data-cur-shift-time="{{ $cpCurShift ? __($cpCurShift->timeLabel()) : '' }}"
      {{-- each plan's end date from this start, the same way the change is saved (getEndDate) --}}
      data-new-ends='@json(collect($plans)->mapWithKeys(fn ($p) => [$p->id => getEndDate($p->id, $start_date, $customer->branch_id ?? null)->format('Y-m-d')]))'
+     @php
+         // the booking's shifts one by one for the current plan card's bill: extra shifts at their own price, the main shift the rest
+         $cShSlots = \App\Models\LearnerDetailSlot::where('learner_detail_id', $customer->learner_detail_id)->orderBy('id')->get();
+         $cShMain = \App\Models\PlanType::withoutGlobalScopes()->find($customer->plan_type_id);
+         $cShRows = $cShSlots->map(function ($sl) { $t = \App\Models\PlanType::withoutGlobalScopes()->find($sl->plan_type_id); return ['name' => (string) optional($t)->name, 'time' => $t ? __($t->timeLabel()) : '', 'price' => round((float) $sl->price, 2)]; })->values();
+         $cShRows->prepend(['name' => (string) optional($cShMain)->name, 'time' => $cShMain ? __($cShMain->timeLabel()) : '', 'price' => round((float) $customer->plan_price_id - (float) $cShSlots->sum('price'), 2)]);
+     @endphp
+     data-cur-shifts='@json($cShSlots->isNotEmpty() ? $cShRows->values() : [])'
      data-cur-plan-id="{{ $customer->plan_id }}" data-cur-shift-id="{{ $customer->plan_type_id }}"
      data-cur-total="{{ (int) round((float) optional(currentTransaction($customer->learner_detail_id))->total_amount) }}"
      data-cur-paid="{{ (int) round((float) optional(currentTransaction($customer->learner_detail_id))->paid_amount) }}"
@@ -107,6 +115,24 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
     <div class="lop-grid">
         <div class="lsw-sheet lop-main">
             @include('learner.partials.op-head')
+            @php
+                // Change Plan window of the branch (Branches → "Change Plan"), counted from the plan start
+                $cpDays = $changePlanDays ?? changePlanDays($customer->branch_id ?? null);
+                $cpOpen = $changePlanOpen ?? planStartWindowOpen($customer->plan_start_date, $cpDays);
+                $cpLast = planStartWindowLastDay($customer->plan_start_date, $cpDays);
+            @endphp
+            {{-- the rule in plain words, with this booking's last day --}}
+            <div class="lop-rule lop-rule-top {{ $cpOpen ? '' : 'is-off' }}" role="note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <span>
+                    @if($cpDays > 0)
+                        {{ trans_choice('Plan can be changed within :count day of booking start.|Plan can be changed within :count days of booking start.', $cpDays, ['count' => $cpDays]) }}
+                        @if($cpLast)<b>{{ $cpOpen ? __('Last day: :date', ['date' => $cpLast->format('j M Y')]) : __('Closed on :date', ['date' => $cpLast->copy()->addDay()->format('j M Y')]) }}</b>@endif
+                    @else
+                        {{ __('Change Plan is turned off for this branch.') }}
+                    @endif
+                </span>
+            </div>
             <div class="lsw-body lop-form-body">
         <form id="changePlan" action="{{ $route }}" method="POST" enctype="multipart/form-data">
             @csrf
@@ -406,11 +432,6 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
 
                     {{-- 6. ACTION BUTTON BAR (CANCEL BUTTON REMOVED) --}}
                     <div class="form-action-bar">
-                        @php
-                            // Change Plan window of the branch (Branches → "Change Plan"), counted from the plan start
-                            $cpDays = $changePlanDays ?? changePlanDays($customer->branch_id ?? null);
-                            $cpOpen = $changePlanOpen ?? planStartWindowOpen($customer->plan_start_date, $cpDays);
-                        @endphp
                         @if($cpOpen)
                             <button type="submit" class="btn-submit-operation" id="changePlanSubmit">
                                 <i class="fa-solid fa-arrows-rotate"></i> {{ __('Change Plan') }}
@@ -515,9 +536,7 @@ $whenLabel = $pendingSign < 0 ? __('When do you want to refund this amount') : _
                     const dueDateEl = document.getElementById('due_date10');
                     if (dueDateEl) {
                         dueDateEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        if (dueDateEl._flatpickr) {
-                            dueDateEl._flatpickr.open();
-                        }
+                        if (!dueDateEl.readOnly && dueDateEl.showPicker) { try { dueDateEl.showPicker(); } catch (err) {} }
                     }
                     return false;
                 } else {
