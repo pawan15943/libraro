@@ -33,9 +33,15 @@ return [
 
     'api_key' => env('APP_API_KEY'),
 
-    'hmac_secret' => env('APP_HMAC_SECRET', '9fK#7vQ2@Lm8!Xr4$Np6^Zt1&Ws5*Hy3'),
+    'hmac_secret' => env('APP_HMAC_SECRET'),
 
     'force_update' => filter_var(env('LIBRARY_FORCE_UPDATE', false), FILTER_VALIDATE_BOOLEAN),
+
+    // Full request signing (api_security + device.check) on the logged-in
+    // library app APIs, same as the learner app. Set LIBRARY_API_SECURITY=false
+    // only while an old library app build (API key only, no HMAC headers) is
+    // still live; it then falls back to the API key check alone.
+    'library_api_security' => filter_var(env('LIBRARY_API_SECURITY', true), FILTER_VALIDATE_BOOLEAN),
 
     'min_versions' => [
         'android' => env('LIBRARY_MIN_ANDROID_VERSION', '1.0.0'),

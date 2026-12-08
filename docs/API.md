@@ -7,6 +7,7 @@ Source-of-truth reference for every endpoint under `routes/api/v1.php` (mounted 
 ## Conventions
 
 - All paths are relative to `/api/v1/` unless stated otherwise.
+- **Request signing on logged-in library routes:** every route in the `auth:library_api,library_user_api` group now runs `api_security` + `device.check` in place of the plain `api_key` check, the same layer as the learner app. Each request needs `X-Platform`, `X-Device-Id`, `X-Timestamp`, `X-Nonce` and an HMAC `X-Signature` besides `X-API-KEY`. Where an endpoint below lists `api_key`, read it as `api_security`. Headers, signing algorithm and code: [`LIBRARY_MOBILE_API_SECURITY.md`](LIBRARY_MOBILE_API_SECURITY.md). It can be switched back to API-key-only with `LIBRARY_API_SECURITY=false` in `.env` while an old app build is still live.
 - **Auth** describes the route's middleware group. `library_api` guard = `Authorization: Bearer <token>` header (Sanctum), issued by `POST library/login`. `api_key` = a shared app API key header, required on every route in this file. `throttle:60,1` = 60 requests/minute.
 - Standard response envelope is `{ status: boolean, message?: string, data?: ... }`, but each controller builds it by hand — always check the per-endpoint table rather than assuming the envelope is uniform.
 - **Type** is inferred from the Laravel validation rule (request side) or the literal value being assigned in the controller (response side) — not from a database schema, since none is authoritative here.

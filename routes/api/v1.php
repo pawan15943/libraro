@@ -71,7 +71,15 @@ Route::middleware(['api_key','throttle:60,1'])->group(function () {
 
 });
 
-Route::middleware(['auth:library_api,library_user_api','library_user.active','api_key','throttle:library_api'])->group(function () {
+// Library-app (staff) logged-in APIs. Same request-signing layer as the
+// learner app below: api_security (API key + timestamp + nonce + HMAC
+// signature) and device.check. LIBRARY_API_SECURITY=false falls back to the
+// API key check alone, for old app builds that do not sign requests yet.
+$librarySecurity = config('app.library_api_security')
+    ? ['api_security', 'device.check']
+    : ['api_key'];
+
+Route::middleware(array_merge($librarySecurity, ['auth:library_api,library_user_api','library_user.active','throttle:library_api']))->group(function () {
     Route::get('app/permissions', [LibraryAuthController::class, 'appPermissions']);
     Route::get('library/app-status', [LibraryAuthController::class, 'getAppVerificationStatus']);
     Route::post('library/verify-app-code', [LibraryAuthController::class, 'verifyAppCode']);

@@ -6,7 +6,17 @@ Comprehensive API reference and architecture guide for the **Libraro Learner Mob
 
 ## 📌 1. Architecture & Middleware Pipeline
 
-Every incoming request to `/api/v1/learner/*` passes through a strict two-layer architecture separating **API Security** from **User Authentication**:
+Every **logged-in** learner request (`/api/v1/learner/*` except the pre-login routes listed below) passes through a strict two-layer architecture separating **API Security** from **User Authentication**:
+
+> **Which routes are signed?**
+>
+> | Routes | Checks done by the server |
+> | :--- | :--- |
+> | Pre-login: `learner/app-settings`, `learner/login`, `learner/branch/seat-map`, `learner/branch/plans` | `X-API-KEY` + `X-Platform` + `X-Device-Id` (no signature check) |
+> | Pre-login: `learner/book-seat/{uuid}` | `X-API-KEY` only |
+> | **All logged-in routes** (`learner/dashboard`, `learner/detail`, `learner/reset-password`, `learner/logout`, …) | Full security layer: API key, platform, timestamp, nonce, **HMAC signature**, device ID, then the Bearer token |
+>
+> The simplest client rule: **send the full set of signed headers on every request.** Pre-login routes ignore the extra headers, so one shared HTTP interceptor works for everything.
 
 ```
                     API Request
@@ -94,7 +104,7 @@ When both security headers and user authentication are valid, the request procee
 
 Every request sent from the mobile application **MUST** include the following standard headers:
 
-### Global Headers Table (All Endpoints)
+### Global Headers Table (send on all endpoints; enforced on logged-in routes)
 
 | Header Key | Supported Fallbacks | Type | Required | Description | Example / Formula |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -106,8 +116,10 @@ Every request sent from the mobile application **MUST** include the following st
 | `X-App-Version`| `App-Version` | `string` | **Yes** | Client mobile application version | `1.0.0` |
 | `X-Platform` | `Platform` | `string` | **Yes** | Client OS platform (Used across the entire system as device type: `android` or `ios`) | `android` or `ios` |
 | `X-Device-Id` | `device-token`, `device_token` | `string` | **Yes** | Unique Device ID / Android ID / iOS IDFV | `d3b07384d113edec` |
-| `X-API-KEY` | `x-api-key` | `string` | **Yes** | Application API key from `.env` (`APP_API_KEY`) | `libraro_mobile_api_key_2026` |
-| `device-token` | `device_token`, `Device-Token` | `string` | **Yes** | FCM Push Notification Token or Device identifier | `fcm_token_xyz_123...` |
+| `X-API-KEY` | `x-api-key` | `string` | **Yes** | Application API key, matching `APP_API_KEY` in the backend `.env`. Get the value from the backend team. | `<your-app-api-key>` |
+| `device-token` | `device_token`, `Device-Token` | `string` | Optional | FCM push token. The server only reads it when `X-Device-Id` is absent, so `X-Device-Id` is what counts. | `fcm_token_xyz_123...` |
+
+> ⚠️ Use the `X-` names (`X-Platform`, `X-App-Version`). Do **not** also send the old `Platform` + `App-Version` pair: a separate legacy version check on every `/api/v1` route reads those two and has its own minimum versions (Android 1.0.5, iOS 2.0.1), which can return `426` unexpectedly.
 
 ### Authenticated Headers (Protected Routes Only)
 
@@ -138,6 +150,16 @@ SIGNATURE = HMAC_SHA256_HEX(PAYLOAD, HMAC_SECRET)
 - **`NONCE`**: Unique UUID v4 string.
 - **`BODY`**: Raw JSON request body string (`""` for GET or empty body requests).
 - **`HMAC_SECRET`**: Pre-shared secret key matching `APP_HMAC_SECRET` in backend `.env`.
+
+### ⚠️ Rules that commonly cause `HMAC signature verification failed`
+
+1. **`multipart/form-data` requests (file uploads): sign with an empty body `""`.**
+   PHP does not expose the raw body of multipart requests, so the server always computes the signature with `BODY = ""` for them. Applies to `learner/upload/temp-images` and to `learner/profile/update` when it is sent as form-data. Signing the form fields or file bytes will always fail.
+2. **Sign the exact bytes you send.** Serialize the JSON body once, sign that string, and send that same string. If your HTTP client re-serializes the object after you sign it (key order, spacing, unicode escaping), the signature will not match. In Axios, pass the already-stringified body as `data`.
+3. **`PATH_WITH_QUERY` is exactly what the server receives**, starting from the first `/` after the host, with the query string as it is encoded on the wire. If the API is hosted under a sub-folder (for example `https://host/libraro/public/api/v1/...`), the sub-folder is part of the path: sign `/libraro/public/api/v1/...`.
+4. **Use a fresh `X-Nonce` and `X-Timestamp` on every attempt, retries included.** A retried request with the same nonce is rejected as a replay.
+5. **Keep the device clock correct.** The timestamp must be within ±5 minutes of server time.
+6. The signature is compared as lowercase hex, so either case is accepted.
 
 ---
 
@@ -233,7 +255,7 @@ const nonce = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c
 const method = pm.request.method.toUpperCase();
 const path = pm.request.url.getPathWithQuery();
 const body = pm.request.body && pm.request.body.raw ? pm.request.body.raw : '';
-const secret = pm.collectionVariables.get('hmac_secret') || 'libraro_secret_key_2026';
+const secret = pm.collectionVariables.get('hmac_secret'); // set to APP_HMAC_SECRET (get it from the backend team)
 const payload = `${method}|${path}|${timestamp}|${nonce}|${body}`;
 const signature = CryptoJS.HmacSHA256(payload, secret).toString(CryptoJS.enc.Hex);
 
@@ -255,17 +277,19 @@ pm.request.headers.upsert({ key: 'device-token', value: pm.collectionVariables.g
 
 ## 📊 4. HTTP Status Codes & Error Handling
 
-| Status Code | Reason | Typical Cause | Response Format |
+Only three HTTP status codes other than `200` reach the app. **All other errors come back as HTTP `200` with `"status": false`**, because the backend normalizes 4xx responses on `/api/v1/*` (except 401) to `200`.
+
+| HTTP | `state_code` | When | What the app should do |
 | :--- | :--- | :--- | :--- |
-| `200 OK` | Success | Request succeeded | `{"status": true, "data": ...}` |
-| `201 Created` | Resource Created | Seat booking created | `{"status": true, "data": ...}` |
-| `400 Bad Request` | Missing Headers | Missing X-Platform, X-Device-Id, or security headers | `{"status": false, "message": "..."}` |
-| `401 Unauthorized` | Invalid Auth / Signature | Expired token, invalid HMAC signature, or Nonce replay | `{"status": false, "message": "..."}` |
-| `403 Forbidden` | Expired / Invalid QR | Scanned attendance QR expired or belongs to another branch | `{"status": false, "message": "..."}` |
-| `404 Not Found` | Resource Not Found | Learner ID or Branch UUID not found | `{"status": false, "message": "..."}` |
-| `422 Unprocessable`| Validation Failed | Missing required fields, invalid email, duplicate phone | `{"status": false, "errors": {...}}` |
-| `426 Upgrade Required` | App Version Outdated | Client app version is below minimum supported version | `{"force_update": true, "message": "..."}` |
-| `429 Too Many Requests`| Rate Limit Exceeded | Exceeded 60 requests/minute (or 10 login attempts/minute)| `{"message": "Too Many Attempts."}` |
+| `403` | `API_SECURITY_FAILED` | Missing/invalid `X-API-KEY`, invalid `X-Platform`, missing security headers, timestamp outside ±5 min, **nonce replay**, **HMAC signature mismatch**, missing device headers | Do **not** log the user out. This is a client bug or a wrong clock or secret. Log the `message` and show a generic error. |
+| `401` | `USER_UNAUTHENTICATED` | Bearer token missing, expired, revoked (e.g. logged in on another device) | Clear the token and go to the login screen. |
+| `426` | `APP_UPDATE_REQUIRED` | Force update is on and `X-App-Version` is below the minimum for the platform (`force_update: true` in the body) | Show the force-update screen. |
+| `200` | — | `"status": true`: success | Use `data`. |
+| `200` | — | `"status": false`: validation error, not found, expired/invalid QR, business rule, **rate limit** (`"message": "Too Many Attempts."`) | Show `message`. `errors` (field → messages) is present on validation errors. |
+
+Rate limits: 60 requests/minute on logged-in routes, 10/minute on `learner/login` and `learner/reset-password`.
+
+> Always branch on the HTTP status first (`403` / `401` / `426`), then on the `status` field in the body.
 
 ---
 
