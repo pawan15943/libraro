@@ -90,7 +90,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="https://wa.me/{{$library->mobile}}" target="_blank">
+                        <a href="https://wa.me/918114479678?text={{ rawurlencode('Hello Libraro, I want to enquire about ' . ($library->display_name ?? $library->name ?? 'this library')) }}" target="_blank" rel="noopener noreferrer">
                             <i class="fab fa-whatsapp"></i>
                             <span>WhatsApp</span>
                         </a>
@@ -167,7 +167,7 @@
                     @foreach ($features as $feature)
                     @if (in_array($feature->id, $selectedFeatures ?? []))
                     <li>
-                        <img src="{{ asset('public/'.$feature->image) }}" alt="Feature Image" width="50">
+                        <img src="{{ asset($feature->image) }}" alt="Feature Image" width="50">
                         <span>{{ $feature->name }}</span>
                     </li>
                     @endif

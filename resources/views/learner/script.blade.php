@@ -1244,19 +1244,8 @@
             var seatNo = $(this).data('seat_no') || $(this).attr('data-seat_no');
             var floorSeatNo = $(this).data('floor_seat_no') || $(this).attr('data-floor_seat_no');
             var planTypeId = $(this).data('plan_type_id') || $(this).attr('data-plan_type_id') || $('#shift_id').val() || '';
-            var seatDisplayMap = @json(
-                collect(generateSeatNumbers())->flatMap(function($seat) {
-                    $display = !empty($seat['floor']) && !empty($seat['floor_name'])
-                        ? ($seat['floor'] . ' (' . $seat['floor_name'] . ')')
-                        : (!empty($seat['floor']) ? $seat['floor'] : $seat['main']);
-                    $res = [$seat['main'] => $display];
-                    if (!empty($seat['floor'])) {
-                        $res[$seat['floor']] = $display;
-                    }
-                    return $res;
-                })
-            );
-               
+            var seatDisplayMap = @json((object) getSeatDisplayMap());
+
   
             if (seatNo || seatId) {
                 var seatDisplay = seatDisplayMap[seatNo] ?? (floorSeatNo ? ('Seat No - ' + floorSeatNo) : seatNo);
@@ -2224,18 +2213,7 @@
         $('#update_plan_end_date').val(endOnDate);
         $('#update_seat_no').val(seat_no);
         $('#update_user_id').val(user_id);
-        var seatDisplayMap = @json(
-            collect(generateSeatNumbers())->flatMap(function($seat) {
-                $display = !empty($seat['floor']) && !empty($seat['floor_name'])
-                    ? ($seat['floor'] . ' (' . $seat['floor_name'] . ')')
-                    : (!empty($seat['floor']) ? $seat['floor'] : $seat['main']);
-                $res = [$seat['main'] => $display];
-                if (!empty($seat['floor'])) {
-                    $res[$seat['floor']] = $display;
-                }
-                return $res;
-            })
-        );
+        var seatDisplayMap = @json((object) getSeatDisplayMap());
         if(seat_no){
             const seatDisplay = seatDisplayMap[seat_no] ?? seat_no;
                 $('#seat_number_upgrades').text('Renew Seat No.: '  + seatDisplay);
@@ -2308,18 +2286,7 @@
         $('#update_seat_no').val(seat_no);
         $('#update_user_id').val(user_id);
         $('#update_plan_end_date').val(end_date);
-            var seatDisplayMap = @json(
-                collect(generateSeatNumbers())->flatMap(function($seat) {
-                    $display = !empty($seat['floor']) && !empty($seat['floor_name'])
-                        ? ($seat['floor'] . ' (' . $seat['floor_name'] . ')')
-                        : (!empty($seat['floor']) ? $seat['floor'] : $seat['main']);
-                    $res = [$seat['main'] => $display];
-                    if (!empty($seat['floor'])) {
-                        $res[$seat['floor']] = $display;
-                    }
-                    return $res;
-                })
-            );
+            var seatDisplayMap = @json((object) getSeatDisplayMap());
         if(seat_no){
                 const seatDisplay = seatDisplayMap[seat_no] ?? seat_no;
                 $('#seat_number_upgrades').text('Renew Seat No.: '  + seatDisplay);
@@ -2358,8 +2325,13 @@
 
         }
 
+        var $renewForm = $(this);
         var renewPaymentMode = $(this).find('select[name="payment_mode"]').val();
         var renewDueDate = $(this).find('input[name="due_date"]').val();
+
+        if (!renewPaymentMode) {
+            errors.payment_mode = 'Payment Mode is required.';
+        }
 
         // Check if there is a pending amount in Renew modal
         const renewPlanPrice = parseFloat($('#plan_price_id2').val()) || 0;
@@ -2389,12 +2361,13 @@
         }
 
         if (Object.keys(errors).length > 0) {
-            $(".is-invalid").removeClass("is-invalid");
-            $(".invalid-feedback:not(.booking-date-error-msg)").remove();
+            $renewForm.find(".is-invalid").removeClass("is-invalid");
+            $renewForm.find(".invalid-feedback:not(.booking-date-error-msg)").remove();
             $("#due_date2_error").text('').hide();
 
             $.each(errors, function(key, value) {
-                var inputField = $("#" + key);
+                // Scoped to this form: ids like #payment_mode also exist in other modals on the page.
+                var inputField = $renewForm.find("#" + key);
                 inputField.addClass("is-invalid");
                 if (key === 'due_date2') {
                     $('#due_date2_error').text(value).show();
@@ -2461,14 +2434,36 @@
             error: function(xhr, status, error) {
                             
                 if (xhr.status === 422) {
-                   
-                    const response = xhr.responseJSON;
-                    
-                    // showFormErrors(response); 
-                    if (response.error) {
-                        $(".error-message").text(response.message).show();
-                        $(".success-message").hide();
-                    }                      
+                    // Laravel validation response: { message, errors: { field: [msg, ...] } }
+                    const response = xhr.responseJSON || {};
+                    const fieldErrors = response.errors || {};
+                    const messages = [];
+
+                    $renewForm.find(".is-invalid").removeClass("is-invalid");
+                    $renewForm.find(".invalid-feedback:not(.booking-date-error-msg)").remove();
+                    $("#due_date2_error").text('').hide();
+
+                    $.each(fieldErrors, function(key, value) {
+                        const msg = Array.isArray(value) ? value[0] : value;
+                        messages.push(msg);
+
+                        if (key === 'due_date') {
+                            $('#due_date2_error').text(msg).show();
+                            return;
+                        }
+
+                        const field = $renewForm.find("[name='" + key + "']");
+                        if (field.length) {
+                            field.addClass("is-invalid");
+                            field.after('<div class="invalid-feedback">' + msg + '</div>');
+                        }
+                    });
+
+                    // Top alert lists everything, including errors on hidden fields.
+                    const summary = messages.length ? messages.join('<br>') : (response.message || 'Please check the form and try again.');
+                    $renewForm.find(".error-message").html(summary).show();
+                    $renewForm.find(".success-message").hide();
+                    $renewForm.find('.modal-body').scrollTop(0);
                 } else {
                    if (xhr.status === 409) {
                   
@@ -3095,6 +3090,12 @@
         });
 
         $(document).on('click', '#modalBtnWhatsapp', function(e) {
+            // The server-rendered link already carries the reminder text
+            // (wa.me/...?text=...) - let it open as-is.
+            var href = $(this).attr('href') || '';
+            if (href.indexOf('wa.me') !== -1) {
+                return;
+            }
             e.preventDefault();
             var mobile = $('#learner_mobile').text().trim();
             if (mobile) {
@@ -3265,12 +3266,16 @@
                 $('#modalBtnReceipt').attr('href', receiptUrl);
             }
 
-            // WhatsApp link
-            if (html.mobile) {
-                var cleanMobile = String(html.mobile).replace(/\D/g, '');
-                $('#modalBtnWhatsapp').attr('href', 'https://wa.me/91' + cleanMobile);
-            } else {
-                $('#modalBtnWhatsapp').attr('href', 'javascript:void(0)');
+            // WhatsApp link: actions_html already renders it with the reminder
+            // text, so only fill a plain link if the server didn't provide one.
+            var waHref = $('#modalBtnWhatsapp').attr('href') || '';
+            if (waHref.indexOf('wa.me') === -1) {
+                if (html.mobile) {
+                    var cleanMobile = String(html.mobile).replace(/\D/g, '');
+                    $('#modalBtnWhatsapp').attr('href', 'https://wa.me/91' + cleanMobile);
+                } else {
+                    $('#modalBtnWhatsapp').attr('href', 'javascript:void(0)');
+                }
             }
 
             // Gift button data attributes
@@ -4148,11 +4153,18 @@ $(document).on('click', '.giftDaysBtn', function () {
                                 location.reload();
                             });
                         },
-                        error: function () {
+                        error: function (xhr) {
+                            // 422 carries either Laravel validation errors or the
+                            // service's own { status:false, message } reason.
+                            const res = xhr.responseJSON || {};
+                            const firstFieldError = res.errors ? Object.values(res.errors)[0] : null;
+                            const text = (Array.isArray(firstFieldError) ? firstFieldError[0] : firstFieldError)
+                                || res.message
+                                || "Something went wrong!";
                             Swal.fire({
                                 icon: "error",
                                 title: "Error",
-                                text: "Something went wrong!"
+                                text: text
                             });
                         }
                     });
