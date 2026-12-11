@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Branch;
 use App\Models\Learner;
 use App\Models\LearnerDetail;
+use App\Models\Scopes\LibraryScope;
 use Illuminate\Support\Str;
 use Spatie\FlareClient\View;
 use Illuminate\Support\Facades\Cookie;
@@ -24,6 +25,13 @@ use Mpdf\HTMLParserMode;
 
 class AttendanceController extends Controller
 {
+    /**
+     * Public learner-facing attendance pages must not be filtered by a library
+     * or staff panel session that happens to be open in the same browser
+     * (HasBranch "branch" scope + LibraryScope), or the learner is not found.
+     */
+    private const PANEL_SCOPES = ['branch', LibraryScope::class];
+
     public function index(){
         return view('attendance.attendance-qr');
     }
@@ -35,7 +43,7 @@ class AttendanceController extends Controller
         }
 
         $learnerId = session('learner_id');
-        $learner=Learner::withTrashed()->where('id',$learnerId)->first();
+        $learner=Learner::withoutGlobalScopes(self::PANEL_SCOPES)->withTrashed()->where('id',$learnerId)->first();
        
 
          $detail = LearnerDetail::withoutGlobalScopes()
@@ -65,8 +73,8 @@ class AttendanceController extends Controller
 
             // Eloquent relations
             ->with([
-                'plan:id,name',
-                'planType:id,name,start_time,end_time'
+                'plan' => fn ($q) => $q->withoutGlobalScopes(self::PANEL_SCOPES)->select('id', 'name'),
+                'planType' => fn ($q) => $q->withoutGlobalScopes(self::PANEL_SCOPES)->select('id', 'name', 'start_time', 'end_time'),
             ])
 
             ->latest('learner_detail.id')
@@ -181,9 +189,10 @@ class AttendanceController extends Controller
             return response()->json(['status' => false]);
         }
 
-        $learner = Learner::all()->first(function ($l) use ($cookie) {
-            return hash_hmac('sha256', $l->id, config('app.key')) === $cookie;
+        $learnerId = Learner::withoutGlobalScopes(self::PANEL_SCOPES)->pluck('id')->first(function ($id) use ($cookie) {
+            return hash_equals(hash_hmac('sha256', $id, config('app.key')), (string) $cookie);
         });
+        $learner = $learnerId ? Learner::withoutGlobalScopes(self::PANEL_SCOPES)->find($learnerId) : null;
         if (!$learner) {
             return response()->json(['status'=>false]);
         }
@@ -261,7 +270,7 @@ class AttendanceController extends Controller
                 ], 403);
             }
             $learnerId = session('learner_id');
-            $learner = Learner::where('id', $learnerId)->first();
+            $learner = Learner::withoutGlobalScopes(self::PANEL_SCOPES)->where('id', $learnerId)->first();
 
             if (!$learner) {
                 \Log::warning('Learner not found');
@@ -502,10 +511,10 @@ private function processAttendance($learnerId, $branchId, $source)
         ];
     }
 
-    $learnerDetail = LearnerDetail::where('learner_id', $learnerId)
+    $learnerDetail = LearnerDetail::withoutGlobalScopes(self::PANEL_SCOPES)->where('learner_id', $learnerId)
         ->orderBy('plan_end_date', 'DESC')
         ->first();
-    $learner = Learner::where('id', $learnerId)->withTrashed()->select('status', 'frozen_status')->first();
+    $learner = Learner::withoutGlobalScopes(self::PANEL_SCOPES)->where('id', $learnerId)->withTrashed()->select('status', 'frozen_status')->first();
 
     if ($learner && (int) $learner->frozen_status === 1) {
         return [
@@ -518,7 +527,7 @@ private function processAttendance($learnerId, $branchId, $source)
 
     if (!$learnerDetail || !$learner || $learner->status != 1) {
 
-        $detail = LearnerDetail::withTrashed()
+        $detail = LearnerDetail::withoutGlobalScopes(self::PANEL_SCOPES)->withTrashed()
             ->where('learner_id', $learnerId)
             ->orderBy('plan_end_date', 'DESC')
             ->first();
