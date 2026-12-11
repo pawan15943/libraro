@@ -516,15 +516,15 @@ private function processAttendance($learnerId, $branchId, $source)
         ];
     }
 
-    if (!$learnerDetail || $learner->status != 1) {
-         
+    if (!$learnerDetail || !$learner || $learner->status != 1) {
+
         $detail = LearnerDetail::withTrashed()
             ->where('learner_id', $learnerId)
             ->orderBy('plan_end_date', 'DESC')
             ->first();
          \Log::info('processAttendance', [
-                'detail' => $detail->id,
-                'branchdetail'=>$learnerDetail->branch_id,
+                'detail' => $detail?->id,
+                'branchdetail'=>$learnerDetail?->branch_id,
                 'branch'=> $branchId
                
             ]);
