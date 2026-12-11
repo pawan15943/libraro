@@ -46,27 +46,12 @@ class AttendanceService
             return false;
         }
 
-        if (preg_match('/^([^=]+=)(.+)$/', $token, $matches)) {
-            $token = $matches[2];
-        }
-
-        $decoded = base64_decode($token, true);
-        if (!$decoded) {
+        $parts = self::extractQrTokenParts($token);
+        if (!$parts) {
             return false;
         }
 
-        $parts = explode('|', $decoded);
-        if (count($parts) !== 3) {
-            return false;
-        }
-
-        [$branchId, $slot, $signature] = $parts;
-        $payload = $branchId . '|' . $slot;
-        $expectedSignature = self::signQrPayload($payload);
-
-        if (!hash_equals($expectedSignature, $signature)) {
-            return false;
-        }
+        [$branchId, $slot] = $parts;
 
         if ($slot !== self::QR_STATIC_SLOT) {
             $currentSlot = self::currentQrSlot();
@@ -80,6 +65,39 @@ class AttendanceService
         }
 
         return (int) $branchId;
+    }
+
+    /**
+     * The scanned QR is "<learner-app key><signed token>", where the key is
+     * encryptData() output (base64 with +/ swapped to space/*) and its "="
+     * padding can be 0, 1 or 2 chars. Splitting on the first "=" therefore
+     * broke for about half of all libraries, so instead try every suffix
+     * that is a whole base64 string and keep the one whose decoded
+     * "branchId|slot|hmac" payload carries a valid signature.
+     *
+     * @return array{0:string,1:string}|null [branchId, slot]
+     */
+    private static function extractQrTokenParts(string $qr): ?array
+    {
+        $length = strlen($qr);
+
+        for ($start = 0; $start < $length; $start++) {
+            if (($length - $start) % 4 !== 0) {
+                continue;
+            }
+
+            $decoded = base64_decode(substr($qr, $start), true);
+            if ($decoded === false
+                || !preg_match('/^(\d+)\|(\d+|' . self::QR_STATIC_SLOT . ')\|([0-9a-f]{64})$/', $decoded, $m)) {
+                continue;
+            }
+
+            if (hash_equals(self::signQrPayload($m[1] . '|' . $m[2]), $m[3])) {
+                return [$m[1], $m[2]];
+            }
+        }
+
+        return null;
     }
 
     private static function currentQrSlot(): int
