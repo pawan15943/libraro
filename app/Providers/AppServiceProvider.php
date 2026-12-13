@@ -588,6 +588,20 @@ class AppServiceProvider extends ServiceProvider
                 'Dashboard' => route('library.home'),
                 'Attendance via QR / Scanner' => route('attendance.apply'),
             ],
+            'staff.attendance.qr' => [
+                'Dashboard' => route('library.home'),
+                'Staff' => route('library-users.index'),
+                'Staff Attendance QR' => route('staff.attendance.qr'),
+            ],
+            'staff.attendance.records' => [
+                'Dashboard' => route('library.home'),
+                'Staff' => route('library-users.index'),
+                'Staff records' => route('staff.attendance.records'),
+            ],
+            'staff.attendance.my' => [
+                'Dashboard' => route('library.home'),
+                'My attendance' => route('staff.attendance.my'),
+            ],
             'branch.configure.create' => [
                 'Dashboard' => route('library.home'),
                 'Setup Branch & Floors' => route('branch.configure.create'),
@@ -1059,6 +1073,9 @@ class AppServiceProvider extends ServiceProvider
             'library.how-to-use' => 'How to Use Library',
             'booking.details.approve' => 'QR / Online Bookings',
             'attendance.apply' => 'Attendance via QR / Scanner',
+            'staff.attendance.qr' => 'Staff Attendance QR',
+            'staff.attendance.records' => 'Staff records',
+            'staff.attendance.my' => 'My attendance',
             'branch.configure.create' => 'Setup Branch & Floors',
             'library.configration' => 'Shifts & fees',
             'booking.details' => 'Verify and Allot Seat',

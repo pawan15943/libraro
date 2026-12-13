@@ -1091,3 +1091,66 @@ body.lp .lp-bnav-i.lp-bnav-main:hover { box-shadow: inset 0 1px 0 rgba(255, 255,
 
 /* Locker dropdown (x-locker-input, docs/LOCKERS.md): "readonly" until Locker = yes, like the old text box */
 select.lb-locker-select[readonly] { pointer-events: none; opacity: .65; }
+
+/* ---------- Bottom dock: icon-only "More" with the open module's links (partials/library-bottom-nav) ----------
+   After the fixed five: a thin divider and a round "…" button; its menu opens above the dock. A teal dot on the
+   button says the page that is open is one of its links. */
+body.lp .lp-bnav-sep { flex: none; width: 1px; height: 26px; margin: 0 4px; background: rgba(255, 255, 255, .22); }
+body.lp .lp-bnav-dd { position: relative; display: flex; }
+body.lp .lp-bnav-i.lp-bnav-more { width: 44px; padding: 0; justify-content: center; border: 0; background: rgba(255, 255, 255, .1); cursor: pointer; }
+body.lp .lp-bnav-i.lp-bnav-more .lb-i { width: 20px; height: 20px; stroke-width: 2.4; }
+body.lp .lp-bnav-i.lp-bnav-more.has-on::after { content: ""; position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 2px #1d3c86; }
+body.lp .lp-bnav-dd.is-open .lp-bnav-more { background: #fff; color: #1d3c86 !important; }
+body.lp .lp-bnav-menu {
+    position: absolute; right: -6px; bottom: calc(100% + 16px); min-width: 230px; max-width: 300px; max-height: min(60vh, 420px); overflow-y: auto;
+    padding: 8px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14);
+    background: linear-gradient(160deg, #1a3170 0%, #23336f 55%, #2e2a72 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 24px 50px -14px rgba(19, 37, 79, .75);
+    animation: lpBnavUp .22s var(--lp-ease);
+}
+body.lp .lp-bnav-menu[hidden] { display: none; }
+@keyframes lpBnavUp { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+body.lp .lp-bnav-menu-h { display: flex; align-items: center; gap: 8px; margin: 2px 6px 6px; padding: 4px 4px 8px; border-bottom: 1px solid rgba(255, 255, 255, .12); font: 700 11.5px/1.2 var(--lp-font); letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .6) !important; }
+body.lp .lp-bnav-menu-h .lb-i { width: 14px; height: 14px; color: #5eead4; }
+body.lp .lp-bnav-menu a { display: flex; align-items: center; min-height: 40px; padding: 8px 12px; border-radius: 12px; font: 600 13.5px/1.25 var(--lp-font); color: rgba(255, 255, 255, .86) !important; text-decoration: none !important; transition: background .15s; }
+body.lp .lp-bnav-menu a:hover { background: rgba(255, 255, 255, .1); color: #fff !important; }
+body.lp .lp-bnav-menu a.is-on { background: #fff; color: #1d3c86 !important; }
+:root[data-lp-theme="dark"] body.lp .lp-bnav-menu { background: linear-gradient(160deg, #142454 0%, #1a2f66 55%, #2a2163 100%); border-color: rgba(255, 255, 255, .1); }
+:root[data-lp-theme="dark"] body.lp .lp-bnav-dd.is-open .lp-bnav-more { background: #fff; color: #1a2f66 !important; }
+
+/* ---------- Phone dock: five fixed + an icon-only "More" (open module's links in a sheet above the dock) ---------- */
+body.lp .mobile-app { padding: 0 6px; }
+body.lp .mobile-app .mobile-menu a span { max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.lp .mobile-app .mobile-menu li.lp-mdock-mod { flex: 0 0 44px; }
+body.lp .mobile-app .mobile-menu li.lp-mdock-mod a { position: relative; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .1); }
+body.lp .mobile-app .mobile-menu li.lp-mdock-mod a .lb-i { width: 20px; height: 20px; stroke-width: 2.4; }
+body.lp .mobile-app .mobile-menu li.lp-mdock-mod.active a { background: rgba(255, 255, 255, .1); }
+body.lp .mobile-app .mobile-menu li.lp-mdock-mod.active a::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 2px #16171b; }
+body.lp .mobile-app .mobile-menu li.lp-mdock-mod.is-open a { background: #fff; color: #16171b !important; }
+body.lp .mobile-app .lp-mdock-sheet { position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); max-height: 55vh; overflow-y: auto; padding: 12px; border-radius: 22px; background: #17181d !important; border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 -10px 40px -16px rgba(0, 0, 0, .55); animation: lpBnavUp .22s var(--lp-ease); }
+body.lp .mobile-app .lp-mdock-sheet[hidden] { display: none; }
+body.lp .mobile-app .lp-mdock-h { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; font: 700 11.5px/1.2 var(--lp-font); letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .6) !important; }
+body.lp .mobile-app .lp-mdock-h .lb-i { width: 15px; height: 15px; color: #5eead4; }
+body.lp .mobile-app .lp-mdock-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+body.lp .mobile-app .lp-mdock-grid a { display: flex; align-items: center; min-height: 46px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, .07); font: 600 13px/1.25 var(--lp-font); color: rgba(255, 255, 255, .88) !important; text-decoration: none !important; }
+body.lp .mobile-app .lp-mdock-grid a.is-on { background: var(--lp-acc); color: #fff !important; }
+/* icon-only slots (Dashboard / Home, More) stay narrow so the labelled ones get the room */
+body.lp .lp-bnav-i.lp-bnav-ico { width: 44px; padding: 0; justify-content: center; }
+body.lp .mobile-app .mobile-menu li.lp-mdock-ico { flex: 0 0 42px; }
+body.lp .mobile-app .mobile-menu li.lp-mdock-ico a { width: 40px; height: 40px; border-radius: 50%; }
+body.lp .mobile-app .mobile-menu li.lp-mdock-ico a .lb-i { width: 21px; height: 21px; }
+@media (max-width: 420px) {
+    body.lp .mobile-app .mobile-menu { gap: 0; }
+    body.lp .mobile-app .mobile-menu a span { font-size: 10px; max-width: 54px; }
+    body.lp .mobile-app .mobile-menu li.lp-dock-main a { width: 52px; max-width: 52px; height: 52px; }
+}
+@media (max-width: 991.98px) {
+    /* seven slots on a phone: let the labelled ones shrink instead of pushing "More" off the bar */
+    body.lp .mobile-app .mobile-menu li { min-width: 0; width: auto; padding: 0 !important; }
+    body.lp .mobile-app .mobile-menu a { padding: 0; }
+    body.lp .mobile-app .mobile-menu li.lp-mdock-mod { flex: 0 0 40px; }
+    body.lp .mobile-app .mobile-menu li.lp-mdock-mod a { width: 36px; height: 36px; }
+    body.lp .mobile-app .mobile-menu li.lp-mdock-ico { flex: 0 0 40px; }
+    body.lp .mobile-app .mobile-menu li.lp-mdock-ico a { width: 38px; height: 38px; }
+    body.lp .mobile-app .mobile-menu a span { max-width: 100%; }
+}

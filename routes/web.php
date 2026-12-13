@@ -171,7 +171,17 @@ Route::get('/id-card/signed/mobile/{id}', [IdCardController::class, 'mobile'])
 Route::get('/get-chargeable-days', [LearnerController::class, 'getChargeableDaysAjax'])->name('getChargeableDays');
 // Routes for library users with 'auth:library' guard
 Route::middleware(['portal:library', 'auth.library_or_user', 'verified.library', 'log.requests'])->group(function () {
- 
+
+  // Staff attendance (docs/STAFF_ATTENDANCE.md): owner shows the rolling QR and reads records,
+  // staff scan it from their own login. Owner/staff split is checked in the controller.
+  Route::prefix('library/staff-attendance')->name('staff.attendance.')->controller(\App\Http\Controllers\StaffAttendanceController::class)->group(function () {
+    Route::get('/qr', 'qr')->name('qr');
+    Route::get('/qr/token', 'qrToken')->name('qr.token');
+    Route::get('/records', 'records')->name('records');
+    Route::get('/my', 'my')->name('my');
+    Route::post('/scan', 'scan')->middleware('throttle:20,1')->name('scan');
+  });
+
   Route::post('/learner/receipt/download', [ReceiptController::class, 'learnerDownload'])->name('learner.receipt.download');
   Route::get('/booking/{id}/details', [QrEntryController::class, 'showBookingDetails'])->name('booking.details');
   Route::delete('/booking/{id}', [QrEntryController::class, 'destroy'])->name('booking.destroy');

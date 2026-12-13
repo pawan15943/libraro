@@ -30,6 +30,10 @@ $lpHiddenUrls = array_merge(\App\Services\Ordering\OrderingVisibility::hiddenMen
 if (count($branches ?? []) < 2) {
     $lpHiddenUrls[] = 'reports.branches';
 }
+// Staff attendance (docs/STAFF_ATTENDANCE.md): the owner shows the QR and reads the records, staff only scan.
+$lpHiddenUrls = array_merge($lpHiddenUrls, Auth::guard('library_user')->check()
+    ? ['staff.attendance.qr', 'staff.attendance.records']
+    : ['staff.attendance.my']);
 
 $lib = getLibrary();
 $isPlanExpired = (!$inExtension_lib && (!empty($is_expire) || empty($is_renew_comp) || empty($checkSub) || optional($lib)->status != 1 || optional($lib)->is_paid != 1));
@@ -135,11 +139,30 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                 $lpParentLocked = !$lpParentOk && planLocked($menu->has_permissions);
                 $lpKids = $lpParentOk ? $menu->children->filter(fn ($k) => $lpBase($k) && Gate::allows('has-permission', [$k->has_permissions])) : collect();
                 $lpLocked = $menu->children->filter(fn ($k) => $lpBase($k) && ($lpParentLocked || (!Gate::allows('has-permission', [$k->has_permissions]) && planLocked($k->has_permissions))));
+                // Staff attendance links sit inside "Staff" (permission "Add User") but need no permission of their own:
+                // staff without "Add User", and plans without it, still get them; the rest of the group keeps its rules.
+                if (!$lpParentOk) {
+                    $lpFree = $menu->children->filter(fn ($k) => str_starts_with((string) $k->url, 'staff.attendance.') && $lpBase($k));
+                    if ($lpFree->isNotEmpty()) {
+                        $lpParentOk = true;
+                        $lpParentLocked = false;
+                        $lpKids = $lpFree;
+                        $lpLocked = $lpLocked->reject(fn ($k) => $lpFree->contains('id', $k->id));
+                    }
+                }
                 $lpShowGroup = $lpParentOk ? (!$hasKids || $lpKids->isNotEmpty() || $lpLocked->isNotEmpty()) : ($lpParentLocked && (!$hasKids || $lpLocked->isNotEmpty()));
                 @endphp
 
                 @if(is_null($menu->parent_id) && $show==1 && $lpShowGroup && ($menu->guard === null || $menu->guard == 'library') && !in_array($menu->has_permissions, $finalHiddenName) && ($hasKids || !in_array($menu->url, $lpHiddenUrls, true)))
                     @if($user)
+                    @if($hasKids && $isMenuActive && $lpKids->isNotEmpty())
+                        {{-- the open module's links (same filter as this list) for the bottom dock, partials/library-bottom-nav --}}
+                        @php(request()->attributes->set('lp.dockModule', [
+                            'name' => __($menu->name),
+                            'icon' => $lpIcon ?: 'layout-grid',
+                            'items' => $lpKids->map(fn ($k) => ['label' => __($k->name), 'route' => $k->url, 'on' => $current_route == $k->url])->values()->all(),
+                        ]))
+                    @endif
                     <li>
                         @if($hasKids)
                             <button type="button" class="lp-nav-item {{ $isMenuActive && !$isSubmenuActive ? 'is-on' : '' }}"
