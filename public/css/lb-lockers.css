@@ -30,31 +30,44 @@ body.lp .lkm-legend .is-due { --c: var(--lkm-due); } body.lp .lkm-legend .is-exp
 body.lp .lkm-legend .is-ext { --c: var(--lkm-ext); } body.lp .lkm-legend .is-frozen { --c: var(--lkm-frozen); }
 
 /* lockers */
-body.lp .lkm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-bottom: 18px; }
-body.lp .lkm-cell { --c: var(--lkm-booked); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px 12px 12px; border: 1.5px solid color-mix(in oklab, var(--c) 28%, transparent); border-radius: 16px; background: linear-gradient(180deg, color-mix(in oklab, var(--c) 9%, var(--lp-card)) 0%, var(--lp-card) 70%); color: var(--lp-ink); text-align: left; cursor: pointer; overflow: hidden; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, border-color .18s; animation: lkmIn .35s cubic-bezier(.2,.8,.2,1) both; }
-body.lp .lkm-cell::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
-body.lp .lkm-cell:hover { transform: translateY(-2px); border-color: var(--c); box-shadow: 0 10px 22px color-mix(in oklab, var(--c) 18%, transparent); }
+/* locker tiles: a small locker door on the left (tinted by state), the number and who has it on the right */
+body.lp .lkm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; margin-bottom: 18px; }
+body.lp .lkm-cell {
+    --c: var(--lkm-booked); position: relative; display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 70px; padding: 10px 12px 10px 10px;
+    border: 1px solid color-mix(in oklab, var(--c) 26%, var(--lp-line)); border-radius: 16px;
+    background: linear-gradient(135deg, color-mix(in oklab, var(--c) 8%, var(--lp-card)) 0%, var(--lp-card) 65%);
+    color: var(--lp-ink); text-align: left; cursor: pointer; overflow: hidden;
+    transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, border-color .18s; animation: lkmIn .35s cubic-bezier(.2,.8,.2,1) both;
+}
+body.lp .lkm-cell:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--c) 60%, transparent); box-shadow: 0 10px 22px -8px color-mix(in oklab, var(--c) 35%, transparent); }
 body.lp .lkm-cell:focus-visible { outline: 0; box-shadow: 0 0 0 4px color-mix(in oklab, var(--c) 30%, transparent); }
 body.lp .lkm-cell[hidden] { display: none; }
-body.lp .lkm-cell.is-free { --c: var(--lkm-free); border-style: dashed; background: var(--lp-card); }
+/* free lockers stay quiet: plain card, green door */
+body.lp .lkm-cell.is-free { --c: var(--lkm-free); background: var(--lp-card); border-color: var(--lp-line); }
 body.lp .lkm-cell.is-due { --c: var(--lkm-due); }
 body.lp .lkm-cell.is-expiring { --c: var(--lkm-exp); }
 body.lp .lkm-cell.is-extension { --c: var(--lkm-ext); }
 body.lp .lkm-cell.is-frozen { --c: var(--lkm-frozen); }
-body.lp .lkm-cell-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 6px; }
-body.lp .lkm-no { font-size: 15px; font-weight: 800; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.lp .lkm-cell-ic { flex: none; width: 16px; height: 16px; color: var(--c); }
-/* the two vents of a locker door */
-body.lp .lkm-door { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 8px; }
-body.lp .lkm-door i { display: block; width: 34px; height: 3px; border-radius: 3px; background: color-mix(in oklab, var(--c) 35%, transparent); }
-body.lp .lkm-name { max-width: 100%; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.lp .lkm-name--free { color: var(--lkm-free); }
+/* the door: swings open a little on hover */
+body.lp .lkm-art { position: relative; flex: none; width: 34px; height: 44px; color: var(--c); perspective: 160px; }
+body.lp .lkm-door { display: block; width: 100%; height: 100%; transform-origin: left center; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+body.lp .lkm-cell:hover .lkm-door { transform: rotateY(-24deg); }
+body.lp .lkm-cell.is-free .lkm-door { opacity: .85; }
+/* booked: a lock badge on the door's corner */
+body.lp .lkm-lock { position: absolute; right: -6px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--c); color: #fff; box-shadow: 0 0 0 2px var(--lp-card); }
+body.lp .lkm-lock .lb-i { width: 10px; height: 10px; stroke-width: 2.6; }
+body.lp .lkm-info { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+body.lp .lkm-no { font-size: 17px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lkm-name { max-width: 100%; margin-top: 2px; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.lp .lkm-sub { max-width: 100%; font-size: 11.5px; font-weight: 600; color: var(--lp-mut2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.lp .lkm-sub--free { color: var(--lkm-free); }
 body.lp .lkm-cell.is-due .lkm-sub { color: var(--lkm-due); }
 body.lp .lkm-cell.is-expiring .lkm-sub, body.lp .lkm-cell.is-extension .lkm-sub { color: var(--lkm-exp); }
+body.lp .lkm-cell.is-frozen .lkm-sub { color: var(--lkm-frozen); }
 body.lp .lkm-none { padding: 30px 0; text-align: center; font-size: 14px; color: var(--lp-mut); }
 @keyframes lkmIn { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { body.lp .lkm-cell { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { body.lp .lkm-cell, body.lp .lkm-door { animation: none; transition: none; } }
 
 /* booking sheet */
 body.lp .lkm-modal .modal-dialog { max-width: 460px; }
@@ -88,7 +101,8 @@ body.lp .lkm-free-note { margin: 0; font-size: 14px; line-height: 1.5; color: va
     body.lp .lkm-stat-ic { width: 32px; height: 32px; border-radius: 10px; }
     body.lp .lkm-stat b { font-size: 18px; }
     body.lp .lkm-search { flex: 1 1 100%; }
-    body.lp .lkm-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+    body.lp .lkm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    body.lp .lkm-cell { padding: 9px 10px 9px 9px; gap: 10px; }
 }
 @media (max-width: 420px) {
     body.lp .lkm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

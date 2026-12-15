@@ -100,4 +100,17 @@ class LearnerRequestsInboxTest extends TestCase
         $this->post('/library/learner-requests/'.$id, ['decision' => 'done'])->assertNotFound();
         $this->assertSame(0, (int) DB::table('learner_request')->where('id', $id)->value('request_status'));
     }
+
+    public function test_missing_reason_error_shows_inside_that_request_card(): void
+    {
+        $id = $this->ask('swapSeat', 'Seat near the window please');
+        $this->from('/library/learner-requests')
+            ->post('/library/learner-requests/'.$id, ['decision' => 'reject', 'rid' => $id, 'reply' => ''])
+            ->assertRedirect('/library/learner-requests');
+
+        $this->get('/library/learner-requests')->assertOk()
+            ->assertSee('id="lrq-err-'.$id.'"', false)
+            ->assertSee('Tell the learner why it is not possible.')
+            ->assertDontSee('class="lef-alert"', false);
+    }
 }

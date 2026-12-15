@@ -4425,6 +4425,7 @@
     "This shift does not take a custom timing.": "આ શિફ્ટમાં પોતાનો સમય પસંદ કરી શકાતો નથી.",
     "This shift is full on every seat.": "આ શિફ્ટ દરેક સીટ પર ભરેલી છે.",
     "This shift is longer than :where.": "આ શિફ્ટ :where કરતાં લાંબી છે.",
+    "The end time must be after the start time. Book within :where.": "અંતનો સમય શરૂઆતના સમય પછી હોવો જોઈએ. :where ની અંદર બુક કરો.",
     "This shift is outside library hours (:window). Pick a time inside them.": "આ શિફ્ટ લાઇબ્રેરીના સમય (:window) ની બહાર છે. તેની અંદરનો સમય પસંદ કરો.",
     "This staff member was not found.": "આ સ્ટાફ મેમ્બર મળ્યા નહીં.",
     "This student has not opened chat yet. You can send once they do.": "આ સ્ટુડન્ટે હજુ ચેટ ખોલી નથી. તેઓ ખોલે પછી તમે મોકલી શકશો.",
@@ -5412,5 +5413,13 @@
     "Hours in these dates": "આ તારીખોના કલાક",
     ":count staff present|:count staff present": ":count સ્ટાફ હાજર|:count સ્ટાફ હાજર",
     "Opens Staff → Mark my attendance": "સ્ટાફ → મારી હાજરી નોંધો ખોલે",
-    "Home": "હોમ"
+    "Home": "હોમ",
+    "All menus": "બધા મેનૂ",
+    "Search menus…": "મેનૂ શોધો…",
+    "No menu matches": "કોઈ મેનૂ મળ્યું નથી",
+    "Suggestions": "સૂચનો",
+    "Recently opened": "તાજેતરમાં ખોલેલા",
+    "Navigate": "પસંદ કરો",
+    "Hide navigation": "નેવિગેશન છુપાવો",
+    "Show navigation": "નેવિગેશન બતાવો"
 }

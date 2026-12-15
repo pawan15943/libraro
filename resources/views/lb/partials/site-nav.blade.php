@@ -10,9 +10,9 @@
     $lbHash = fn ($id) => $lbIsHome ? '#' . $id : url('/') . '#' . $id;
     $lbNav = [
         [$nt['home'], url('/') . $lbQs, $lbIsHome],
-        [$nt['features'], $lbHash('operations'), false],
+        [$nt['features'], route('site.features') . $lbQs, request()->routeIs('site.features')],
         [$nt['pricing'], $lbHash('pricing'), false],
-        [$nt['find'], route('find-my-library'), request()->routeIs('find-my-library', 'libraryDetail')],
+        [$nt['find'], route('find-my-library'), request()->routeIs('find-my-library', 'libraryDetail'), 'find'],
         [$nt['blog'], route('blog'), request()->routeIs('blog', 'blog-detail')],
         [$nt['contact'], route('contact-us'), request()->routeIs('contact-us')],
     ];
@@ -24,8 +24,14 @@
     <nav class="lb-nav-bar" aria-label="{{ $t('Main') }}">
         @include('lb.partials.logo')
         <div class="lb-nav-links">
-            @foreach($lbNav as [$label, $href, $active])
-                <a href="{{ $href }}" @if($active) aria-current="page" @endif>{{ $label }}</a>
+            @foreach($lbNav as $lbItem)
+                @php [$label, $href, $active] = $lbItem; @endphp
+                @if(($lbItem[3] ?? null) === 'find')
+                    {{-- the one page learners look for: an animated pill (gradient ring, pin that drops in) --}}
+                    <a href="{{ $href }}" class="lb-nav-find" @if($active) aria-current="page" @endif><span class="lb-nav-find-pin" aria-hidden="true"><x-lb-icon name="map-pin" /></span>{{ $label }}</a>
+                @else
+                    <a href="{{ $href }}" @if($active) aria-current="page" @endif>{{ $label }}</a>
+                @endif
             @endforeach
         </div>
         <div class="lb-nav-right">
@@ -41,9 +47,13 @@
                     </div>
                 </div>
             @endif
-            <a href="tel:+918114479678" class="lh-nav-call" aria-label="{{ $nt['call'] }}" title="{{ $nt['call'] }}: +91 81144 79678"><x-lb-icon name="phone" /></a>
-            <a href="{{ route('register') }}" class="lb-btn lb-btn--sm">{{ $nt['add'] }}</a>
             @include('lb.partials.theme-toggle')
+            {{-- the one action in the bar: owners sign in (Add your library lives in the page CTAs and the phone menu) --}}
+            <a href="{{ route('login.library') }}" class="lb-nav-signin">
+                <span class="lb-nav-signin-ic" aria-hidden="true"><x-lb-icon name="user-round" /></span>
+                <span class="lb-nav-signin-t">{{ $nt['login'] }}</span>
+                <x-lb-icon name="arrow-right" class="lb-nav-signin-go" />
+            </a>
             <button type="button" class="lb-nav-burger" aria-label="{{ $t('Menu') }}" aria-expanded="false" aria-controls="lb-nav-menu">
                 <x-lb-icon name="menu" class="lb-i-menu" /><x-lb-icon name="x" class="lb-i-x" />
             </button>
@@ -61,8 +71,9 @@
                 @endforeach
             </div>
         @endif
-        <div class="lb-nav-menu-cta lb-nav-menu-cta--single">
+        <div class="lb-nav-menu-cta">
             <a href="{{ route('register') }}" class="lb-btn">{{ $nt['add'] }}</a>
+            <a href="{{ route('login.library') }}" class="lb-btn lb-btn--ghost">{{ $nt['login'] }}</a>
         </div>
     </div>
 </header>

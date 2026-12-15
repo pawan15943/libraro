@@ -35,30 +35,22 @@
             <form class="lb-form lb-qc-form" data-lb-ajax="{{ route('submit.inquiry') }}" novalidate>
                 @csrf
                 <input type="hidden" name="terms" value="1">
-                <div class="lb-field">
-                    <label class="lb-label" for="qc_name">{{ $t('Your name') }}</label>
-                    <div class="lb-input"><x-lb-icon name="user-round" /><input type="text" id="qc_name" name="full_name" class="char-only" placeholder="{{ $t('Your name') }}" autocomplete="name" maxlength="255" required></div>
+                {{-- two fields + one tap: the whole form fits on a phone screen. Email is optional for this endpoint. --}}
+                <div class="lb-qc-row">
+                    <div class="lb-field"><label class="lb-input"><span class="lb-sr-only">{{ $t('Your name') }}</span><x-lb-icon name="user-round" /><input type="text" id="qc_name" name="full_name" class="char-only" placeholder="{{ $t('Your name') }}" autocomplete="name" maxlength="255" required></label></div>
+                    <div class="lb-field"><label class="lb-input"><span class="lb-sr-only">{{ $t('Mobile number') }}</span><x-lb-icon name="smartphone" /><input type="tel" id="qc_mobile" name="mobile_number" class="digit-only" data-maxlength="10" minlength="10" pattern="[0-9]{10}" title="{{ $t('Enter a valid 10-digit mobile number.') }}" inputmode="numeric" placeholder="{{ $t('Mobile number') }}" autocomplete="tel-national" required></label></div>
                 </div>
-                <div class="lb-field">
-                    <label class="lb-label" for="qc_mobile">{{ $t('Mobile number') }}</label>
-                    <div class="lb-input"><x-lb-icon name="smartphone" /><input type="tel" id="qc_mobile" name="mobile_number" class="digit-only" data-maxlength="10" minlength="10" pattern="[0-9]{10}" title="{{ $t('Enter a valid 10-digit mobile number.') }}" inputmode="numeric" placeholder="98765 43210" autocomplete="tel-national" required></div>
-                </div>
-                <div class="lb-field">
-                    <label class="lb-label" for="qc_email">{{ $t('Email') }}</label>
-                    <div class="lb-input"><x-lb-icon name="mail" /><input type="email" id="qc_email" name="email" placeholder="you@example.com" autocomplete="email" required></div>
-                </div>
-                <div class="lb-field">
-                    <label class="lb-label" for="qc_need">{{ $t('What do you need help with?') }}</label>
-                    <div class="lb-input"><x-lb-icon name="list-checks" />
-                        <select id="qc_need" name="message" required>
-                            <option value="Quick connect: I want a free demo of Libraro.">{{ $t('A free demo') }}</option>
-                            <option value="Quick connect: I want to know which plan fits my library.">{{ $t('Choosing a plan') }}</option>
-                            <option value="Quick connect: I want help moving my data from Excel / registers.">{{ $t('Moving my data') }}</option>
-                            <option value="Quick connect: I already use Libraro and need support.">{{ $t('Support for my account') }}</option>
-                            <option value="Quick connect: Something else — please call me.">{{ $t('Something else') }}</option>
-                        </select>
-                    </div>
-                </div>
+                <fieldset class="lb-qc-need">
+                    <legend>{{ $t('What do you need help with?') }}</legend>
+                    @foreach([
+                        ['A free demo', 'Quick connect: I want a free demo of Libraro.', 'circle-play'],
+                        ['Choosing a plan', 'Quick connect: I want to know which plan fits my library.', 'gem'],
+                        ['Moving my data', 'Quick connect: I want help moving my data from Excel / registers.', 'file-spreadsheet'],
+                        ['Support for my account', 'Quick connect: I already use Libraro and need support.', 'headset'],
+                    ] as $qi => [$qLabel, $qMsg, $qIcon])
+                        <label class="lb-qc-chip"><input type="radio" name="message" value="{{ $qMsg }}" @if($qi === 0) checked @endif><span><x-lb-icon :name="$qIcon" />{{ $t($qLabel) }}</span></label>
+                    @endforeach
+                </fieldset>
                 <button type="submit" class="lb-btn lb-btn--block" data-loading-text="{{ $t('Sending…') }}"><span class="lb-btn-label">{{ $t('Call me back') }}</span><x-lb-icon name="phone-call" size="18" /></button>
                 <p class="lb-qc-legal">{!! $t('By sending, you agree to our :terms. We only use your number to call you.', [':terms' => '<a href="' . e(route('term-and-condition')) . '" target="_blank" rel="noopener">' . e($t('Terms')) . '</a>']) !!}</p>
             </form>

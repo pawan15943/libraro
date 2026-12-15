@@ -115,7 +115,17 @@
             }).always(function () { req = null; });
         }
 
+        // the calendar offers only end dates the plan can take: from the start date up to MAX_DAYS (366) long
+        function limitEnd() {
+            if (!endEl) return;
+            var s = startVal();
+            if (s && parse(s)) { endEl.min = s; endEl.max = addDays(s, 365); }
+            else { endEl.removeAttribute('min'); endEl.removeAttribute('max'); }
+        }
+        if (endEl) ['focus', 'click', 'mousedown'].forEach(function (ev) { endEl.addEventListener(ev, limitEnd); });
+
         sel.addEventListener('change', function () {
+            limitEnd();
             var m = mode();
             if (m === 'pick') {
                 if (priceEl) priceEl.value = '';
@@ -129,6 +139,7 @@
             if (!isSelect || mode() !== 'off') resolve();
         });
         if (startEl) startEl.addEventListener('change', function () {
+            limitEnd();
             var m = mode();
             if (m === 'plan' && endEl) { endEl.value = addDays(startVal(), daysOf(sel.value) - 1); paint(); }
             else if (m === 'pick' && endEl && endEl.value) resolve();
@@ -151,6 +162,7 @@
 
         if (!isSelect && endEl && !locked) { endEl.readOnly = false; endEl.removeAttribute('readonly'); }
         if (isSelect && mode() === 'plan' && endEl && !endEl.value && startVal()) endEl.value = addDays(startVal(), daysOf(sel.value) - 1);
+        limitEnd();
         paint();
     }
 

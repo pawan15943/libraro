@@ -31,6 +31,12 @@ class SiteController extends Controller
     {
         return view('site.about-us');
     }
+
+    // public "top 15 features" page: no data, the copy lives in the view
+    public function features()
+    {
+        return view('site.features');
+    }
     public function blog(Request $request)
     {
         $query = Blog::published();
@@ -327,7 +333,8 @@ class SiteController extends Controller
         $validator = Validator::make($request->all(), [
             'full_name' => 'required|string|max:255',
             'mobile_number' => 'required|string|max:15',
-            'email' => 'required|email|max:255',
+            // the floating quick-connect form asks only name + mobile; the contact page still sends an email
+            'email' => 'nullable|email|max:255',
             'message' => 'required|string|max:1000',
             'terms' => 'required'
         ]);
@@ -341,6 +348,7 @@ class SiteController extends Controller
 
         $data = $validator->validated();
         unset($data['terms']);
+        $data['email'] = $data['email'] ?? ''; // inquiries.email is NOT NULL
 
         Inquiry::create($data);
         return response()->json([

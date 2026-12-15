@@ -40,6 +40,15 @@
 @endphp
 
 <div class="lpg lkm">
+    {{-- the locker door every cell draws (locker/partials/cell): body, three vents, handle, keyhole --}}
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="lkm-door" viewBox="0 0 40 52">
+            <rect x="1.5" y="1.5" width="37" height="49" rx="6" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="2" />
+            <path d="M9 9.5h22M9 14h22M9 18.5h22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55" />
+            <rect x="29" y="26" width="4" height="12" rx="2" fill="currentColor" />
+            <circle cx="31" cy="43.5" r="1.7" fill="currentColor" opacity=".75" />
+        </symbol>
+    </svg>
     <header class="lpg-head">
         <div class="lpg-head-t">
             <div class="lpg-crumb"><a href="{{ route('library.home') }}">{{ __('Dashboard') }}</a><x-lb-icon name="chevron-right" /><span>{{ __('Locker map') }}</span></div>

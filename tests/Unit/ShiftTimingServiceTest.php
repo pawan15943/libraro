@@ -51,6 +51,22 @@ class ShiftTimingServiceTest extends TestCase
         $this->assertTrue($service->validateTiming($template, '07:00', '09:00')['error']);
     }
 
+    public function test_end_before_start_says_so_when_hours_close_before_midnight(): void
+    {
+        $service = new ShiftTimingService;
+
+        // 8 PM → 6 PM inside 6 AM – 10 PM: the end comes before the start
+        $result = $service->validateTiming($this->template('free', '06:00', '22:00', '16'), '20:00', '18:00');
+        $this->assertTrue($result['error']);
+        $this->assertStringStartsWith('The end time must be after the start time', $result['message']);
+
+        // too long but in order: the old message stays
+        $this->assertStringStartsWith('This shift is longer than', $service->validateTiming($this->template('free', '08:00', '12:00', '4'), '06:00', '22:00')['message']);
+
+        // a window that runs past midnight still takes an overnight booking
+        $this->assertFalse($service->validateTiming($this->template('free', '20:00', '08:00', '12'), '22:00', '02:00')['error']);
+    }
+
     public function test_free_needs_minimum_length(): void
     {
         $template = $this->template('free', '06:00', '22:00', '16');

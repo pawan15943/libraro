@@ -655,3 +655,103 @@
 /* Legal pages: "translation for convenience" note (Hindi / Hinglish) */
 .lb .lb-legal-langnote{display:flex;gap:10px;align-items:flex-start;font-size:.92em;opacity:.9}
 .lb .lb-legal-langnote svg{flex:0 0 auto;margin-top:.2em}
+
+/* ---------- Nav: "Find my library" — animated pill (partials/site-nav) ----------
+   A gradient ring that keeps turning, a soft shine that sweeps across, and a pin that drops in and pulses. */
+@property --lb-find-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.lb .lb-nav-links a.lb-nav-find {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 8px; margin: -2px 0; border-radius: 999px; isolation: isolate; overflow: hidden;
+    color: var(--lb-ink); background: var(--lb-surface); position: relative; transition: color .2s, transform .25s var(--lb-ease), box-shadow .25s;
+    box-shadow: 0 6px 18px -10px rgba(52, 147, 159, .7);
+}
+/* the turning ring: a conic gradient under a 1.5px inset surface */
+.lb .lb-nav-links a.lb-nav-find::before {
+    content: ''; position: absolute; inset: 0; left: 0; right: 0; height: auto; border-radius: inherit; z-index: -2; transition: none;
+    background: conic-gradient(from var(--lb-find-a), var(--lb-teal), var(--lb-accent), #8b5cf6, var(--lb-teal));
+    animation: lbFindSpin 3.2s linear infinite;
+}
+.lb .lb-nav-links a.lb-nav-find::after {
+    content: ''; position: absolute; inset: 1.5px; height: auto; border-radius: inherit; z-index: -1;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 45%, transparent 60%) no-repeat -150% 0 / 220% 100%, var(--lb-surface);
+    animation: lbFindShine 3.6s ease-in-out infinite;
+}
+:root[data-theme="dark"] .lb .lb-nav-links a.lb-nav-find::after { background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .14) 45%, transparent 60%) no-repeat -150% 0 / 220% 100%, var(--lb-surface); }
+.lb .lb-nav-links a.lb-nav-find:hover::before { left: 0; right: 0; }
+.lb .lb-nav-links a.lb-nav-find:hover, .lb .lb-nav-links a.lb-nav-find[aria-current="page"] { color: var(--lb-ink); transform: translateY(-1px); box-shadow: 0 10px 24px -10px rgba(52, 147, 159, .9); }
+.lb .lb-nav-links a.lb-nav-find[aria-current="page"]::after { background: var(--lb-surface); }
+.lb .lb-nav-find-pin {
+    position: relative; width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--lb-teal), #0ea5e9); color: #fff;
+}
+.lb .lb-nav-find-pin::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--lb-teal); animation: lbFindPing 2.4s ease-out infinite; }
+.lb .lb-nav-find-pin .lb-i { width: 13px; height: 13px; animation: lbFindDrop 2.4s var(--lb-ease) infinite; }
+.lb .lb-nav-find:hover .lb-nav-find-pin .lb-i { animation-duration: 1s; }
+@keyframes lbFindSpin { to { --lb-find-a: 360deg; } }
+@keyframes lbFindShine { 0%, 55% { background-position: -150% 0, 0 0; } 100% { background-position: 250% 0, 0 0; } }
+@keyframes lbFindPing { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes lbFindDrop { 0%, 60%, 100% { transform: translateY(0); } 70% { transform: translateY(-4px); } 80% { transform: translateY(0); } 88% { transform: translateY(-1.5px); } }
+@media (prefers-reduced-motion: reduce) {
+    .lb .lb-nav-links a.lb-nav-find::before, .lb .lb-nav-links a.lb-nav-find::after, .lb .lb-nav-find-pin::after, .lb .lb-nav-find-pin .lb-i { animation: none; }
+}
+
+/* ---------- Quick connect: compact call-back form (name + mobile + one tap) ---------- */
+.lb-qc-panel { padding: 16px; }
+.lb-qc-head h2 { font-size: 17px; }
+.lb-qc-quick { margin-top: 14px; }
+.lb .lb-qc-btn { min-height: 44px; font-size: 14.5px; }
+.lb-qc-or { margin: 14px 0 10px; font-size: 11px; }
+.lb-qc-form { gap: 10px; }
+.lb-qc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lb .lb-qc-row .lb-input { height: 46px; padding: 0 12px; gap: 8px; border-radius: 13px; }
+.lb .lb-qc-row .lb-input input { font-size: 15px; }
+.lb .lb-qc-row .lb-input > .lb-i { width: 16px; height: 16px; flex: none; }
+.lb-qc-row .lb-error { font-size: 12px; margin-top: 4px; }
+.lb-qc-need { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.lb-qc-need legend { float: left; width: 100%; margin: 0 0 6px; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--lb-muted); }
+.lb-qc-chip { position: relative; cursor: pointer; margin: 0; }
+.lb-qc-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.lb-qc-chip span {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--lb-line-soft); background: var(--lb-bg-alt); color: var(--lb-ink-2); transition: background .2s, color .2s, border-color .2s, transform .15s;
+}
+.lb-qc-chip span .lb-i { width: 15px; height: 15px; }
+.lb-qc-chip:hover span { border-color: var(--lb-line); }
+.lb-qc-chip input:checked + span { background: var(--lb-primary); border-color: var(--lb-primary); color: #fff; }
+.lb-qc-chip input:focus-visible + span { outline: 2px solid var(--lb-primary); outline-offset: 2px; }
+.lb-qc-chip:active span { transform: scale(.96); }
+.lb-qc-form .lb-btn { min-height: 48px; margin-top: 2px; }
+.lb-qc-legal { font-size: 11.5px; line-height: 1.45; }
+@media (max-width: 380px) { .lb .lb-qc-row .lb-input { padding: 0 10px; gap: 6px; } .lb .lb-qc-row .lb-input input { font-size: 14px; } }
+@media (max-width: 330px) { .lb-qc-row { grid-template-columns: 1fr; } }
+
+/* ---------- Nav: Log in — the only button in the bar ---------- */
+.lb .lb-nav-signin {
+    position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 5px; border-radius: 999px; overflow: hidden; isolation: isolate;
+    background: linear-gradient(135deg, var(--lb-primary) 0%, #2b4ab8 55%, var(--lb-teal) 130%); color: #fff !important; font-size: 14px; font-weight: 700; letter-spacing: -.005em;
+    white-space: nowrap; flex: none; text-decoration: none !important; box-shadow: 0 8px 22px -10px rgba(24, 34, 95, .75), inset 0 1px 0 rgba(255, 255, 255, .18);
+    transition: transform .25s var(--lb-ease), box-shadow .25s;
+}
+/* a light sweep every few seconds */
+.lb .lb-nav-signin::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%) no-repeat -160% 0 / 220% 100%;
+    animation: lbSigninShine 4.2s ease-in-out infinite;
+}
+.lb .lb-nav-signin:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -10px rgba(43, 74, 184, .9), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.lb .lb-nav-signin:active { transform: scale(.97); }
+.lb .lb-nav-signin-ic { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.lb .lb-nav-signin-ic .lb-i { width: 16px; height: 16px; }
+.lb .lb-nav-signin-go { width: 15px; height: 15px; margin-left: -2px; transition: transform .25s var(--lb-ease); }
+.lb .lb-nav-signin:hover .lb-nav-signin-go { transform: translateX(3px); }
+:root[data-theme="dark"] .lb .lb-nav-signin { background: linear-gradient(135deg, #4b5bc4 0%, #3b6fd4 55%, var(--lb-teal) 130%); }
+@keyframes lbSigninShine { 0%, 60% { background-position: -160% 0; } 100% { background-position: 260% 0; } }
+@media (max-width: 380px) { .lb .lb-nav-signin { padding-right: 12px; } .lb .lb-nav-signin-go { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lb .lb-nav-signin::after { animation: none; } }
+
+/* ---------- Nav: menu centred between the logo and the right-hand actions (desktop) ---------- */
+@media (min-width: 901px) {
+    .lb-nav-bar { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
+    .lb-nav-bar > .lb-logo, .lb-nav-bar > a:first-child { justify-self: start; }
+    .lb-nav-links { margin-left: 0; justify-self: center; }
+    .lb-nav-right { margin-left: 0; justify-self: end; }
+}

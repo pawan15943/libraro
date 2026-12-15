@@ -77,7 +77,10 @@ class ShiftTimingService
         $window = self::windowOf($template);
         if ($window[1] - $window[0] < self::DAY && ! BranchHoursService::fits($window, $startMin, $minutes)) {
             $where = BranchHoursService::windowLabel($window) . ($template->isAnyTime() ? ' (' . self::t('library hours') . ')' : '');
-            if ($minutes > $window[1] - $window[0]) {
+            if ($template->booking_mode !== PlanType::MODE_DURATION && $endMin < $startMin && $window[1] <= self::DAY) {
+                // an end before the start runs overnight, which hours that close before midnight never allow
+                $message = self::t('The end time must be after the start time. Book within :where.', ['where' => $where]);
+            } elseif ($minutes > $window[1] - $window[0]) {
                 $message = self::t('This shift is longer than :where.', ['where' => $where]);
             } elseif ($template->booking_mode === PlanType::MODE_DURATION) {
                 $message = self::t('Pick a start time between :from and :until: a :len hr shift has to end by :close (:where).', [

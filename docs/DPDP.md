@@ -8,9 +8,9 @@ the library meet its main duty, taking informed consent, in two parts:
    can accept: staff (`library_user`) see the page but cannot accept. One row per library and version is stored in
    `library_dpdp_acceptances` (name, role, IP, user agent, time).
 2. **Learner consent form.** The **Consent form** quick action on the learner profile (`dpdp.consent`,
-   `/library/learner/{id}/consent-form`) downloads a pre-filled A4 PDF (dompdf, `resources/views/dpdp/consent-form.blade.php`).
-   The library prints it, the learner signs it (with a parent / guardian if under 18 or no date of birth on
-   record), the library signs and stamps it and keeps it. Until the owner accepts, the link redirects to the DPDP page.
+   `/library/learner/{id}/consent-form`) downloads a pre-filled, single-page A4 PDF (dompdf, `resources/views/dpdp/consent-form.blade.php`).
+   The library prints it, the learner signs it (the only signature box; under-18 learners are still marked
+   "UNDER 18") and the library keeps it. Keep it to one page: sections 2 and 3 sit side by side for that. Until the owner accepts, the link redirects to the DPDP page.
 
 ## Code
 

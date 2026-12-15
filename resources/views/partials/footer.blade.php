@@ -84,7 +84,7 @@
 
     @if($lpMDockItems->isNotEmpty())
     <div class="lp-mdock-sheet" id="lpMDockSheet" hidden>
-        <p class="lp-mdock-h"><x-lb-icon :name="$lpMDockMod['icon']" />{{ $lpMDockMod['name'] }}</p>
+        <p class="lp-mdock-h"><x-lb-icon :name="$lpMDockMod['icon']" />{{ $lpMDockMod['name'] }}<button type="button" class="lp-bnav-x" data-lp-close aria-label="{{ __('Close') }}"><x-lb-icon name="x" /></button></p>
         <div class="lp-mdock-grid">
             @foreach($lpMDockItems as $i)
                 <a href="{{ route($i['route']) }}" class="{{ $i['on'] ? 'is-on' : '' }}" @if($i['on']) aria-current="page" @endif>{{ $i['label'] }}</a>
@@ -99,6 +99,7 @@
         btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); set(sheet.hidden); });
         document.addEventListener('click', (e) => { if (!sheet.hidden && !sheet.contains(e.target)) set(false); });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+        sheet.querySelector('[data-lp-close]').addEventListener('click', (e) => { e.stopPropagation(); set(false); });
     })();
     </script>
     @endif

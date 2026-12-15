@@ -34,6 +34,26 @@ if (count($branches ?? []) < 2) {
 $lpHiddenUrls = array_merge($lpHiddenUrls, Auth::guard('library_user')->check()
     ? ['staff.attendance.qr', 'staff.attendance.records']
     : ['staff.attendance.my']);
+// Staff (library_user) see only what their role allows: a menu row without any permission, its own or its group's
+// (Settings → Data protection, Delete Renewed Trxn, Setup → Shift …), and any page behind the library.owner middleware
+// (Student Chat …) is the owner's. Allowed anyway: Dashboard and their own attendance page.
+if (Auth::guard('library_user')->check()) {
+    $lpStaffFree = ['library.home', 'staff.attendance.my'];
+    $lpOwnerRoute = function ($name) {
+        $route = $name ? \Illuminate\Support\Facades\Route::getRoutes()->getByName($name) : null;
+        return $route && in_array('library.owner', $route->gatherMiddleware(), true);
+    };
+    // $menus holds the child rows too: start from the top-level rows only
+    foreach (collect($menus ?? [])->whereNull('parent_id') as $lpM) {
+        foreach ($lpM->children->isEmpty() ? [$lpM] : $lpM->children as $lpK) {
+            // a link without a permission under a group that has one (Attendance → Via QR / Scanner) follows the group's
+            $lpNoPerm = blank($lpK->has_permissions) && ($lpK->id === $lpM->id || blank($lpM->has_permissions));
+            if ($lpK->url && (int) ($lpK->status ?? 1) === 1 && !in_array($lpK->url, $lpStaffFree, true) && ($lpNoPerm || $lpOwnerRoute($lpK->url))) {
+                $lpHiddenUrls[] = $lpK->url;
+            }
+        }
+    }
+}
 
 $lib = getLibrary();
 $isPlanExpired = (!$inExtension_lib && (!empty($is_expire) || empty($is_renew_comp) || empty($checkSub) || optional($lib)->status != 1 || optional($lib)->is_paid != 1));
@@ -155,13 +175,31 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
 
                 @if(is_null($menu->parent_id) && $show==1 && $lpShowGroup && ($menu->guard === null || $menu->guard == 'library') && !in_array($menu->has_permissions, $finalHiddenName) && ($hasKids || !in_array($menu->url, $lpHiddenUrls, true)))
                     @if($user)
+                    @php
+                        // the whole menu as the viewer sees it (Pro-locked links left out), for the bottom dock's
+                        // navigation panel, partials/library-bottom-nav
+                        if (!$lpParentLocked && (!$hasKids || $lpKids->isNotEmpty())) {
+                            $lpNavTree = request()->attributes->get('lp.navTree', []);
+                            $lpNavTree[] = [
+                                'name' => __($menu->name),
+                                'en' => $menu->name,
+                                'icon' => $lpIcon ?: 'layout-grid',
+                                'route' => $hasKids ? null : $menu->url,
+                                'on' => $isMenuActive,
+                                'items' => $hasKids ? $lpKids->map(fn ($k) => ['label' => __($k->name), 'en' => $k->name, 'route' => $k->url, 'on' => $current_route == $k->url])->values()->all() : [],
+                            ];
+                            request()->attributes->set('lp.navTree', $lpNavTree);
+                        }
+                    @endphp
                     @if($hasKids && $isMenuActive && $lpKids->isNotEmpty())
                         {{-- the open module's links (same filter as this list) for the bottom dock, partials/library-bottom-nav --}}
-                        @php(request()->attributes->set('lp.dockModule', [
-                            'name' => __($menu->name),
-                            'icon' => $lpIcon ?: 'layout-grid',
-                            'items' => $lpKids->map(fn ($k) => ['label' => __($k->name), 'route' => $k->url, 'on' => $current_route == $k->url])->values()->all(),
-                        ]))
+                        @php
+                            request()->attributes->set('lp.dockModule', [
+                                'name' => __($menu->name),
+                                'icon' => $lpIcon ?: 'layout-grid',
+                                'items' => $lpKids->map(fn ($k) => ['label' => __($k->name), 'route' => $k->url, 'on' => $current_route == $k->url])->values()->all(),
+                            ]);
+                        @endphp
                     @endif
                     <li>
                         @if($hasKids)
@@ -203,6 +241,24 @@ $lpRole = Auth::guard('library_user')->check() ? 'Staff' : 'Owner';
                     @endif
                 @endif
             @endforeach
+            {{-- Reports is one sidebar link (the hub): on any report page the bottom dock's "More" lists every report the
+                 viewer may open (config/panel_dock.php → reports), partials/library-bottom-nav and partials/footer. --}}
+            @php
+                $lpReports = config('panel_dock.reports', []);
+                // the real page ($current_route is folded into reports.hub above); a tab lights up its report
+                $lpRptRoute = Route::currentRouteName();
+                $lpRptRoute = ['pending.payment.report' => 'upcoming.payment.report', 'expired.learner.report' => 'upcoming.payment.report'][$lpRptRoute] ?? $lpRptRoute;
+                $lpOnReports = in_array($lpRptRoute, array_merge(array_column($lpReports, 0), config('panel_dock.report_pages', [])), true);
+                if ($lpOnReports && !$isPlanExpired && Gate::allows('has-permission', ['Manage Report']) && !in_array('reports.hub', $lpHiddenUrls, true)) {
+                    $lpRptItems = collect($lpReports)
+                        ->filter(fn ($r) => \Illuminate\Support\Facades\Route::has($r[0]) && !in_array($r[0], $lpHiddenUrls, true) && Gate::allows('has-permission', [$r[1]]))
+                        ->map(fn ($r) => ['label' => __($r[2]), 'route' => $r[0], 'on' => $lpRptRoute === $r[0]])
+                        ->values()->all();
+                    if ($lpRptItems) {
+                        request()->attributes->set('lp.dockModule', ['name' => __('Reports'), 'icon' => 'chart-column', 'items' => $lpRptItems]);
+                    }
+                }
+            @endphp
             {{-- More features: always at the end of the menu, opens Show / Hide Options (switch modules on / off).
                  Owners of a Simple start library get it on every plan (App\Support\FeatureToggles::canManage). --}}
             @if($user && !$isPlanExpired && $iscomp && \App\Support\FeatureToggles::canManage())

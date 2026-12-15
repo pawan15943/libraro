@@ -4425,6 +4425,7 @@
     "This shift does not take a custom timing.": "இந்த ஷிஃப்டுக்குத் தனிப்பயன் நேரம் இல்லை.",
     "This shift is full on every seat.": "இந்த ஷிஃப்ட் எல்லா இருக்கைகளிலும் நிரம்பியுள்ளது.",
     "This shift is longer than :where.": "இந்த ஷிஃப்ட் :where ஐ விட நீளமானது.",
+    "The end time must be after the start time. Book within :where.": "முடியும் நேரம் தொடங்கும் நேரத்திற்குப் பிறகு இருக்க வேண்டும். :where க்குள் பதிவு செய்யவும்.",
     "This shift is outside library hours (:window). Pick a time inside them.": "இந்த ஷிஃப்ட் நூலக நேரத்திற்கு (:window) வெளியே உள்ளது. அதற்குள் ஒரு நேரத்தைத் தேர்ந்தெடுக்கவும்.",
     "This staff member was not found.": "இந்தப் பணியாளர் கிடைக்கவில்லை.",
     "This student has not opened chat yet. You can send once they do.": "இந்த மாணவர் இன்னும் அரட்டையைத் திறக்கவில்லை. அவர் திறந்ததும் அனுப்பலாம்.",
@@ -5412,5 +5413,13 @@
     "Hours in these dates": "இந்த தேதிகளின் மணிநேரம்",
     ":count staff present|:count staff present": ":count பணியாளர் வருகை|:count பணியாளர்கள் வருகை",
     "Opens Staff → Mark my attendance": "பணியாளர்கள் → என் வருகையைப் பதிவு செய் திறக்கட்டும்",
-    "Home": "முகப்பு"
+    "Home": "முகப்பு",
+    "All menus": "அனைத்து மெனுக்கள்",
+    "Search menus…": "மெனுக்களைத் தேடுக…",
+    "No menu matches": "எந்த மெனுவும் பொருந்தவில்லை",
+    "Suggestions": "பரிந்துரைகள்",
+    "Recently opened": "சமீபத்தில் திறந்தவை",
+    "Navigate": "நகர்த்த",
+    "Hide navigation": "வழிசெலுத்தலை மறை",
+    "Show navigation": "வழிசெலுத்தலைக் காட்டு"
 }

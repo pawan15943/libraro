@@ -785,6 +785,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             // For select
             const selectElement = document.getElementById('stateid');
+            if (!selectElement) return;
             const choicesSelect = new Choices(selectElement, {
                 removeItemButton: true,
             });
@@ -794,6 +795,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             // For select
             const selectElement = document.getElementById('seat_search');
+            if (!selectElement) return;
             const choicesSelect = new Choices(selectElement, {
                 removeItemButton: true,
             });
@@ -802,6 +804,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             // For select
             const selectElement = document.getElementById('state_id');
+            if (!selectElement) return;
             const choicesSelect = new Choices(selectElement, {
                 removeItemButton: true,
             });
@@ -810,6 +813,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             // For select
             const selectElement = document.getElementById('cityid');
+            if (!selectElement) return;
             const choicesSelect = new Choices(selectElement, {
                 removeItemButton: true,
             });
@@ -818,6 +822,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             // For select
             const selectElement = document.getElementById('duration');
+            if (!selectElement) return;
             const choicesSelect = new Choices(selectElement, {
                 removeItemButton: true,
             });

@@ -146,6 +146,15 @@
     if (!$is24HoursBooked) {
         if ($allBranchPlanTypes->count() > 0) {
             foreach ($allBranchPlanTypes as $pt) {
+                // Duration / free template (no fixed time): offered while the seat still has a free slot
+                // long enough, the same rule as the booking form's seat list (SeatAvailabilityService)
+                if ($pt->isTimedTemplate()) {
+                    $needHours = $pt->booking_mode === \App\Models\PlanType::MODE_DURATION ? (float) $pt->slot_hours : 0.5;
+                    if ($branchTotalHours > 0 && ($seatUsedHours + $needHours) > $branchTotalHours) continue;
+                    if (!app(\App\Services\ShiftTimingService::class)->templateFits($pt, array_map(fn ($ab) => (object) $ab, $activeBookingsForSeat))) continue;
+                    $seatShifts[] = ['type' => 'available', 'label' => $pt->name, 'day_type_id' => $pt->day_type_id, 'plan_type_id' => $pt->id];
+                    continue;
+                }
                 // 1. Cannot book the same exact plan type already booked on this seat
                 if (in_array((int) $pt->id, $bookedPlanTypeIds)) continue;
                 // 2. Cannot book the same day_type already booked (unless custom 0)

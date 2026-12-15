@@ -19,7 +19,9 @@
         </div>
     </header>
 
-    @if ($errors->any())<div class="lef-alert" role="alert">{{ $errors->first() }}</div>@endif
+    @php $errRid = (int) old('rid'); @endphp
+    {{-- An error from a reply form is shown inside that request's card; anything else shows here. --}}
+    @if ($errors->any() && ! $errRid)<div class="lef-alert" role="alert">{{ $errors->first() }}</div>@endif
 
     <nav class="lrq-tabs" aria-label="{{ __('Requests') }}">
         @foreach ($tabs as $k => $label)
@@ -61,8 +63,11 @@
                     @if ($r->description)<p class="lrq-msg">“{{ $r->description }}”</p>@endif
 
                     @if ($state === 0)
+                        @php $bad = $errRid === (int) $r->id && $errors->any(); @endphp
                         <form method="POST" action="{{ route('learner.requests.update', $r->id) }}" class="lrq-form">@csrf
-                            <div class="lef-in"><x-lb-icon name="message-square" /><input type="text" name="reply" maxlength="1000" placeholder="{{ __('Reply to the learner (needed for “Not possible”)') }}" aria-label="{{ __('Reply to :name', ['name' => $r->learner_name]) }}"></div>
+                            <input type="hidden" name="rid" value="{{ $r->id }}">
+                            <div class="lef-in"><x-lb-icon name="message-square" /><input type="text" name="reply" maxlength="1000" value="{{ $bad ? old('reply') : '' }}" placeholder="{{ __('Reply to the learner (needed for “Not possible”)') }}" aria-label="{{ __('Reply to :name', ['name' => $r->learner_name]) }}" @if ($bad) class="is-invalid" aria-invalid="true" aria-describedby="lrq-err-{{ $r->id }}" autofocus @endif data-lrq-reply></div>
+                            @if ($bad)<p class="lrq-err" id="lrq-err-{{ $r->id }}" role="alert"><x-lb-icon name="circle-alert" />{{ $errors->first() }}</p>@endif
                             <div class="lrq-btns">
                                 <a href="{{ route('learners.show', $r->learner_id) }}" class="lp-btn lp-btn--ghost"><x-lb-icon name="user-round" />{{ __('Open learner') }}</a>
                                 <button class="lp-btn lp-btn--ghost lrq-no" name="decision" value="reject"><x-lb-icon name="circle-x" />{{ __('Not possible') }}</button>
@@ -82,7 +87,20 @@
     @endif
 </div>
 
+<script>
+    // Typing a reply clears that card's error.
+    document.querySelectorAll('[data-lrq-reply]').forEach((el) => el.addEventListener('input', () => {
+        el.classList.remove('is-invalid'); el.removeAttribute('aria-invalid');
+        el.closest('.lrq-form')?.querySelector('.lrq-err')?.remove();
+    }));
+</script>
+
 <style>
+    /* Line the page up with the title on the left: one width for tabs, alert and cards. */
+    body.lp .lpg.lrq { max-width: 880px; margin-left: 0; margin-right: auto; }
+    body.lp .lrq > .lef-alert { margin-bottom: 14px; }
+    body.lp .lpg p.lrq-err { display: flex; align-items: center; gap: 6px; margin: -2px 0 0 4px; font-size: 13px; font-weight: 600; color: var(--lp-bad-ink); }
+    body.lp .lrq-err .lb-i { width: 15px; height: 15px; }
     body.lp .lrq-tabs { display: flex; gap: 6px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
     body.lp .lrq-tabs a { flex: none; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--lp-line2); background: var(--lp-card); color: var(--lp-ink2) !important; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
     body.lp .lrq-tabs a.is-on { background: var(--lp-ink); border-color: var(--lp-ink); color: var(--lp-card) !important; }

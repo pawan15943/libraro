@@ -122,7 +122,172 @@ $isLibraryActiveAndSetup = (($checkSub ?? false) && ($ispaid ?? false) && ($isPr
         </div>
     @endif
 
-    <div class="lp-top-spacer"></div>
+    {{-- Menu search (command palette, Ctrl/⌘ K or "/"): every page the viewer may open — the sidebar's own tree,
+         shared by partials/library-sidebar as request attribute lp.navTree (that partial renders before this one). --}}
+    @php
+        $lpCmdItems = [];
+        foreach (request()->attributes->get('lp.navTree', []) as $g) {
+            $lpCmdKids = empty($g['items']) ? [['label' => $g['name'], 'en' => $g['en'], 'route' => $g['route'], 'on' => $g['on'], 'top' => true]] : $g['items'];
+            foreach ($lpCmdKids as $i) {
+                if (!$i['route'] || !Route::has($i['route'])) {
+                    continue;
+                }
+                $lpCmdUrl = route($i['route']);
+                if (isset($lpCmdItems[$lpCmdUrl])) {
+                    continue;
+                }
+                $lpCmdTop = !empty($i['top']);
+                $lpCmdItems[$lpCmdUrl] = [
+                    't' => $i['label'], 'g' => $lpCmdTop ? '' : $g['name'], 'ic' => $g['icon'], 'u' => $lpCmdUrl, 'r' => $i['route'], 'on' => (bool) $i['on'],
+                    'q' => mb_strtolower($i['label'] . ' ' . $i['en'] . ($lpCmdTop ? '' : ' ' . $g['name'] . ' ' . $g['en'])),
+                ];
+            }
+        }
+        // Reports is one sidebar link; its report pages (config/panel_dock.php) are searchable on their own,
+        // plus "Daily Trxn" (today's collections, as on the bottom dock)
+        if (collect($lpCmdItems)->contains('r', 'reports.hub')) {
+            $lpCmdHidden = \App\Support\FeatureToggles::hiddenRoutes();
+            $lpCmdRpt = __('Reports');
+            $lpCmdExtra = [['payment.collection.report', 'Manage Report', 'Daily Trxn', ['preset' => 'today']]];
+            foreach (array_merge($lpCmdExtra, config('panel_dock.reports', [])) as $r) {
+                if (!Route::has($r[0]) || in_array($r[0], $lpCmdHidden, true) || !Gate::allows('has-permission', [$r[1]])) {
+                    continue;
+                }
+                $lpCmdUrl = route($r[0], $r[3] ?? []);
+                if (isset($lpCmdItems[$lpCmdUrl])) {
+                    continue;
+                }
+                $lpCmdItems[$lpCmdUrl] = [
+                    't' => __($r[2]), 'g' => $lpCmdRpt, 'ic' => 'chart-column', 'u' => $lpCmdUrl, 'r' => isset($r[3]) ? 'daily.trxn' : $r[0],
+                    'on' => isset($r[3]) ? (Route::currentRouteName() === $r[0] && request('preset') === 'today') : (Route::currentRouteName() === $r[0] && request('preset') !== 'today'),
+                    'q' => mb_strtolower(__($r[2]) . ' ' . $r[2] . ' ' . $lpCmdRpt . ' reports'),
+                ];
+            }
+        }
+        // the everyday pages carry their own icon (the dock's), not their module's
+        $lpCmdIcons = ['library.home' => 'layout-dashboard', 'learners' => 'graduation-cap', 'seats' => 'layout-grid', 'attendance' => 'clipboard-check',
+            'daily.trxn' => 'credit-card', 'reports.hub' => 'chart-column', 'library-users.index' => 'users-round', 'staff.attendance.my' => 'calendar-check', 'add.expense.list' => 'wallet'];
+        foreach ($lpCmdItems as &$lpCmdI) {
+            $lpCmdI['ic'] = $lpCmdIcons[$lpCmdI['r']] ?? $lpCmdI['ic'];
+        }
+        unset($lpCmdI);
+        // report pages sit right after the Reports link
+        [$lpCmdRp, $lpCmdRest] = collect($lpCmdItems)->partition(fn ($i) => $i['g'] !== '' && $i['g'] === ($lpCmdRpt ?? null));
+        $lpCmdItems = $lpCmdRest->flatMap(fn ($i) => $i['r'] === 'reports.hub' ? array_merge([$i], $lpCmdRp->values()->all()) : [$i])->values()->all();
+        // shown before anything is typed: the everyday pages, in this order, if the viewer has them
+        $lpCmdPick = ['learners', 'seats', 'daily.trxn', 'attendance', 'reports.hub', 'staff.attendance.my', 'library-users.index', 'add.expense.list'];
+        $lpCmdSugg = collect($lpCmdItems)->filter(fn ($i) => in_array($i['r'], $lpCmdPick, true))
+            ->sortBy(fn ($i) => array_search($i['r'], $lpCmdPick, true))->pluck('u')->take(6)->values()->all();
+    @endphp
+    <div class="lp-top-spacer lp-top-mid">
+        @if($lpCmdItems)
+        <button type="button" class="lp-cmdk-pill" id="lpCmdkBtn" aria-haspopup="dialog" aria-controls="lpCmdk" title="{{ __('Search menus…') }}" aria-label="{{ __('Search menus…') }}">
+            <x-lb-icon name="search" />
+            <span class="lp-cmdk-ph">{{ __('Search menus…') }}</span>
+            <kbd class="lp-cmdk-kbd" data-lp-kbd>Ctrl K</kbd>
+        </button>
+        @endif
+    </div>
+    @if($lpCmdItems)
+    <div class="lp-cmdk" id="lpCmdk" role="dialog" aria-modal="true" aria-label="{{ __('Search menus…') }}" hidden>
+        <div class="lp-cmdk-box">
+            <label class="lp-cmdk-in">
+                <x-lb-icon name="search" />
+                <input type="text" id="lpCmdkQ" placeholder="{{ __('Search menus…') }}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="lpCmdkList" aria-autocomplete="list">
+                <button type="button" class="lp-cmdk-esc" data-lp-cmdk-close aria-label="{{ __('Close') }}">Esc</button>
+            </label>
+            <div class="lp-cmdk-list" id="lpCmdkList" role="listbox"></div>
+            <p class="lp-cmdk-none" hidden><x-lb-icon name="search" />{{ __('No menu matches') }}</p>
+            <div class="lp-cmdk-foot" aria-hidden="true">
+                <span><kbd>↑</kbd><kbd>↓</kbd>{{ __('Navigate') }}</span>
+                <span><kbd>↵</kbd>{{ __('Open') }}</span>
+                <span><kbd>Esc</kbd>{{ __('Close') }}</span>
+            </div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        const items = @json($lpCmdItems), sugg = @json($lpCmdSugg);
+        const T = {!! json_encode(['sugg' => __('Suggestions'), 'recent' => __('Recently opened'), 'all' => __('All menus'), 'clear' => __('Clear')], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};
+        const ov = document.getElementById('lpCmdk'), pill = document.getElementById('lpCmdkBtn');
+        // the header is sticky with a backdrop blur, which would trap a fixed overlay inside it
+        document.body.appendChild(ov);
+        const q = document.getElementById('lpCmdkQ'), list = document.getElementById('lpCmdkList'), none = ov.querySelector('.lp-cmdk-none');
+        const sprite = ov.querySelector('use').getAttribute('href').split('#')[0];
+        const byUrl = new Map(items.map((i) => [i.u, i]));
+        const KEY = 'lpCmdkRecent';
+        let recent = [];
+        try { recent = JSON.parse(localStorage.getItem(KEY) || '[]').filter((u) => byUrl.has(u)); } catch (e) {}
+        // the page being viewed counts as opened
+        const cur = items.find((i) => i.on);
+        if (cur) { recent = [cur.u].concat(recent.filter((u) => u !== cur.u)).slice(0, 5); try { localStorage.setItem(KEY, JSON.stringify(recent)); } catch (e) {} }
+        if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelectorAll('[data-lp-kbd]').forEach((k) => { k.textContent = '⌘K'; });
+
+        let rows = [], at = 0;
+        const icon = (n) => '<svg class="lb-i" aria-hidden="true"><use href="' + sprite + '#i-' + n + '"></use></svg>';
+        const head = (txt, btn) => {
+            const h = document.createElement('p'); h.className = 'lp-cmdk-h'; h.textContent = txt;
+            if (btn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = T.clear; b.addEventListener('click', (e) => { e.stopPropagation(); recent = []; try { localStorage.removeItem(KEY); } catch (x) {} draw(); q.focus(); }); h.appendChild(b); }
+            list.appendChild(h);
+        };
+        const row = (i, kind, v) => {
+            const a = document.createElement('a');
+            a.href = i.u; a.className = 'lp-cmdk-row' + (i.on ? ' is-on' : ''); a.setAttribute('role', 'option'); a.id = 'lpCmdkO' + rows.length;
+            a.innerHTML = '<span class="lp-cmdk-ic">' + icon(kind === 'recent' ? 'clock' : i.ic) + '</span><span class="lp-cmdk-t"><b></b><small></small></span>' + icon('arrow-up-right');
+            const b = a.querySelector('b');
+            const k = v ? i.t.toLowerCase().indexOf(v) : -1;
+            if (k >= 0) { b.append(i.t.slice(0, k)); const m = document.createElement('mark'); m.textContent = i.t.slice(k, k + v.length); b.append(m, i.t.slice(k + v.length)); } else b.textContent = i.t;
+            a.querySelector('small').textContent = i.g;
+            const n = rows.length;
+            a.addEventListener('mousemove', () => { if (at !== n) { at = n; mark(false); } });
+            list.appendChild(a); rows.push(a);
+        };
+        const mark = (scroll) => {
+            rows.forEach((r, n) => r.classList.toggle('is-hl', n === at));
+            if (rows[at]) { q.setAttribute('aria-activedescendant', rows[at].id); if (scroll) rows[at].scrollIntoView({ block: 'nearest' }); }
+        };
+        const draw = () => {
+            const v = q.value.trim().toLowerCase();
+            list.innerHTML = ''; rows = []; at = 0;
+            if (v) {
+                // whole words first, then names that start with it, then anywhere (page or its module)
+                const words = v.split(/\s+/);
+                const hit = items.filter((i) => words.every((w) => i.q.includes(w)))
+                    .map((i) => ({ i, s: i.t.toLowerCase().startsWith(v) ? 0 : (i.t.toLowerCase().includes(v) ? 1 : 2) }))
+                    .sort((a, b) => a.s - b.s).slice(0, 40);
+                hit.forEach((h) => row(h.i, '', v));
+            } else {
+                const rec = recent.filter((u) => byUrl.has(u));
+                if (rec.length) { head(T.recent, true); rec.forEach((u) => row(byUrl.get(u), 'recent')); }
+                const sg = sugg.filter((u) => !rec.includes(u));
+                if (sg.length) { head(T.sugg); sg.forEach((u) => row(byUrl.get(u), '')); }
+                head(T.all);
+                let g = null;
+                items.forEach((i) => { if (i.g && i.g !== g) { g = i.g; const s = document.createElement('p'); s.className = 'lp-cmdk-sub'; s.textContent = g; list.appendChild(s); } if (!i.g) g = null; row(i, ''); });
+            }
+            none.hidden = rows.length > 0; list.hidden = rows.length === 0;
+            mark(false); list.scrollTop = 0;
+        };
+        let back = null;
+        const open = () => { if (!ov.hidden) return; back = document.activeElement; q.value = ''; draw(); ov.hidden = false; document.documentElement.classList.add('lp-cmdk-on'); requestAnimationFrame(() => q.focus()); };
+        const close = () => { if (ov.hidden) return; ov.hidden = true; document.documentElement.classList.remove('lp-cmdk-on'); if (back && back.focus) back.focus(); };
+        pill.addEventListener('click', open);
+        q.addEventListener('input', draw);
+        q.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (rows.length) { at = (at + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length; mark(true); } }
+            else if (e.key === 'Enter' && rows[at]) { e.preventDefault(); location.href = rows[at].href; }
+        });
+        ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
+        ov.querySelectorAll('[data-lp-cmdk-close]').forEach((b) => b.addEventListener('click', close));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !ov.hidden) { e.preventDefault(); close(); return; }
+            const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || '')) || e.target.isContentEditable;
+            if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ov.hidden ? open() : close(); }
+            else if (e.key === '/' && !typing && ov.hidden && !document.querySelector('.modal.show')) { e.preventDefault(); open(); }
+        });
+    })();
+    </script>
+    @endif
 
     @if($lpPill)
         <a href="{{ $lpPillHref }}" class="lp-plan {{ $lpPill['tone'] !== 'ok' ? 'is-' . $lpPill['tone'] : '' }}" title="{{ __('Your Libraro plan') }}">

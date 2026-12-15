@@ -92,6 +92,8 @@ class StaffAttendanceTest extends TestCase
 
     public function test_first_scan_is_in_next_scan_is_out_and_every_scan_is_logged(): void
     {
+        // a morning shift: the +3h below must not cross midnight into a new day
+        $this->travelTo(now()->setTime(9, 0));
         $this->scanAsStaff($this->token())->assertOk()->assertJson(['status' => true, 'type' => 'in']);
 
         // same scan again within a minute: no second punch

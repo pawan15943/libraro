@@ -191,9 +191,6 @@
                 <span class="lh-refund-seal" aria-hidden="true"><b>7</b><small>DAYS</small></span>
                 <span><b>{{ $T['hero']['refund'] }}</b><small>{{ $T['hero']['refund_sub'] }}</small></span>
             </a>
-            <ul class="lh-hero-trust">
-                @foreach($T['hero']['trust'] as $tx)<li><x-lb-icon name="circle-check" />{{ $tx }}</li>@endforeach
-            </ul>
         </div>
     </div>
 
@@ -230,75 +227,6 @@
     </div>
 </section>
 
-{{-- ===================== MARQUEE RIBBON ===================== --}}
-<div class="lh-marquee" aria-hidden="true">
-    <div class="lh-marquee-track">
-        @for($rep = 0; $rep < 2; $rep++)
-            @foreach($T['hero']['marquee'] as $mi => $word)
-                <span><i class="lh-mq-dot lh-mq-dot--{{ ($mi % 6) + 1 }}"></i>{{ $word }}</span>
-            @endforeach
-        @endfor
-    </div>
-</div>
-
-{{-- ===================== 2. PROBLEM SLIDER ===================== --}}
-<section class="lh-deco lh-section lh-pains" id="problems" aria-labelledby="lh-pains-title">
-    <span class="lh-wm" aria-hidden="true" data-lh-wm><b>REALITY</b></span>
-    <div class="lh-bgimg" aria-hidden="true" style="--lh-bg: url('{{ $img('slide-study', 1600) }}')"></div>
-    <div class="lh-wrap">
-        <div class="lh-head lh-head--row">
-            <div>
-                <span class="lh-eyebrow lh-eyebrow--red">{{ $T['pains']['eyebrow'] }}</span>
-                <h2 class="lh-h2" id="lh-pains-title" data-reveal>{{ $T['pains']['title'] }}</h2>
-                <p class="lh-lead">{{ $T['pains']['lead'] }}</p>
-            </div>
-            <div class="lh-arrows">
-                <button type="button" class="lb-round-btn" data-lb-prev="pains" aria-label="{{ $T['pains']['prev'] }}"><x-lb-icon name="chevron-left" /></button>
-                <button type="button" class="lb-round-btn" data-lb-next="pains" aria-label="{{ $T['pains']['next'] }}"><x-lb-icon name="chevron-right" /></button>
-            </div>
-        </div>
-    </div>
-    <div class="lh-slider" data-lb-track="pains" data-lh-autoplay tabindex="0" aria-label="{{ $T['pains']['title'] }}">
-        @foreach($T['pains']['items'] as $i => [$title, $text])
-            <article class="lh-pain lh-tone-{{ ($i % 8) + 1 }}" data-lh-tilt>
-                <span class="lh-pain-ghost" aria-hidden="true"><x-lb-icon :name="$I['pains'][$i]" /></span>
-                <span class="lh-tilt-glare" aria-hidden="true"></span>
-                <div class="lh-pain-top">
-                    <span class="lh-pain-ico"><x-lb-icon :name="$I['pains'][$i]" /></span>
-                    <span class="lh-pain-num">{{ $T['pains']['label'] }} {{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                </div>
-                <h3>{{ $title }}</h3>
-                <p>{{ $text }}</p>
-            </article>
-        @endforeach
-    </div>
-    <div class="lh-wrap"><div class="lh-progress" data-lh-progress="pains" aria-hidden="true"><i></i></div></div>
-</section>
-
-{{-- ===================== 3. WHY A MANAGEMENT TOOL ===================== --}}
-<section class="lh-deco lh-section lh-why" aria-labelledby="lh-why-title">
-    <span class="lh-wm" aria-hidden="true" data-lh-wm><b>SCALE</b></span>
-    <div class="lh-bgimg" aria-hidden="true" style="--lh-bg: url('{{ $img('hero-library', 1600) }}')"></div>
-    <div class="lh-wrap">
-        <div class="lh-head lh-head--center">
-            <span class="lh-eyebrow">{{ $T['why']['eyebrow'] }}</span>
-            <h2 class="lh-h2" id="lh-why-title" data-reveal>{{ $T['why']['title'] }}</h2>
-            <p class="lh-lead">{{ $T['why']['lead'] }}</p>
-        </div>
-        <div class="lh-why-grid">
-            @foreach($T['why']['cards'] as [$icon, $title, $text])
-                <article class="lh-why-card">
-                    <span class="lh-why-ico"><x-lb-icon :name="$icon" /></span>
-                    <h3>{{ $title }}</h3>
-                    <p>{{ $text }}</p>
-                    <span class="lh-why-bad"><x-lb-icon name="circle-x" />{{ $T['why']['bad'] }}</span>
-                </article>
-            @endforeach
-        </div>
-        <blockquote class="lh-why-quote" data-reveal><x-lb-icon name="quote" />{{ $T['why']['quote'] }}</blockquote>
-    </div>
-</section>
-
 {{-- ===================== 4. HOW LIBRARO SOLVES IT ===================== --}}
 <section class="lh-deco lh-section lh-solve" aria-labelledby="lh-solve-title">
     <span class="lh-wm" aria-hidden="true" data-lh-wm><b>SOLVED</b></span>
@@ -306,7 +234,6 @@
         <div class="lh-head lh-head--center">
             <span class="lh-eyebrow lh-eyebrow--teal">{{ $T['solve']['eyebrow'] }}</span>
             <h2 class="lh-h2" id="lh-solve-title" data-reveal>{{ $T['solve']['title'] }}</h2>
-            <p class="lh-lead">{{ $T['solve']['lead'] }}</p>
         </div>
         <ol class="lh-solve-list">
             @foreach($T['solve']['items'] as $i => [$fix, $text])
@@ -318,7 +245,7 @@
                     <span class="lh-solve-arrow" aria-hidden="true"><x-lb-icon name="arrow-right" /></span>
                     <div class="lh-solve-after">
                         <span class="lh-solve-ico"><x-lb-icon :name="$I['fixes'][$i]" /></span>
-                        <div><small>{{ $T['solve']['after'] }}</small><h3>{{ $fix }}</h3><p>{{ $text }}</p></div>
+                        <div><small>{{ $T['solve']['after'] }}</small><h3>{{ $fix }}</h3></div>
                     </div>
                 </li>
             @endforeach
@@ -337,7 +264,6 @@
         <div class="lh-head lh-head--center">
             <span class="lh-eyebrow">{{ $T['ops']['eyebrow'] }}</span>
             <h2 class="lh-h2" id="lh-show-title" data-reveal>{{ $T['ops']['title'] }}</h2>
-            <p class="lh-lead">{{ $T['ops']['lead'] }}</p>
         </div>
         <div class="lh-show-bar">
             <div class="lh-show-tabs" role="tablist" aria-label="{{ $T['ops']['eyebrow'] }}" data-lh-tabs>
@@ -371,7 +297,6 @@
             <div class="lh-mobile-copy">
                 <span class="lh-eyebrow">{{ $T['mobile']['eyebrow'] }}</span>
                 <h2 class="lh-h2" id="lh-mobile-title" data-reveal>{{ $T['mobile']['title'] }}</h2>
-                <p class="lh-lead">{{ $T['mobile']['lead'] }}</p>
                 <a href="{{ route('register') }}" class="lb-btn">{{ $T['hero']['cta'] }}<x-lb-icon name="arrow-right" size="18" /></a>
             </div>
             <ul class="lh-mobile-tiles">
@@ -409,33 +334,9 @@
                         <div class="lb-op-step">{{ $T['day']['step'] }} {{ $i + 1 }}</div>
                     </div>
                     <h3>{{ $title }}</h3>
-                    <p>{{ $text }}</p>
                 </div>
             </article>
         @endforeach
-    </div>
-</section>
-
-{{-- ===================== 9. BENEFITS ===================== --}}
-<section class="lh-deco lh-section lh-benefits" aria-labelledby="lh-ben-title">
-    <span class="lh-wm" aria-hidden="true" data-lh-wm><b>GROWTH</b></span>
-    <div class="lh-bgimg" aria-hidden="true" style="--lh-bg: url('{{ $img('study-girl', 1600) }}')"></div>
-    <div class="lh-wrap">
-        <div class="lh-head lh-head--center">
-            <span class="lh-eyebrow">{{ $T['benefits']['eyebrow'] }}</span>
-            <h2 class="lh-h2" id="lh-ben-title" data-reveal>{{ $T['benefits']['title'] }}</h2>
-            <p class="lh-lead">{{ $T['benefits']['lead'] }}</p>
-        </div>
-        <div class="lh-ben-grid">
-            @foreach($T['benefits']['items'] as $i => [$title, $text])
-                <article class="lh-ben">
-                    <span class="lh-ben-num" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                    <span class="lh-ben-ico"><x-lb-icon :name="$I['benefits'][$i]" /></span>
-                    <h3>{{ $title }}</h3>
-                    <p>{{ $text }}</p>
-                </article>
-            @endforeach
-        </div>
     </div>
 </section>
 
@@ -505,7 +406,6 @@
     <div class="lb-compare">
         <div class="lb-center-text">
             <h2 class="lb-h2" id="lh-compare-title" data-reveal>{{ $T['compare']['title'] }}</h2>
-            <p class="lb-lead">{{ $T['compare']['lead'] }}</p>
         </div>
         <div class="lb-cmp-card">
             <div class="lb-cmp-head" aria-hidden="true">
@@ -578,7 +478,6 @@
             <div>
                 <span class="lh-eyebrow">{{ $T['reviews']['eyebrow'] }}</span>
                 <h2 class="lh-h2" id="lh-rev-title" data-reveal>{{ $T['reviews']['title'] }}</h2>
-                <p class="lh-lead">{{ $T['reviews']['lead'] }}</p>
             </div>
             @if($reviews->count() > 1)
                 <div class="lh-arrows">

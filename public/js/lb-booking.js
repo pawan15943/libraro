@@ -53,12 +53,13 @@
         var timed = timedShift();
         $('#lbkTimingBox').removeClass('is-invalid');
         if (timed && (!$('#shift_start_time').val() || !$('#shift_end_time').val())) { errs.push(T('Enter the shift timing.')); $('#lbkTimingBox').addClass('is-invalid'); }
-        if (timed && timed.mode === 'free' && !(num($('#lbkFreePrice').val()) > 0)) { errs.push(T('Enter the price.')); $('#lbkTimingBox').addClass('is-invalid'); }
+        // a free shift's price is the owner's: it must be typed (₹0 is allowed, a free seat)
+        if (timed && timed.mode === 'free' && String($('#lbkFreePrice').val() || '').trim() === '') { errs.push(T('Enter the price.')); $('#lbkTimingBox').addClass('is-invalid'); }
         var clash = timed ? clashWith() : null;
         if (clash) { errs.push(clashText(clash)); $('#lbkTimingBox').addClass('is-invalid'); }
         extrasOk(errs);
         if (!$('#plan_id3').val()) { errs.push($('#plan_id3 option:selected').is('[data-custom-trigger]') ? T('Pick the custom plan end date.') : T('Pick a plan.')); $('#lbkPlans').addClass('is-invalid'); }
-        else if (customPlan() && !(num($('#plan_price_id').val()) > 0)) { errs.push(T('Enter the custom plan price.')); $('#lbkPlans').addClass('is-invalid'); }
+        else if (customPlan() && !(timed && timed.mode === 'free') && !(num($('#plan_price_id').val()) > 0)) { errs.push(T('Enter the custom plan price.')); $('#lbkPlans').addClass('is-invalid'); }
         if (!$('#plan_start_date').val()) { errs.push(T('Choose the start date.')); $('#plan_start_date').addClass('is-invalid'); }
         var dMsg = discountError();
         $('#discount_amount').toggleClass('is-invalid', !!dMsg);
@@ -451,16 +452,19 @@
     // each priced pro-rata from its 1 Month price); a typed total leaves the extra shifts' prices
     // as they are and the main shift takes the rest. A free shift's typed price covers both.
     var customMain = null;
+    // the owner changed the free shift's price: no more prefilling it with the shift's price
+    var freeTouched = false;
     function customPlan() { return $('#plan_id3 option:selected').is('[data-custom-plan]'); }
     function basePrice() {
         var s = timedShift(), typed = String($('#lbkFreePrice').val() || '').trim();
         if (s && s.mode === 'free' && typed !== '') return num(typed);
+        if (s && s.mode === 'free' && freeTouched) return 0;
         if (customPlan() && !(s && s.mode === 'free') && customMain !== null) return customMain;
         return num($('#plan_price_id').attr('data-base'));
     }
     function syncPrice() {
         var s = timedShift(), free = !!(s && s.mode === 'free');
-        if (free && String($('#lbkFreePrice').val() || '').trim() === '') $('#lbkFreePrice').val($('#plan_price_id').attr('data-base') || '');
+        if (free && !freeTouched && String($('#lbkFreePrice').val() || '').trim() === '') $('#lbkFreePrice').val($('#plan_price_id').attr('data-base') || '');
         $('#lbkCustomPrice').closest('div').prop('hidden', free);
         if (!$('#plan_type_id').val()) return;
         var extra = extrasTotal(), base = basePrice();
@@ -531,11 +535,11 @@
         setTimeout(syncPrice, 0);
         loadWindows();
     }
-    $(document).on('change', '#plan_type_id', function () { $('#lbkFreePrice').val(''); paintTiming(); });
-    $(document).on('change', '#plan_id3, #plan_start_date', function () { if (timedShift()) { $('#lbkFreePrice').val(''); setTimeout(syncPrice, 0); loadWindows(); } });
+    $(document).on('change', '#plan_type_id', function () { freeTouched = false; $('#lbkFreePrice').val(''); paintTiming(); });
+    $(document).on('change', '#plan_id3, #plan_start_date', function () { if (timedShift()) { freeTouched = false; $('#lbkFreePrice').val(''); setTimeout(syncPrice, 0); loadWindows(); } });
     $(document).on('input change', '#shift_start_time', function () { $('#lbkTimingBox').removeClass('is-invalid'); syncEnd(); });
     $(document).on('input change', '#shift_end_time', paintClash);
-    $(document).on('input', '#lbkFreePrice', function () { this.value = this.value.replace(/[^0-9.]/g, ''); syncPrice(); });
+    $(document).on('input', '#lbkFreePrice', function () { freeTouched = true; this.value = this.value.replace(/[^0-9.]/g, ''); syncPrice(); });
     $(document).on('input', '#lbkCustomPrice', function () {
         this.value = this.value.replace(/[^0-9.]/g, '');
         customMain = String(this.value).trim() === '' ? null : num(this.value) - extrasTotal();
@@ -544,7 +548,7 @@
     $(document).on('blur', '#lbkCustomPrice', function () { syncPrice(); });
     $m.on('click', '.lbk-gap', function () { $('#shift_start_time').val($(this).attr('data-start')).trigger('change'); });
     if (form) form.addEventListener('submit', syncPrice, true);
-    $m.on('hidden.bs.modal', function () { $('#lbkDiscErr').prop('hidden', true).text(''); $('#discount_amount').removeClass('is-invalid'); bookedNow = []; $('#lbkTimingClash').prop('hidden', true).text(''); $tBox.prop('hidden', true); $('#shift_start_time, #shift_end_time').prop('disabled', true).val(''); $('#lbkFreePrice').val(''); $('#plan_price_id').removeAttr('data-base');
+    $m.on('hidden.bs.modal', function () { $('#lbkDiscErr').prop('hidden', true).text(''); $('#discount_amount').removeClass('is-invalid'); bookedNow = []; $('#lbkTimingClash').prop('hidden', true).text(''); $tBox.prop('hidden', true); $('#shift_start_time, #shift_end_time').prop('disabled', true).val(''); $('#lbkFreePrice').val(''); freeTouched = false; $('#plan_price_id').removeAttr('data-base');
         customMain = null; $('#lbkCustomPrice').val(''); $('#lbkCustomEnd').val('');
         if (customOn()) { $('#plan_id3').val(''); document.getElementById('plan_id3').dispatchEvent(new Event('change', { bubbles: true })); }
     });
@@ -697,7 +701,7 @@
         inp.addEventListener('input', paint);
         inp.addEventListener('change', paint);
         // tapping the text opens the calendar
-        txt.addEventListener('click', function () { if (inp.showPicker) { try { inp.showPicker(); } catch (e) { inp.focus(); } } else inp.focus(); });
+        txt.addEventListener('click', function () { inp.dispatchEvent(new Event('focus')); if (inp.showPicker) { try { inp.showPicker(); } catch (e) { inp.focus(); } } else inp.focus(); });
         paint();
     });
 

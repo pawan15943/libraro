@@ -16,7 +16,7 @@
         <div>
             <h4>{{ $t('Product') }}</h4>
             <ul>
-                <li><a href="{{ $lbHome }}#operations">{{ $t('Features') }}</a></li>
+                <li><a href="{{ route('site.features') }}">{{ $t('Features') }}</a></li>
                 <li><a href="{{ $lbHome }}#pricing">{{ $t('Pricing') }}</a></li>
                 <li><a href="{{ $lbHome }}#compare">{{ $t('Compare plans') }}</a></li>
                 <li><a href="{{ route('find-my-library') }}">{{ $t('Find my library') }}</a></li>

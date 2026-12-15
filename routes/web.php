@@ -101,6 +101,7 @@ Route::post('/fee/generate-receipt', [Controller::class, 'generateReceipt'])->na
 Route::get('library-managment-software', [SiteController::class, 'libraryManagmentLandingPage'])->name('library.managment.software');
 Route::post('lead/store', [SiteController::class, 'leadstore'])->name('lead.store');
 Route::get('about-us', [SiteController::class, 'aboutUs'])->name('about-us');
+Route::get('library-management-features', [SiteController::class, 'features'])->name('site.features');
 Route::get('blog', [SiteController::class, 'blog'])->name('blog');
 Route::get('contact-us', [SiteController::class, 'contactUs'])->name('contact-us');
 Route::get('privacy-policy', [SiteController::class, 'privacyPolicy'])->name('privacy-policy');
@@ -474,9 +475,9 @@ Route::middleware(['portal:library', 'auth.library_or_user', 'verified.library',
     Route::post('/sync-status', [LearnerController::class, 'syncStatus'])->name('learners.sync.status');
     Route::get('/list/pdf', [LearnerController::class, 'learnerListPdf'])->name('learners.list.pdf');
     Route::get('/search', [LearnerController::class, 'learnerSearch'])->name('learner.search');
-    Route::get('/renew-delete', [RenewDeleteController::class, 'index'])->name('create.renew.delete.index');
-    Route::get('/renew-delete/{learner}/transaction', [RenewDeleteController::class, 'showTransaction'])->name('create.renew.delete.transaction');
-    Route::post('/renew-delete/transactions/{transaction}/delete', [RenewDeleteController::class, 'destroy'])->name('create.renew.delete.destroy');
+    Route::get('/renew-delete', [RenewDeleteController::class, 'index'])->name('create.renew.delete.index')->middleware('library.owner'); // deleting a renewal's transaction: owner only
+    Route::get('/renew-delete/{learner}/transaction', [RenewDeleteController::class, 'showTransaction'])->name('create.renew.delete.transaction')->middleware('library.owner'); // deleting a renewal's transaction: owner only
+    Route::post('/renew-delete/transactions/{transaction}/delete', [RenewDeleteController::class, 'destroy'])->name('create.renew.delete.destroy')->middleware('library.owner'); // deleting a renewal's transaction: owner only
     Route::get('/history/list', [LearnerController::class, 'learnerHistory'])->name('learnerHistory');
     Route::get('/booking-info/{id?}', [LearnerController::class, 'showLearner'])->name('learners.show');
     Route::get('/edit-plan/{id?}', [LearnerController::class, 'getUser'])->name('learners.edit.plan')->middleware("library.can:Edit Plan");

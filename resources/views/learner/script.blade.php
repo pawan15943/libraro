@@ -1354,13 +1354,7 @@
             }
         });
 
-         // Set Default Date in DOB
-
-        if (!$('#dob').val()) {
-            $('#dob').val('2010-01-01');
-        }
-
-         // Set Default Date in DOB end
+        // Birthday is optional: no default, an empty field stays empty
         var today = new Date();
         var formattedDate = today.toISOString().split('T')[0]; // Format as YYYY-MM-DD
         $('#plan_start_date').val(formattedDate); 
