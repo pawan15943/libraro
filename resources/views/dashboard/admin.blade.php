@@ -1055,10 +1055,21 @@ $alertClass = $completion < 50 ? 'alert-danger' : 'alert-warning' ;
                         $avatarColor = $avatarColors[crc32((string) ($member['name'] ?? 'x')) % count($avatarColors)];
                         $duePendingAmount = rtrim(rtrim(number_format((float) ($member['payment']['pending_amount'] ?? 0), 2, '.', ''), '0'), '.');
                         $dueDate = $member['payment']['due_date'] ?? null;
+                        // same text as the learner list "Pending Payment Reminder" (learner-actions), so WhatsApp opens with the message typed
+                        $dueWaMsg = rawurlencode(
+                            'Dear ' . ($member['name'] ?? '') . ",\n\n" .
+                            'This is a gentle reminder that your library seat payment is still pending.' . "\n\n" .
+                            ($dueDate ? 'Your due date was ' . date('d-m-Y', strtotime($dueDate)) . '. ' : '') .
+                            'To avoid seat cancellation, please complete the payment at the earliest.' . "\n\n" .
+                            'Pending Amount: ₹' . number_format((float) ($member['payment']['pending_amount'] ?? 0), 2) . "\n\n" .
+                            'If you have already made the payment, kindly ignore this message.' . "\n\n" .
+                            'For any assistance, feel free to contact our support team.' . "\n\n" .
+                            '– Team ' . getCurrentBranchName()
+                        );
                     @endphp
                     <div class="payment-due-card">
                         @if(!empty($member['mobile']))
-                        <a href="https://wa.me/91{{ $member['mobile'] }}" target="_blank" class="due-wa-icon" title="Send WhatsApp Reminder">
+                        <a href="https://wa.me/91{{ $member['mobile'] }}?text={{ $dueWaMsg }}" target="_blank" class="due-wa-icon" title="Send WhatsApp Reminder">
                             <i class="fab fa-whatsapp"></i>
                         </a>
                         @endif

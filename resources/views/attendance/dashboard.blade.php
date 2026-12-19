@@ -56,7 +56,7 @@
                   
 
                     <h6 class="mt-3">
-                        Seat No : {{ getSeatDisplayByMainNo2($detail->seat_no, $detail->branch_id) ?? 'GEN' }}
+                        Seat No : {{ $detail ? (getSeatDisplayByMainNo2($detail->seat_no, $detail->branch_id) ?? 'GEN') : 'GEN' }}
                     </h6>
 
                     <div class="mt-3 row">
@@ -114,7 +114,9 @@
                             </div>
                         </div>
                         <div class="col-12 m-0 text-center">
+                            @if($detail && $learner)
                             {!! getStatusFromBranch($detail->plan_end_date,$learner->id,$detail->branch_id) !!}
+                            @endif
                         </div>
 
                     </div>
