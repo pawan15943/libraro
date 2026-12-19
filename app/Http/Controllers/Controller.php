@@ -1784,68 +1784,132 @@ class Controller extends BaseController
     // learner export functionality
     public function exportLearnerCSV()
     {
-        Log::info("Export CSV function called.");  // Track function call start
+        $libraryId = getLibraryId();
+        if (!$libraryId) {
+            abort(403);
+        }
 
-        $fileName = 'learners.csv';
+        $fileName = 'learners_' . now()->format('Y-m-d_His') . '.csv';
 
-        try {
-            // Create the streamed response
-            $response = new StreamedResponse(function () {
-                $handle = fopen('php://output', 'w');
-                Log::info("CSV file opened for output.");
+        $headers = [
+            // Original columns (same order, kept compatible with the CSV import)
+            'name', 'email', 'mobile', 'seat_no', 'dob', 'address', 'plan', 'plan_type', 'plan_price',
+            'join_date', 'start_date', 'end_date', 'paid_amount', 'paid_date', 'payment_mode',
+            // Additional columns
+            'learner_no', 'father_name', 'alternate_mobile', 'username', 'hours', 'locker_no',
+            'id_proof_name', 'id_proof_number', 'learner_status', 'frozen_status', 'is_deleted',
+            'remark', 'learner_created_at', 'plan_seat_no', 'plan_hours', 'plan_status', 'plan_is_paid',
+            'plan_payment_mode', 'freeze_start_date', 'total_amount', 'pending_amount', 'discount_amount',
+            'locker_amount', 'token_money', 'transaction_ids', 'due_date',
+        ];
 
-                // Set CSV headers
-                fputcsv($handle, ['name', 'email', 'mobile', 'seat_no', 'dob', 'address', 'plan', 'plan_type', 'plan_price', 'join_date', 'start_date', 'end_date', 'paid_amount', 'paid_date', 'payment_mode']);
-                Log::info("CSV headers written.");
+        $paymentModeLabel = function ($mode) {
+            if ($mode === null || $mode === '') {
+                return '';
+            }
+            return $mode == 1 ? 'Online' : ($mode == 2 ? 'Offline' : 'Pay Later');
+        };
 
-                // Fetch learners data
-                $learners = Learner::where('library_id', Auth::user()->id)->with(['learnerDetails', 'learnerTransactions'])->get();
-                Log::info("Fetched learners data.", ['count' => $learners->count()]);
+        return new StreamedResponse(function () use ($libraryId, $headers, $paymentModeLabel) {
+            $handle = fopen('php://output', 'w');
+            // UTF-8 BOM so Excel shows Hindi/special characters correctly
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $headers);
 
-                foreach ($learners as $learner) {
-                    if ($learner->learnerDetails->isEmpty() && $learner->learnerTransactions->isEmpty()) {
-                        fputcsv($handle, [$learner->name, $learner->email, $learner->mobile, $learner->seat_no, $learner->dob, $learner->address]);
-                        Log::info("Wrote learner without details or transactions.", ['learner' => $learner->id]);
-                    } else {
-                        foreach ($learner->learnerDetails as $detail) {
-                            foreach ($learner->learnerTransactions as $transaction) {
-                                fputcsv($handle, [
-                                    $learner->name,
-                                    $learner->email,
-                                    $learner->mobile,
-                                    $learner->seat_no,
-                                    $learner->dob,
-                                    $learner->address,
-                                    $detail->plan->name,
-                                    $detail->planType->name,
-                                    $detail->plan_price_id,
-                                    $detail->join_date,
-                                    $detail->plan_start_date,
-                                    $detail->plan_end_date,
-                                    $transaction->paid_amount,
-                                    $transaction->paid_date,
-                                    $learner->payment_mode == 1 ? 'Online' : ($learner->payment_mode == 2 ? 'Offline' : 'Pay Later'),
-                                ]);
-                                Log::info("Wrote learner with details and transaction.", ['learner' => $learner->id]);
+            $writeRow = function ($learner, $detail, $transactions) use ($handle, $paymentModeLabel) {
+                $transactions = collect($transactions);
+                $latestPaid = $transactions->sortByDesc('paid_date')->first();
+
+                fputcsv($handle, [
+                    $learner->name,
+                    $learner->email,
+                    $learner->mobile,
+                    $learner->seat_no,
+                    $learner->dob,
+                    $learner->address,
+                    $detail?->plan?->name,
+                    $detail?->planType?->name,
+                    $detail?->plan_price_id,
+                    $detail?->join_date,
+                    $detail?->plan_start_date,
+                    $detail?->plan_end_date,
+                    $transactions->isNotEmpty() ? $transactions->sum('paid_amount') : '',
+                    $latestPaid?->paid_date,
+                    $paymentModeLabel($learner->payment_mode ?? $detail?->payment_mode),
+                    $learner->learner_no,
+                    $learner->father_name,
+                    $learner->alternate_mobile,
+                    $learner->username,
+                    $learner->hours,
+                    $learner->locker_no,
+                    $learner->id_proof_name,
+                    $learner->id_proof_number,
+                    $learner->status == 1 ? 'Active' : 'Inactive',
+                    $learner->frozen_status ? 'Frozen' : '',
+                    $learner->deleted_at ? 'Yes' : 'No',
+                    $learner->remark,
+                    $learner->created_at,
+                    $detail?->seat_no,
+                    $detail?->hour,
+                    $detail ? ($detail->status == 1 ? 'Active' : 'Inactive') : '',
+                    $detail ? ($detail->is_paid ? 'Paid' : 'Unpaid') : '',
+                    $detail ? $paymentModeLabel($detail->payment_mode) : '',
+                    $detail?->freeze_start_date,
+                    $transactions->isNotEmpty() ? $transactions->sum('total_amount') : '',
+                    $transactions->isNotEmpty() ? $transactions->sum('pending_amount') : '',
+                    $transactions->isNotEmpty() ? $transactions->sum('discount_amount') : '',
+                    $transactions->isNotEmpty() ? $transactions->sum('locker_amount') : '',
+                    $transactions->isNotEmpty() ? $transactions->sum('token_money') : '',
+                    $transactions->pluck('transaction_id')->filter()->implode(' | '),
+                    $transactions->sortByDesc('id')->first()?->due_date,
+                ]);
+            };
+
+            Learner::where('library_id', $libraryId)
+                ->with([
+                    'learnerDetails' => fn ($q) => $q->orderBy('plan_start_date'),
+                    'learnerDetails.plan',
+                    'learnerDetails.planType',
+                    'learnerTransactions',
+                ])
+                ->orderBy('id')
+                ->chunk(200, function ($learners) use ($writeRow) {
+                    foreach ($learners as $learner) {
+                        try {
+                            $transactionsByDetail = $learner->learnerTransactions->groupBy('learner_detail_id');
+
+                            if ($learner->learnerDetails->isEmpty()) {
+                                // Learner without any plan: still export, with all its transactions
+                                $writeRow($learner, null, $learner->learnerTransactions);
+                                continue;
                             }
+
+                            // One row per plan record, with only the transactions of that plan
+                            foreach ($learner->learnerDetails as $detail) {
+                                $writeRow($learner, $detail, $transactionsByDetail->get($detail->id, collect()));
+                            }
+
+                            // Transactions not linked to any of this learner's plans
+                            $detailIds = $learner->learnerDetails->pluck('id')->all();
+                            $orphans = $learner->learnerTransactions->filter(
+                                fn ($t) => !in_array($t->learner_detail_id, $detailIds)
+                            );
+                            if ($orphans->isNotEmpty()) {
+                                $writeRow($learner, null, $orphans);
+                            }
+                        } catch (\Throwable $e) {
+                            Log::error('Learner CSV export row failed', ['learner_id' => $learner->id, 'error' => $e->getMessage()]);
                         }
                     }
-                }
 
-                fclose($handle);  // Close the output stream
-                Log::info("CSV file output closed.");
-            });
+                    flush();
+                });
 
-            $response->headers->set('Content-Type', 'text/csv');
-            $response->headers->set('Content-Disposition', 'attachment; filename="' . $fileName . '"');
-            Log::info("Response headers set.");
-
-            return $response;
-        } catch (\Exception $e) {
-            // Catch any exception, log it, and throw an error
-            Log::error("Error occurred in CSV export.", ['error' => $e->getMessage()]);
-            return response()->json(['error' => 'Failed to export CSV'], 500);
-        }
+            fclose($handle);
+        }, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
     }
 
     function generateLearnerCode()
