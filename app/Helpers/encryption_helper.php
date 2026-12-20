@@ -182,13 +182,72 @@ if (!function_exists('generateLearnerQrPayload')) {
     }
 }
 
+if (!function_exists('splitLearnerQrPayload')) {
+    /**
+     * The ID card QR is "<library qr_key><legacy payload>", both encryptData() output:
+     * AES ciphertext (a multiple of 16 bytes) in base64, so each part is a multiple of
+     * 4 chars long, with 0, 1 or 2 "=" of padding depending on the library name length.
+     * Splitting on the first "=" therefore broke for every library whose key has no
+     * padding, so instead try every 4-char boundary and keep the split whose second
+     * part decrypts to the legacy JSON {lib_id, l_no, time}.
+     *
+     * @return array|null decoded legacy payload plus qr_key/raw_key, or null
+     */
+    function splitLearnerQrPayload(string $qr): ?array
+    {
+        $length = strlen($qr);
+        $fallback = null;
+
+        for ($start = 4; $start < $length; $start += 4) {
+            if (($length - $start) % 4 !== 0) {
+                continue;
+            }
+
+            $decrypted = decryptData(substr($qr, $start));
+            if (!$decrypted) {
+                continue;
+            }
+
+            $decoded = json_decode($decrypted, true);
+            if (!is_array($decoded) || !isset($decoded['l_no'])) {
+                continue;
+            }
+
+            $key = substr($qr, 0, $start);
+            $rawKey = decryptData($key);
+            $decoded['qr_key'] = $key;
+            $decoded['raw_key'] = $rawKey;
+
+            // A key that decrypts to "LIBRARO-..." confirms the split
+            if ($rawKey && str_starts_with($rawKey, 'LIBRARO')) {
+                return $decoded;
+            }
+
+            $fallback ??= $decoded;
+        }
+
+        return $fallback;
+    }
+}
+
 if (!function_exists('decryptLearnerQrPayload')) {
     function decryptLearnerQrPayload($encryptedPayload)
     {
         try {
-            $payload = trim((string)$encryptedPayload);
+            $original = (string)$encryptedPayload;
+            $payload = trim($original);
             if (empty($payload)) {
                 return null;
+            }
+
+            // Concatenated payload ($qrKey . $legacyPayload). Try the untrimmed value
+            // first: encryptData() turns "+" into a space, so trim() can cut a real
+            // character off either end of the ciphertext.
+            foreach (array_unique([$original, $payload]) as $candidate) {
+                $split = splitLearnerQrPayload($candidate);
+                if ($split) {
+                    return $split;
+                }
             }
 
             // Case A: Concatenated Payload ($qrKey . $legacyPayload)

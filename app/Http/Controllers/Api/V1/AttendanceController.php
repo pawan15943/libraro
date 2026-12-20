@@ -135,6 +135,17 @@ class AttendanceController extends Controller
         $learner = Learner::where('learner_no', $learnerNo)->first();
 
         if (!$learner) {
+            // The full QR carries the learner's encrypted data, so log only its shape
+            Log::warning('ID card scan: learner not found', [
+                'qr_length'   => strlen($qrPayload),
+                'qr_decoded'  => (bool) ($decryptedData && isset($decryptedData['l_no'])),
+                'learner_no'  => $decryptedData['l_no'] ?? null,
+                'qr_lib_id'   => $decryptedData['lib_id'] ?? null,
+                'branch_id'   => $branchId,
+                'scanned_by'  => $owner->id,
+                'guard_model' => get_class($owner),
+            ]);
+
             return response()->json([
                 'status' => false,
                 'message' => 'Learner not found'
