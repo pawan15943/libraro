@@ -3054,6 +3054,67 @@ if (!function_exists('authLibraryId')) {
     }
 }
 
+if (!function_exists('libraryUserBranchIds')) {
+    /**
+     * Branch ids assigned to a library user (library_users.branch_id, a JSON array
+     * that may hold ints or numeric strings), limited to branches of their library.
+     *
+     * @return int[]
+     */
+    function libraryUserBranchIds($libraryUser): array
+    {
+        $assigned = $libraryUser->branch_id ?? [];
+        if (!is_array($assigned)) {
+            $assigned = [];
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $assigned))));
+        if (empty($ids)) {
+            return [];
+        }
+
+        // Keep the assigned order, but drop ids that are not branches of this library
+        $valid = Branch::whereIn('id', $ids)
+            ->where('library_id', $libraryUser->library_id)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return array_values(array_intersect($ids, $valid));
+    }
+}
+
+if (!function_exists('ensureLibraryUserCurrentBranch')) {
+    /**
+     * Keeps a library user's current_branch on one of their assigned branches.
+     * When it is empty or no longer assigned, it moves to the first assigned branch
+     * (an active one if there is any) and is saved. Returns the branch id, or null
+     * when the user has no assigned branch.
+     */
+    function ensureLibraryUserCurrentBranch($libraryUser): ?int
+    {
+        $assigned = libraryUserBranchIds($libraryUser);
+        if (empty($assigned)) {
+            return null;
+        }
+
+        $current = (int) ($libraryUser->current_branch ?? 0);
+        if (in_array($current, $assigned, true)) {
+            return $current;
+        }
+
+        $activeIds = Branch::whereIn('id', $assigned)->where('status', 1)->pluck('id')
+            ->map(fn ($id) => (int) $id)->all();
+        $firstActive = array_values(array_intersect($assigned, $activeIds))[0] ?? null;
+        $newBranch = $firstActive ?? $assigned[0];
+
+        $libraryUser->current_branch = $newBranch;
+        $libraryUser->save();
+
+        return $newBranch;
+    }
+}
+
 if (!function_exists('changeFormate')) {
     function changeFormate($date){
             return \Carbon\Carbon::parse($date)->format('d-m-Y');

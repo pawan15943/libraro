@@ -122,7 +122,7 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | is_last_step | integer | 0-3, onboarding step |
 | user_type | integer | 1=library, 2=library_user |
 | data.library_id | integer | |
-| data.branch[] | array | only populated when user_type=1 (library), else `[]` |
+| data.branch[] | array | user_type=1 (library): every branch of the library. user_type=2 (library_user): only the branches assigned to that user (`library_users.branch_id`), `[]` if none |
 | data.branch[].id | integer | |
 | data.branch[].name | string | |
 | data.branch[].uuid | string | |
@@ -131,6 +131,8 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | data.branch[].is_profile | integer | |
 | data.branch[].operating_hour | numeric | from `hour.hour` |
 | data.branch[].seats | integer | from `hour.seats` |
+
+For a library user, login also keeps `library_users.current_branch` on an assigned branch: when it is empty or no longer assigned, it moves to the first assigned branch (an active one if there is any).
 
 ### `POST /api/v1/library/register`
 **Controller:** `LibraryAuthController@register`
@@ -1914,7 +1916,9 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 
 ### `GET /api/v1/library/detail`
 **Controller:** `LibraryController@getLibraryDetail`
-**Auth:** `auth:library_api`, `api_key`, `throttle:60,1`
+**Auth:** `auth:library_api,library_user_api`, `api_key`, `throttle:60,1`
+
+Called by the owner (library) and by library users. For a library user, `branches` and `selected_branch` are their own: only the branches assigned to them, and their own `current_branch`.
 
 **Request payload**
 | Field | Type | Required | Notes |
@@ -1933,6 +1937,7 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 | data.library_no | string | |
 | data.library_owner | string | |
 | data.pyment_upi | string | |
+| data.branches[] | array | active branches; for a library user only those assigned to them |
 | data.branches[].id | integer | |
 | data.branches[].name | string | |
 | data.active_plan | object\|null | null if no active transaction |
@@ -1948,9 +1953,9 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 | data.subscription_active | boolean | |
 | data.subscription_notification | boolean | |
 | data.referral_code | string | |
-| data.library_image | string | URL |
+| data.library_image | string | URL — logo of the selected branch |
 | data.referral_link | string | URL |
-| data.selected_branch.id | integer\|null | |
+| data.selected_branch.id | integer\|null | library: `libraries.current_branch`; library user: their own `library_users.current_branch`, moved to their first assigned branch when it is not assigned |
 | data.selected_branch.name | string | |
 | data.selected_branch.address | string | |
 | data.selected_branch.uuid | string | |
@@ -2030,7 +2035,9 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 
 ### `POST /api/v1/library/branch/switch`
 **Controller:** `LibraryController@switchBranch`
-**Auth:** `auth:library_api`, `api_key`, `throttle:60,1`
+**Auth:** `auth:library_api,library_user_api`, `api_key`, `throttle:60,1`
+
+Sets `current_branch` of the caller, the library (owner) or the library user. The branch must belong to the caller's library, and a library user may only switch to a branch assigned to them.
 
 **Request payload**
 | Field | Type | Required | Notes |
@@ -2041,7 +2048,7 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 | Field | Type | Notes |
 |---|---|---|
 | status | boolean | |
-| message | string | e.g. "Branch switched successfully", "Unauthorized branch access" (403), "Something went wrong" (500) |
+| message | string | e.g. "Branch switched successfully", "Unauthorized branch access" (403: branch of another library, or not assigned to the library user), "Unauthenticated" (401), "Something went wrong" (500) |
 | data.branch_id | integer | only on success |
 | error | string | only on 500; exception message |
 

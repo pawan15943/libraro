@@ -352,14 +352,10 @@ class LibraryAuthController extends Controller
             : Library::find($user->library_id);
 
         $libraryId = $libraryRecord->id; // ⭐ ADDED
-        if ($userType === 'library_user' && empty($user->current_branch)) {
-            $assignedBranches = is_array($user->branch_id) ? $user->branch_id : [];
-            $firstBranchId = (int) ($assignedBranches[0] ?? 0);
-
-            if ($firstBranchId > 0) {
-                $user->current_branch = $firstBranchId;
-                $user->save();
-            }
+        // A library user's current branch must be one of their assigned branches:
+        // set it when empty, and move it when the assignment has changed since.
+        if ($userType === 'library_user') {
+            ensureLibraryUserCurrentBranch($user);
         }
 
         /*
@@ -486,10 +482,14 @@ class LibraryAuthController extends Controller
 
         $branches = [];
 
-        if ($userType == 'library') {
+        // Owner: every branch of the library. Library user: only their assigned branches.
+        $assignedBranchIds = $userType == 'library_user' ? libraryUserBranchIds($user) : null;
+
+        if ($userType == 'library' || !empty($assignedBranchIds)) {
 
             $branches = Branch::leftJoin('hour','branches.id','=','hour.branch_id')
                 ->where('branches.library_id', $libraryId) // ⭐ CHANGED
+                ->when($assignedBranchIds !== null, fn ($q) => $q->whereIn('branches.id', $assignedBranchIds))
                 ->select(
                     'branches.id',
                     'branches.name',
@@ -534,8 +534,6 @@ class LibraryAuthController extends Controller
         | 🔟 Response
         |---------------------------------------------------
         */
-        Log::info(['user_token'=>$token]);
-
         return response()->json([
             'status'                  => true,
             'message'                 => 'Login successful',
