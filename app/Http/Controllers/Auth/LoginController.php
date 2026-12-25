@@ -74,9 +74,9 @@ class LoginController extends Controller
                     logoutOtherGuards('library'); // 🔥 CORE FIX
                     $user = Auth::guard('library')->user();
 
-                    if ($user->deleted_at !== null || (int)$user->status === 0) {
+                    if ($blockedMessage = $user->accountBlockedMessage()) {
                         Auth::guard('library')->logout();
-                        return redirect()->back()->withErrors(['error' => 'This library account has been deleted or deactivated.']);
+                        return redirect()->back()->withErrors(['error' => $blockedMessage]);
                     }
                    
                     if (is_null($user->email_verified_at)) {
@@ -103,10 +103,18 @@ class LoginController extends Controller
                     logoutOtherGuards('library_user'); // 🔥 CORE FIX
                     $user = Auth::guard('library_user')->user();
 
-                    $parentLib = \App\Models\Library::find($user->library_id);
-                    if (!$parentLib || $parentLib->deleted_at !== null || (int)$parentLib->status === 0 || $user->deleted_at !== null || (int)$user->status === 0) {
+                    $parentLib = \App\Models\Library::withTrashed()->find($user->library_id);
+                    $blockedMessage = !$parentLib
+                        ? 'Your account deleted. Please contact our support team for help.'
+                        : $parentLib->accountBlockedMessage();
+                    if (!$blockedMessage && $user->deleted_at !== null) {
+                        $blockedMessage = 'Your account deleted. Please contact our support team for help.';
+                    } elseif (!$blockedMessage && (int)$user->status === 0) {
+                        $blockedMessage = 'Your account has been deactivated. Please contact our support team for help.';
+                    }
+                    if ($blockedMessage) {
                         Auth::guard('library_user')->logout();
-                        return redirect()->back()->withErrors(['error' => 'This library account has been deleted or deactivated.']);
+                        return redirect()->back()->withErrors(['error' => $blockedMessage]);
                     }
 
                     if (!$user->roles()->exists()) {
@@ -117,6 +125,16 @@ class LoginController extends Controller
                     $request->session()->flash('show_brand_welcome_splash', true);
                     return redirect()->intended(route('library.home'));
                 } else {
+                    // attempt() never finds soft-deleted rows, so a deleted
+                    // library/staff account would otherwise get "Invalid email
+                    // or password". Show the deleted message only when the
+                    // password actually matches.
+                    $deletedAccount = \App\Models\Library::onlyTrashed()->where('email', $request->email)->first()
+                        ?? \App\Models\LibraryUser::onlyTrashed()->where('email', $request->email)->first();
+                    if ($deletedAccount && Hash::check($request->password, $deletedAccount->password)) {
+                        return redirect()->back()->withErrors(['error' => 'Your account deleted. Please contact our support team for help.']);
+                    }
+
                     Log::error('Library user login failed.', ['credentials' => $credentials]);
                     return redirect()->back()->withErrors(['error' => 'Invalid email or password for Admin.']);
                 }

@@ -132,6 +132,17 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | data.branch[].operating_hour | numeric | from `hour.hour` |
 | data.branch[].seats | integer | from `hour.seats` |
 
+**Blocked account (HTTP 403, `status:false`, no `data`).** Checked only after the password matches. `message` depends on the library's state, judged from its latest `library_transactions` row (by id):
+
+| Condition | `message` |
+|---|---|
+| library soft-deleted (or a staff user's library no longer exists / the staff user is soft-deleted) | `Your account deleted. Please contact our support team for help.` |
+| library never paid (`libraries.is_paid = 0`), whatever its `status` | not blocked: login succeeds with `is_last_step = 0` (plan selection) |
+| library `status = 0` and that transaction's `end_date` is before today | `Your account has been deactivated. Please contact our support team for help.` |
+| library `status = 0`, transaction `is_paid = 1`, `end_date` not passed | `Your account is still not active. Please contact our support team for help.` |
+| library `is_paid = 1`, `status = 0`, latest transaction not paid (`end_date` not passed) or no transaction | `Your Payment is not received yet, so your account is not active.` |
+| library active but the staff user's own `status = 0` | `Your account has been deactivated. Please contact our support team for help.` |
+
 For a library user, login also keeps `library_users.current_branch` on an assigned branch: when it is empty or no longer assigned, it moves to the first assigned branch (an active one if there is any).
 
 ### `POST /api/v1/library/register`
@@ -648,7 +659,7 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 | data.allowed_branch[].name | string | |
 | data.status | string | enum: Active\|Inactive, from `libraries.status` / `library_users.status` |
 
-**Note — inactive library_user accounts:** the `library_user.active` middleware runs on every route in this authenticated group (`auth:library_api,library_user_api`), not just this one. If the authenticated user is a `LibraryUser` with `status = 0`, their current Sanctum token is revoked and the request short-circuits with `401 {"status":false,"message":"Unauthenticated."}` before reaching the controller — deactivating a staff member takes effect immediately, not just on their next login.
+**Note — inactive library_user accounts:** the `library_user.active` middleware runs on every route in this authenticated group (`auth:library_api,library_user_api`), not just this one. If the account is blocked, the current Sanctum token is revoked and the request short-circuits with `401 {"status":false,"message":"<reason>"}` before reaching the controller — deactivation takes effect immediately, not just on the next login. Blocked means: the library (owner's own, or a staff user's parent library) is blocked per the login rules of `POST /api/v1/library/login` (`message` is the same text as there), or a `LibraryUser` is itself soft-deleted / `status = 0` (`message`: `Account deactivated or deleted.`). A library that has never paid (`libraries.is_paid = 0`) is **not** blocked even though its `status` is 0 (the DB default for new registrations), so a freshly registered owner can reach plan selection and payment.
 
 ### `GET /api/v1/user/detail`
 **Controller:** `LibraryAuthController@profile`

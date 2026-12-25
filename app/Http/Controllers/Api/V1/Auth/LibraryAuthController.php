@@ -293,10 +293,10 @@ class LibraryAuthController extends Controller
         $library = Library::withTrashed()->where('email', $request->email)->first();
 
         if ($library && Hash::check($request->password, $library->password)) {
-            if ($library->deleted_at !== null || (int)$library->status === 0) {
+            if ($blockedMessage = $library->accountBlockedMessage()) {
                 return response()->json([
                     'status'  => false,
-                    'message' => 'This library account has been deleted or deactivated. Please contact support.',
+                    'message' => $blockedMessage,
                 ], 403);
             }
 
@@ -316,10 +316,18 @@ class LibraryAuthController extends Controller
 
             if ($libraryUser && Hash::check($request->password, $libraryUser->password)) {
                 $parentLibrary = Library::withTrashed()->find($libraryUser->library_id);
-                if (!$parentLibrary || $parentLibrary->deleted_at !== null || (int)$parentLibrary->status === 0 || $libraryUser->deleted_at !== null || (int)$libraryUser->status === 0) {
+                $blockedMessage = !$parentLibrary
+                    ? 'Your account deleted. Please contact our support team for help.'
+                    : $parentLibrary->accountBlockedMessage();
+                if (!$blockedMessage && $libraryUser->deleted_at !== null) {
+                    $blockedMessage = 'Your account deleted. Please contact our support team for help.';
+                } elseif (!$blockedMessage && (int)$libraryUser->status === 0) {
+                    $blockedMessage = 'Your account has been deactivated. Please contact our support team for help.';
+                }
+                if ($blockedMessage) {
                     return response()->json([
                         'status'  => false,
-                        'message' => 'This library account has been deleted or deactivated. Please contact support.',
+                        'message' => $blockedMessage,
                     ], 403);
                 }
 

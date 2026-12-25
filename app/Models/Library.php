@@ -70,6 +70,48 @@ class Library extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(LibraryTransaction::class, 'library_id', 'id'); 
         // Adjust the foreign key and local key if necessary
     }
+    /**
+     * Login-blocking message for a deleted/inactive library, or null if the
+     * account may log in. Based on the latest library transaction:
+     *  - deleted                          → account deleted
+     *  - never paid (is_paid = 0)         → allowed (onboarding: plan select / payment)
+     *  - inactive, end date passed        → deactivated
+     *  - inactive, paid, end date not passed → still not active
+     *  - inactive, not paid               → payment not received
+     */
+    public function accountBlockedMessage(): ?string
+    {
+        if ($this->deleted_at !== null) {
+            return 'Your account deleted. Please contact our support team for help.';
+        }
+
+        // New libraries are created with status 0 (DB default) and stay that
+        // way until their first payment. They must still be able to log in and
+        // reach plan selection / payment, so never block a never-paid library.
+        if ((int) $this->status !== 0 || !$this->is_paid) {
+            return null;
+        }
+
+        $tx = LibraryTransaction::withoutGlobalScopes()
+            ->where('library_id', $this->id)
+            ->latest('id')
+            ->first();
+
+        $isPaid = $tx && (int) $tx->is_paid === 1;
+        $isExpired = $tx && $tx->end_date
+            && \Carbon\Carbon::parse($tx->end_date)->startOfDay()->lt(\Carbon\Carbon::today());
+
+        if ($isExpired) {
+            return 'Your account has been deactivated. Please contact our support team for help.';
+        }
+
+        if ($isPaid) {
+            return 'Your account is still not active. Please contact our support team for help.';
+        }
+
+        return 'Your Payment is not received yet, so your account is not active.';
+    }
+
     public function subscription()
     {
         return $this->belongsTo(Subscription::class, 'library_type', 'id'); // Assuming 'library_type' in libraries matches 'id' in subscriptions
