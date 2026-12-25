@@ -24,6 +24,11 @@ Route::prefix('v1')->middleware(['api', 'check.app.version'])->group(function ()
     require __DIR__.'/api/v1.php';
 });
 
+// Razorpay server-to-server webhook (event: order.paid). Authenticated by the
+// X-Razorpay-Signature HMAC, so no api_key / auth middleware.
+Route::post('webhooks/razorpay', [\App\Http\Controllers\WebhookController::class, 'razorpay'])
+    ->middleware('throttle:120,1');
+
 Route::get('update/learner', [DataController::class, 'updateLearnerStatus']);
 Route::get('/delete-expired-learners', [DataController::class, 'deleteExpiredLearners']);
 

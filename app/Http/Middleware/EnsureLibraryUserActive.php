@@ -19,8 +19,8 @@ class EnsureLibraryUserActive
         if ($staff instanceof LibraryUser) {
             $parentLibrary = \App\Models\Library::withTrashed()->find($staff->library_id);
             $blockedMessage = !$parentLibrary
-                ? 'Your account deleted. Please contact our support team for help.'
-                : $parentLibrary->accountBlockedMessage();
+                ? \App\Models\Library::MSG_DELETED
+                : $parentLibrary->staffBlockedMessage();
             if (!$blockedMessage && ($staff->deleted_at !== null || !$staff->status)) {
                 $blockedMessage = 'Account deactivated or deleted.';
             }
@@ -36,8 +36,8 @@ class EnsureLibraryUserActive
 
         $owner = auth('library_api')->user();
         if ($owner instanceof \App\Models\Library) {
-            // accountBlockedMessage() lets a never-paid (onboarding) library
-            // through, so a freshly registered owner can reach plan selection
+            // accountBlockedMessage() lets an owner whose library needs plan selection
+            // (no paid plan / expired) or is mid-setup through, so they can reach plan selection
             // and payment instead of getting a 401 ("session expired" in the app).
             if ($blockedMessage = $owner->accountBlockedMessage()) {
                 $owner->currentAccessToken()?->delete();

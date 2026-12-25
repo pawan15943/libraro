@@ -317,12 +317,12 @@ class LibraryAuthController extends Controller
             if ($libraryUser && Hash::check($request->password, $libraryUser->password)) {
                 $parentLibrary = Library::withTrashed()->find($libraryUser->library_id);
                 $blockedMessage = !$parentLibrary
-                    ? 'Your account deleted. Please contact our support team for help.'
-                    : $parentLibrary->accountBlockedMessage();
+                    ? \App\Models\Library::MSG_DELETED
+                    : $parentLibrary->staffBlockedMessage();
                 if (!$blockedMessage && $libraryUser->deleted_at !== null) {
-                    $blockedMessage = 'Your account deleted. Please contact our support team for help.';
+                    $blockedMessage = \App\Models\Library::MSG_DELETED;
                 } elseif (!$blockedMessage && (int)$libraryUser->status === 0) {
-                    $blockedMessage = 'Your account has been deactivated. Please contact our support team for help.';
+                    $blockedMessage = \App\Models\Library::MSG_DEACTIVATED;
                 }
                 if ($blockedMessage) {
                     return response()->json([
@@ -403,8 +403,15 @@ class LibraryAuthController extends Controller
 
        
 
+        // Checked first: an inactive library with no valid paid plan (never bought
+        // one, only abandoned payments, or every paid plan expired) always goes to
+        // plan selection so it can buy or renew.
+        $needsPlanSelection = $libraryRecord->needsPlanSelection();
+
         if (!is_null($libraryRecord->email_verified_at)) {
-            if (!$libraryRecord->is_paid && !$hasBranchSetup) {
+            if ($needsPlanSelection) {
+                $is_last_step = 0;
+            } elseif (!$libraryRecord->is_paid && !$hasBranchSetup) {
                 $is_last_step = 0;
             } elseif ($libraryRecord->is_paid && !$hasBranchSetup) {
                 $is_last_step = 1;
@@ -519,15 +526,23 @@ class LibraryAuthController extends Controller
         $isAppVerified = (bool) $libraryRecord->is_app_verified;
         $isYearlyPro = $libraryRecord->isYearlyProPlan();
 
+        // A library that needs plan selection gets the same success shape the app already
+        // handles (is_yearly_pro true, VERIFICATION_REQUIRED) and is routed by
+        // is_last_step 0 to plan selection; the Pro-plan gate below skips it.
         if ($isAppVerified) {
             $appVerificationStatus = 'VERIFIED';
+        } elseif ($needsPlanSelection) {
+            $appVerificationStatus = 'VERIFICATION_REQUIRED';
         } elseif (!$isYearlyPro) {
             $appVerificationStatus = 'NOT_ELIGIBLE';
         } else {
             $appVerificationStatus = 'VERIFICATION_REQUIRED';
         }
 
-        if (!$isYearlyPro) {
+        // The upgrade message only makes sense for a library with a valid plan. One
+        // that needs plan selection (is_last_step 0) logs in so the app can show
+        // plan selection (buy / renew).
+        if (!$needsPlanSelection && !$isYearlyPro) {
             return response()->json([
                 'status'                  => false,
                 'is_yearly_pro'           => false,
@@ -550,7 +565,7 @@ class LibraryAuthController extends Controller
             'is_last_step'            => $is_last_step,
             'user_type'               => $userType === 'library' ? 1 : 2,
             'is_app_verified'         => $isAppVerified,
-            'is_yearly_pro'           => true,
+            'is_yearly_pro'           => true, // unchanged contract: a successful login always sent true
             'app_verification_status' => $appVerificationStatus,
             'data'    => [
                     'library_id' => $libraryId,
@@ -1235,13 +1250,8 @@ class LibraryAuthController extends Controller
         try {
 
             $transaction = LibraryTransaction::where('id', $validated['transaction_id'])
-                ->where('is_paid', 0)
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            if ($transaction->is_paid == 1) {
-                throw new \Exception('Payment already processed');
-            }
 
             if (!$service->verifySignature(
                 $validated['razorpay_order_id'],
@@ -1251,11 +1261,21 @@ class LibraryAuthController extends Controller
                 throw new \Exception('Invalid payment signature');
             }
 
-            $service->finalize(
-                $transaction,
-                $validated['razorpay_payment_id'],
-                $validated['payment_response']
-            );
+            if ($transaction->is_paid == 1) {
+                // The Razorpay order.paid webhook (WebhookController@razorpay) may
+                // have finalized this same payment first: report success to the
+                // app instead of a failure. A different payment id means a real
+                // duplicate.
+                if ((string) $transaction->transaction_id !== (string) $validated['razorpay_payment_id']) {
+                    throw new \Exception('Payment already processed');
+                }
+            } else {
+                $service->finalize(
+                    $transaction,
+                    $validated['razorpay_payment_id'],
+                    $validated['payment_response']
+                );
+            }
 
             DB::commit();
 
