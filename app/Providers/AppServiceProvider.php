@@ -713,6 +713,25 @@ class AppServiceProvider extends ServiceProvider
             ],
         ];
 
+        // Calling CRM (docs/CALLING_CRM.md): Dashboard › Calling CRM › <screen>
+        if (str_starts_with((string) $routeName, 'crm.') && Route::has('crm.queue')) {
+            $crmScreens = [
+                'crm.dashboard' => 'Lead Dashboard',
+                'crm.queue' => 'Call Queue',
+                'crm.leads.index' => 'All Leads',
+                'crm.leads.create' => 'Add Lead',
+                'crm.leads.show' => 'Lead',
+                'crm.leads.edit' => 'Edit Lead',
+                'crm.reminders.index' => 'Follow-ups',
+                'crm.calls.index' => 'Call Log',
+                'crm.import' => 'Import Leads',
+                'crm.settings.index' => 'CRM Settings',
+            ];
+            if (isset($crmScreens[$routeName])) {
+                return ['Dashboard' => route('home'), 'Calling CRM' => route('crm.queue'), $crmScreens[$routeName] => '#'];
+            }
+        }
+
         return $breadcrumbs[$routeName] ?? [];
     }
 
@@ -832,6 +851,17 @@ class AppServiceProvider extends ServiceProvider
             'create.notification' => 'Add Notification',
             'notifications.edit' => 'Edit Notification',
 
+            // Calling CRM
+            'crm.dashboard' => 'Lead Dashboard',
+            'crm.queue' => 'Call Queue',
+            'crm.leads.index' => 'All Leads',
+            'crm.leads.create' => 'Add Lead',
+            'crm.leads.show' => 'Lead',
+            'crm.leads.edit' => 'Edit Lead',
+            'crm.reminders.index' => 'Follow-ups',
+            'crm.calls.index' => 'Call Log',
+            'crm.import' => 'Import Leads',
+            'crm.settings.index' => 'CRM Settings',
         ];
 
         return $titles[$routeName] ?? ucfirst(str_replace('.', ' ', $routeName));

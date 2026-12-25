@@ -52,6 +52,57 @@ Route::prefix('leads')->name('leads.')->middleware('auth:web')->group(function (
     Route::get('/{lead}/save-contact', [LeadContactController::class, 'saveContact'])->name('saveContact');
 });
 
+// Calling CRM — leads, calls with dispositions, follow-ups, WhatsApp / SMS, dashboard (docs/CALLING_CRM.md)
+Route::middleware(['auth:web'])->prefix('administrator/crm')->name('crm.')->group(function () {
+  $can = fn (string $permission) => "can:has-permission,'{$permission}'"; // quoted: a bare word would be read as a route parameter
+
+  Route::get('dashboard', [\App\Http\Controllers\Crm\CrmDashboardController::class, 'index'])->middleware($can('crm-view-dashboard'))->name('dashboard');
+
+  Route::middleware($can('crm-view-leads'))->group(function () use ($can) {
+    Route::get('queue', [\App\Http\Controllers\Crm\CrmLeadController::class, 'queue'])->name('queue');
+    Route::get('leads', [\App\Http\Controllers\Crm\CrmLeadController::class, 'index'])->name('leads.index');
+    Route::get('leads/create', [\App\Http\Controllers\Crm\CrmLeadController::class, 'create'])->middleware($can('crm-create-leads'))->name('leads.create');
+    Route::post('leads', [\App\Http\Controllers\Crm\CrmLeadController::class, 'store'])->middleware($can('crm-create-leads'))->name('leads.store');
+    Route::get('leads/export', [\App\Http\Controllers\Crm\CrmLeadController::class, 'export'])->middleware($can('crm-export-leads'))->name('leads.export');
+    Route::post('leads/assign', [\App\Http\Controllers\Crm\CrmLeadController::class, 'assign'])->middleware($can('crm-assign-leads'))->name('leads.assign');
+    Route::post('leads/sync', [\App\Http\Controllers\Crm\CrmLeadController::class, 'sync'])->middleware($can('crm-import-leads'))->name('leads.sync');
+    Route::get('leads/{id}', [\App\Http\Controllers\Crm\CrmLeadController::class, 'show'])->whereNumber('id')->name('leads.show');
+    Route::get('leads/{id}/edit', [\App\Http\Controllers\Crm\CrmLeadController::class, 'edit'])->whereNumber('id')->middleware($can('crm-edit-leads'))->name('leads.edit');
+    Route::put('leads/{id}', [\App\Http\Controllers\Crm\CrmLeadController::class, 'update'])->whereNumber('id')->middleware($can('crm-edit-leads'))->name('leads.update');
+    Route::post('leads/{id}/stage', [\App\Http\Controllers\Crm\CrmLeadController::class, 'stage'])->whereNumber('id')->middleware($can('crm-edit-leads'))->name('leads.stage');
+    Route::post('leads/{id}/note', [\App\Http\Controllers\Crm\CrmLeadController::class, 'note'])->whereNumber('id')->name('leads.note');
+    Route::delete('leads/{id}', [\App\Http\Controllers\Crm\CrmLeadController::class, 'destroy'])->whereNumber('id')->middleware($can('crm-delete-leads'))->name('leads.destroy');
+
+    Route::post('leads/{id}/calls', [\App\Http\Controllers\Crm\CrmCallController::class, 'store'])->whereNumber('id')->middleware($can('crm-log-calls'))->name('calls.store');
+    Route::get('calls', [\App\Http\Controllers\Crm\CrmCallController::class, 'index'])->name('calls.index');
+    Route::get('leads/{id}/history', [\App\Http\Controllers\Crm\CrmCallController::class, 'history'])->whereNumber('id')->name('calls.history');
+
+    Route::post('leads/{id}/messages', [\App\Http\Controllers\Crm\CrmMessageController::class, 'store'])->whereNumber('id')->middleware($can('crm-send-messages'))->name('messages.store');
+
+    Route::get('follow-ups', [\App\Http\Controllers\Crm\CrmReminderController::class, 'index'])->name('reminders.index');
+    Route::get('follow-ups/due', [\App\Http\Controllers\Crm\CrmReminderController::class, 'due'])->name('reminders.due');
+    Route::post('leads/{id}/follow-ups', [\App\Http\Controllers\Crm\CrmReminderController::class, 'store'])->whereNumber('id')->middleware($can('crm-manage-reminders'))->name('reminders.store');
+    Route::post('follow-ups/{id}/{action}', [\App\Http\Controllers\Crm\CrmReminderController::class, 'update'])->whereNumber('id')->whereIn('action', ['done', 'cancel'])->middleware($can('crm-manage-reminders'))->name('reminders.update');
+  });
+
+  Route::middleware($can('crm-import-leads'))->group(function () {
+    Route::get('import', [\App\Http\Controllers\Crm\CrmImportController::class, 'create'])->name('import');
+    Route::post('import', [\App\Http\Controllers\Crm\CrmImportController::class, 'store'])->name('import.store');
+    Route::get('import/template', [\App\Http\Controllers\Crm\CrmImportController::class, 'template'])->name('import.template');
+  });
+
+  Route::middleware($can('crm-manage-settings'))->prefix('settings')->name('settings.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'index'])->name('index');
+    Route::post('stages', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'storeStage'])->name('stages.store');
+    Route::put('stages/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'updateStage'])->whereNumber('id')->name('stages.update');
+    Route::post('dispositions', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'storeDisposition'])->name('dispositions.store');
+    Route::put('dispositions/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'updateDisposition'])->whereNumber('id')->name('dispositions.update');
+    Route::post('templates', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'storeTemplate'])->name('templates.store');
+    Route::put('templates/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'updateTemplate'])->whereNumber('id')->name('templates.update');
+    Route::delete('templates/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'destroyTemplate'])->whereNumber('id')->name('templates.destroy');
+  });
+});
+
 
 Route::get('refresh-csrf', function () {
     return response()->json(['token' => csrf_token()]);
