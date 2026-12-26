@@ -524,7 +524,7 @@ class LibraryAuthController extends Controller
         |---------------------------------------------------
         */
         $isAppVerified = (bool) $libraryRecord->is_app_verified;
-        $isYearlyPro = $libraryRecord->isYearlyProPlan();
+        $isYearlyPro = $libraryRecord->isAppPlanEligible();
 
         // A library that needs plan selection gets the same success shape the app already
         // handles (is_yearly_pro true, VERIFICATION_REQUIRED) and is routed by
@@ -596,7 +596,7 @@ class LibraryAuthController extends Controller
         }
 
         $isVerified = (bool) $library->is_app_verified;
-        $isYearlyPro = $library->isYearlyProPlan();
+        $isYearlyPro = $library->isAppPlanEligible();
 
         if ($isVerified) {
             $appStatus = 'VERIFIED';
@@ -650,7 +650,7 @@ class LibraryAuthController extends Controller
             ], 404);
         }
 
-        if (!$library->isYearlyProPlan()) {
+        if (!$library->isAppPlanEligible()) {
             return response()->json([
                 'status' => false,
                 'app_verification_status' => 'NOT_ELIGIBLE',
@@ -2206,6 +2206,26 @@ class LibraryAuthController extends Controller
 
         $libraryId = $user->id;
 
+        $successMessage = 'Your library account, branches, learners, and all active sessions have been deleted successfully.';
+
+        // Real deletion is switched off for now (LIBRARY_ACCOUNT_DELETE_ENABLED,
+        // default false): nothing is deleted, the app just gets the success
+        // response. The request is logged so it can be acted on manually.
+        if (!config('app.library_account_delete_enabled')) {
+            Log::warning('Library account deletion requested (not performed: LIBRARY_ACCOUNT_DELETE_ENABLED is off)', [
+                'library_id'   => $libraryId,
+                'library_name' => $user->library_name,
+                'email'        => $user->email,
+                'mobile'       => $user->library_mobile,
+                'reason'       => $request->input('reason'),
+            ]);
+
+            return response()->json([
+                'status'  => true,
+                'message' => $successMessage,
+            ], 200);
+        }
+
         try {
             DB::transaction(function () use ($user, $libraryId, $request) {
                 $now = now();
@@ -2319,7 +2339,7 @@ class LibraryAuthController extends Controller
 
             return response()->json([
                 'status'  => true,
-                'message' => 'Your library account, branches, learners, and all active sessions have been deleted successfully.',
+                'message' => $successMessage,
             ], 200);
 
         } catch (\Throwable $e) {

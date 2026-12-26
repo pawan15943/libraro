@@ -63,6 +63,16 @@ class Library extends Authenticatable implements MustVerifyEmail
         return true;
     }
 
+    /**
+     * Whether the library may use the mobile apps. The yearly-Pro-plan rule is
+     * switched by LIBRARY_APP_REQUIRE_YEARLY_PRO (config app.require_yearly_pro_plan);
+     * while it is off every library is eligible.
+     */
+    public function isAppPlanEligible(): bool
+    {
+        return !config('app.require_yearly_pro_plan') || $this->isYearlyProPlan();
+    }
+
     protected $guard_name = ['library', 'library_api'];
     
     public function library_transactions()

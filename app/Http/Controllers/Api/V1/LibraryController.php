@@ -40,7 +40,7 @@ class LibraryController extends Controller
       $libraryId = authLibraryId();
 
       $libraryRecord = Library::findOrFail($libraryId);
-      $isYearlyPro = $libraryRecord->isYearlyProPlan();
+      $isYearlyPro = $libraryRecord->isAppPlanEligible();
       $isAppVerified = (bool) $libraryRecord->is_app_verified;
 
       // 1️⃣ If NOT Yearly Pro Plan: Do not return rest of library data, only message & flags

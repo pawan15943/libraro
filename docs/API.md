@@ -145,7 +145,7 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | staff user (`user_type = 2`) whose library needs plan selection (the two `is_last_step = 0` rows above) — staff cannot buy/renew, `create-order` is owner-only | `Your library does not have an active plan. Please ask your library owner to buy or renew the plan.` |
 | library allowed but the staff user's own `status = 0` | `Your account has been deactivated. Please contact our support team for help.` |
 
-**Pro-plan gate.** The success response also carries `is_yearly_pro` (boolean, always `true` on success), `is_app_verified` (boolean) and `app_verification_status` (`VERIFIED` \| `VERIFICATION_REQUIRED`). If the library has a valid plan but it is not a yearly Pro plan, login returns HTTP 200 `{"status":false,"is_yearly_pro":false,"is_app_verified":false,"app_verification_status":"NOT_ELIGIBLE","message":"You are not eligible to use this App. Please upgrade plan."}` with no token. A library that needs plan selection (the two `is_last_step = 0` rows above) skips this gate and logs in with `is_last_step:0`, `is_yearly_pro:true`, `app_verification_status:"VERIFICATION_REQUIRED"`.
+**Pro-plan gate** — switched by `LIBRARY_APP_REQUIRE_YEARLY_PRO` (`config("app.require_yearly_pro_plan")`, default `false`). While it is off every library is treated as eligible (`Library::isAppPlanEligible()`), so the `NOT_ELIGIBLE` response below never occurs; the same switch applies to `GET library/detail`, the app-verification status/verify endpoints and learner login. The success response also carries `is_yearly_pro` (boolean, always `true` on success), `is_app_verified` (boolean) and `app_verification_status` (`VERIFIED` \| `VERIFICATION_REQUIRED`). If the library has a valid plan but it is not a yearly Pro plan, login returns HTTP 200 `{"status":false,"is_yearly_pro":false,"is_app_verified":false,"app_verification_status":"NOT_ELIGIBLE","message":"You are not eligible to use this App. Please upgrade plan."}` with no token. A library that needs plan selection (the two `is_last_step = 0` rows above) skips this gate and logs in with `is_last_step:0`, `is_yearly_pro:true`, `app_verification_status:"VERIFICATION_REQUIRED"`.
 
 For a library user, login also keeps `library_users.current_branch` on an assigned branch: when it is empty or no longer assigned, it moves to the first assigned branch (an active one if there is any).
 
@@ -696,7 +696,9 @@ Same route as `GET /api/v1/library/profile` above (identical controller method, 
 **Controller:** `LibraryAuthController@deleteAccount`
 **Auth:** `auth:library_api`, `library.owner` (library owner only — staff gets 403), `api_key`, `throttle:5,1`
 
-Permanently soft-deletes the library account, all its branches, all its learners, all learner plan details, and all staff accounts. Revokes all active Sanctum tokens and device push tokens across all devices immediately. Prevents any future login (Web & App) and stops any scheduled cron jobs from processing the library or its learners.
+**Deletion is currently switched off** (`LIBRARY_ACCOUNT_DELETE_ENABLED=false`, the default, `config("app.library_account_delete_enabled")`): after the password check nothing is deleted and no token is revoked; the request is logged (`Library account deletion requested (not performed …)`, with library id, name, email, mobile, reason) and the same 200 success response below is returned.
+
+With `LIBRARY_ACCOUNT_DELETE_ENABLED=true` it permanently soft-deletes the library account, all its branches, all its learners, all learner plan details, and all staff accounts, revokes all active Sanctum tokens and device push tokens across all devices immediately, prevents any future login (Web & App) and stops any scheduled cron jobs from processing the library or its learners.
 
 **Request payload**
 | Field | Type | Required | Notes |

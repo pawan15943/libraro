@@ -129,7 +129,7 @@ class LearnerAuthController extends Controller
 
         $libraryRecord = $libraryId ? \App\Models\Library::find($libraryId) : null;
         $isAppVerified = $libraryRecord ? (bool) $libraryRecord->is_app_verified : false;
-        $isYearlyPro = $libraryRecord ? $libraryRecord->isYearlyProPlan() : false;
+        $isYearlyPro = $libraryRecord ? $libraryRecord->isAppPlanEligible() : false;
 
         if ($isAppVerified) {
             $appVerificationStatus = 'VERIFIED';
