@@ -40,7 +40,7 @@ class LibraryController extends Controller
       $libraryId = authLibraryId();
 
       $libraryRecord = Library::findOrFail($libraryId);
-      $isYearlyPro = $libraryRecord->isYearlyProPlan();
+      $isYearlyPro = $libraryRecord->isAppPlanEligible();
       $isAppVerified = (bool) $libraryRecord->is_app_verified;
 
       // 1️⃣ If NOT Yearly Pro Plan: Do not return rest of library data, only message & flags
@@ -61,9 +61,19 @@ class LibraryController extends Controller
       // Library detail
       $library = Library::select( 'id as library_id','library_name','email as library_email','library_mobile', 'library_owner', 'current_branch','referral_code', 'extend_days','library_no')->findOrFail($libraryId);
 
+      // A library user sees only their assigned branches, with their own current
+      // branch selected; the owner sees every branch and the library's current branch.
+      $authUser = request()->user();
+      $isLibraryUser = $authUser instanceof LibraryUser;
+      $assignedBranchIds = $isLibraryUser ? libraryUserBranchIds($authUser) : null;
+      $currentBranchId = $isLibraryUser
+         ? ensureLibraryUserCurrentBranch($authUser)
+         : $library->current_branch;
+
       // Branches
       $branches = Branch::where('library_id', $libraryId)
          ->where('status', 1)
+         ->when($assignedBranchIds !== null, fn ($q) => $q->whereIn('id', $assignedBranchIds))
          ->select('id', 'name')
          ->get();
        $getPaymentUpi=  Branch::where('library_id', $libraryId)
@@ -71,7 +81,8 @@ class LibraryController extends Controller
          ->select('upi_id')
          ->first();
      // ✅ Selected Branch Detail
-    $selectedBranch = Branch::where('id', $library->current_branch)
+    $selectedBranch = Branch::where('id', $currentBranchId)
+            ->where('library_id', $libraryId)
             ->select('id', 'name', 'uuid', 'library_logo','library_address')
             ->first();
       $branchQrValue = $selectedBranch?->uuid
@@ -492,19 +503,34 @@ class LibraryController extends Controller
 
         try {
 
-            $branchId = $request->branch_id;
-            $user = Auth::guard('library_api')->user();
+            $branchId = (int) $request->branch_id;
+            // The route accepts library_api and library_user_api tokens; request()->user()
+            // resolves whichever guard authenticated (library_api alone missed staff users).
+            $user = $request->user();
+
+            if (!$user) {
+                DB::rollBack();
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Unauthenticated'
+                ], 401);
+            }
 
             // ✅ Check branch belongs to same library
-            $libraryId = $user instanceof \App\Models\Library 
-                ? $user->id 
+            $libraryId = $user instanceof \App\Models\Library
+                ? $user->id
                 : $user->library_id;
 
             $branch = Branch::where('id', $branchId)
                 ->where('library_id', $libraryId)
                 ->first();
 
-            if (!$branch) {
+            // ✅ A library user may only switch to a branch assigned to them
+            $notAssigned = $user instanceof LibraryUser
+                && !in_array($branchId, libraryUserBranchIds($user), true);
+
+            if (!$branch || $notAssigned) {
+                DB::rollBack();
                 return response()->json([
                     'status'  => false,
                     'message' => 'Unauthorized branch access'
@@ -524,7 +550,8 @@ class LibraryController extends Controller
                 'status'  => true,
                 'message' => 'Branch switched successfully',
                 'data'    => [
-                    'branch_id' => $branchId
+                    // Echo the value as sent, same as before (its type follows the request)
+                    'branch_id' => $request->branch_id
                 ]
             ]);
 

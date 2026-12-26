@@ -293,10 +293,10 @@ class LibraryAuthController extends Controller
         $library = Library::withTrashed()->where('email', $request->email)->first();
 
         if ($library && Hash::check($request->password, $library->password)) {
-            if ($library->deleted_at !== null || (int)$library->status === 0) {
+            if ($blockedMessage = $library->accountBlockedMessage()) {
                 return response()->json([
                     'status'  => false,
-                    'message' => 'This library account has been deleted or deactivated. Please contact support.',
+                    'message' => $blockedMessage,
                 ], 403);
             }
 
@@ -316,10 +316,18 @@ class LibraryAuthController extends Controller
 
             if ($libraryUser && Hash::check($request->password, $libraryUser->password)) {
                 $parentLibrary = Library::withTrashed()->find($libraryUser->library_id);
-                if (!$parentLibrary || $parentLibrary->deleted_at !== null || (int)$parentLibrary->status === 0 || $libraryUser->deleted_at !== null || (int)$libraryUser->status === 0) {
+                $blockedMessage = !$parentLibrary
+                    ? \App\Models\Library::MSG_DELETED
+                    : $parentLibrary->staffBlockedMessage();
+                if (!$blockedMessage && $libraryUser->deleted_at !== null) {
+                    $blockedMessage = \App\Models\Library::MSG_DELETED;
+                } elseif (!$blockedMessage && (int)$libraryUser->status === 0) {
+                    $blockedMessage = \App\Models\Library::MSG_DEACTIVATED;
+                }
+                if ($blockedMessage) {
                     return response()->json([
                         'status'  => false,
-                        'message' => 'This library account has been deleted or deactivated. Please contact support.',
+                        'message' => $blockedMessage,
                     ], 403);
                 }
 
@@ -352,14 +360,10 @@ class LibraryAuthController extends Controller
             : Library::find($user->library_id);
 
         $libraryId = $libraryRecord->id; // ⭐ ADDED
-        if ($userType === 'library_user' && empty($user->current_branch)) {
-            $assignedBranches = is_array($user->branch_id) ? $user->branch_id : [];
-            $firstBranchId = (int) ($assignedBranches[0] ?? 0);
-
-            if ($firstBranchId > 0) {
-                $user->current_branch = $firstBranchId;
-                $user->save();
-            }
+        // A library user's current branch must be one of their assigned branches:
+        // set it when empty, and move it when the assignment has changed since.
+        if ($userType === 'library_user') {
+            ensureLibraryUserCurrentBranch($user);
         }
 
         /*
@@ -399,8 +403,15 @@ class LibraryAuthController extends Controller
 
        
 
+        // Checked first: an inactive library with no valid paid plan (never bought
+        // one, only abandoned payments, or every paid plan expired) always goes to
+        // plan selection so it can buy or renew.
+        $needsPlanSelection = $libraryRecord->needsPlanSelection();
+
         if (!is_null($libraryRecord->email_verified_at)) {
-            if (!$libraryRecord->is_paid && !$hasBranchSetup) {
+            if ($needsPlanSelection) {
+                $is_last_step = 0;
+            } elseif (!$libraryRecord->is_paid && !$hasBranchSetup) {
                 $is_last_step = 0;
             } elseif ($libraryRecord->is_paid && !$hasBranchSetup) {
                 $is_last_step = 1;
@@ -486,10 +497,14 @@ class LibraryAuthController extends Controller
 
         $branches = [];
 
-        if ($userType == 'library') {
+        // Owner: every branch of the library. Library user: only their assigned branches.
+        $assignedBranchIds = $userType == 'library_user' ? libraryUserBranchIds($user) : null;
+
+        if ($userType == 'library' || !empty($assignedBranchIds)) {
 
             $branches = Branch::leftJoin('hour','branches.id','=','hour.branch_id')
                 ->where('branches.library_id', $libraryId) // ⭐ CHANGED
+                ->when($assignedBranchIds !== null, fn ($q) => $q->whereIn('branches.id', $assignedBranchIds))
                 ->select(
                     'branches.id',
                     'branches.name',
@@ -509,17 +524,25 @@ class LibraryAuthController extends Controller
         |---------------------------------------------------
         */
         $isAppVerified = (bool) $libraryRecord->is_app_verified;
-        $isYearlyPro = $libraryRecord->isYearlyProPlan();
+        $isYearlyPro = $libraryRecord->isAppPlanEligible();
 
+        // A library that needs plan selection gets the same success shape the app already
+        // handles (is_yearly_pro true, VERIFICATION_REQUIRED) and is routed by
+        // is_last_step 0 to plan selection; the Pro-plan gate below skips it.
         if ($isAppVerified) {
             $appVerificationStatus = 'VERIFIED';
+        } elseif ($needsPlanSelection) {
+            $appVerificationStatus = 'VERIFICATION_REQUIRED';
         } elseif (!$isYearlyPro) {
             $appVerificationStatus = 'NOT_ELIGIBLE';
         } else {
             $appVerificationStatus = 'VERIFICATION_REQUIRED';
         }
 
-        if (!$isYearlyPro) {
+        // The upgrade message only makes sense for a library with a valid plan. One
+        // that needs plan selection (is_last_step 0) logs in so the app can show
+        // plan selection (buy / renew).
+        if (!$needsPlanSelection && !$isYearlyPro) {
             return response()->json([
                 'status'                  => false,
                 'is_yearly_pro'           => false,
@@ -534,8 +557,6 @@ class LibraryAuthController extends Controller
         | 🔟 Response
         |---------------------------------------------------
         */
-        Log::info(['user_token'=>$token]);
-
         return response()->json([
             'status'                  => true,
             'message'                 => 'Login successful',
@@ -544,7 +565,7 @@ class LibraryAuthController extends Controller
             'is_last_step'            => $is_last_step,
             'user_type'               => $userType === 'library' ? 1 : 2,
             'is_app_verified'         => $isAppVerified,
-            'is_yearly_pro'           => true,
+            'is_yearly_pro'           => true, // unchanged contract: a successful login always sent true
             'app_verification_status' => $appVerificationStatus,
             'data'    => [
                     'library_id' => $libraryId,
@@ -575,7 +596,7 @@ class LibraryAuthController extends Controller
         }
 
         $isVerified = (bool) $library->is_app_verified;
-        $isYearlyPro = $library->isYearlyProPlan();
+        $isYearlyPro = $library->isAppPlanEligible();
 
         if ($isVerified) {
             $appStatus = 'VERIFIED';
@@ -629,7 +650,7 @@ class LibraryAuthController extends Controller
             ], 404);
         }
 
-        if (!$library->isYearlyProPlan()) {
+        if (!$library->isAppPlanEligible()) {
             return response()->json([
                 'status' => false,
                 'app_verification_status' => 'NOT_ELIGIBLE',
@@ -1229,13 +1250,8 @@ class LibraryAuthController extends Controller
         try {
 
             $transaction = LibraryTransaction::where('id', $validated['transaction_id'])
-                ->where('is_paid', 0)
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            if ($transaction->is_paid == 1) {
-                throw new \Exception('Payment already processed');
-            }
 
             if (!$service->verifySignature(
                 $validated['razorpay_order_id'],
@@ -1245,11 +1261,21 @@ class LibraryAuthController extends Controller
                 throw new \Exception('Invalid payment signature');
             }
 
-            $service->finalize(
-                $transaction,
-                $validated['razorpay_payment_id'],
-                $validated['payment_response']
-            );
+            if ($transaction->is_paid == 1) {
+                // The Razorpay order.paid webhook (WebhookController@razorpay) may
+                // have finalized this same payment first: report success to the
+                // app instead of a failure. A different payment id means a real
+                // duplicate.
+                if ((string) $transaction->transaction_id !== (string) $validated['razorpay_payment_id']) {
+                    throw new \Exception('Payment already processed');
+                }
+            } else {
+                $service->finalize(
+                    $transaction,
+                    $validated['razorpay_payment_id'],
+                    $validated['payment_response']
+                );
+            }
 
             DB::commit();
 
@@ -2180,6 +2206,26 @@ class LibraryAuthController extends Controller
 
         $libraryId = $user->id;
 
+        $successMessage = 'Your library account, branches, learners, and all active sessions have been deleted successfully.';
+
+        // Real deletion is switched off for now (LIBRARY_ACCOUNT_DELETE_ENABLED,
+        // default false): nothing is deleted, the app just gets the success
+        // response. The request is logged so it can be acted on manually.
+        if (!config('app.library_account_delete_enabled')) {
+            Log::warning('Library account deletion requested (not performed: LIBRARY_ACCOUNT_DELETE_ENABLED is off)', [
+                'library_id'   => $libraryId,
+                'library_name' => $user->library_name,
+                'email'        => $user->email,
+                'mobile'       => $user->library_mobile,
+                'reason'       => $request->input('reason'),
+            ]);
+
+            return response()->json([
+                'status'  => true,
+                'message' => $successMessage,
+            ], 200);
+        }
+
         try {
             DB::transaction(function () use ($user, $libraryId, $request) {
                 $now = now();
@@ -2293,7 +2339,7 @@ class LibraryAuthController extends Controller
 
             return response()->json([
                 'status'  => true,
-                'message' => 'Your library account, branches, learners, and all active sessions have been deleted successfully.',
+                'message' => $successMessage,
             ], 200);
 
         } catch (\Throwable $e) {

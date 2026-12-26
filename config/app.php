@@ -20,6 +20,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Library mobile app switches
+    |--------------------------------------------------------------------------
+    |
+    | require_yearly_pro_plan: when true, only libraries on a yearly Pro plan
+    | may use the library/learner app ("You are not eligible to use this App.
+    | Please upgrade plan."). Off for now: every plan gets the app.
+    |
+    | library_account_delete_enabled: when true, the app's "delete account"
+    | (library/account/delete) really soft-deletes the library, its branches,
+    | learners and staff. Off for now: it only returns the success message.
+    |
+    */
+
+    'require_yearly_pro_plan' => (bool) env('LIBRARY_APP_REQUIRE_YEARLY_PRO', false),
+
+    'library_account_delete_enabled' => (bool) env('LIBRARY_ACCOUNT_DELETE_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

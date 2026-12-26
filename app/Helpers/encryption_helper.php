@@ -182,13 +182,72 @@ if (!function_exists('generateLearnerQrPayload')) {
     }
 }
 
+if (!function_exists('splitLearnerQrPayload')) {
+    /**
+     * The ID card QR is "<library qr_key><legacy payload>", both encryptData() output:
+     * AES ciphertext (a multiple of 16 bytes) in base64, so each part is a multiple of
+     * 4 chars long, with 0, 1 or 2 "=" of padding depending on the library name length.
+     * Splitting on the first "=" therefore broke for every library whose key has no
+     * padding, so instead try every 4-char boundary and keep the split whose second
+     * part decrypts to the legacy JSON {lib_id, l_no, time}.
+     *
+     * @return array|null decoded legacy payload plus qr_key/raw_key, or null
+     */
+    function splitLearnerQrPayload(string $qr): ?array
+    {
+        $length = strlen($qr);
+        $fallback = null;
+
+        for ($start = 4; $start < $length; $start += 4) {
+            if (($length - $start) % 4 !== 0) {
+                continue;
+            }
+
+            $decrypted = decryptData(substr($qr, $start));
+            if (!$decrypted) {
+                continue;
+            }
+
+            $decoded = json_decode($decrypted, true);
+            if (!is_array($decoded) || !isset($decoded['l_no'])) {
+                continue;
+            }
+
+            $key = substr($qr, 0, $start);
+            $rawKey = decryptData($key);
+            $decoded['qr_key'] = $key;
+            $decoded['raw_key'] = $rawKey;
+
+            // A key that decrypts to "LIBRARO-..." confirms the split
+            if ($rawKey && str_starts_with($rawKey, 'LIBRARO')) {
+                return $decoded;
+            }
+
+            $fallback ??= $decoded;
+        }
+
+        return $fallback;
+    }
+}
+
 if (!function_exists('decryptLearnerQrPayload')) {
     function decryptLearnerQrPayload($encryptedPayload)
     {
         try {
-            $payload = trim((string)$encryptedPayload);
+            $original = (string)$encryptedPayload;
+            $payload = trim($original);
             if (empty($payload)) {
                 return null;
+            }
+
+            // Concatenated payload ($qrKey . $legacyPayload). Try the untrimmed value
+            // first: encryptData() turns "+" into a space, so trim() can cut a real
+            // character off either end of the ciphertext.
+            foreach (array_unique([$original, $payload]) as $candidate) {
+                $split = splitLearnerQrPayload($candidate);
+                if ($split) {
+                    return $split;
+                }
             }
 
             // Case A: Concatenated Payload ($qrKey . $legacyPayload)
@@ -2992,6 +3051,67 @@ if (!function_exists('authLibraryId')) {
     function authLibraryId()
     {
         return getLibraryId();
+    }
+}
+
+if (!function_exists('libraryUserBranchIds')) {
+    /**
+     * Branch ids assigned to a library user (library_users.branch_id, a JSON array
+     * that may hold ints or numeric strings), limited to branches of their library.
+     *
+     * @return int[]
+     */
+    function libraryUserBranchIds($libraryUser): array
+    {
+        $assigned = $libraryUser->branch_id ?? [];
+        if (!is_array($assigned)) {
+            $assigned = [];
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $assigned))));
+        if (empty($ids)) {
+            return [];
+        }
+
+        // Keep the assigned order, but drop ids that are not branches of this library
+        $valid = Branch::whereIn('id', $ids)
+            ->where('library_id', $libraryUser->library_id)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return array_values(array_intersect($ids, $valid));
+    }
+}
+
+if (!function_exists('ensureLibraryUserCurrentBranch')) {
+    /**
+     * Keeps a library user's current_branch on one of their assigned branches.
+     * When it is empty or no longer assigned, it moves to the first assigned branch
+     * (an active one if there is any) and is saved. Returns the branch id, or null
+     * when the user has no assigned branch.
+     */
+    function ensureLibraryUserCurrentBranch($libraryUser): ?int
+    {
+        $assigned = libraryUserBranchIds($libraryUser);
+        if (empty($assigned)) {
+            return null;
+        }
+
+        $current = (int) ($libraryUser->current_branch ?? 0);
+        if (in_array($current, $assigned, true)) {
+            return $current;
+        }
+
+        $activeIds = Branch::whereIn('id', $assigned)->where('status', 1)->pluck('id')
+            ->map(fn ($id) => (int) $id)->all();
+        $firstActive = array_values(array_intersect($assigned, $activeIds))[0] ?? null;
+        $newBranch = $firstActive ?? $assigned[0];
+
+        $libraryUser->current_branch = $newBranch;
+        $libraryUser->save();
+
+        return $newBranch;
     }
 }
 

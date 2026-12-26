@@ -34,6 +34,8 @@ return [
     'razorpay' => [
         'key' => env('RAZORPAY_KEY'),
         'secret' => env('RAZORPAY_SECRET'),
+        // Razorpay Dashboard → Webhooks → secret, used to verify X-Razorpay-Signature
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
     'gemini' => [

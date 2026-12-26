@@ -191,10 +191,18 @@ class LibraryPaymentService
         );
 
         if ($status === 1) {
-            Library::where('id', $transaction->library_id)
-                ->update([
-                    'library_type' => $transaction->subscription
-                ]);
+            $updateData = ['library_type' => $transaction->subscription];
+
+            // Renewal of an expired library (setup already done): reactivate it,
+            // like the web flow in LibraryController does. A first-time payment
+            // has no setup yet, so it stays at status 0 until branch/shift
+            // configuration sets status 1.
+            $library = Library::find($transaction->library_id);
+            if ($library && (int) $library->status === 0 && $library->isSetupComplete()) {
+                $updateData['status'] = 1;
+            }
+
+            Library::where('id', $transaction->library_id)->update($updateData);
 
             LibraryTransaction::withoutGlobalScopes()
                 ->where('library_id', $transaction->library_id)

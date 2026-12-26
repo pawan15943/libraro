@@ -463,6 +463,7 @@
             padding-bottom: 0.25rem !important;
         }
     </style>
+    @stack('styles')
 </head>
 
 <body>
@@ -648,5 +649,11 @@
             $('#supportCard').toggle();
         }
     </script>
+
+    @if(Auth::guard('web')->check() && Route::has('crm.reminders.due') && Gate::allows('has-permission', ['crm-view-leads']))
+        {{-- Calling CRM follow-up reminders: toast + browser notification on every admin page --}}
+        <script src="{{ asset('public/js/admin-crm-notify.js') }}?v={{ @filemtime(public_path('js/admin-crm-notify.js')) }}" data-due-url="{{ route('crm.reminders.due') }}" defer></script>
+    @endif
+    @stack('scripts')
 </body>
 </html>

@@ -869,8 +869,17 @@ class LibraryController extends Controller
         }
         try {
             if ($transaction) {
-                
-                $this->finalizeTransaction($transaction, $razorpayOrderId);
+
+                // Lock the row and skip if it is already paid: the Razorpay
+                // order.paid webhook (WebhookController@razorpay) may have
+                // finalized it first, and finalizing twice would push the plan
+                // dates forward again.
+                DB::transaction(function () use ($transaction, $razorpayOrderId) {
+                    $locked = LibraryTransaction::whereKey($transaction->id)->lockForUpdate()->first();
+                    if ($locked && (int) $locked->is_paid !== 1) {
+                        $this->finalizeTransaction($locked, $razorpayOrderId);
+                    }
+                });
 
                 // Update temp_order status
                 $tempOrder->update([

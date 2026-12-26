@@ -17,25 +17,34 @@ class EnsureLibraryUserActive
     {
         $staff = auth('library_user_api')->user();
         if ($staff instanceof LibraryUser) {
-            $parentLibrary = \App\Models\Library::find($staff->library_id);
-            if (!$staff->status || $staff->deleted_at !== null || !$parentLibrary || $parentLibrary->deleted_at !== null || !$parentLibrary->status) {
+            $parentLibrary = \App\Models\Library::withTrashed()->find($staff->library_id);
+            $blockedMessage = !$parentLibrary
+                ? \App\Models\Library::MSG_DELETED
+                : $parentLibrary->staffBlockedMessage();
+            if (!$blockedMessage && ($staff->deleted_at !== null || !$staff->status)) {
+                $blockedMessage = 'Account deactivated or deleted.';
+            }
+            if ($blockedMessage) {
                 $staff->currentAccessToken()?->delete();
 
                 return response()->json([
                     'status'  => false,
-                    'message' => 'Account deactivated or deleted.',
+                    'message' => $blockedMessage,
                 ], 401);
             }
         }
 
         $owner = auth('library_api')->user();
         if ($owner instanceof \App\Models\Library) {
-            if (!$owner->status || $owner->deleted_at !== null) {
+            // accountBlockedMessage() lets an owner whose library needs plan selection
+            // (no paid plan / expired) or is mid-setup through, so they can reach plan selection
+            // and payment instead of getting a 401 ("session expired" in the app).
+            if ($blockedMessage = $owner->accountBlockedMessage()) {
                 $owner->currentAccessToken()?->delete();
 
                 return response()->json([
                     'status'  => false,
-                    'message' => 'Account deactivated or deleted.',
+                    'message' => $blockedMessage,
                 ], 401);
             }
         }
