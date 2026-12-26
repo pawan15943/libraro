@@ -450,3 +450,8 @@
     max-height: 280px;
     overflow-y: auto;
 }
+
+/* Homepage support card: 20px wider so support@libraro.in fits on the "Mail :" line */
+.main-box .support {
+    width: 248px;
+}

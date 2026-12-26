@@ -11,6 +11,7 @@
                     <li><a href="{{route('about-us')}}">About Us</a></li>
                     <li><a href="{{url('/#faq')}}">Faq's</a></li>
                     <li><a href="{{route('blog')}}">Blog</a></li>
+                    <li><a href="{{ route('libraries.index') }}">Libraries by City</a></li>
                     <li><a href="{{route('contact-us')}}">Contact Us</a></li>
                 </ul>
             </div>

@@ -775,6 +775,7 @@ h2.mb-4 span {
 }
 
 .typing-cursor {
+    font-family: "Outfit", 'sans-sarif';
     font-weight: bold;
     animation: blink 0.7s infinite;
 }

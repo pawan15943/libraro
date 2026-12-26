@@ -1,24 +1,24 @@
 @extends('sitelayouts.layout')
 @section('content')
 
-<link rel="stylesheet" href="{{ asset('public/css/landing-page-upgrade.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ site_css_asset('public/css/landing-page-upgrade.css') }}">
 
 <!-- Section 1 -->
  <section class="hero_Section">
     <div class="container">
         <div class="row g-4 align-items-center">
             <div class="col-lg-6 order-2 order-md-1 text-center text-md-start">
-                <h4 class="head-text-1">Revolutionize Your Library with the Best Library Management Software</h4>
+                <h1 class="h4 head-text-1">Revolutionize Your Library with the Best Library Management Software</h1>
                 
                 <h2 id="typing-text" class="head-text-2 d-inline"></h2>
-                <h1 class="typing-cursor d-inline">|</h1>
+                <span class="typing-cursor d-inline h1" aria-hidden="true">|</span>
 
                 
                 <p class="head-text-3 mt-4">Optimize your library operations with our feature-rich, user-friendly software perfect for public and private libraries.</p>
                 <a href="{{route('register')}}" class="cta">Sign Up for Easy Management</a>
             </div>
             <div class="col-lg-6 order-1 order-md-2 mb-4 mb-md-0">
-                <img src="{{ asset('public/img/head.webp') }}" loading="lazy" alt="Library management software" class="img-fluid">
+                <img src="{{ asset('public/img/head.webp') }}" fetchpriority="high" alt="Library management software" class="img-fluid">
             </div>
         </div>
     </div>
@@ -79,13 +79,13 @@
 <!-- <section class="mt-2 d-none">
     <div class="owl-carousel owl-theme" id="mainSlider">
         <div class="item">
-            <img src="{{ asset('public/img/slider/slider-3.png') }}" loading="lazy" alt="slider" class="img-fluid rounded-4">
+            <img src="{{ asset('public/img/slider/slider-3.webp') }}" loading="lazy" alt="Libraro library management software screen 1" class="img-fluid rounded-4">
         </div>
         <div class="item">
-            <img src="{{ asset('public/img/slider/slider-2.png') }}" loading="lazy" alt="slider" class="img-fluid rounded-4">
+            <img src="{{ asset('public/img/slider/slider-2.webp') }}" loading="lazy" alt="Libraro library management software screen 2" class="img-fluid rounded-4">
         </div>
         <div class="item">
-            <img src="{{ asset('public/img/slider/slider-1.png') }}" loading="lazy" alt="slider" class="img-fluid rounded-4">
+            <img src="{{ asset('public/img/slider/slider-1.webp') }}" loading="lazy" alt="Libraro library management software screen 3" class="img-fluid rounded-4">
         </div>
     </div>
 </section> -->
@@ -120,19 +120,19 @@
         <div class="row d-none">
             <div class="col-lg-4">
                 <div class="featureBox">
-                    <img src="{{ asset('public/img/dashboard.png') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
+                    <img src="{{ asset('public/img/dashboard.webp') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
                     <h4>Interactive Dashboard with Complete Seat Tracking</h4>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="featureBox">
-                    <img src="{{ asset('public/img/seat-assignment.png') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
+                    <img src="{{ asset('public/img/seat-assignment.webp') }}" loading="lazy" alt="Library seat map with expired and extended seats" class="img-fluid">
                     <h4>Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="featureBox">
-                    <img src="{{ asset('public/img/reporting.png') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
+                    <img src="{{ asset('public/img/reporting.webp') }}" loading="lazy" alt="Library fee collection and reports" class="img-fluid">
                     <h4>Efficient & Seamless Reporting that makes you Hassle-free</h4>
                 </div>
             </div>
@@ -332,10 +332,10 @@
                             <span class="d-block plan-subtitle" id="planDescription_{{$subscription->id}}">{{ $professionalDesc }}</span>
 
                             <div class="plan-price-row">
-                                <h1 id="subscription_fees_{{$subscription->id}}" class="plan-fees">--</h1>
+                                <div id="subscription_fees_{{$subscription->id}}" class="plan-fees">@if(!is_null($subscription->monthly_fees))₹ {{ $subscription->monthly_fees }}<span>/month</span>@else--@endif</div>
                                 <span class="plan-period" id="plan_period_{{$subscription->id}}"></span>
                             </div>
-                            <div class="plan-slash-row" id="before_discount_fees_{{$subscription->id}}"></div>
+                            <div class="plan-slash-row" id="before_discount_fees_{{$subscription->id}}">@if($subscription->slash_price)<span class="slash">₹ {{ $subscription->slash_price }}</span> <span class="save">(You Save ₹ {{ $subscription->slash_price - $subscription->monthly_fees }})</span>@endif</div>
 
                             <button class="btn btn-primary button plan-cta buy-now-btn" data-id="{{ $subscription->id }}" data-plan_mode="">
                                 Buy Now <i class="fa-solid fa-arrow-right ms-1"></i>
@@ -562,7 +562,7 @@
         <div class="heading mb-5 text-center text-md-start">
             <span>Customer's Feedback</span>
             <h2>What Our <br>
-                Happy Customers Say’s</h2>
+                Happy Customers Say</h2>
         </div>
         <div class="row">
             <div class="col-lg-12">
@@ -764,93 +764,46 @@
         <h2 class="text-center mb-5">Frequently Asked Questions</h2>
         <div class="row justify-content-center">
             <div class="col-lg-8">
+                @php
+                // Single source for the FAQ accordion and its FAQPage schema, so the two never drift apart.
+                $faqs = [
+                    ['id' => 'faq_01', 'q' => 'What is Libraro, and how does it work?', 'a' => 'Libraro is a comprehensive library management portal designed to simplify and automate library operations.'],
+                    ['id' => 'faq_02', 'q' => 'Who can use Libraro?', 'a' => 'Libraro is suitable for public libraries, and private libraries looking for a modern solution to streamline their library management processes.'],
+                    ['id' => 'faq_03', 'q' => 'Is Libraro compatible with different devices?', 'a' => 'Yes, Libraro is accessible on desktops (Preferred), laptops, tablets, and smartphones (Support Available Soon), ensuring convenience for library staff and users anytime, anywhere.'],
+                    ['id' => 'faq_04', 'q' => 'Can I import my existing library data into Libraro?', 'a' => 'Absolutely! Libraro allows you to import existing data in bulk using easy-to-use templates (.csv file), making the transition seamless for your library.'],
+                    ['id' => 'faq_06', 'q' => 'Is my library data secure with Libraro?', 'a' => 'Security is our top priority. Libraro uses end to end encryption (for Learner Mobile and Email) and data protection measures to ensure your library\'s data is safe and accessible only to authorized users.'],
+                    ['id' => 'faq_07', 'q' => 'How do I get support if I face any issues?', 'a' => 'We provide dedicated customer support via email (support@libraro.in), phone (+91-8114479678), and chat to assist you with any technical or operational queries.'],
+                ];
+                @endphp
                 <div class="accordion" id="accordionExample">
+                    @foreach($faqs as $faq)
                     <div class="accordion-item">
                         <h2 class="accordion-header">
-                            <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_01" aria-expanded="true" aria-controls="faq_01">
-                                Qus 1: What is Libraro, and how does it work?
+                            <button class="accordion-button {{ $loop->first ? '' : 'collapsed' }}" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#{{ $faq['id'] }}" aria-expanded="{{ $loop->first ? 'true' : 'false' }}" aria-controls="{{ $faq['id'] }}">
+                                Q{{ $loop->iteration }}. {{ $faq['q'] }}
                             </button>
                         </h2>
-                        <div id="faq_01" class="accordion-collapse collapse show"
+                        <div id="{{ $faq['id'] }}" class="accordion-collapse collapse {{ $loop->first ? 'show' : '' }}"
                             data-bs-parent="#accordionExample">
                             <div class="accordion-body">
-                                <strong>Answer</strong> Libraro is a comprehensive library management portal designed to simplify and automate library operations.
+                                <strong>Answer</strong> {{ $faq['a'] }}
                             </div>
                         </div>
                     </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_02" aria-expanded="false" aria-controls="faq_02">
-                                Qus 2: Who can use Libraro?
-                            </button>
-                        </h2>
-                        <div id="faq_02" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Libraro is suitable for public libraries, and private libraries looking for a modern solution to streamline their library management processes.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_03" aria-expanded="false" aria-controls="faq_03">
-                                Qus 3: Is Libraro compatible with different devices?
-                            </button>
-                        </h2>
-                        <div id="faq_03" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Yes, Libraro is accessible on desktops (Preferred), laptops, tablets, and smartphones (Support Available Soon), ensuring convenience for library staff and users anytime, anywhere.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_04" aria-expanded="false" aria-controls="faq_04">
-                                Qus 4: Can I import my existing library data into Libraro?
-                            </button>
-                        </h2>
-                        <div id="faq_04" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Absolutely! Libraro allows you to import existing data in bulk using easy-to-use templates (.csv file), making the transition seamless for your library.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_06" aria-expanded="false" aria-controls="faq_06">
-                                Qus 5: Is my library data secure with Libraro?
-                            </button>
-                        </h2>
-                        <div id="faq_06" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Security is our top priority. Libraro uses end to end encryption (for Learner Mobile and Email) and data protection measures to ensure your library's data is safe and accessible only to authorized users.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_07" aria-expanded="false" aria-controls="faq_07">
-                                Qus 6: How do I get support if I face any issues?
-                            </button>
-                        </h2>
-                        <div id="faq_07" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> We provide dedicated customer support via email (support@libraro.in), phone (+91-8114479678, +91-7737918848), and chat to assist you with any technical or operational queries.
-                            </div>
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
+                <script type="application/ld+json">
+                {!! json_encode([
+                    '@context' => 'https://schema.org',
+                    '@type' => 'FAQPage',
+                    'mainEntity' => collect($faqs)->map(fn ($faq) => [
+                        '@type' => 'Question',
+                        'name' => $faq['q'],
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq['a']],
+                    ])->values()->all(),
+                ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+                </script>
             </div>
         </div>
     </div>
@@ -943,12 +896,11 @@
                 <div class="main-box">
                     <div class="support">
                         <img src="{{ asset('public/img/direcotry/call.png') }}" loading="lazy" alt="call">
-                        <h4>We Are Here
-                            to Assist you</h4>
-                        <p class="m-0">Call : <a href="tel:91-8114479678">91-8114479678</a></p>
-                        <p>Mail : <a href="mailto:info@libraro.in">info@libraro.in</a></p>
+                        <h4>We Are Here to<br>Assist you</h4>
+                        <p class="m-0">Call : <a href="tel:+918114479678">+91-8114479678</a></p>
+                        <p>Mail : <a href="mailto:support@libraro.in">support@libraro.in</a></p>
                     </div>
-                    <img src="{{ asset('public/img/contact.png') }}" loading="lazy" alt="support" class="img-fluid">
+                    <img src="{{ asset('public/img/contact.webp') }}" loading="lazy" alt="support" class="img-fluid">
                 </div>
             </div>
         </div>

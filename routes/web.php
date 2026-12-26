@@ -103,6 +103,14 @@ Route::post('/store/inquiry', [SiteController::class, 'Inquerystore'])->name('su
 Route::post('/store-selected-plan', [SiteController::class, 'storeSelectedPlan'])->name('store.selected.plan');
 Route::get('blog/{slug}', [SiteController::class, 'blogDetail'])->name('blog-detail');
 Route::get('blog-sitemap.xml', [SiteController::class, 'blogSitemap'])->name('blog.sitemap');
+Route::get('robots.txt', [SiteController::class, 'robotsTxt'])->name('robots');
+Route::get('sitemap.xml', [SiteController::class, 'sitemapIndex'])->name('sitemap.index');
+Route::get('pages-sitemap.xml', [SiteController::class, 'pagesSitemap'])->name('sitemap.pages');
+Route::get('libraries-sitemap.xml', [\App\Http\Controllers\LibraryDirectoryController::class, 'sitemap'])->name('sitemap.libraries');
+// SEO library directory (server-rendered). /search-libraries stays as the interactive search.
+Route::get('libraries', [\App\Http\Controllers\LibraryDirectoryController::class, 'index'])->name('libraries.index');
+Route::get('libraries/{city}', [\App\Http\Controllers\LibraryDirectoryController::class, 'city'])->name('libraries.city');
+Route::get('libraries/{city}/{slugOrFilter}', [\App\Http\Controllers\LibraryDirectoryController::class, 'show'])->name('libraries.show');
 Route::get('getLibrariesLocations', [SiteController::class, 'getLibrariesLocations'])->name('getLibrariesLocations');
 Route::post('/submit-review', [SiteController::class, 'reviewstore'])->name('submit.review');
 Route::post('/store/library/inquiry', [SiteController::class, 'libraryInquerystore'])->name('submit.library.inquiry');

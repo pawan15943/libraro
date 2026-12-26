@@ -276,6 +276,25 @@
         </div>
     </section>
 
+    <!-- Browse by city: crawlable links to the SEO directory pages -->
+    @if(!empty($directoryCities) && $directoryCities->isNotEmpty())
+    <link rel="stylesheet" href="{{ site_css_asset('public/css/libraries-seo.css') }}">
+    <section class="lib-seo lib-seo-section">
+        <div class="container">
+            <h2 class="lib-seo-h2">Browse libraries by city</h2>
+            <div class="lib-seo-city-grid">
+                @foreach($directoryCities as $c)
+                    <a class="lib-seo-city" href="{{ $directory->cityUrl($c) }}">
+                        <span>{{ $c['name'] }}</span>
+                        <small>{{ $c['count'] }} {{ \Illuminate\Support\Str::plural('library', $c['count']) }}</small>
+                    </a>
+                @endforeach
+            </div>
+            <p class="mt-4"><a href="{{ route('libraries.index') }}">See all cities</a></p>
+        </div>
+    </section>
+    @endif
+
     <!-- Section 6: Frequently Asked Questions -->
     <section class="py-5" id="faqy">
         <div class="container">

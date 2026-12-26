@@ -20,6 +20,7 @@ use App\Models\PlanType;
 use App\Models\Seat;
 use App\Models\Setting;
 use App\Models\Subscription;
+use App\Services\LibraryDirectoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use DB;
@@ -126,7 +127,10 @@ class SiteController extends Controller
             ->orderBy('feedback.id', 'desc')
             ->get();
 
-        return view('site.library-directory', compact('cities', 'topLibraries', 'learner_counter', 'library_count', 'city_count', 'happy_customers', 'feedback_count'));
+        $directory = app(LibraryDirectoryService::class);
+        $directoryCities = $directory->citiesForHub();
+
+        return view('site.library-directory', compact('cities', 'topLibraries', 'learner_counter', 'library_count', 'city_count', 'happy_customers', 'feedback_count', 'directoryCities', 'directory'));
     }
     public function listPage()
     {
@@ -375,8 +379,11 @@ class SiteController extends Controller
             }
         }
 
-        // Increment views count safely
+        // Increment views count without touching updated_at, so the sitemap's
+        // <lastmod> only changes when the post itself is edited.
+        $data->timestamps = false;
         $data->increment('views_count');
+        $data->timestamps = true;
 
         $tagsArray = $data->tags_array;
         $categories = $data->categories_models;
@@ -403,6 +410,62 @@ class SiteController extends Controller
         $jsonLdSchema = $data->json_ld_schema;
 
         return view('site.blog-details', compact('data', 'categories', 'tagsArray', 'relatedBlogs', 'popularBlogs', 'allCategories', 'jsonLdSchema'));
+    }
+
+    public function robotsTxt()
+    {
+        $lines = [
+            'User-agent: *',
+            'Disallow: /administrator/',
+            'Disallow: /learner/',
+            'Disallow: /storage/',
+            'Disallow: /vendor/',
+            '',
+            'Sitemap: ' . route('sitemap.index'),
+        ];
+
+        return response(implode("\n", $lines) . "\n", 200)->header('Content-Type', 'text/plain; charset=UTF-8');
+    }
+
+    public function sitemapIndex()
+    {
+        $sitemaps = [route('sitemap.pages'), route('sitemap.libraries'), route('blog.sitemap')];
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>';
+        $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($sitemaps as $loc) {
+            $xml .= '<sitemap><loc>' . e($loc) . '</loc></sitemap>';
+        }
+        $xml .= '</sitemapindex>';
+
+        return response($xml, 200)->header('Content-Type', 'text/xml');
+    }
+
+    public function pagesSitemap()
+    {
+        $pages = [
+            ['/', 'weekly', '1.0'],
+            ['about-us', 'monthly', '0.6'],
+            ['contact-us', 'monthly', '0.6'],
+            ['blog', 'daily', '0.8'],
+            ['find-my-library', 'weekly', '0.7'],
+            ['privacy-policy', 'yearly', '0.3'],
+            ['term-and-condition', 'yearly', '0.3'],
+            ['refund-policy', 'yearly', '0.3'],
+        ];
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>';
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($pages as [$name, $changefreq, $priority]) {
+            $xml .= '<url>';
+            $xml .= '<loc>' . e(route($name)) . '</loc>';
+            $xml .= '<changefreq>' . $changefreq . '</changefreq>';
+            $xml .= '<priority>' . $priority . '</priority>';
+            $xml .= '</url>';
+        }
+        $xml .= '</urlset>';
+
+        return response($xml, 200)->header('Content-Type', 'text/xml');
     }
 
     public function blogSitemap()
@@ -514,40 +577,57 @@ class SiteController extends Controller
 
     public function libraryDetail($slug)
     {
-        
-        $features = DB::table('features')->whereNull('deleted_at')->get();
-        $library = Branch::where('slug', $slug)->with('state', 'city', 'library.subscription', 'library')->first();
+        $library = Branch::where('slug', $slug)->first();
 
         if (empty($library)) {
-            return view('errors.404');
-        } else {
-           
-            $our_package = PlanPrice::withoutGlobalScopes()->leftJoin('plan_types', 'plan_prices.plan_type_id', '=', 'plan_types.id')
-                ->leftJoin('plans', 'plan_prices.plan_id', '=', 'plans.id')
-                ->select(
-                    'plans.name as plan_name',
-                    'plan_types.name as plan_type_name',
-                    'plan_types.start_time',
-                    'plan_types.end_time',
-                    'plan_types.slot_hours',
-                    'plan_prices.price',
-                    'plans.plan_id'
-                )
-                ->where('plan_prices.branch_id', $library->id) 
-                ->where('plans.plan_id', 1)
-                ->get();
-               
-
-            $total_seat = Hour::withoutGlobalScopes()->where('branch_id', $library->id)->value('seats') ?? 0;
-
-            $operating = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->where('day_type_id', 1)->select('start_time', 'end_time')->first();
-
-            $learnerFeedback = LearnerFeedback::where('library_id', $library->library_id)->with(['learner'])->get();
-            $libraryplantype = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->pluck('name', 'id');
+            // Real 404 status (was a 200 "soft 404" that search engines index as thin content)
+            abort(404);
         }
-      
 
-        return view('site.library-details', compact('library', 'features', 'our_package', 'total_seat', 'operating', 'learnerFeedback', 'libraryplantype'));
+        // SEO: the library page now lives at /libraries/{city}/{name}; old links 301 there.
+        $url = app(LibraryDirectoryService::class)->branchUrl($library);
+        if ($url) {
+            return redirect()->to($url, 301);
+        }
+
+        return $this->renderLibraryDetail($library);
+    }
+
+    /**
+     * The public library page (same data and view as before), plus the SEO data:
+     * canonical, robots, title/description, LocalBusiness + breadcrumb schema and
+     * nearby libraries.
+     */
+    public function renderLibraryDetail(Branch $library)
+    {
+        $library->loadMissing('state', 'city', 'library.subscription', 'library');
+        $features = DB::table('features')->whereNull('deleted_at')->get();
+
+        $our_package = PlanPrice::withoutGlobalScopes()->leftJoin('plan_types', 'plan_prices.plan_type_id', '=', 'plan_types.id')
+            ->leftJoin('plans', 'plan_prices.plan_id', '=', 'plans.id')
+            ->select(
+                'plans.name as plan_name',
+                'plan_types.name as plan_type_name',
+                'plan_types.start_time',
+                'plan_types.end_time',
+                'plan_types.slot_hours',
+                'plan_prices.price',
+                'plans.plan_id'
+            )
+            ->where('plan_prices.branch_id', $library->id)
+            ->where('plans.plan_id', 1)
+            ->get();
+
+        $total_seat = Hour::withoutGlobalScopes()->where('branch_id', $library->id)->value('seats') ?? 0;
+
+        $operating = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->where('day_type_id', 1)->select('start_time', 'end_time')->first();
+
+        $learnerFeedback = LearnerFeedback::where('library_id', $library->library_id)->with(['learner'])->get();
+        $libraryplantype = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->pluck('name', 'id');
+
+        $seo = app(LibraryDirectoryService::class)->libraryPageSeo($library, $learnerFeedback);
+
+        return view('site.library-details', compact('library', 'features', 'our_package', 'total_seat', 'operating', 'learnerFeedback', 'libraryplantype', 'seo'));
     }
 
     public function reviewstore(Request $request)

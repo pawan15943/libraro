@@ -1,4 +1,11 @@
 @extends('sitelayouts.layout')
+
+@isset($seo)
+@section('seo')
+    @include('site.libraries.partials.seo-head')
+@endsection
+@endisset
+
 @section('content')
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
@@ -10,7 +17,7 @@
             <div id="error-message" class="alert alert-danger" style="display:none;"></div>
             <div id="validation-error-message" class="alert alert-danger" style="display:none;"></div>
             <div class="modal-header">
-                <h1 class="modal-title px-2 fs-5" id="seat_no_head">Inquiry Form</h1>
+                <h2 class="modal-title px-2 fs-5" id="seat_no_head">Inquiry Form</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
@@ -107,6 +114,19 @@
     <div class="container">
         <div class="row">
             <div class="col-lg-8">
+                @isset($seo)
+                <nav aria-label="breadcrumb" class="mb-3">
+                    <ol class="breadcrumb">
+                        @foreach($seo['breadcrumbs'] as $crumb)
+                            @if($loop->last)
+                                <li class="breadcrumb-item active" aria-current="page">{{ $crumb['name'] }}</li>
+                            @else
+                                <li class="breadcrumb-item"><a href="{{ $crumb['url'] }}">{{ $crumb['name'] }}</a></li>
+                            @endif
+                        @endforeach
+                    </ol>
+                </nav>
+                @endisset
                 <!-- Library Description -->
                 @if(!empty($library->description))
                 
@@ -567,4 +587,23 @@
         });
     });
 </script>
+@if(isset($seo) && $seo['nearby']->isNotEmpty())
+<link rel="stylesheet" href="{{ site_css_asset('public/css/library-directory-upgrade.css') }}">
+<link rel="stylesheet" href="{{ site_css_asset('public/css/libraries-seo.css') }}">
+<div class="lib-seo directory-upgrade-wrap">
+    <section class="lib-seo-section alt">
+        <div class="container">
+            <h2 class="lib-seo-h2">Nearby libraries in {{ $seo['city']['name'] }}</h2>
+            <div class="row g-4 libraries-grid">
+                @foreach($seo['nearby'] as $card)
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6 col-12">
+                        @include('site.libraries.partials.card', ['card' => $card])
+                    </div>
+                @endforeach
+            </div>
+            <div class="text-center mt-4"><a class="lib-seo-allcities" href="{{ $seo['city_url'] }}">See all study libraries in {{ $seo['city']['name'] }} <i class="fa-solid fa-arrow-right"></i></a></div>
+        </div>
+    </section>
+</div>
+@endif
 @endsection

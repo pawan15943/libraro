@@ -3403,4 +3403,24 @@ if (!function_exists('get_profile_picture_url')) {
     }
 }
 
+if (!function_exists('site_css_asset')) {
+    /**
+     * URL of a public CSS file with a ?v=<filemtime> cache-buster, so .htaccess can
+     * cache it for a year. Serves the .min.css copy only while it is at least as new
+     * as the source, so an edit to the source CSS is never hidden by a stale .min.css.
+     */
+    function site_css_asset(string $path): string
+    {
+        $source = base_path($path);
+        $min = preg_replace('/\.css$/', '.min.css', $source);
+
+        if (is_file($min) && is_file($source) && filemtime($min) >= filemtime($source)) {
+            $path = preg_replace('/\.css$/', '.min.css', $path);
+            $source = $min;
+        }
+
+        return asset($path) . (is_file($source) ? '?v=' . filemtime($source) : '');
+    }
+}
+
 require_once __DIR__ . '/privacy_helper.php';

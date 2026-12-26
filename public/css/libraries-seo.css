@@ -1,0 +1,473 @@
+/* SEO library directory pages (/libraries, /libraries/{city}). Scoped to .lib-seo. */
+.lib-seo .lib-seo-intro {
+    max-width: 860px;
+    margin: 0 auto 2rem;
+    text-align: center;
+    color: #4a5568;
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
+.lib-seo .lib-seo-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .6rem;
+    margin-bottom: 2rem;
+}
+
+.lib-seo .lib-seo-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .5rem 1rem;
+    border-radius: 2rem;
+    border: 1px solid #cfe3ea;
+    background: #fff;
+    color: #18225f;
+    font-weight: 600;
+    font-size: .92rem;
+    text-decoration: none;
+}
+
+.lib-seo .lib-seo-pill:hover,
+.lib-seo .lib-seo-pill.active {
+    background: #18225f;
+    border-color: #18225f;
+    color: #fff;
+}
+
+.lib-seo h2.lib-seo-h2 {
+    font-family: "Outfit", sans-serif;
+    font-weight: 600;
+    color: #18225f;
+    font-size: 1.6rem;
+    margin: 0 0 1.25rem;
+}
+
+.lib-seo .lib-seo-section {
+    padding: 2.5rem 0;
+}
+
+.lib-seo .lib-seo-section.alt {
+    background: #f6fbfc;
+}
+
+.lib-seo [hidden] {
+    display: none !important;
+}
+
+/* ---- Compact hero (light gradient, same colours as the other inner pages) ---- */
+.lib-seo-hero {
+    background: linear-gradient(0deg, #cffff4, #fff5e9);
+    padding: 2.75rem 0 2.25rem;
+    text-align: center;
+}
+
+.lib-seo-hero h1 {
+    margin: 0;
+    color: #18225f;
+    font-weight: 600;
+}
+
+.lib-seo-hero .lib-seo-hero-sub {
+    margin: .6rem auto 0;
+    max-width: 640px;
+    color: #4a5568;
+    font-size: 1.02rem;
+}
+
+.lib-seo-hero .lib-seo-chips {
+    display: flex;
+    gap: .6rem;
+    margin-top: 1.25rem;
+    overflow-x: auto;
+    padding: .25rem .25rem .5rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.lib-seo-hero .lib-seo-chips::-webkit-scrollbar {
+    display: none;
+}
+
+/* auto margins centre the row but still let it scroll from the first chip on small screens */
+.lib-seo-hero .lib-seo-chip:first-child { margin-left: auto; }
+.lib-seo-hero .lib-seo-chip:last-child { margin-right: auto; }
+
+.lib-seo-hero .lib-seo-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .5rem .95rem;
+    background: rgba(255, 255, 255, .85);
+    border: 1px solid #d5ece9;
+    border-radius: 2rem;
+    color: #18225f;
+    font-weight: 600;
+    font-size: .92rem;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(24, 34, 95, .06);
+}
+
+.lib-seo-hero .lib-seo-chip i {
+    color: #0d8898;
+}
+
+/* ---- City tiles (A–Z list and "other cities") ---- */
+.lib-seo .lib-seo-city-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.lib-seo .lib-seo-city {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .9rem 1rem;
+    background: #fff;
+    border: 1px solid #e6edf5;
+    border-radius: 14px;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(24, 34, 95, .05);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.lib-seo .lib-seo-city-icon {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #e6f6f8;
+    color: #0d8898;
+    font-size: 1rem;
+    transition: background .2s ease, color .2s ease;
+}
+
+.lib-seo .lib-seo-city-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+}
+
+.lib-seo .lib-seo-city-name {
+    color: #18225f;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.lib-seo .lib-seo-city-meta {
+    color: #5f6b7a;
+    font-size: .84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lib-seo .lib-seo-city-arrow {
+    flex: 0 0 auto;
+    color: #a0aec0;
+    font-size: .85rem;
+    transition: transform .2s ease, color .2s ease;
+}
+
+.lib-seo .lib-seo-city:hover,
+.lib-seo .lib-seo-pop:hover {
+    transform: translateY(-2px);
+    border-color: #0d8898;
+    box-shadow: 0 10px 24px rgba(13, 136, 152, .14);
+}
+
+.lib-seo .lib-seo-city:hover .lib-seo-city-icon,
+.lib-seo .lib-seo-pop:hover .lib-seo-city-icon {
+    background: #0d8898;
+    color: #fff;
+}
+
+.lib-seo .lib-seo-city:hover .lib-seo-city-arrow,
+.lib-seo .lib-seo-pop:hover .lib-seo-city-arrow {
+    color: #0d8898;
+    transform: translateX(3px);
+}
+
+.lib-seo .lib-seo-allcities {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem 1.4rem;
+    border: 1px solid #18225f;
+    border-radius: 2rem;
+    color: #18225f;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s ease, color .2s ease;
+}
+
+.lib-seo .lib-seo-allcities:hover {
+    background: #18225f;
+    color: #fff;
+}
+
+/* ---- Hub: popular cities ---- */
+.lib-seo .lib-seo-popular {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.75rem;
+}
+
+.lib-seo .lib-seo-pop {
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem 1.15rem 1rem;
+    background: linear-gradient(160deg, #ffffff 0%, #f1fafb 100%);
+    border: 1px solid #e6edf5;
+    border-radius: 16px;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(24, 34, 95, .05);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.lib-seo .lib-seo-pop-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: .85rem;
+}
+
+.lib-seo .lib-seo-pop-name {
+    font-family: "Outfit", sans-serif;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #18225f;
+    line-height: 1.25;
+}
+
+.lib-seo .lib-seo-pop-state {
+    color: #5f6b7a;
+    font-size: .85rem;
+}
+
+.lib-seo .lib-seo-pop-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+    margin-top: auto;
+    padding-top: .75rem;
+    border-top: 1px dashed #d8e3ec;
+    color: #4a5568;
+    font-size: .85rem;
+}
+
+.lib-seo .lib-seo-pop-meta strong {
+    color: #0d8898;
+}
+
+/* ---- Hub: A–Z head with city search ---- */
+.lib-seo .lib-seo-az-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.lib-seo .lib-seo-find {
+    position: relative;
+    margin: 0;
+    width: 280px;
+    max-width: 100%;
+}
+
+.lib-seo .lib-seo-find i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8a96a8;
+    font-size: .9rem;
+}
+
+.lib-seo .lib-seo-find input {
+    width: 100%;
+    padding: .6rem 1rem .6rem 2.5rem;
+    border: 1px solid #d5e0ea;
+    border-radius: 2rem;
+    background: #fff;
+    color: #18225f;
+    font-size: .95rem;
+    outline: none;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.lib-seo .lib-seo-find input:focus {
+    border-color: #0d8898;
+    box-shadow: 0 0 0 3px rgba(13, 136, 152, .15);
+}
+
+.lib-seo .lib-seo-nomatch {
+    margin: 1rem 0 0;
+    color: #5f6b7a;
+}
+
+/* ---- Bottom CTA band ---- */
+.lib-seo .lib-seo-cta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.lib-seo .lib-seo-cta-box {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .6rem 1rem;
+    align-items: start;
+    padding: 1.5rem;
+    border-radius: 18px;
+}
+
+.lib-seo .lib-seo-cta-box.student {
+    background: linear-gradient(135deg, #e3f9f3 0%, #eef8fb 100%);
+    border: 1px solid #cdeee6;
+}
+
+.lib-seo .lib-seo-cta-box.owner {
+    background: linear-gradient(135deg, #18225f 0%, #1f3a7a 100%);
+    color: #fff;
+}
+
+.lib-seo .lib-seo-cta-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    background: #fff;
+    color: #0d8898;
+}
+
+.lib-seo .lib-seo-cta-box.owner .lib-seo-cta-icon {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+
+.lib-seo .lib-seo-cta-box h2 {
+    font-family: "Outfit", sans-serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0 0 .3rem;
+    color: #18225f;
+}
+
+.lib-seo .lib-seo-cta-box.owner h2 {
+    color: #fff;
+}
+
+.lib-seo .lib-seo-cta-box p {
+    margin: 0;
+    font-size: .95rem;
+    color: #4a5568;
+}
+
+.lib-seo .lib-seo-cta-box.owner p {
+    color: rgba(255, 255, 255, .8);
+}
+
+.lib-seo .lib-seo-cta-btn {
+    grid-column: 2;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .4rem;
+    padding: .6rem 1.25rem;
+    border-radius: 2rem;
+    background: #fff;
+    color: #18225f;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.lib-seo .lib-seo-cta-btn.wa {
+    background: #25d366;
+    color: #fff;
+}
+
+.lib-seo .lib-seo-cta-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .15);
+}
+
+/* ---- Card without a photo: initials tile ---- */
+.lib-seo .lib-img-wrap .lib-real-photo {
+    position: relative;
+}
+
+.lib-seo .lib-initials-tile {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    color: #fff;
+}
+
+.lib-seo .lib-initials-tile.tone-teal { background: linear-gradient(135deg, #0d8898 0%, #13b5a4 100%); }
+.lib-seo .lib-initials-tile.tone-navy { background: linear-gradient(135deg, #18225f 0%, #2f4aa0 100%); }
+.lib-seo .lib-initials-tile.tone-sky { background: linear-gradient(135deg, #1f7fc4 0%, #38bdf8 100%); }
+.lib-seo .lib-initials-tile.tone-amber { background: linear-gradient(135deg, #c2611a 0%, #f2a33a 100%); }
+
+.lib-seo .lib-initials {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .18);
+    border: 2px solid rgba(255, 255, 255, .45);
+    font-family: "Outfit", sans-serif;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+
+.lib-seo .lib-initials-note {
+    font-size: .78rem;
+    opacity: .85;
+}
+
+.lib-seo .lib-img-wrap.no-photo .lib-photo-scrim {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .lib-seo-hero {
+        padding: 2rem 0 1.5rem;
+    }
+
+    .lib-seo .lib-seo-cta {
+        grid-template-columns: 1fr;
+    }
+
+    .lib-seo .lib-seo-find {
+        width: 100%;
+    }
+
+    .lib-seo .lib-seo-popular {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

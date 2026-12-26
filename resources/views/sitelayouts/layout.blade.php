@@ -29,7 +29,6 @@
     @endif
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/line-awesome/css/line-awesome.min.css">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <!-- Owl Carousel CSS -->
@@ -37,7 +36,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    <link rel="stylesheet" href="{{ asset('public/css/home-style.css')}}">
+    <link rel="stylesheet" href="{{ site_css_asset('public/css/home-style.css') }}">
 </head>
 
 
@@ -315,7 +314,7 @@
                                     <div class="item">
                                         
                                         <div class="featured-library">
-                                            <img src="{{url('public/img/libraryImg.jpg')}}" class="library-image">
+                                            <img src="{{url('public/img/libraryImg.webp')}}" class="library-image">
                                             <h4>${library.display_name || library.library_name}</h4>
                                             <span>${library.library_address || ''}</span>
                                             <ul class="star-ratings">
