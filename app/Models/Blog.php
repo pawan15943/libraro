@@ -82,6 +82,47 @@ class Blog extends Model
     }
 
     /**
+     * Plain-text summary for cards: the excerpt, or else the first paragraph of the
+     * content, with HTML entities (&nbsp; etc.) decoded and whitespace collapsed.
+     */
+    public function cardExcerpt(int $limit = 160): string
+    {
+        $text = $this->excerpt;
+        if (!$text) {
+            $text = preg_match('/<p[^>]*>(.*?)<\/p>/is', (string) $this->page_content, $m)
+                ? $m[1]
+                : (string) $this->page_content;
+        }
+        $text = html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = trim(preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', $text)));
+
+        return \Illuminate\Support\Str::limit($text, $limit);
+    }
+
+    /** Minutes to read, from the current content (the stored reading_time can be stale). */
+    public function getReadMinutesAttribute(): int
+    {
+        return self::calculateReadingTime($this->page_content);
+    }
+
+    /** First category, for the badge on cards and the article header. */
+    public function getPrimaryCategoryAttribute()
+    {
+        return $this->categories_models->first(fn ($c) => $c->display_name !== '');
+    }
+
+    /** "Dec 26, 2026" from updated_at, or null when it was never edited after publishing. */
+    public function getUpdatedDateAttribute(): ?string
+    {
+        $published = $this->published_at ?? $this->created_at;
+        if (!$this->updated_at || ($published && $this->updated_at->isSameDay($published))) {
+            return null;
+        }
+
+        return $this->updated_at->format('M d, Y');
+    }
+
+    /**
      * Formatted publication date
      */
     public function getFormattedDateAttribute()

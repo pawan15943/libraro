@@ -47,10 +47,17 @@ class SiteController extends Controller
         }
 
         if ($request->filled('category')) {
-            $catId = (int) $request->category;
-            $query->where(function($q) use ($catId) {
-                $q->whereJsonContains('categories_id', $catId)
-                  ->orWhereJsonContains('categories_id', (string) $catId);
+            // Include every category with the same display name (the same name was
+            // saved more than once, e.g. "Library Management" and "👉 Library Management").
+            $picked = Category::find((int) $request->category);
+            $catIds = $picked
+                ? Category::all()->filter(fn ($c) => mb_strtolower($c->display_name) === mb_strtolower($picked->display_name))->pluck('id')->all()
+                : [(int) $request->category];
+            $query->where(function($q) use ($catIds) {
+                foreach ($catIds as $catId) {
+                    $q->orWhereJsonContains('categories_id', (int) $catId)
+                      ->orWhereJsonContains('categories_id', (string) $catId);
+                }
             });
         }
 
@@ -59,12 +66,32 @@ class SiteController extends Controller
             $query->where('tags', 'like', "%{$tag}%");
         }
 
-        $featuredBlog = Blog::published()->featured()->latest('published_at')->first();
+        $filtering = $request->filled('search') || $request->filled('category') || $request->filled('tag');
+
+        // Featured post only on the unfiltered listing; it is then left out of the grid
+        // so the same article is not shown twice.
+        $featuredBlog = $filtering ? null : Blog::published()->featured()->latest('published_at')->first();
+        if ($featuredBlog) {
+            $query->where('id', '!=', $featuredBlog->id);
+        }
+
         $data = $query->latest('published_at')->paginate(9)->withQueryString();
         $categories = Category::all();
+
+        // Category chips: only categories that have at least one published post,
+        // de-duplicated by their display name.
+        $published = Blog::published()->get(['id', 'categories_id']);
+        $usedIds = $published->flatMap(function ($b) {
+            $ids = is_array($b->categories_id) ? $b->categories_id : (json_decode($b->categories_id, true) ?? []);
+            return array_map('intval', (array) $ids);
+        })->countBy();
+        $chipCategories = $categories
+            ->filter(fn ($c) => isset($usedIds[$c->id]) && $c->display_name !== '')
+            ->unique(fn ($c) => mb_strtolower($c->display_name))
+            ->values();
         $popularBlogs = Blog::published()->orderBy('views_count', 'desc')->take(5)->get();
 
-        return view('site.blog', compact('data', 'featuredBlog', 'categories', 'popularBlogs'));
+        return view('site.blog', compact('data', 'featuredBlog', 'categories', 'popularBlogs', 'chipCategories'));
     }
     public function contactUs()
     {
@@ -367,8 +394,17 @@ class SiteController extends Controller
         return response()->json(['success' => true]);
     }
 
+    /** Blog posts merged into another post: old slug => new slug (301). */
+    private const MERGED_BLOGS = [
+        'top-study-library-software-for-owners-complete-guide-to-smart-library-' => 'study-library-software-complete-guide-to-smart-library-management-2026',
+    ];
+
     public function blogDetail($slug)
     {
+        if (isset(self::MERGED_BLOGS[$slug])) {
+            return redirect()->route('blog-detail', ['slug' => self::MERGED_BLOGS[$slug]], 301);
+        }
+
         $data = Blog::published()->where('page_slug', $slug)->first();
         if (!$data) {
             // Allow draft preview if admin is logged in
