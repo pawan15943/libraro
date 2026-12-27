@@ -34,6 +34,11 @@
                 </ul>
             </div>
         </div>
+        <div class="row mt-4">
+            <div class="col-lg-12">
+                @include('sitelayouts.partials.popular-searches')
+            </div>
+        </div>
         <div class="row mt-3">
             <div class="col-lg-12">
             
