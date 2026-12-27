@@ -22,7 +22,7 @@
             </div>
             <div class="modal-body p-4">
                
-                <form  method="POST" id="submitlibraryEnquiry">
+                <form  method="POST" id="submitlibraryEnquiry" toolname="enquire_study_library" tooldescription="Send a seat or fee enquiry to this study library: name, mobile number and message.">
                     @csrf
                     <div class="detailes">
                         <input type="hidden" name="branch_id" value="{{$library->id}}" >

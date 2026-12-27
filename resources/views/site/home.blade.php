@@ -18,7 +18,7 @@
                 <a href="{{route('register')}}" class="cta">Sign Up for Easy Management</a>
             </div>
             <div class="col-lg-6 order-1 order-md-2 mb-4 mb-md-0">
-                <img src="{{ asset('public/img/head.webp') }}" fetchpriority="high" alt="Library management software" class="img-fluid">
+                <img src="{{ asset('public/img/head.webp') }}" srcset="{{ asset('public/img/head-680.webp') }} 680w, {{ asset('public/img/head.webp') }} 1024w" sizes="(max-width: 575px) 92vw, (max-width: 991px) 80vw, 640px" width="1024" height="769" fetchpriority="high" alt="Library management software" class="img-fluid">
             </div>
         </div>
     </div>
@@ -37,7 +37,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box">
                     <div class="step-number">1</div>
-                    <h4>Create Account</h4>
+                    <h4 aria-level="3">Create Account</h4>
                     <p>Sign up with your mobile number & library details. Instant OTP verification—no credit card required.</p>
                 </div>
             </div>
@@ -46,7 +46,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box">
                     <div class="step-number">2</div>
-                    <h4>Set Shifts & Seats</h4>
+                    <h4 aria-level="3">Set Shifts & Seats</h4>
                     <p>Configure your branch, floors, and custom shifts (Morning, Evening, 24x7) in a few seconds.</p>
                 </div>
             </div>
@@ -55,7 +55,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box">
                     <div class="step-number">3</div>
-                    <h4>Admit Learners</h4>
+                    <h4 aria-level="3">Admit Learners</h4>
                     <p>Admit students via desk QR scan with selfie & Aadhaar, or import your existing Excel list.</p>
                 </div>
             </div>
@@ -64,7 +64,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box step-highlight">
                     <div class="step-number">4</div>
-                    <h4>Collect Fees & Relax</h4>
+                    <h4 aria-level="3">Collect Fees & Relax</h4>
                     <p>Automated WhatsApp fee reminders, live seat tracking, and daily collection reports.</p>
                 </div>
             </div>
@@ -121,19 +121,19 @@
             <div class="col-lg-4">
                 <div class="featureBox">
                     <img src="{{ asset('public/img/dashboard.webp') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
-                    <h4>Interactive Dashboard with Complete Seat Tracking</h4>
+                    <h4 aria-level="3">Interactive Dashboard with Complete Seat Tracking</h4>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="featureBox">
                     <img src="{{ asset('public/img/seat-assignment.webp') }}" loading="lazy" alt="Library seat map with expired and extended seats" class="img-fluid">
-                    <h4>Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
+                    <h4 aria-level="3">Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="featureBox">
                     <img src="{{ asset('public/img/reporting.webp') }}" loading="lazy" alt="Library fee collection and reports" class="img-fluid">
-                    <h4>Efficient & Seamless Reporting that makes you Hassle-free</h4>
+                    <h4 aria-level="3">Efficient & Seamless Reporting that makes you Hassle-free</h4>
                 </div>
             </div>
 
@@ -145,24 +145,24 @@
 
                     <div class="item">
                         <div class="product-features-box">
-                            <h4>Interactive Dashboard with <br>
+                            <h4 aria-level="3">Interactive Dashboard with <br>
                                 Complete Seat Tracking</h4>
-                            <img src="{{ asset('public/img/01.webp') }}" loading="lazy" alt="Library management system">
+                            <img src="{{ asset('public/img/01.webp') }}" srcset="{{ asset('public/img/01-560.webp') }} 560w, {{ asset('public/img/01.webp') }} 937w" sizes="312px" width="937" height="1139" loading="lazy" alt="Library management system">
                         </div>
                     </div>
 
                     <div class="item">
                         <div class="product-features-box">
-                            <h4>Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
-                            <img src="{{ asset('public/img/02.webp') }}" loading="lazy" alt="Library manager tool">
+                            <h4 aria-level="3">Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
+                            <img src="{{ asset('public/img/02.webp') }}" srcset="{{ asset('public/img/02-560.webp') }} 560w, {{ asset('public/img/02.webp') }} 937w" sizes="312px" width="937" height="1139" loading="lazy" alt="Library manager tool">
                         </div>
                     </div>
 
                     <div class="item">
                         <div class="product-features-box">
-                            <h4>Efficient & Seamless
+                            <h4 aria-level="3">Efficient & Seamless
                                 Reporting that makes you Hassle-free</h4>
-                            <img src="{{ asset('public/img/03.webp') }}" loading="lazy" alt="Online library system">
+                            <img src="{{ asset('public/img/03.webp') }}" srcset="{{ asset('public/img/03-560.webp') }} 560w, {{ asset('public/img/03.webp') }} 937w" sizes="312px" width="937" height="1139" loading="lazy" alt="Online library system">
                         </div>
                     </div>
 
@@ -185,9 +185,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/detailed-dashboard.png') }}" alt="Live Seat Matrix" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/detailed-dashboard-160.webp') }}" width="80" height="80" alt="Live Seat Matrix" class="icon" loading="lazy">
                     </div>
-                    <h4>Live Visual Seat Matrix</h4>
+                    <h4 aria-level="3">Live Visual Seat Matrix</h4>
                     <span>Real-time color-coded seat layout showing occupied, available, and expiring seats across all shifts.</span>
                 </div>
             </div>
@@ -196,9 +196,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/user-interface.png') }}" alt="Automated WhatsApp" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/user-interface-160.webp') }}" width="80" height="80" alt="Automated WhatsApp" class="icon" loading="lazy">
                     </div>
-                    <h4>Automated WhatsApp Due Alerts</h4>
+                    <h4 aria-level="3">Automated WhatsApp Due Alerts</h4>
                     <span>Auto-send fee reminders directly on WhatsApp before expiry and share instant fee receipts with 1-click.</span>
                 </div>
             </div>
@@ -207,9 +207,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/identity-card.png') }}" alt="Touchless QR Admission" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/identity-card-160.webp') }}" width="80" height="80" alt="Touchless QR Admission" class="icon" loading="lazy">
                     </div>
-                    <h4>Touchless QR Admission</h4>
+                    <h4 aria-level="3">Touchless QR Admission</h4>
                     <span>Students scan desk QR code to register online, take selfie, and upload Aadhaar verification digitally.</span>
                 </div>
             </div>
@@ -218,9 +218,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/report.png') }}" alt="Payment Collection Reports" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/report-160.webp') }}" width="80" height="80" alt="Payment Collection Reports" class="icon" loading="lazy">
                     </div>
-                    <h4>Payment Collection Reports</h4>
+                    <h4 aria-level="3">Payment Collection Reports</h4>
                     <span>Track daily and monthly revenue by UPI, Cash, and Cheque with balancesheets and 1-click CSV/Excel export.</span>
                 </div>
             </div>
@@ -229,9 +229,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/seat-management.png') }}" alt="Smart Seat Management" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/seat-management-160.webp') }}" width="80" height="80" alt="Smart Seat Management" class="icon" loading="lazy">
                     </div>
-                    <h4>Seat Swap & Shift Management</h4>
+                    <h4 aria-level="3">Seat Swap & Shift Management</h4>
                     <span>Easily swap learner seats, freeze membership days during exams, and prevent double-booking conflicts.</span>
                 </div>
             </div>
@@ -240,9 +240,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/data-security.png') }}" alt="WebGuard Privacy" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/data-security-160.webp') }}" width="80" height="80" alt="WebGuard Privacy" class="icon" loading="lazy">
                     </div>
-                    <h4>WebGuard™ Data Privacy</h4>
+                    <h4 aria-level="3">WebGuard™ Data Privacy</h4>
                     <span>Bank-grade encryption ensures learner mobile and email are visible strictly to the authorized library owner.</span>
                 </div>
             </div>
@@ -251,9 +251,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/import-data.png') }}" alt="One-Click Data Import" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/import-data-160.webp') }}" width="80" height="80" alt="One-Click Data Import" class="icon" loading="lazy">
                     </div>
-                    <h4>One-Click Data Import</h4>
+                    <h4 aria-level="3">One-Click Data Import</h4>
                     <span>Switch effortlessly from physical registers or old spreadsheets. Import your entire student roster in seconds.</span>
                 </div>
             </div>
@@ -262,9 +262,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/directory-listing.png') }}" alt="Student ID Cards" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/directory-listing-160.webp') }}" width="80" height="80" alt="Student ID Cards" class="icon" loading="lazy">
                     </div>
-                    <h4>Digital Student ID Cards</h4>
+                    <h4 aria-level="3">Digital Student ID Cards</h4>
                     <span>Auto-generate official, printable learner ID cards featuring unique QR codes, photos, and shift timings.</span>
                 </div>
             </div>
@@ -272,7 +272,7 @@
 
         <div class="row pt-5">
             <div class="col-lg-12 text-center">
-                <h4 class="text-white">Make library management effortless and efficient</h4>
+                <h4 aria-level="3" class="text-white">Make library management effortless and efficient</h4>
                 <a href="{{ url('/#demo') }}" class="cta mt-4" style="display: inline-block;">Get Started Today!</a>
             </div>
         </div>
@@ -296,7 +296,7 @@
 
         <div class="row g-4 justify-content-center">
             <div class="col-lg-4 payment-mode">
-                <select name="plan_mode" id="plan_mode" class="form-select">
+                <select name="plan_mode" id="plan_mode" class="form-select" aria-label="Billing period: monthly or yearly">
                     <option value="1">MONTHLY</option>
                     <option value="2">YEARLY</option>
                 </select>
@@ -328,7 +328,7 @@
                         @endif
 
                         <div class="plan-content">
-                            <h4 class="plan-name">{{$subscription->name}}</h4>
+                            <h4 aria-level="3" class="plan-name">{{$subscription->name}}</h4>
                             <span class="d-block plan-subtitle" id="planDescription_{{$subscription->id}}">{{ $professionalDesc }}</span>
 
                             <div class="plan-price-row">
@@ -591,7 +591,7 @@
                             <div class="customer-info">
                                 <img src="{{ asset('public/img/pawan-profile.jpg') }}" loading="lazy" alt="user" class="profile rounded-circle">
                                 <div class="customer-details">
-                                    <h4 title="Pawan Rathore">Pawan Rathore</h4>
+                                    <h4 aria-level="3" title="Pawan Rathore">Pawan Rathore</h4>
                                     <span title="Founder: Libraro">Founder: Libraro</span>
                                 </div>
                                 <ul class="customer-ratings" aria-label="5 out of 5 stars">
@@ -626,7 +626,7 @@
                             <div class="customer-info">
                                 <img src="{{ asset('public/img/user.png') }}" loading="lazy" alt="user" class="profile">
                                 <div class="customer-details">
-                                    <h4 title="Sandeep Rathor">Sandeep Rathor</h4>
+                                    <h4 aria-level="3" title="Sandeep Rathor">Sandeep Rathor</h4>
                                     <span title="Libraro Manager">Libraro Manager</span>
                                 </div>
                                 <ul class="customer-ratings" aria-label="5 out of 5 stars">
@@ -666,7 +666,7 @@
                             <div class="customer-info">
                                 <img src="{{ asset('public/img/user.png') }}" loading="lazy" alt="user" class="profile rounded-circle">
                                 <div class="customer-details">
-                                    <h4 title="{{ $ownerName }}">{{ $ownerName }}</h4>
+                                    <h4 aria-level="3" title="{{ $ownerName }}">{{ $ownerName }}</h4>
                                     <span title="{{ $subTitle }}">{{ $subTitle }}</span>
                                 </div>
                                 <ul class="customer-ratings" aria-label="{{ $ratingVal }} out of 5 stars">
@@ -702,7 +702,7 @@
                             <div class="customer-info">
                                 <img src="{{ asset('public/img/pawan-profile.jpg') }}" loading="lazy" alt="user" class="profile rounded-circle">
                                 <div class="customer-details">
-                                    <h4 title="Pawan Rathore">Pawan Rathore</h4>
+                                    <h4 aria-level="3" title="Pawan Rathore">Pawan Rathore</h4>
                                     <span title="Founder: Libraro">Founder: Libraro</span>
                                 </div>
                                 <ul class="customer-ratings" aria-label="5 out of 5 stars">
@@ -737,7 +737,7 @@
                             <div class="customer-info">
                                 <img src="{{ asset('public/img/user.png') }}" loading="lazy" alt="user" class="profile">
                                 <div class="customer-details">
-                                    <h4 title="Sandeep Rathor">Sandeep Rathor</h4>
+                                    <h4 aria-level="3" title="Sandeep Rathor">Sandeep Rathor</h4>
                                     <span title="Libraro Manager">Libraro Manager</span>
                                 </div>
                                 <ul class="customer-ratings" aria-label="5 out of 5 stars">
@@ -820,7 +820,7 @@
             @endif
             <div class="col-lg-5 order-2 order-md-2">
                 <h2 class="mb-4">Would you like to <br><span>Schedule a free Demo?</span></h2>
-                <form class="me-3" id="demoRequest">
+                <form class="me-3" id="demoRequest" toolname="request_libraro_demo" tooldescription="Book a free Libraro software demo for a library or study-hall owner: name, mobile number, email, preferred date and time slot.">
                     @csrf
                     <input type="hidden" name="databasemodel" value="">
                     <div class="form-box">
@@ -848,7 +848,7 @@
                             </div>
                             
                             <div class="col-lg-12">
-                                <select class="form-select no-validate" id="timeSlot" name="preferred_time">
+                                <select class="form-select no-validate" id="timeSlot" name="preferred_time" aria-label="Preferred demo time slot">
                                     <option value="">Select Preferred Time Slot</option>
                                     <option value="7:00 AM - 7:30 AM">7:00 AM - 7:30 AM</option>
                                     <option value="7:30 AM - 8:00 AM">7:30 AM - 8:00 AM</option>
@@ -896,7 +896,7 @@
                 <div class="main-box">
                     <div class="support">
                         <img src="{{ asset('public/img/direcotry/call.png') }}" loading="lazy" alt="call">
-                        <h4>We Are Here to<br>Assist you</h4>
+                        <h4 aria-level="3">We Are Here to<br>Assist you</h4>
                         <p class="m-0">Call : <a href="tel:+918114479678">+91-8114479678</a></p>
                         <p>Mail : <a href="mailto:support@libraro.in">support@libraro.in</a></p>
                     </div>

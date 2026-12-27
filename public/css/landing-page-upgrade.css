@@ -169,7 +169,7 @@
 
 .plans-comparison-section .plan-head-price {
     font-size: 0.95rem;
-    color: #34939F;
+    color: #1d727c; /* was #34939F, raised for contrast */
     font-weight: 600;
     display: block;
     margin-top: 0.2rem;
@@ -252,7 +252,7 @@
 }
 
 .plans-comparison-section .btn-plan-popular {
-    background: #34939F;
+    background: #1d727c; /* was #34939F, raised for contrast */
 }
 
 .plans-comparison-section .btn-plan-popular:hover {
@@ -351,7 +351,7 @@
     font-family: 'Outfit', sans-serif;
     font-size: .86rem;
     font-weight: 600 !important;
-    color: #34939F !important;
+    color: #1d727c !important; /* was #34939F, raised for contrast */
     margin-bottom: 1.15rem !important;
     line-height: 1.35;
     min-height: 2.4rem;
@@ -393,14 +393,14 @@
 .our-plan .plan-slash-row .slash {
     text-decoration: line-through;
     font-weight: 500;
-    color: #94a3b8;
+    color: #64748b; /* was #94a3b8, raised for contrast */
     margin-right: .5rem;
 }
 
 .our-plan .plan-slash-row .save {
     display: inline-block;
     background: #ecfdf5;
-    color: #16a34a;
+    color: #15803d; /* was #16a34a, raised for contrast */
     font-weight: 600;
     padding: .15rem .6rem;
     border-radius: 2rem;
@@ -435,7 +435,7 @@
 
 .our-plan .features-count-badge {
     background: #ecfdf5 !important;
-    color: #16a34a !important;
+    color: #15803d !important; /* was #16a34a, raised for contrast */
     border: 1px solid #bbf7d0 !important;
     border-radius: 50px !important;
     padding: 0.25rem 0.75rem !important;

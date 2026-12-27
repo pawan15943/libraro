@@ -27,7 +27,7 @@
         <div class="container">
             <h1>Blog & Knowledge Hub</h1>
             <p>Practical guides to run, grow and digitise your study library.</p>
-            <form class="blog-search" action="{{ route('blog') }}" method="get" role="search">
+            <form class="blog-search" action="{{ route('blog') }}" method="get" role="search" toolname="search_libraro_blog" tooldescription="Search Libraro blog articles about running and managing a study library.">
                 @if($activeCategory)<input type="hidden" name="category" value="{{ $activeCategory }}">@endif
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="search" name="search" value="{{ $search }}" placeholder="Search articles, e.g. seat management" aria-label="Search articles">

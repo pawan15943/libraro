@@ -403,7 +403,7 @@
                 @endif
                 <div class="col-lg-5 order-2 order-md-2">
                     <h2 class="mb-4">Would you like to <br><span>Schedule a free Demo?</span></h2>
-                    <form class="me-3" id="demoRequest">
+                    <form class="me-3" id="demoRequest" toolname="request_libraro_demo" tooldescription="Book a free Libraro software demo for a library or study-hall owner: name, mobile number, email, preferred date and time slot.">
                         @csrf
                         <input type="hidden" name="databasemodel" value="DemoRequest">
                         <div class="form-box">

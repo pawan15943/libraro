@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,200..1000;1,200..1000&family=Outfit:wght@100..900&family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+/* Fonts (Mulish, Outfit) are linked in the page <head> so they download in parallel, not after this file. */
 
 * {
     box-sizing: border-box;
@@ -145,7 +145,7 @@ a.cta:hover {
 
 
 .heading span {
-    color: #34939F !important;
+    color: #1d727c !important; /* was #34939F: 3.6:1 contrast, now 5.6:1 */
     font-weight: 600;
     font-size: 1rem;
 }
@@ -192,6 +192,7 @@ a.cta:hover {
     right: -3px;
     bottom: -3px;
     width: 312px !important;
+    height: auto; /* keeps the ratio now that the img has width/height attributes */
 }
 
 
@@ -336,7 +337,7 @@ a.cta:hover {
     font-size: .82rem;
     display: block;
     line-height: 1.25;
-    color: #34939F;
+    color: #1d727c; /* was #34939F, raised for contrast */
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
@@ -377,6 +378,7 @@ a.cta:hover {
 
 .icon {
     width: 45px;
+    height: auto; /* keeps the ratio now that the img has width/height attributes */
 }
 
 .heading {

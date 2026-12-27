@@ -51,7 +51,7 @@
             <div class="col-lg-6">
                 <h2 class="mb-4 text-center">Have Any Query ? <br>
                     Request a Callback</h2>
-                <form  method="POST" id="inqueryForm">
+                <form  method="POST" id="inqueryForm" toolname="contact_libraro" tooldescription="Send a question or message to the Libraro team (software for library and study-hall owners).">
                     @csrf
                     <div class="form-box">
                         <div class="row g-4">

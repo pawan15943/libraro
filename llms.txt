@@ -1,0 +1,52 @@
+# Libraro
+
+> Libraro is web-based management software for study libraries, self-study centres and reading rooms (abhyasika) in India. Owners use it to manage seats, shifts, admissions, fees, renewals and attendance from a phone or laptop. Students can find nearby study libraries in the Libraro directory.
+
+Libraro is built for paid study spaces where students rent a seat for a shift or a month. It is not book-cataloguing or book-lending software.
+
+## What owners can do with Libraro
+
+- Live seat map with shifts, floors and seat overlap checks
+- Online admission by QR code, with student details captured on the student's own phone
+- Fee collection with part payments, discounts, renewals and an expiry list
+- One-click WhatsApp fee reminders and receipts
+- QR attendance for students
+- Student ID cards, lockers, expenses and Excel import of existing students
+- Staff logins and multiple branches
+- Seat swap and plan upgrade or downgrade
+
+## Plans and pricing (INR)
+
+- Basic: ₹49 per month or ₹499 per year
+- Smart: ₹99 per month or ₹999 per year
+- Pro: ₹199 per month or ₹1,999 per year
+- Free demo and free setup; 7-day no-questions-asked refund policy
+
+## Key pages
+
+- [Home and pricing](https://libraro.in/): product overview, features, plans and demo booking
+- [About Libraro](https://libraro.in/about-us): who we are and why Libraro exists
+- [Find a study library](https://libraro.in/libraries): directory of study libraries by city, with fees and facilities
+- [Blog](https://libraro.in/blog): guides on running, growing and digitising a study library
+- [Contact](https://libraro.in/contact-us): questions, support and sales
+- [Refund policy](https://libraro.in/refund-policy)
+- [Privacy policy](https://libraro.in/privacy-policy)
+- [Terms and conditions](https://libraro.in/terms-and-condition)
+
+## Guides
+
+- [Library management software in India: complete guide](https://libraro.in/blog/library-management-software-in-india-2026-complete-guide-for-smart-libraries)
+- [Free library management software: what you really get](https://libraro.in/blog/indias-best-free-library-management-software)
+- [Best library management software in India: options compared](https://libraro.in/blog/best-library-software-india-2026)
+- [Study library software guide](https://libraro.in/blog/study-library-software-complete-guide-to-smart-library-management-2026)
+- [How to manage a study library](https://libraro.in/blog/how-to-manage-a-study-library-step-by-step-guide-for-owners-2026)
+- [How to open a digital library](https://libraro.in/blog/digital-library-system-in-india-complete-setup-guide-2026)
+
+## Contact
+
+- Phone and WhatsApp: +91-8114479678
+- Email: support@libraro.in
+
+## Optional
+
+- [Sitemap](https://libraro.in/sitemap.xml)
