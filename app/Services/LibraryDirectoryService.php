@@ -388,6 +388,21 @@ class LibraryDirectoryService
      * visible breadcrumbs, nearby libraries and JSON-LD (LocalBusiness + BreadcrumbList).
      * Only real data is used; a field is left out when the library has no value for it.
      */
+    /**
+     * First candidate that fits in $max characters (Google shows about 60 for a title and 155 for a
+     * description); if none fits, the last one cut at a word boundary.
+     */
+    public static function fitText(array $candidates, int $max): string
+    {
+        foreach ($candidates as $text) {
+            if (mb_strlen($text) <= $max) {
+                return $text;
+            }
+        }
+
+        return Str::limit((string) end($candidates), $max - 1, '…');
+    }
+
     public function libraryPageSeo(Branch $branch, $feedback = null): array
     {
         $card = $this->cards(collect([$branch]))->first();
@@ -397,8 +412,15 @@ class LibraryDirectoryService
         $cityName = $city['name'] ?? ($branch->city ? $this->displayName($branch->city->city_name) : null);
         $stateName = $branch->state ? $this->displayName($branch->state->state_name) : ($city['state'] ?? null);
 
-        // Title, e.g. "Maa Kalika Library, Kota – Fees, Timings & Facilities | Libraro"
-        $title = $name . ($cityName ? ', ' . $cityName : '') . ' – Fees, Timings & Facilities | Libraro';
+        // Title, e.g. "Maa Kalika Library, Kota – Fees, Timings & Facilities | Libraro", shortened step by
+        // step for long names so it stays within 60 characters. The city is skipped when the name has it.
+        $withCity = $name . ($cityName && mb_stripos($name, $cityName) === false ? ', ' . $cityName : '');
+        $title = self::fitText([
+            $withCity . ' – Fees, Timings & Facilities | Libraro',
+            $withCity . ' – Fees & Timings | Libraro',
+            $withCity . ' | Libraro',
+            $name . ' | Libraro',
+        ], 60);
 
         $facts = [];
         if ($card->min_price) {
@@ -414,9 +436,14 @@ class LibraryDirectoryService
         if ($seats > 0) {
             $facts[] = $seats . ' seats';
         }
-        $description = $name . ($cityName ? ' in ' . $cityName . ($stateName ? ', ' . $stateName : '') : '')
-            . ($facts ? ': ' . implode(', ', $facts) : '')
-            . '. See timings, facilities and reviews, and enquire or book a seat on Libraro.';
+        $factText = $facts ? ': ' . implode(', ', $facts) : '';
+        $place = $cityName ? ' in ' . $cityName : '';
+        $description = self::fitText([
+            $name . $place . ($stateName && $cityName ? ', ' . $stateName : '') . $factText . '. See timings, facilities and reviews, and enquire or book a seat on Libraro.',
+            $name . $place . $factText . '. See timings, facilities and reviews, and enquire or book a seat on Libraro.',
+            $name . $place . $factText . '. See timings and facilities, and book a seat on Libraro.',
+            $name . $place . $factText . '.',
+        ], 155);
 
         // Opening hours from the branch's plan types (24 hours when any slot covers the full day).
         $hours = null;

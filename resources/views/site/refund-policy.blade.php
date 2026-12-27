@@ -16,7 +16,7 @@
             <div class="col-lg-12">
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="#">Home</a></li>
+                        <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
                         <li class="breadcrumb-item active" aria-current="page">Refund Policy</li>
                     </ol>
                 </nav>
@@ -28,7 +28,7 @@
     <div class="container">
         <div class="row">
             <div class="col-lg-12">
-                <h6>Refund Policy</h6>
+                <h6 aria-level="2">Refund Policy</h6>
                 <ul>
                     <li>We have a strict no-refund policy for our library management software.</li>
                     <li>Refunds will only be considered in critical circumstances, such as:

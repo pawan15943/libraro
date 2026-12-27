@@ -1,7 +1,7 @@
 /* Blog listing (/blog) and article (/blog/{slug}) pages. Everything is scoped to .blog-ui. */
 .blog-ui {
     --blog-navy: #18225f;
-    --blog-teal: #0d8898;
+    --blog-teal: #1d727c; /* was #0d8898 (4.2:1 on white), now 5.6:1 */
     --blog-text: #334155;
     --blog-muted: #64748b;
     --blog-line: #e2e8f0;
@@ -897,4 +897,11 @@
     .blog-ui .blog-article-body h2 {
         font-size: 1.4rem;
     }
+}
+
+/* Related articles slider: dots big enough to tap (24px target) */
+#relatedBlogsSlider .owl-dots .owl-dot {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 7px !important;
 }

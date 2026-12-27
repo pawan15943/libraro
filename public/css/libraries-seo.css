@@ -400,7 +400,7 @@
 }
 
 .lib-seo .lib-seo-cta-btn.wa {
-    background: #25d366;
+    background: #157a3e; /* WhatsApp green darkened so white text has 4.5:1 contrast */
     color: #fff;
 }
 

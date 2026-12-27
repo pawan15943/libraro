@@ -253,7 +253,7 @@
     font-family: 'Outfit', sans-serif;
     font-size: 0.85rem;
     font-weight: 600;
-    color: #34939F;
+    color: #1d727c;
     background: #e6fffa;
     border: 1px solid #b2f5ea;
     padding: 0.35rem 0.85rem;
@@ -352,7 +352,7 @@
     align-items: center;
     gap: 0.35rem;
     background: rgba(251, 191, 36, 0.15);
-    color: #b45309;
+    color: #92400e;
     border: 1px solid rgba(251, 191, 36, 0.45);
     border-radius: 50px;
     font-size: 0.72rem;
@@ -409,6 +409,14 @@
 .directory-upgrade-wrap .premium-owl-slider .owl-dots {
     margin-top: 1.5rem;
     text-align: center;
+}
+
+.directory-upgrade-wrap .premium-owl-slider .owl-dots .owl-dot {
+    min-width: 24px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .directory-upgrade-wrap .premium-owl-slider .owl-dots .owl-dot span {
@@ -633,7 +641,7 @@
 }
 
 .directory-upgrade-wrap .badge-category-tag.tag-verified {
-    background: #16a34a;
+    background: #15803d; /* was #16a34a: white text needs 4.5:1 contrast */
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.3);
 }
@@ -1254,7 +1262,7 @@
 
 .directory-upgrade-wrap .customer-details span {
     font-size: 0.82rem;
-    color: #34939F;
+    color: #1d727c;
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;

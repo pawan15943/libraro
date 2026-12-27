@@ -951,7 +951,7 @@ nav a {
 
 .page-content h6 {
     padding: 1rem 0 !important;
-    color: #04a0b4;
+    color: #1d727c; /* was #04a0b4 (3.1:1), raised for contrast */
     font-weight: 600;
 }
 
@@ -1479,6 +1479,13 @@ Directory
 .important-counts * {
     color: #fff !important;
     text-align: center;
+}
+
+/* counters were <h1>s (one page must have one H1); same look as before */
+.important-counts .counter-num {
+    font-family: "Outfit", sans-serif;
+    font-weight: 700;
+    margin: 0;
 }
 
 

@@ -4,14 +4,14 @@
     City links come from the directory, so only cities that have an indexable page are shown.
 --}}
 @php
-    $popularCities = \Illuminate\Support\Facades\Cache::remember('footer_popular_cities', 21600, function () {
+    // Only names and slugs are cached; URLs are built per request so they always use the current host.
+    $popularCities = \Illuminate\Support\Facades\Cache::remember('footer_popular_city_slugs', 21600, function () {
         try {
-            $dir = app(\App\Services\LibraryDirectoryService::class);
-            return $dir->citiesForHub()
+            return app(\App\Services\LibraryDirectoryService::class)->citiesForHub()
                 ->where('indexable', true)
                 ->sortByDesc('count')
                 ->take(8)
-                ->map(fn ($c) => ['name' => $c['name'], 'url' => $dir->cityUrl($c)])
+                ->map(fn ($c) => ['name' => $c['name'], 'slug' => $c['slug']])
                 ->values()
                 ->all();
         } catch (\Throwable $e) {
@@ -41,7 +41,7 @@
     ];
     $studentLinks = [['Study library near me', route('libraries.index')]];
     foreach ($popularCities as $c) {
-        $studentLinks[] = ['Study library in ' . $c['name'], $c['url']];
+        $studentLinks[] = ['Study library in ' . $c['name'], route('libraries.city', ['city' => $c['slug']])];
     }
     $popularGroups['For students'] = $studentLinks;
 @endphp

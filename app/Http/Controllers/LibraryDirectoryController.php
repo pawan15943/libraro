@@ -28,7 +28,7 @@ class LibraryDirectoryController extends Controller
         ];
 
         $seo = [
-            'title' => 'Study Libraries in India – Find by City, Fees & Timings | Libraro',
+            'title' => 'Study Libraries Near You in India – Fees & Timings | Libraro',
             'description' => 'Find self study libraries and reading rooms in ' . $cities->count() . ' cities across India. Compare monthly fees, timings, AC and facilities, and book a seat on Libraro.',
             'canonical' => route('libraries.index'),
             'robots' => 'index, follow',
@@ -132,11 +132,18 @@ class LibraryDirectoryController extends Controller
         if ($fees['min']) {
             $descParts[] = 'monthly fees from ₹' . $fees['min'] . ($fees['max'] && $fees['max'] != $fees['min'] ? ' to ₹' . $fees['max'] : '');
         }
-        $description = $heading . ': ' . implode(', ', $descParts)
-            . '. Compare timings, AC, facilities and reviews, and book a seat on Libraro.';
+        $description = LibraryDirectoryService::fitText([
+            $heading . ': ' . implode(', ', $descParts) . '. Compare timings, AC, facilities and reviews, and book a seat on Libraro.',
+            $heading . ': ' . implode(', ', $descParts) . '. Compare timings and facilities, and book a seat on Libraro.',
+            $heading . ': ' . implode(', ', $descParts) . '.',
+        ], 155);
 
         $seo = [
-            'title' => $heading . ' – Fees, Timings, AC & Seats | Libraro',
+            'title' => LibraryDirectoryService::fitText([
+                $heading . ' – Fees, Timings, AC & Seats | Libraro',
+                $heading . ' – Fees & Timings | Libraro',
+                $heading . ' | Libraro',
+            ], 60),
             'description' => $description,
             'canonical' => $url,
             'robots' => $indexable ? 'index, follow' : 'noindex, follow',

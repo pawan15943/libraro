@@ -192,7 +192,7 @@ Route::get('/attendance/instructions/pdf', [AttendanceController::class, 'downlo
 
 
 Route::get('/find-my-library', function () {
-    return redirect()->route('find-my-library');
+    return redirect()->route('find-my-library', [], 301);
 });
 Route::get('/receipt/signed/{transactionId}', [LearnerController::class, 'viewReceipt'])
     ->middleware('signed')

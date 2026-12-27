@@ -76,6 +76,11 @@ class SiteController extends Controller
         }
 
         $data = $query->latest('published_at')->paginate(9)->withQueryString();
+
+        // SEO: a page number past the last page is a real 404, not an empty 200 page.
+        if ($data->currentPage() > 1 && $data->currentPage() > $data->lastPage()) {
+            abort(404);
+        }
         $categories = Category::all();
 
         // Category chips: only categories that have at least one published post,
@@ -91,7 +96,7 @@ class SiteController extends Controller
             ->values();
         $popularBlogs = Blog::published()->orderBy('views_count', 'desc')->take(5)->get();
 
-        return view('site.blog', compact('data', 'featuredBlog', 'categories', 'popularBlogs', 'chipCategories'));
+        return view('site.blog', compact('data', 'featuredBlog', 'categories', 'popularBlogs', 'chipCategories', 'filtering'));
     }
     public function contactUs()
     {
@@ -157,7 +162,12 @@ class SiteController extends Controller
         $directory = app(LibraryDirectoryService::class);
         $directoryCities = $directory->citiesForHub();
 
-        return view('site.library-directory', compact('cities', 'topLibraries', 'learner_counter', 'library_count', 'city_count', 'happy_customers', 'feedback_count', 'directoryCities', 'directory'));
+        // SEO: this interactive search duplicates the /libraries directory, so it is kept for users but not indexed.
+        $meta_title = 'Search Study Libraries Near You | Libraro';
+        $meta_description = 'Search study libraries, reading rooms and self-study centres near you by city or name, and compare fees, timings and facilities on Libraro.';
+        $meta_robots = 'noindex, follow';
+
+        return view('site.library-directory', compact('cities', 'topLibraries', 'learner_counter', 'library_count', 'city_count', 'happy_customers', 'feedback_count', 'directoryCities', 'directory', 'meta_title', 'meta_description', 'meta_robots'));
     }
     public function listPage()
     {
@@ -483,8 +493,6 @@ class SiteController extends Controller
             ['/', 'weekly', '1.0'],
             ['about-us', 'monthly', '0.6'],
             ['contact-us', 'monthly', '0.6'],
-            ['blog', 'daily', '0.8'],
-            ['find-my-library', 'weekly', '0.7'],
             ['privacy-policy', 'yearly', '0.3'],
             ['term-and-condition', 'yearly', '0.3'],
             ['refund-policy', 'yearly', '0.3'],

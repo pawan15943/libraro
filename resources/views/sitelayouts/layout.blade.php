@@ -5,6 +5,10 @@
     @php
     $current_route = Route::currentRouteName();
     $page=App\Models\Page::where('route',$current_route)->first();
+    // Some page records are keyed by URL path instead of route name (e.g. terms-and-condition).
+    if (!$page && request()->path() !== '/') {
+        $page = App\Models\Page::where('route', request()->path())->first();
+    }
     @endphp
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -19,7 +23,26 @@
         <meta name="description" content="{{ $meta_description ?? ($page->meta_description ?? '') }}">
         <meta name="keywords" content="{{ $meta_keywords ?? ($page->meta_keyword ?? '') }}">
         <link rel="canonical" href="{{ $canonical_url ?? ($page->canonical ?? url()->current()) }}" />
-        {!! !empty($page->meta_og) ? $page->meta_og : '' !!}
+        @if(!empty($meta_robots))
+        <meta name="robots" content="{{ $meta_robots }}">
+        @endif
+        @if(!empty($page->meta_og))
+        {!! $page->meta_og !!}
+        @else
+        {{-- Social preview (Open Graph / Twitter) built from the page title and description --}}
+        @php
+            $ogTitle = $meta_title ?? ($page->meta_title ?? 'Libraro - Library Management System');
+            $ogDesc = $meta_description ?? ($page->meta_description ?? '');
+            $ogUrl = $canonical_url ?? ($page->canonical ?? url()->current());
+        @endphp
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Libraro" />
+        <meta property="og:title" content="{{ $ogTitle }}" />
+        @if($ogDesc)<meta property="og:description" content="{{ $ogDesc }}" />@endif
+        <meta property="og:url" content="{{ $ogUrl }}" />
+        <meta property="og:image" content="{{ asset('public/img/og-libraro.png') }}" />
+        <meta name="twitter:card" content="summary_large_image" />
+        @endif
 
         @php
         $schema = !empty($page->page_schema) ? html_entity_decode($page->page_schema) : '';
@@ -144,8 +167,15 @@
     </script>
 
     <script>
-        // Accessibility: Owl Carousel renders its dots as unlabeled buttons; give each one a name.
+        // Accessibility: Owl Carousel renders its dots as unlabeled buttons and marks its prev/next
+        // buttons role="presentation"; give them names and their real button role.
         function labelOwlDots() {
+            $('.owl-nav button').each(function() {
+                if (this.getAttribute('role') === 'presentation') this.removeAttribute('role');
+                if (!this.hasAttribute('aria-label')) {
+                    this.setAttribute('aria-label', $(this).hasClass('owl-prev') ? 'Previous slide' : 'Next slide');
+                }
+            });
             $('.owl-dots').each(function() {
                 $(this).find('.owl-dot').each(function(i) {
                     if (!this.hasAttribute('aria-label')) {
@@ -345,7 +375,7 @@
                                     <div class="item">
                                         
                                         <div class="featured-library">
-                                            <img src="{{url('public/img/libraryImg.webp')}}" class="library-image">
+                                            <img src="{{url('public/img/libraryImg.webp')}}" class="library-image" alt="" loading="lazy">
                                             <h4>${library.display_name || library.library_name}</h4>
                                             <span>${library.library_address || ''}</span>
                                             <ul class="star-ratings">

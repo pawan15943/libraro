@@ -264,7 +264,7 @@
                                             <div class="text-muted small mb-2" style="font-family: 'Mulish', sans-serif; font-size: 0.78rem; font-weight: 500;">
                                                 <i class="fa fa-calendar-alt text-primary me-1"></i> {{ $rel->formatted_date }}
                                             </div>
-                                            <h6 class="theme-blog-card-title mb-3" style="font-size: 0.98rem;">
+                                            <h6 aria-level="4" class="theme-blog-card-title mb-3" style="font-size: 0.98rem;">
                                                 <a href="{{ route('blog-detail', ['slug' => $rel->page_slug]) }}">
                                                     {{ Str::limit($rel->page_title, 48) }}
                                                 </a>

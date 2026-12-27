@@ -1,15 +1,37 @@
 @extends('sitelayouts.layout')
 
 @section('seo')
-    <title>Blog & Articles | Libraro</title>
-    <meta name="description" content="Explore expert articles, guides, and updates on library management, study room operations, and educational tech solutions.">
-    <meta name="keywords" content="library management blog, study room software, reading hall tips, libraro updates">
-    <link rel="canonical" href="{{ route('blog') }}" />
-    <meta property="og:title" content="Blog & Articles | Libraro" />
-    <meta property="og:description" content="Explore expert articles, guides, and updates on library management, study room operations, and educational tech solutions." />
+    @php
+        $blogPageNo = $data->currentPage();
+        $blogTitle = 'Blog: Study Library Guides & Software Tips' . ($blogPageNo > 1 ? ' – Page ' . $blogPageNo : '') . ' | Libraro';
+        $blogDesc = 'Guides for study library owners in India: library management software, seat booking, fees, attendance, and how to start and grow a library business.';
+        // Page 1 is /blog; later pages point to themselves. Search, category and tag views are not indexed.
+        $blogCanonical = $blogPageNo > 1 ? route('blog', ['page' => $blogPageNo]) : route('blog');
+    @endphp
+    <title>{{ $blogTitle }}</title>
+    <meta name="description" content="{{ $blogDesc }}">
+    @if(!empty($filtering))
+    <meta name="robots" content="noindex, follow">
+    @endif
+    <link rel="canonical" href="{{ $blogCanonical }}" />
+    @if($data->previousPageUrl())<link rel="prev" href="{{ $data->previousPageUrl() }}" />@endif
+    @if($data->nextPageUrl())<link rel="next" href="{{ $data->nextPageUrl() }}" />@endif
+    <meta property="og:title" content="{{ $blogTitle }}" />
+    <meta property="og:description" content="{{ $blogDesc }}" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="{{ route('blog') }}" />
-    <meta property="og:image" content="{{ asset('public/img/blog.png') }}" />
+    <meta property="og:url" content="{{ $blogCanonical }}" />
+    <meta property="og:image" content="{{ asset('public/img/og-libraro.png') }}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+    {!! json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'Blog',
+        'name' => 'Libraro Blog',
+        'url' => route('blog'),
+        'description' => $blogDesc,
+        'publisher' => ['@type' => 'Organization', 'name' => 'Libraro', 'url' => url('/')],
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+    </script>
 @endsection
 
 @section('content')
@@ -48,13 +70,13 @@
     <section class="blog-list-section">
         <div class="container">
             @if($chipCategories->isNotEmpty())
-                <div class="blog-chips" role="list">
-                    <a role="listitem" class="blog-chip {{ $activeCategory ? '' : 'active' }}" href="{{ route('blog', array_filter(['search' => $search ?: null])) }}">All articles</a>
+                <nav class="blog-chips" aria-label="Blog categories">
+                    <a class="blog-chip {{ $activeCategory ? '' : 'active' }}" href="{{ route('blog', array_filter(['search' => $search ?: null])) }}">All articles</a>
                     @foreach($chipCategories as $cat)
-                        <a role="listitem" class="blog-chip {{ $activeChip && mb_strtolower($activeChip->display_name) === mb_strtolower($cat->display_name) ? 'active' : '' }}"
+                        <a class="blog-chip {{ $activeChip && mb_strtolower($activeChip->display_name) === mb_strtolower($cat->display_name) ? 'active' : '' }}"
                            href="{{ route('blog', array_filter(['category' => $cat->id, 'search' => $search ?: null])) }}">{{ $cat->display_name }}</a>
                     @endforeach
-                </div>
+                </nav>
             @endif
 
             @if($search || $activeChip || request('tag'))

@@ -135,7 +135,7 @@ class LoginController extends Controller
                         return redirect()->back()->withErrors(['error' => \App\Models\Library::MSG_DELETED]);
                     }
 
-                    Log::error('Library user login failed.', ['credentials' => $credentials]);
+                    Log::warning('Library user login failed.', ['email' => $request->email, 'ip' => $request->ip()]);
                     return redirect()->back()->withErrors(['error' => 'Invalid email or password for Admin.']);
                 }
                 break;

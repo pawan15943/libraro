@@ -69,7 +69,7 @@
                     </h2>
                 </div>
 
-                <div class="category-pills-wrap" role="tablist">
+                <div class="category-pills-wrap" role="group" aria-label="Library categories">
                     <button type="button" class="category-pill active" data-category="all">
                         <i class="fa-solid fa-border-all"></i> All Categories
                     </button>
@@ -127,19 +127,19 @@
             <h2 class="mb-5">Important Factors <br>That Make Us the Right Choice</h2>
             <div class="row g-4">
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$library_count}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$library_count}}">0</div>
                     <p>Library Enrolled</p>
                 </div>
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$learner_counter}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$learner_counter}}">0</div>
                     <p>Learner Enrolled</p>
                 </div>
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$city_count}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$city_count}}">0</div>
                     <p>Total Cities</p>
                 </div>
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$feedback_count}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$feedback_count}}">0</div>
                     <p>Customers trusts</p>
                 </div>
             </div>
@@ -179,7 +179,7 @@
                                 <div class="customer-info">
                                     <img src="{{ asset('public/img/pawan-profile.jpg') }}" alt="Pawan Rathore" class="profile rounded-circle">
                                     <div class="customer-details">
-                                        <h4 title="Pawan Rathore">Pawan Rathore</h4>
+                                        <h4 aria-level="3" title="Pawan Rathore">Pawan Rathore</h4>
                                         <span title="Founder: Libraro">Founder: Libraro</span>
                                     </div>
                                     <ul class="customer-ratings" aria-label="5 out of 5 stars">
@@ -221,7 +221,7 @@
                                     <div class="customer-info">
                                         <img src="{{ asset('public/img/user.png') }}" alt="Customer" class="profile">
                                         <div class="customer-details">
-                                            <h4 title="{{ $custName }}">{{ $custName }}</h4>
+                                            <h4 aria-level="3" title="{{ $custName }}">{{ $custName }}</h4>
                                             <span title="{{ $custSub }}">{{ $custSub }}</span>
                                         </div>
                                         <ul class="customer-ratings" aria-label="{{ $ratingVal }} out of 5 stars">
@@ -256,7 +256,7 @@
                                     <div class="customer-info">
                                         <img src="{{ asset('public/img/user.png') }}" alt="user" class="profile">
                                         <div class="customer-details">
-                                            <h4 title="Sandeep Rathor">Sandeep Rathor</h4>
+                                            <h4 aria-level="3" title="Sandeep Rathor">Sandeep Rathor</h4>
                                             <span title="Libraro Manager">Libraro Manager</span>
                                         </div>
                                         <ul class="customer-ratings" aria-label="5 out of 5 stars">
@@ -427,7 +427,7 @@
                                     <small class="text-gray" style="font-size: .8rem;">Choose Preferred Slot Date</small>
                                 </div>
                                 <div class="col-lg-12">
-                                    <select class="form-select no-validate" id="timeSlot" name="preferred_time">
+                                    <select class="form-select no-validate" id="timeSlot" name="preferred_time" aria-label="Preferred demo time slot">
                                         <option value="">Select Preferred Time Slot</option>
                                         <option value="7:00 AM - 7:30 AM">7:00 AM - 7:30 AM</option>
                                         <option value="7:30 AM - 8:00 AM">7:30 AM - 8:00 AM</option>
@@ -474,7 +474,7 @@
                     <div class="main-box">
                         <div class="support">
                             <img src="{{ asset('public/img/direcotry/call.png') }}" alt="call">
-                            <h4>We Are Here to Assist you</h4>
+                            <h4 aria-level="3">We Are Here to Assist you</h4>
                             <p class="m-0">Call : <a href="tel:91-8114479678">91-8114479678</a></p>
                             <p>Mail : <a href="mailto:info@libraro.in">info@libraro.in</a></p>
                         </div>
