@@ -351,8 +351,19 @@ class LibraryController extends Controller
             return redirect()->back()->withErrors(['email' => 'Library not found']);
         }
         
+        // Security: limit wrong OTP attempts per email (stops brute force).
+        $otpKey = 'verify-otp:' . strtolower($request->email);
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($otpKey, 10)) {
+            $minutes = (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($otpKey) / 60);
+            return redirect()->back()->withErrors(['email_otp' => 'Too many wrong attempts. Please try again after ' . max(1, $minutes) . ' minute(s).']);
+        }
+
         // Check if the OTP matches
-        if ($library->email_otp == $request->email_otp) {
+        $otpMatches = !empty($library->email_otp)
+            && hash_equals((string) $library->email_otp, trim((string) $request->email_otp));
+
+        if ($otpMatches) {
+            \Illuminate\Support\Facades\RateLimiter::clear($otpKey);
            
             $library->email_verified_at = now();
             $library->save();
@@ -372,6 +383,7 @@ class LibraryController extends Controller
             session()->flash('show_brand_welcome_splash', true);
             return redirect()->route('library.home')->with('success', 'Email verified and logged in successfully.');
         } else {
+            \Illuminate\Support\Facades\RateLimiter::hit($otpKey, 15 * 60);
             return redirect()->back()->withErrors(['email_otp' => 'Invalid OTP. Please try again.']);
         }
     }

@@ -58,6 +58,10 @@ class Controller extends BaseController
 
     public function generateReceipt(Request $request, ReceiptService $receiptService)
     {
+        // Security: this route is public, so only a logged-in admin, or the
+        // library (owner/staff/learner) that owns the transaction, may download it.
+        $this->authorizeReceiptAccess($request);
+
         // Unified receipt flow: learner receipts use global payload helper via ReceiptService.
         if ($request->type == 'learner' && !empty($request->id)) {
             $transaction = $receiptService->findPaidTransaction((int) $request->id);
@@ -1968,4 +1972,51 @@ class Controller extends BaseController
 
 
 
+
+    /**
+     * Receipt download guard (security): admin (web guard) may download any
+     * receipt; library owner / staff only their own library's receipts;
+     * a learner only their own learner receipts. Everyone else gets 403.
+     */
+    protected function authorizeReceiptAccess(Request $request): void
+    {
+        if (\Illuminate\Support\Facades\Auth::guard('web')->check()) {
+            return;
+        }
+
+        $id = (int) $request->id;
+
+        if ($request->type == 'learner') {
+            $tx = LearnerTransaction::withoutGlobalScopes()->select('id', 'library_id', 'learner_id')->find($id);
+            if (! $tx) {
+                abort(404, 'Receipt not found');
+            }
+            if (\Illuminate\Support\Facades\Auth::guard('learner')->check()) {
+                if ((int) $tx->learner_id === (int) \Illuminate\Support\Facades\Auth::guard('learner')->id()) {
+                    return;
+                }
+                abort(403);
+            }
+            $libraryId = getLibraryId();
+            if ($libraryId && (int) $tx->library_id === (int) $libraryId) {
+                return;
+            }
+            abort(403);
+        }
+
+        if ($request->type == 'library') {
+            $tx = LibraryTransaction::withoutGlobalScopes()->select('id', 'library_id')->find($id);
+            if (! $tx) {
+                abort(404, 'Receipt not found');
+            }
+            $isLibraryPanel = \Illuminate\Support\Facades\Auth::guard('library')->check()
+                || \Illuminate\Support\Facades\Auth::guard('library_user')->check();
+            if ($isLibraryPanel && (int) $tx->library_id === (int) getLibraryId()) {
+                return;
+            }
+            abort(403);
+        }
+
+        abort(403);
+    }
 }

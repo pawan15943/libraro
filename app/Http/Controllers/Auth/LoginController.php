@@ -46,7 +46,47 @@ class LoginController extends Controller
     }
 
     // Handle Login
+    /**
+     * Security wrapper: blocks password brute force by counting only FAILED
+     * attempts per account (email / learner no.), not per IP, so users behind
+     * a shared IP/CDN are never blocked. Successful logins are unchanged.
+     */
     public function login(Request $request)
+    {
+        $identity = $request->input('user_type') === 'learner'
+            ? (string) $request->input('learner_no')
+            : (string) $request->input('email');
+        $throttleKey = 'web-login:' . $request->input('user_type') . ':' . strtolower(trim($identity));
+
+        if ($identity !== '' && \Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $minutes = (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey) / 60);
+            return redirect()->back()->withInput($request->except('password'))
+                ->withErrors(['error' => 'Too many failed login attempts. Please try again after ' . max(1, $minutes) . ' minute(s).']);
+        }
+
+        $response = $this->performLogin($request);
+
+        $loggedIn = Auth::guard('web')->check() || Auth::guard('library')->check()
+            || Auth::guard('library_user')->check() || Auth::guard('learner')->check();
+
+        // Correct password but email not yet verified -> sent to OTP page; not a failure.
+        if (! $loggedIn && $response instanceof \Illuminate\Http\RedirectResponse
+            && $response->getTargetUrl() === route('verification.notice')) {
+            $loggedIn = true;
+        }
+
+        if ($identity !== '') {
+            if ($loggedIn) {
+                \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+            } else {
+                \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 15 * 60);
+            }
+        }
+
+        return $response;
+    }
+
+    protected function performLogin(Request $request)
     {
        $request->validate([
             'user_type' => 'required',

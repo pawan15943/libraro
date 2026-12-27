@@ -1756,7 +1756,7 @@ class DashboardController extends Controller
             $log->updated_by_name = $updatedByMap[$log->updated_by] ?? 'System';
             $log->learner_name = optional($log->learner)->name ?? 'Learner';
             $log->learner_seat_no = optional($log->learner)->seat_no;
-            $details = HelperService::getOperationDetails($log, $planTypeNames, $seatMap);
+            $details = HelperService::getOperationDetails($log, $planTypeNames, $seatMap, true);
             $meta = HelperService::activityMeta($log->operation);
             $createdAt = Carbon::parse($log->created_at);
 

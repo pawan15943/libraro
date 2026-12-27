@@ -103,7 +103,7 @@ class AttendanceController extends Controller
     //Server validates UID + Mobile ->(only if valid) Save verified learner token (session / cookie)
     public function verifyLearner(Request $request)
     {
-        \Log::info('Attendqance verify', ['request' => $request->all()]);
+        \Log::info('Attendqance verify', ['login_with' => $request->login_with]);
        $validator = Validator::make($request->all(), [
             'login_with' => 'required|in:dob,email,learner_no',
             'uid'        => 'required',
@@ -121,6 +121,17 @@ class AttendanceController extends Controller
                 'errors'  => $validator->errors()
             ], 422);
         }
+        // Security: limit wrong attempts per mobile number (not per IP, because
+        // many students verify from the same library Wi-Fi).
+        $verifyKey = 'attendance-verify:' . $request->mobile;
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($verifyKey, 10)) {
+            $minutes = (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($verifyKey) / 60);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Too many wrong attempts. Please try again after ' . max(1, $minutes) . ' minute(s).',
+            ], 429);
+        }
+
         $dob = null;
 
         // Safe DOB conversion
@@ -151,12 +162,15 @@ class AttendanceController extends Controller
        
         
         if (!$learner) {
+            \Illuminate\Support\Facades\RateLimiter::hit($verifyKey, 15 * 60);
             return response()->json([
                 'status' => false,
                 'message' => 'Sorry, we couldn’t find your record. Please verify your details and try again.'
             ], 401);
         }
         
+
+        \Illuminate\Support\Facades\RateLimiter::clear($verifyKey);
 
         $verifyToken = hash_hmac(
             'sha256',
