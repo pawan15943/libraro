@@ -132,21 +132,23 @@ class SiteController extends Controller
     }
     public function home()
     {
-        $happy_customers = Feedback::withoutGlobalScopes()->leftJoin('libraries', 'feedback.library_id', '=', 'libraries.id')->leftJoin('branches', 'libraries.id', '=', 'branches.library_id')->leftJoin('cities', 'cities.id', 'branches.city_id')->where('feedback.rating', '>', 4)->select('libraries.library_owner', 'libraries.library_name', 'libraries.created_at', 'feedback.*', 'cities.city_name')->get();
+        $happy_customers = $this->happyCustomers();
         $subscriptions = Subscription::with('permissions')->get();
         $premiumSub = Subscription::orderBy('id', 'DESC')->first();
         $features=DB::table('subscription_plan_features')->where('feature_status',1)->get();
         return view('site.home', compact('subscriptions', 'premiumSub', 'happy_customers','features'));
     }
-    public function searchLibrary()
+    /** Library IDs whose feedback is never shown as a public testimonial (test/internal accounts). */
+    private const TESTIMONIAL_HIDDEN_LIBRARY_IDS = [1, 316, 321];
+
+    /**
+     * Testimonials for the shared "What Our Happy Customers Say" carousel
+     * (home + Find My Library). One row per review: only the library's first
+     * branch is joined, so multi-branch libraries are not repeated.
+     */
+    private function happyCustomers()
     {
-        $cities = City::whereHas('branches')->pluck('city_name', 'id');
-        $topLibraries = Library::take(5)->get();
-        $library_count = Library::count();
-        $learner_counter = Learner::count();
-        $city_count = City::count();
-        $feedback_count = Feedback::count();
-        $happy_customers = Feedback::withoutGlobalScopes()
+        return Feedback::withoutGlobalScopes()
             ->leftJoin('libraries', 'feedback.library_id', '=', 'libraries.id')
             ->leftJoin('branches', function($join) {
                 $join->on('libraries.id', '=', 'branches.library_id')
@@ -155,9 +157,22 @@ class SiteController extends Controller
             ->leftJoin('cities', 'cities.id', '=', 'branches.city_id')
             ->where('feedback.rating', '>=', 4)
             ->whereNotNull('feedback.description')
+            // Internal/test libraries: their reviews are hidden from the public carousel (rows kept in DB).
+            ->whereNotIn('feedback.library_id', self::TESTIMONIAL_HIDDEN_LIBRARY_IDS)
             ->select('libraries.library_owner', 'libraries.library_name', 'libraries.created_at', 'feedback.*', 'cities.city_name')
             ->orderBy('feedback.id', 'desc')
             ->get();
+    }
+
+    public function searchLibrary()
+    {
+        $cities = City::whereHas('branches')->pluck('city_name', 'id');
+        $topLibraries = Library::take(5)->get();
+        $library_count = Library::count();
+        $learner_counter = Learner::count();
+        $city_count = City::count();
+        $feedback_count = Feedback::count();
+        $happy_customers = $this->happyCustomers();
 
         $directory = app(LibraryDirectoryService::class);
         $directoryCities = $directory->citiesForHub();

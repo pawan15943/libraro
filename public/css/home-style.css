@@ -333,6 +333,27 @@ a.cta:hover {
     box-shadow: 5px 5px 0 #293ba4;
 }
 
+/* Equal-height testimonial cards: stretch every carousel item to the
+   tallest card; name/rating row stays pinned to the bottom (margin-top:auto). */
+#clientsFeedbacks .owl-stage {
+    display: flex;
+}
+
+#clientsFeedbacks .owl-item {
+    display: flex;
+}
+
+#clientsFeedbacks .owl-item > .item {
+    display: flex;
+    width: 100%;
+}
+
+#clientsFeedbacks .owl-item > .item > .feedback-box {
+    flex: 1 1 auto;
+    height: auto;
+    min-width: 0;
+}
+
 .customer-details span {
     font-size: .82rem;
     display: block;
