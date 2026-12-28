@@ -575,51 +575,13 @@ class LibraryController extends Controller
             $libraryId = authLibraryId();
             $templateMap = $this->libraryMessageTemplateMap();
 
-            $globalTemplates = DB::table('notification_templates')
-                ->where('is_active', 1)
-                ->where(function ($query) use ($templateMap) {
-                    foreach ($templateMap as $template) {
-                        $query->orWhere(function ($q) use ($template) {
-                            $q->where('operation_id', $template['operation_id'])
-                                ->where('type', $template['type']);
-                        });
-                    }
-                })
-                ->select('operation_id', 'type', 'template_message')
-                ->limit(count($templateMap))
-                ->get()
-                ->keyBy(function ($item) {
-                    return $item->operation_id . '_' . $item->type;
-                });
-
-            $customTemplates = DB::table('custom_notification_templates')
-                ->where('library_id', $libraryId)
-                ->where(function ($query) use ($templateMap) {
-                    foreach ($templateMap as $template) {
-                        $query->orWhere(function ($q) use ($template) {
-                            $q->where('operation_id', $template['operation_id'])
-                                ->where('type', $template['type']);
-                        });
-                    }
-                })
-                ->select('operation_id', 'type', 'template_message')
-                ->limit(count($templateMap))
-                ->get()
-                ->keyBy(function ($item) {
-                    return $item->operation_id . '_' . $item->type;
-                });
-
+            // OLD: two bulk queries with ->limit(count($templateMap)); when one operation/type had more
+            // than one row (e.g. free + paid template) the limit could cut off the needed row.
+            // Now each key uses libraryMessageTemplate(): library's custom template, else the global one.
             $final = [];
 
             foreach ($templateMap as $responseKey => $template) {
-
-                $key = $template['operation_id'] . '_' . $template['type'];
-
-                $message = isset($customTemplates[$key])
-                    ? $customTemplates[$key]->template_message
-                    : ($globalTemplates[$key]->template_message ?? '');
-
-                $final[$responseKey] = $message;
+                $final[$responseKey] = libraryMessageTemplate($template['operation_id'], $template['type'], $libraryId) ?? '';
             }
 
             return response()->json([
@@ -662,6 +624,8 @@ class LibraryController extends Controller
                 'text_reminder' => 'nullable|string',
                 'text_pending_payment' => 'nullable|string',
                 'text_birthday' => 'nullable|string',
+                'waba_extend' => 'nullable|string',
+                'text_extend' => 'nullable|string',
             ]);
 
             $validator->after(function ($validator) use ($request, $templateMap) {
@@ -762,6 +726,15 @@ class LibraryController extends Controller
             ],
             'text_birthday' => [
                 'operation_id' => 19,
+                'type' => 'text',
+            ],
+            // Extend Reminder (extension period after plan expiry)
+            'waba_extend' => [
+                'operation_id' => 12,
+                'type' => 'waba',
+            ],
+            'text_extend' => [
+                'operation_id' => 12,
                 'type' => 'text',
             ],
         ];

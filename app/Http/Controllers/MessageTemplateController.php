@@ -24,6 +24,20 @@ class MessageTemplateController extends Controller
                 'library_name' => 'Your Library Name',
             ],
         ],
+        12 => [
+            'name' => 'Extend Reminder',
+            'sub_title' => 'Plan Expired, Extension Period Reminder',
+            'icon' => 'fa-solid fa-hourglass-half',
+            'color' => '#f97316',
+            'bg' => '#ffedd5',
+            'variables' => ['learner_name', 'seat_no', 'plan_end_date', 'library_name'],
+            'descriptions' => [
+                'learner_name' => 'Learner Full Name',
+                'seat_no' => 'Assigned Seat No.',
+                'plan_end_date' => 'Plan Expiry Date',
+                'library_name' => 'Your Library Name',
+            ],
+        ],
         18 => [
             'name' => 'Pending Payment Reminder',
             'sub_title' => 'Overdue & Balance Payment Notice',
@@ -111,7 +125,7 @@ class MessageTemplateController extends Controller
     {
         $request->validate([
             'templates' => 'required|array|min:1',
-            'templates.*.operation_id' => 'required|integer|in:11,18,19',
+            'templates.*.operation_id' => 'required|integer|in:11,12,18,19',
             'templates.*.type' => 'required|in:text,waba',
             'templates.*.template_message' => 'required|string',
         ]);

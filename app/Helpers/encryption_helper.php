@@ -2937,6 +2937,70 @@ if (!function_exists('getStatusFromBranch')) {
         }
     }
 }
+if (!function_exists('libraryMessageTemplate')) {
+    /**
+     * Message template a library has set for an operation/channel:
+     * the library's own custom template first, else the global (admin) template.
+     * Operation ids: 11 = Reminder, 18 = Pending Payment, 19 = Birthday. Type: 'waba' or 'text'.
+     * Cached per request, since list views render this once per learner row.
+     */
+    function libraryMessageTemplate(int $operationId, string $type = 'waba', $libraryId = null): ?string
+    {
+        static $cache = [];
+
+        $libraryId = $libraryId ?? (function_exists('getLibraryId') ? getLibraryId() : null);
+        $key = $libraryId . '_' . $operationId . '_' . $type;
+
+        if (array_key_exists($key, $cache)) {
+            return $cache[$key];
+        }
+
+        $message = null;
+
+        if ($libraryId) {
+            $message = \Illuminate\Support\Facades\DB::table('custom_notification_templates')
+                ->where('library_id', $libraryId)
+                ->where('operation_id', $operationId)
+                ->where('type', $type)
+                ->where('is_active', 1)
+                ->value('template_message');
+        }
+
+        if (blank($message)) {
+            $message = \Illuminate\Support\Facades\DB::table('notification_templates')
+                ->where('operation_id', $operationId)
+                ->where('type', $type)
+                ->where('is_active', 1)
+                ->orderBy('is_paid')
+                ->value('template_message');
+        }
+
+        return $cache[$key] = blank($message) ? null : $message;
+    }
+}
+if (!function_exists('renderLibraryMessage')) {
+    /**
+     * Template text with its variables filled in. Accepts both {{name}} and {name}.
+     * Returns '' when the library has no template for this operation/channel.
+     */
+    function renderLibraryMessage(int $operationId, array $variables, string $type = 'waba', $libraryId = null): string
+    {
+        $template = libraryMessageTemplate($operationId, $type, $libraryId);
+
+        if ($template === null) {
+            return '';
+        }
+
+        $replace = [];
+        foreach ($variables as $name => $value) {
+            $replace['{{' . $name . '}}'] = (string) $value;
+            $replace['{{ ' . $name . ' }}'] = (string) $value;
+            $replace['{' . $name . '}'] = (string) $value;
+        }
+
+        return strtr($template, $replace);
+    }
+}
 if (!function_exists('whatsappReceiptMessage')) {
     function whatsappReceiptMessage($learner, $transaction = null, $branchName = null)
     {

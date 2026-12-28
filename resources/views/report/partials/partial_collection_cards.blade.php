@@ -53,13 +53,22 @@
     }
 
     $waDueDateFormatted = $dueDate ? $dueDate->format('d-m-Y') : 'scheduled date';
-    $waMessage = "Dear {$learnerName}\n\n" .
-                 "This is a gentle reminder that your library seat payment (Seat " . ($seatDisplay ?: 'GEN') . ") is pending.\n\n" .
-                 "Pending Balance: ₹" . number_format($pendingAmt, 2) . "\n" .
-                 "Due Date: {$waDueDateFormatted}.\n\n" .
-                 "To avoid seat cancellation, please complete the payment soon.\n\n" .
-                 "– Team " . $branchName;
-    $waUrl = "https://wa.me/" . (str_starts_with($learnerMobile, '91') ? $learnerMobile : '91' . $learnerMobile) . "?text=" . rawurlencode($waMessage);
+    // OLD static pending-payment text (now from Message Templates → Pending Payment Reminder, operation 18):
+    // $waMessage = "Dear {$learnerName}\n\n" .
+    //              "This is a gentle reminder that your library seat payment (Seat " . ($seatDisplay ?: 'GEN') . ") is pending.\n\n" .
+    //              "Pending Balance: ₹" . number_format($pendingAmt, 2) . "\n" .
+    //              "Due Date: {$waDueDateFormatted}.\n\n" .
+    //              "To avoid seat cancellation, please complete the payment soon.\n\n" .
+    //              "– Team " . $branchName;
+    $waMessage = renderLibraryMessage(18, [
+        'learner_name'   => $learnerName,
+        'seat_no'        => $seatDisplay ?: 'GEN',
+        'due_date'       => $waDueDateFormatted,
+        'pending_amount' => number_format($pendingAmt, 2),
+        'library_name'   => $branchName,
+        'mobile'         => $learnerMobile,
+    ], 'waba');
+    $waUrl = "https://wa.me/" . (str_starts_with($learnerMobile, '91') ? $learnerMobile : '91' . $learnerMobile) . ($waMessage !== '' ? "?text=" . rawurlencode($waMessage) : '');
 
     $searchKeywords = strtolower($learnerName . ' ' . $learnerMobile . ' ' . ($seatDisplay ? 'seat ' . $seatDisplay : 'general') . ' ' . $modeLabel . ' ' . $formattedDueDate);
 @endphp
