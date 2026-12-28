@@ -1863,7 +1863,9 @@ class LearnerController extends Controller
         }
         // 🔹 Get sorting values from request (default = seat_no asc)
         $sortBy = request()->get('sort_by', 'seat_no');
-        $sortOrder = request()->get('sort_order', 'asc');
+        $sortOrder = strtolower((string) request()->get('sort_order', 'asc'));
+        // Security: only asc/desc may reach orderByRaw (prevents SQL injection)
+        $sortOrder = in_array($sortOrder, ['asc', 'desc'], true) ? $sortOrder : 'asc';
 
         // Map sort_by to real columns
         $sortableColumns = [
@@ -3205,7 +3207,7 @@ class LearnerController extends Controller
             $log->updated_by_name = $updatedByMap[$log->updated_by] ?? 'System';
             $log->learner_name = $learnerName;
             $log->learner_seat_no = $learnerSeatNo;
-            $details = HelperService::getOperationDetails($log, $planTypeNames, $seatMap);
+            $details = HelperService::getOperationDetails($log, $planTypeNames, $seatMap, true);
             $createdAt = Carbon::parse($log->created_at);
 
             return [

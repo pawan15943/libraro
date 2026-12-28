@@ -69,7 +69,7 @@
                     </h2>
                 </div>
 
-                <div class="category-pills-wrap" role="tablist">
+                <div class="category-pills-wrap" role="group" aria-label="Library categories">
                     <button type="button" class="category-pill active" data-category="all">
                         <i class="fa-solid fa-border-all"></i> All Categories
                     </button>
@@ -127,154 +127,45 @@
             <h2 class="mb-5">Important Factors <br>That Make Us the Right Choice</h2>
             <div class="row g-4">
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$library_count}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$library_count}}">0</div>
                     <p>Library Enrolled</p>
                 </div>
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$learner_counter}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$learner_counter}}">0</div>
                     <p>Learner Enrolled</p>
                 </div>
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$city_count}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$city_count}}">0</div>
                     <p>Total Cities</p>
                 </div>
                 <div class="col-lg-3 col-md-6 col-6">
-                    <h1 class="counter" data-count="{{$feedback_count}}">0</h1>
+                    <div class="counter h1 counter-num" data-count="{{$feedback_count}}">0</div>
                     <p>Customers trusts</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Section 5: Dynamic Customer Feedback & Testimonials -->
-    <section class="customer-feedback">
-        <div class="container">
-            <div class="heading mb-5">
-                <span>Customer's Feedback</span>
-                <h2>What Our <br>Happy Customers Say</h2>
-            </div>
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="owl-carousel owl-theme" id="clientsFeedbacks">
-                        <!-- Founder Spotlight -->
-                        <div class="item">
-                            <div class="feedback-box">
-                                <img src="{{url('public/img/comma.png')}}" alt="comma" class="comma">
-                                @php
-                                    $founderMsg = "As the Founder & Director, I created Libraro to simplify library operations with automation, seamless bookings, and powerful analytics. It's the all-in-one solution for modern libraries!";
-                                    $isLongFounder = mb_strlen($founderMsg) > 130;
-                                @endphp
-                                <div class="message">
-                                    <div class="message-clamp">{{ $founderMsg }}</div>
-                                    <button type="button" 
-                                            class="btn-view-feedback-modal {{ $isLongFounder ? '' : 'd-none' }}" 
-                                            data-full-text="{{ $founderMsg }}" 
-                                            data-customer-name="Pawan Rathore" 
-                                            data-customer-sub="Founder: Libraro" 
-                                            data-customer-image="{{ asset('public/img/pawan-profile.jpg') }}" 
-                                            data-rating="5">
-                                        View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                    </button>
-                                </div>
-                                <div class="customer-info">
-                                    <img src="{{ asset('public/img/pawan-profile.jpg') }}" alt="Pawan Rathore" class="profile rounded-circle">
-                                    <div class="customer-details">
-                                        <h4 title="Pawan Rathore">Pawan Rathore</h4>
-                                        <span title="Founder: Libraro">Founder: Libraro</span>
-                                    </div>
-                                    <ul class="customer-ratings" aria-label="5 out of 5 stars">
-                                        <li><i class="fa-solid fa-star star-active"></i></li>
-                                        <li><i class="fa-solid fa-star star-active"></i></li>
-                                        <li><i class="fa-solid fa-star star-active"></i></li>
-                                        <li><i class="fa-solid fa-star star-active"></i></li>
-                                        <li><i class="fa-solid fa-star star-active"></i></li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
+    @include('sitelayouts.partials.customer-feedback')
 
-                        <!-- Real Dynamic Customer Feedback from Database -->
-                        @if(!empty($happy_customers) && count($happy_customers) > 0)
-                            @foreach($happy_customers as $key => $value)
-                            <div class="item">
-                                <div class="feedback-box">
-                                    <img src="{{url('public/img/comma.png')}}" alt="comma" class="comma">
-                                    @php
-                                        $rawMsg = $value->description ?? 'Libraro has transformed how we manage our library seats, learners, and payments with top-notch ease.';
-                                        $custName = !empty($value->library_owner) ? $value->library_owner : (!empty($value->library_name) ? $value->library_name : 'Library Partner');
-                                        $custSub = !empty($value->library_name) ? (!empty($value->city_name) ? $value->library_name . ' • ' . $value->city_name : $value->library_name) : (!empty($value->city_name) ? $value->city_name : 'Verified Partner');
-                                        $ratingVal = (int)($value->rating ?? 5);
-                                        $isLong = mb_strlen($rawMsg) > 130 || substr_count($rawMsg, "\n") >= 3;
-                                    @endphp
-                                    <div class="message">
-                                        <div class="message-clamp">{{ $rawMsg }}</div>
-                                        <button type="button" 
-                                                class="btn-view-feedback-modal {{ $isLong ? '' : 'd-none' }}" 
-                                                data-full-text="{{ $rawMsg }}" 
-                                                data-customer-name="{{ $custName }}" 
-                                                data-customer-sub="{{ $custSub }}" 
-                                                data-customer-image="{{ asset('public/img/user.png') }}" 
-                                                data-rating="{{ $ratingVal }}">
-                                            View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                        </button>
-                                    </div>
-                                    <div class="customer-info">
-                                        <img src="{{ asset('public/img/user.png') }}" alt="Customer" class="profile">
-                                        <div class="customer-details">
-                                            <h4 title="{{ $custName }}">{{ $custName }}</h4>
-                                            <span title="{{ $custSub }}">{{ $custSub }}</span>
-                                        </div>
-                                        <ul class="customer-ratings" aria-label="{{ $ratingVal }} out of 5 stars">
-                                            @for($i = 1; $i <= 5; $i++)
-                                                <li><i class="fa-solid fa-star {{ $i <= $ratingVal ? 'star-active' : 'star-inactive' }}"></i></li>
-                                            @endfor
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                            @endforeach
-                        @else
-                            <div class="item">
-                                <div class="feedback-box">
-                                    <img src="{{url('public/img/comma.png')}}" alt="comma" class="comma">
-                                    @php
-                                        $sandeepMsg = "We’ve been using Libraro for over a year now, and it has exceeded all our expectations. The analytics and reporting features provide valuable insights. It’s an all-in-one solution for modern library management!";
-                                        $isLongSandeep = mb_strlen($sandeepMsg) > 130;
-                                    @endphp
-                                    <div class="message">
-                                        <div class="message-clamp">{{ $sandeepMsg }}</div>
-                                        <button type="button" 
-                                                class="btn-view-feedback-modal {{ $isLongSandeep ? '' : 'd-none' }}" 
-                                                data-full-text="{{ $sandeepMsg }}" 
-                                                data-customer-name="Sandeep Rathor" 
-                                                data-customer-sub="Libraro Manager" 
-                                                data-customer-image="{{ asset('public/img/user.png') }}" 
-                                                data-rating="5">
-                                            View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                        </button>
-                                    </div>
-                                    <div class="customer-info">
-                                        <img src="{{ asset('public/img/user.png') }}" alt="user" class="profile">
-                                        <div class="customer-details">
-                                            <h4 title="Sandeep Rathor">Sandeep Rathor</h4>
-                                            <span title="Libraro Manager">Libraro Manager</span>
-                                        </div>
-                                        <ul class="customer-ratings" aria-label="5 out of 5 stars">
-                                            <li><i class="fa-solid fa-star star-active"></i></li>
-                                            <li><i class="fa-solid fa-star star-active"></i></li>
-                                            <li><i class="fa-solid fa-star star-active"></i></li>
-                                            <li><i class="fa-solid fa-star star-active"></i></li>
-                                            <li><i class="fa-solid fa-star star-active"></i></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                </div>
+    <!-- Browse by city: crawlable links to the SEO directory pages -->
+    @if(!empty($directoryCities) && $directoryCities->isNotEmpty())
+    <link rel="stylesheet" href="{{ site_css_asset('public/css/libraries-seo.css') }}">
+    <section class="lib-seo lib-seo-section">
+        <div class="container">
+            <h2 class="lib-seo-h2">Browse libraries by city</h2>
+            <div class="lib-seo-city-grid">
+                @foreach($directoryCities as $c)
+                    <a class="lib-seo-city" href="{{ $directory->cityUrl($c) }}">
+                        <span>{{ $c['name'] }}</span>
+                        <small>{{ $c['count'] }} {{ \Illuminate\Support\Str::plural('library', $c['count']) }}</small>
+                    </a>
+                @endforeach
             </div>
+            <p class="mt-4"><a href="{{ route('libraries.index') }}">See all cities</a></p>
         </div>
     </section>
+    @endif
 
     <!-- Section 6: Frequently Asked Questions -->
     <section class="py-5" id="faqy">
@@ -384,7 +275,7 @@
                 @endif
                 <div class="col-lg-5 order-2 order-md-2">
                     <h2 class="mb-4">Would you like to <br><span>Schedule a free Demo?</span></h2>
-                    <form class="me-3" id="demoRequest">
+                    <form class="me-3" id="demoRequest" toolname="request_libraro_demo" tooldescription="Book a free Libraro software demo for a library or study-hall owner: name, mobile number, email, preferred date and time slot.">
                         @csrf
                         <input type="hidden" name="databasemodel" value="DemoRequest">
                         <div class="form-box">
@@ -408,7 +299,7 @@
                                     <small class="text-gray" style="font-size: .8rem;">Choose Preferred Slot Date</small>
                                 </div>
                                 <div class="col-lg-12">
-                                    <select class="form-select no-validate" id="timeSlot" name="preferred_time">
+                                    <select class="form-select no-validate" id="timeSlot" name="preferred_time" aria-label="Preferred demo time slot">
                                         <option value="">Select Preferred Time Slot</option>
                                         <option value="7:00 AM - 7:30 AM">7:00 AM - 7:30 AM</option>
                                         <option value="7:30 AM - 8:00 AM">7:30 AM - 8:00 AM</option>
@@ -455,7 +346,7 @@
                     <div class="main-box">
                         <div class="support">
                             <img src="{{ asset('public/img/direcotry/call.png') }}" alt="call">
-                            <h4>We Are Here to Assist you</h4>
+                            <h4 aria-level="3">We Are Here to Assist you</h4>
                             <p class="m-0">Call : <a href="tel:91-8114479678">91-8114479678</a></p>
                             <p>Mail : <a href="mailto:info@libraro.in">info@libraro.in</a></p>
                         </div>

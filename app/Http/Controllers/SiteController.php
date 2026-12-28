@@ -20,6 +20,7 @@ use App\Models\PlanType;
 use App\Models\Seat;
 use App\Models\Setting;
 use App\Models\Subscription;
+use App\Services\LibraryDirectoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use DB;
@@ -46,10 +47,17 @@ class SiteController extends Controller
         }
 
         if ($request->filled('category')) {
-            $catId = (int) $request->category;
-            $query->where(function($q) use ($catId) {
-                $q->whereJsonContains('categories_id', $catId)
-                  ->orWhereJsonContains('categories_id', (string) $catId);
+            // Include every category with the same display name (the same name was
+            // saved more than once, e.g. "Library Management" and "👉 Library Management").
+            $picked = Category::find((int) $request->category);
+            $catIds = $picked
+                ? Category::all()->filter(fn ($c) => mb_strtolower($c->display_name) === mb_strtolower($picked->display_name))->pluck('id')->all()
+                : [(int) $request->category];
+            $query->where(function($q) use ($catIds) {
+                foreach ($catIds as $catId) {
+                    $q->orWhereJsonContains('categories_id', (int) $catId)
+                      ->orWhereJsonContains('categories_id', (string) $catId);
+                }
             });
         }
 
@@ -58,12 +66,37 @@ class SiteController extends Controller
             $query->where('tags', 'like', "%{$tag}%");
         }
 
-        $featuredBlog = Blog::published()->featured()->latest('published_at')->first();
+        $filtering = $request->filled('search') || $request->filled('category') || $request->filled('tag');
+
+        // Featured post only on the unfiltered listing; it is then left out of the grid
+        // so the same article is not shown twice.
+        $featuredBlog = $filtering ? null : Blog::published()->featured()->latest('published_at')->first();
+        if ($featuredBlog) {
+            $query->where('id', '!=', $featuredBlog->id);
+        }
+
         $data = $query->latest('published_at')->paginate(9)->withQueryString();
+
+        // SEO: a page number past the last page is a real 404, not an empty 200 page.
+        if ($data->currentPage() > 1 && $data->currentPage() > $data->lastPage()) {
+            abort(404);
+        }
         $categories = Category::all();
+
+        // Category chips: only categories that have at least one published post,
+        // de-duplicated by their display name.
+        $published = Blog::published()->get(['id', 'categories_id']);
+        $usedIds = $published->flatMap(function ($b) {
+            $ids = is_array($b->categories_id) ? $b->categories_id : (json_decode($b->categories_id, true) ?? []);
+            return array_map('intval', (array) $ids);
+        })->countBy();
+        $chipCategories = $categories
+            ->filter(fn ($c) => isset($usedIds[$c->id]) && $c->display_name !== '')
+            ->unique(fn ($c) => mb_strtolower($c->display_name))
+            ->values();
         $popularBlogs = Blog::published()->orderBy('views_count', 'desc')->take(5)->get();
 
-        return view('site.blog', compact('data', 'featuredBlog', 'categories', 'popularBlogs'));
+        return view('site.blog', compact('data', 'featuredBlog', 'categories', 'popularBlogs', 'chipCategories', 'filtering'));
     }
     public function contactUs()
     {
@@ -99,21 +132,23 @@ class SiteController extends Controller
     }
     public function home()
     {
-        $happy_customers = Feedback::withoutGlobalScopes()->leftJoin('libraries', 'feedback.library_id', '=', 'libraries.id')->leftJoin('branches', 'libraries.id', '=', 'branches.library_id')->leftJoin('cities', 'cities.id', 'branches.city_id')->where('feedback.rating', '>', 4)->select('libraries.library_owner', 'libraries.library_name', 'libraries.created_at', 'feedback.*', 'cities.city_name')->get();
+        $happy_customers = $this->happyCustomers();
         $subscriptions = Subscription::with('permissions')->get();
         $premiumSub = Subscription::orderBy('id', 'DESC')->first();
         $features=DB::table('subscription_plan_features')->where('feature_status',1)->get();
         return view('site.home', compact('subscriptions', 'premiumSub', 'happy_customers','features'));
     }
-    public function searchLibrary()
+    /** Library IDs whose feedback is never shown as a public testimonial (test/internal accounts). */
+    private const TESTIMONIAL_HIDDEN_LIBRARY_IDS = [1, 316, 321];
+
+    /**
+     * Testimonials for the shared "What Our Happy Customers Say" carousel
+     * (home + Find My Library). One row per review: only the library's first
+     * branch is joined, so multi-branch libraries are not repeated.
+     */
+    private function happyCustomers()
     {
-        $cities = City::whereHas('branches')->pluck('city_name', 'id');
-        $topLibraries = Library::take(5)->get();
-        $library_count = Library::count();
-        $learner_counter = Learner::count();
-        $city_count = City::count();
-        $feedback_count = Feedback::count();
-        $happy_customers = Feedback::withoutGlobalScopes()
+        return Feedback::withoutGlobalScopes()
             ->leftJoin('libraries', 'feedback.library_id', '=', 'libraries.id')
             ->leftJoin('branches', function($join) {
                 $join->on('libraries.id', '=', 'branches.library_id')
@@ -122,11 +157,32 @@ class SiteController extends Controller
             ->leftJoin('cities', 'cities.id', '=', 'branches.city_id')
             ->where('feedback.rating', '>=', 4)
             ->whereNotNull('feedback.description')
+            // Internal/test libraries: their reviews are hidden from the public carousel (rows kept in DB).
+            ->whereNotIn('feedback.library_id', self::TESTIMONIAL_HIDDEN_LIBRARY_IDS)
             ->select('libraries.library_owner', 'libraries.library_name', 'libraries.created_at', 'feedback.*', 'cities.city_name')
             ->orderBy('feedback.id', 'desc')
             ->get();
+    }
 
-        return view('site.library-directory', compact('cities', 'topLibraries', 'learner_counter', 'library_count', 'city_count', 'happy_customers', 'feedback_count'));
+    public function searchLibrary()
+    {
+        $cities = City::whereHas('branches')->pluck('city_name', 'id');
+        $topLibraries = Library::take(5)->get();
+        $library_count = Library::count();
+        $learner_counter = Learner::count();
+        $city_count = City::count();
+        $feedback_count = Feedback::count();
+        $happy_customers = $this->happyCustomers();
+
+        $directory = app(LibraryDirectoryService::class);
+        $directoryCities = $directory->citiesForHub();
+
+        // SEO: this interactive search duplicates the /libraries directory, so it is kept for users but not indexed.
+        $meta_title = 'Search Study Libraries Near You | Libraro';
+        $meta_description = 'Search study libraries, reading rooms and self-study centres near you by city or name, and compare fees, timings and facilities on Libraro.';
+        $meta_robots = 'noindex, follow';
+
+        return view('site.library-directory', compact('cities', 'topLibraries', 'learner_counter', 'library_count', 'city_count', 'happy_customers', 'feedback_count', 'directoryCities', 'directory', 'meta_title', 'meta_description', 'meta_robots'));
     }
     public function listPage()
     {
@@ -363,8 +419,17 @@ class SiteController extends Controller
         return response()->json(['success' => true]);
     }
 
+    /** Blog posts merged into another post: old slug => new slug (301). */
+    private const MERGED_BLOGS = [
+        'top-study-library-software-for-owners-complete-guide-to-smart-library-' => 'study-library-software-complete-guide-to-smart-library-management-2026',
+    ];
+
     public function blogDetail($slug)
     {
+        if (isset(self::MERGED_BLOGS[$slug])) {
+            return redirect()->route('blog-detail', ['slug' => self::MERGED_BLOGS[$slug]], 301);
+        }
+
         $data = Blog::published()->where('page_slug', $slug)->first();
         if (!$data) {
             // Allow draft preview if admin is logged in
@@ -375,8 +440,11 @@ class SiteController extends Controller
             }
         }
 
-        // Increment views count safely
+        // Increment views count without touching updated_at, so the sitemap's
+        // <lastmod> only changes when the post itself is edited.
+        $data->timestamps = false;
         $data->increment('views_count');
+        $data->timestamps = true;
 
         $tagsArray = $data->tags_array;
         $categories = $data->categories_models;
@@ -403,6 +471,60 @@ class SiteController extends Controller
         $jsonLdSchema = $data->json_ld_schema;
 
         return view('site.blog-details', compact('data', 'categories', 'tagsArray', 'relatedBlogs', 'popularBlogs', 'allCategories', 'jsonLdSchema'));
+    }
+
+    public function robotsTxt()
+    {
+        $lines = [
+            'User-agent: *',
+            'Disallow: /administrator/',
+            'Disallow: /learner/',
+            'Disallow: /storage/',
+            'Disallow: /vendor/',
+            '',
+            'Sitemap: ' . route('sitemap.index'),
+        ];
+
+        return response(implode("\n", $lines) . "\n", 200)->header('Content-Type', 'text/plain; charset=UTF-8');
+    }
+
+    public function sitemapIndex()
+    {
+        $sitemaps = [route('sitemap.pages'), route('sitemap.libraries'), route('blog.sitemap')];
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>';
+        $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($sitemaps as $loc) {
+            $xml .= '<sitemap><loc>' . e($loc) . '</loc></sitemap>';
+        }
+        $xml .= '</sitemapindex>';
+
+        return response($xml, 200)->header('Content-Type', 'text/xml');
+    }
+
+    public function pagesSitemap()
+    {
+        $pages = [
+            ['/', 'weekly', '1.0'],
+            ['about-us', 'monthly', '0.6'],
+            ['contact-us', 'monthly', '0.6'],
+            ['privacy-policy', 'yearly', '0.3'],
+            ['term-and-condition', 'yearly', '0.3'],
+            ['refund-policy', 'yearly', '0.3'],
+        ];
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>';
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($pages as [$name, $changefreq, $priority]) {
+            $xml .= '<url>';
+            $xml .= '<loc>' . e(route($name)) . '</loc>';
+            $xml .= '<changefreq>' . $changefreq . '</changefreq>';
+            $xml .= '<priority>' . $priority . '</priority>';
+            $xml .= '</url>';
+        }
+        $xml .= '</urlset>';
+
+        return response($xml, 200)->header('Content-Type', 'text/xml');
     }
 
     public function blogSitemap()
@@ -514,40 +636,57 @@ class SiteController extends Controller
 
     public function libraryDetail($slug)
     {
-        
-        $features = DB::table('features')->whereNull('deleted_at')->get();
-        $library = Branch::where('slug', $slug)->with('state', 'city', 'library.subscription', 'library')->first();
+        $library = Branch::where('slug', $slug)->first();
 
         if (empty($library)) {
-            return view('errors.404');
-        } else {
-           
-            $our_package = PlanPrice::withoutGlobalScopes()->leftJoin('plan_types', 'plan_prices.plan_type_id', '=', 'plan_types.id')
-                ->leftJoin('plans', 'plan_prices.plan_id', '=', 'plans.id')
-                ->select(
-                    'plans.name as plan_name',
-                    'plan_types.name as plan_type_name',
-                    'plan_types.start_time',
-                    'plan_types.end_time',
-                    'plan_types.slot_hours',
-                    'plan_prices.price',
-                    'plans.plan_id'
-                )
-                ->where('plan_prices.branch_id', $library->id) 
-                ->where('plans.plan_id', 1)
-                ->get();
-               
-
-            $total_seat = Hour::withoutGlobalScopes()->where('branch_id', $library->id)->value('seats') ?? 0;
-
-            $operating = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->where('day_type_id', 1)->select('start_time', 'end_time')->first();
-
-            $learnerFeedback = LearnerFeedback::where('library_id', $library->library_id)->with(['learner'])->get();
-            $libraryplantype = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->pluck('name', 'id');
+            // Real 404 status (was a 200 "soft 404" that search engines index as thin content)
+            abort(404);
         }
-      
 
-        return view('site.library-details', compact('library', 'features', 'our_package', 'total_seat', 'operating', 'learnerFeedback', 'libraryplantype'));
+        // SEO: the library page now lives at /libraries/{city}/{name}; old links 301 there.
+        $url = app(LibraryDirectoryService::class)->branchUrl($library);
+        if ($url) {
+            return redirect()->to($url, 301);
+        }
+
+        return $this->renderLibraryDetail($library);
+    }
+
+    /**
+     * The public library page (same data and view as before), plus the SEO data:
+     * canonical, robots, title/description, LocalBusiness + breadcrumb schema and
+     * nearby libraries.
+     */
+    public function renderLibraryDetail(Branch $library)
+    {
+        $library->loadMissing('state', 'city', 'library.subscription', 'library');
+        $features = DB::table('features')->whereNull('deleted_at')->get();
+
+        $our_package = PlanPrice::withoutGlobalScopes()->leftJoin('plan_types', 'plan_prices.plan_type_id', '=', 'plan_types.id')
+            ->leftJoin('plans', 'plan_prices.plan_id', '=', 'plans.id')
+            ->select(
+                'plans.name as plan_name',
+                'plan_types.name as plan_type_name',
+                'plan_types.start_time',
+                'plan_types.end_time',
+                'plan_types.slot_hours',
+                'plan_prices.price',
+                'plans.plan_id'
+            )
+            ->where('plan_prices.branch_id', $library->id)
+            ->where('plans.plan_id', 1)
+            ->get();
+
+        $total_seat = Hour::withoutGlobalScopes()->where('branch_id', $library->id)->value('seats') ?? 0;
+
+        $operating = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->where('day_type_id', 1)->select('start_time', 'end_time')->first();
+
+        $learnerFeedback = LearnerFeedback::where('library_id', $library->library_id)->with(['learner'])->get();
+        $libraryplantype = PlanType::withoutGlobalScopes()->where('branch_id', $library->id)->pluck('name', 'id');
+
+        $seo = app(LibraryDirectoryService::class)->libraryPageSeo($library, $learnerFeedback);
+
+        return view('site.library-details', compact('library', 'features', 'our_package', 'total_seat', 'operating', 'learnerFeedback', 'libraryplantype', 'seo'));
     }
 
     public function reviewstore(Request $request)

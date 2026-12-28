@@ -573,7 +573,7 @@ class QrEntryController extends Controller
                 $total_amount = $planPrice;
             }
           
-            Log::info('Password & Total amount set', ['total_amount' => $total_amount,'password'=>$password]);
+            Log::info('Total amount set', ['total_amount' => $total_amount]);
 
             $seat_type = $request->has('renewal') ? 'qr_renew' : 'qr_seat_book';
             Log::info('seat type', ['seat_type' => $seat_type]);

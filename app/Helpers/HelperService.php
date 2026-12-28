@@ -77,7 +77,7 @@ class HelperService
 
 
 
-    public static function getOperationDetails($operation, array $planTypeNames = [], array $seatMap = [])
+    public static function getOperationDetails($operation, array $planTypeNames = [], array $seatMap = [], bool $escapeName = false)
     {
         $details = [
             'message' => '',
@@ -207,6 +207,14 @@ class HelperService
         // as a plain stdClass row with no ->learner relation to fall back on.
         $learnerName = $operation->learner_name ?? optional($operation->learner ?? null)->name ?? 'Learner';
         $seatNo = $operation->learner_seat_no ?? optional($operation->learner ?? null)->seat_no ?? null;
+
+        // Web panel prints this with {!! !!}: escape learner name / seat there
+        // (security: stops stored XSS via a name typed on the public QR form).
+        // API callers keep the old raw output (default false).
+        if ($escapeName) {
+            $learnerName = e($learnerName);
+            $seatNo = $seatNo !== null ? e($seatNo) : null;
+        }
 
         $seatLine = $seatNo
             ? "<strong>Seat No. {$seatNo} : {$learnerName}</strong><br>"

@@ -136,7 +136,7 @@ Route::get('cityGetStateWise', [MasterController::class, 'stateWiseCity'])->name
 Route::post('library/store', [LibraryController::class, 'store'])->name('library.store');
 Route::post('/fee/generate-receipt', [Controller::class, 'generateReceipt'])->name('fee.generateReceipt');
 Route::get('library-managment-software', [SiteController::class, 'libraryManagmentLandingPage'])->name('library.managment.software');
-Route::post('lead/store', [SiteController::class, 'leadstore'])->name('lead.store');
+Route::post('lead/store', [SiteController::class, 'leadstore'])->middleware('throttle:10,1')->name('lead.store');
 Route::get('about-us', [SiteController::class, 'aboutUs'])->name('about-us');
 Route::get('blog', [SiteController::class, 'blog'])->name('blog');
 Route::get('contact-us', [SiteController::class, 'contactUs'])->name('contact-us');
@@ -149,13 +149,21 @@ Route::get('delete-account/library', [SiteController::class, 'libraryDeleteAccou
 
 Route::get('/search-libraries', [SiteController::class, 'searchLibrary'])->name('find-my-library');
 Route::get('/', [SiteController::class, 'home'])->name('/');
-Route::post('demo-request', [SiteController::class, 'demoRequestStore'])->name('demo-request');
-Route::post('/store/inquiry', [SiteController::class, 'Inquerystore'])->name('submit.inquiry');
+Route::post('demo-request', [SiteController::class, 'demoRequestStore'])->middleware('throttle:10,1')->name('demo-request');
+Route::post('/store/inquiry', [SiteController::class, 'Inquerystore'])->middleware('throttle:10,1')->name('submit.inquiry');
 Route::post('/store-selected-plan', [SiteController::class, 'storeSelectedPlan'])->name('store.selected.plan');
 Route::get('blog/{slug}', [SiteController::class, 'blogDetail'])->name('blog-detail');
 Route::get('blog-sitemap.xml', [SiteController::class, 'blogSitemap'])->name('blog.sitemap');
+Route::get('robots.txt', [SiteController::class, 'robotsTxt'])->name('robots');
+Route::get('sitemap.xml', [SiteController::class, 'sitemapIndex'])->name('sitemap.index');
+Route::get('pages-sitemap.xml', [SiteController::class, 'pagesSitemap'])->name('sitemap.pages');
+Route::get('libraries-sitemap.xml', [\App\Http\Controllers\LibraryDirectoryController::class, 'sitemap'])->name('sitemap.libraries');
+// SEO library directory (server-rendered). /search-libraries stays as the interactive search.
+Route::get('libraries', [\App\Http\Controllers\LibraryDirectoryController::class, 'index'])->name('libraries.index');
+Route::get('libraries/{city}', [\App\Http\Controllers\LibraryDirectoryController::class, 'city'])->name('libraries.city');
+Route::get('libraries/{city}/{slugOrFilter}', [\App\Http\Controllers\LibraryDirectoryController::class, 'show'])->name('libraries.show');
 Route::get('getLibrariesLocations', [SiteController::class, 'getLibrariesLocations'])->name('getLibrariesLocations');
-Route::post('/submit-review', [SiteController::class, 'reviewstore'])->name('submit.review');
+Route::post('/submit-review', [SiteController::class, 'reviewstore'])->middleware('throttle:10,1')->name('submit.review');
 Route::post('/store/library/inquiry', [SiteController::class, 'libraryInquerystore'])->name('submit.library.inquiry');
 Route::get('/home/library_user', [DashboardController::class, 'librar_UserDashboard'])->name('library.user.login'); 
  //QR code feature
@@ -184,7 +192,7 @@ Route::get('/attendance/instructions/pdf', [AttendanceController::class, 'downlo
 
 
 Route::get('/find-my-library', function () {
-    return redirect()->route('find-my-library');
+    return redirect()->route('find-my-library', [], 301);
 });
 Route::get('/receipt/signed/{transactionId}', [LearnerController::class, 'viewReceipt'])
     ->middleware('signed')

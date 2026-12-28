@@ -5,11 +5,15 @@
     @php
     $current_route = Route::currentRouteName();
     $page=App\Models\Page::where('route',$current_route)->first();
+    // Some page records are keyed by URL path instead of route name (e.g. terms-and-condition).
+    if (!$page && request()->path() !== '/') {
+        $page = App\Models\Page::where('route', request()->path())->first();
+    }
     @endphp
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="{{ asset('public/img/favicon.ico') }}" type="image/x-icon">
 
     @yield('seo')
@@ -19,7 +23,26 @@
         <meta name="description" content="{{ $meta_description ?? ($page->meta_description ?? '') }}">
         <meta name="keywords" content="{{ $meta_keywords ?? ($page->meta_keyword ?? '') }}">
         <link rel="canonical" href="{{ $canonical_url ?? ($page->canonical ?? url()->current()) }}" />
-        {!! !empty($page->meta_og) ? $page->meta_og : '' !!}
+        @if(!empty($meta_robots))
+        <meta name="robots" content="{{ $meta_robots }}">
+        @endif
+        @if(!empty($page->meta_og))
+        {!! $page->meta_og !!}
+        @else
+        {{-- Social preview (Open Graph / Twitter) built from the page title and description --}}
+        @php
+            $ogTitle = $meta_title ?? ($page->meta_title ?? 'Libraro - Library Management System');
+            $ogDesc = $meta_description ?? ($page->meta_description ?? '');
+            $ogUrl = $canonical_url ?? ($page->canonical ?? url()->current());
+        @endphp
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Libraro" />
+        <meta property="og:title" content="{{ $ogTitle }}" />
+        @if($ogDesc)<meta property="og:description" content="{{ $ogDesc }}" />@endif
+        <meta property="og:url" content="{{ $ogUrl }}" />
+        <meta property="og:image" content="{{ asset('public/img/og-libraro.png') }}" />
+        <meta name="twitter:card" content="summary_large_image" />
+        @endif
 
         @php
         $schema = !empty($page->page_schema) ? html_entity_decode($page->page_schema) : '';
@@ -28,30 +51,44 @@
         {!! $schema !!}
     @endif
 
+    {{-- Speed: connect early to the font and CDN hosts --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    {{-- AI agents: llms.txt summary + ARD catalog --}}
+    <link rel="alternate" type="text/markdown" href="{{ url('llms.txt') }}" title="llms.txt">
+    <link rel="ai-catalog" href="{{ url('.well-known/ai-catalog.json') }}">
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/line-awesome/css/line-awesome.min.css">
+    {{-- Speed: fonts, icons, carousel and toast styles load without blocking the first paint --}}
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,200..1000;1,200..1000&family=Outfit:wght@100..900&display=swap" media="print" onload="this.media='all'">
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" media="print" onload="this.media='all'">
     <!-- Owl Carousel CSS -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css" media="print" onload="this.media='all'">
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    <link rel="stylesheet" href="{{ asset('public/css/home-style.css')}}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{{ site_css_asset('public/css/home-style.css') }}">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,200..1000;1,200..1000&family=Outfit:wght@100..900&display=swap">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    </noscript>
 </head>
 
 
 <body>
 
-    <script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
-    <div id="loader">
-        <dotlottie-player src="https://lottie.host/db22cec8-bed8-4ce9-8993-e2c88bff2231/qJmiiH5Orw.lottie" background="transparent" speed="1" style="width: 150px; height: 150px" loop autoplay></dotlottie-player>
-    </div>
 
 
     @include('sitelayouts.header')
     @include('sitelayouts.notification-banner')
+    <main id="main-content">
     @yield('content')
+    </main>
     @include('sitelayouts.footer')
     @include('sitelayouts.feedback-modal')
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -130,11 +167,26 @@
     </script>
 
     <script>
-        $(window).on('load', function() {
-            $('#loader').fadeOut('slow', function() {
-                $(this).remove(); // Remove the loader from the DOM after fading out
+        // Accessibility: Owl Carousel renders its dots as unlabeled buttons and marks its prev/next
+        // buttons role="presentation"; give them names and their real button role.
+        function labelOwlDots() {
+            $('.owl-nav button').each(function() {
+                if (this.getAttribute('role') === 'presentation') this.removeAttribute('role');
+                if (!this.hasAttribute('aria-label')) {
+                    this.setAttribute('aria-label', $(this).hasClass('owl-prev') ? 'Previous slide' : 'Next slide');
+                }
             });
-        });
+            $('.owl-dots').each(function() {
+                $(this).find('.owl-dot').each(function(i) {
+                    if (!this.hasAttribute('aria-label')) {
+                        this.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+                    }
+                });
+            });
+        }
+        $(document).on('initialized.owl.carousel refreshed.owl.carousel resized.owl.carousel', labelOwlDots);
+        $(function() { labelOwlDots(); });
+        $(window).on('load', labelOwlDots);
     </script>
 
     <script>
@@ -206,8 +258,16 @@
                 if (isNaN(this.value + "" + String.fromCharCode(e.charCode)))
                     return false;
             }
-            elements[i].onpaste = function(e) {
-                e.preventDefault();
+            // Paste is allowed; whatever is pasted is cleaned to digits only (same rules as typing).
+            elements[i].onpaste = function() {
+                var el = this;
+                setTimeout(function() {
+                    var v = el.value.replace(/\D/g, '').replace(/^0+/, '');
+                    // "+91 98765 43210" -> "9876543210": drop the country code when it makes the number too long
+                    if (el.maxLength > 0 && v.length > el.maxLength && v.indexOf('91') === 0) v = v.slice(2).replace(/^0+/, '');
+                    if (el.maxLength > 0) v = v.slice(0, el.maxLength);
+                    el.value = v;
+                }, 0);
             }
         }
         $('.digit-only').on('keyup', function(e) {
@@ -315,7 +375,7 @@
                                     <div class="item">
                                         
                                         <div class="featured-library">
-                                            <img src="{{url('public/img/libraryImg.jpg')}}" class="library-image">
+                                            <img src="{{url('public/img/libraryImg.webp')}}" class="library-image" alt="" loading="lazy">
                                             <h4>${library.display_name || library.library_name}</h4>
                                             <span>${library.library_address || ''}</span>
                                             <ul class="star-ratings">
@@ -429,6 +489,7 @@
             }
 
             function isElementInView(el) {
+                if (!$(el).length) return false; // page has no counter
                 var elementTop = $(el).offset().top;
                 var elementBottom = elementTop + $(el).outerHeight();
                 var viewportTop = $(window).scrollTop();

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,200..1000;1,200..1000&family=Outfit:wght@100..900&family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+/* Fonts (Mulish, Outfit) are linked in the page <head> so they download in parallel, not after this file. */
 
 * {
     box-sizing: border-box;
@@ -145,7 +145,7 @@ a.cta:hover {
 
 
 .heading span {
-    color: #34939F !important;
+    color: #1d727c !important; /* was #34939F: 3.6:1 contrast, now 5.6:1 */
     font-weight: 600;
     font-size: 1rem;
 }
@@ -192,6 +192,7 @@ a.cta:hover {
     right: -3px;
     bottom: -3px;
     width: 312px !important;
+    height: auto; /* keeps the ratio now that the img has width/height attributes */
 }
 
 
@@ -332,11 +333,32 @@ a.cta:hover {
     box-shadow: 5px 5px 0 #293ba4;
 }
 
+/* Equal-height testimonial cards: stretch every carousel item to the
+   tallest card; name/rating row stays pinned to the bottom (margin-top:auto). */
+#clientsFeedbacks .owl-stage {
+    display: flex;
+}
+
+#clientsFeedbacks .owl-item {
+    display: flex;
+}
+
+#clientsFeedbacks .owl-item > .item {
+    display: flex;
+    width: 100%;
+}
+
+#clientsFeedbacks .owl-item > .item > .feedback-box {
+    flex: 1 1 auto;
+    height: auto;
+    min-width: 0;
+}
+
 .customer-details span {
     font-size: .82rem;
     display: block;
     line-height: 1.25;
-    color: #34939F;
+    color: #1d727c; /* was #34939F, raised for contrast */
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
@@ -377,6 +399,7 @@ a.cta:hover {
 
 .icon {
     width: 45px;
+    height: auto; /* keeps the ratio now that the img has width/height attributes */
 }
 
 .heading {
@@ -775,6 +798,7 @@ h2.mb-4 span {
 }
 
 .typing-cursor {
+    font-family: "Outfit", 'sans-sarif';
     font-weight: bold;
     animation: blink 0.7s infinite;
 }
@@ -820,6 +844,48 @@ footer ul li+li {
 footer ul li a {
     color: #c7c7c7;
     text-decoration: none;
+}
+
+/* Footer: "Popular searches" (small, linked keywords) */
+footer .footer-popular {
+    border-top: 1px solid #262626;
+    padding-top: 1.25rem;
+}
+
+footer .footer-popular-title {
+    color: #fff;
+    font-size: .85rem;
+    font-weight: 600;
+    margin: 0 0 .6rem;
+}
+
+footer .footer-popular-row {
+    font-size: .75rem;
+    line-height: 1.9;
+    color: #9a9a9a;
+    margin: 0 0 .35rem;
+}
+
+footer .footer-popular-row a,
+footer .footer-popular-row span {
+    font-size: .75rem;
+    font-weight: 400;
+    color: #a8a8a8;
+}
+
+footer .footer-popular-row a {
+    text-decoration: none;
+}
+
+footer .footer-popular-row a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+footer .footer-popular-row .footer-popular-group {
+    color: #d9d9d9;
+    font-weight: 600;
+    margin-right: .25rem;
 }
 
 ul.social {
@@ -906,7 +972,7 @@ nav a {
 
 .page-content h6 {
     padding: 1rem 0 !important;
-    color: #04a0b4;
+    color: #1d727c; /* was #04a0b4 (3.1:1), raised for contrast */
     font-weight: 600;
 }
 
@@ -930,6 +996,92 @@ label {
 
 .page-content a {
     text-decoration: none;
+}
+
+/* About page */
+.about-page {
+    padding-top: 1rem;
+}
+
+.about-page .col-lg-12 {
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.about-page p,
+.about-page li {
+    font-weight: 400;
+    font-size: 1.02rem;
+    line-height: 1.75;
+    color: #333;
+}
+
+.about-page .about-lead {
+    font-size: 1.15rem;
+}
+
+.about-page strong {
+    font-weight: 700;
+}
+
+.about-page h2 {
+    font-size: 1.55rem;
+    color: #18225f;
+    margin: 2.25rem 0 .75rem;
+}
+
+.about-page h3 {
+    font-size: 1.12rem;
+    color: #1d727c;
+    font-weight: 600;
+    margin: 1.4rem 0 .4rem;
+}
+
+.about-page ul {
+    margin: .75rem 0 1rem;
+    padding-left: 1.25rem;
+}
+
+.about-page li+li {
+    margin-top: .35rem;
+}
+
+.about-page a {
+    color: #1d727c;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.about-page .about-cta {
+    margin-top: 2.5rem;
+    padding: 1.75rem;
+    border-radius: 1rem;
+    background: #eef9fa;
+    text-align: center;
+}
+
+.about-page .about-cta-text {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #18225f;
+    margin-bottom: 1rem;
+}
+
+.about-page a.about-cta-btn {
+    display: inline-block;
+    background: #18225f;
+    color: #fff;
+    padding: .7rem 1.6rem;
+    border-radius: .5rem;
+    text-decoration: none;
+    box-shadow: 1px 4px 0 #ababab;
+}
+
+.about-page a.about-cta-btn:hover {
+    background: #038b9c;
+    color: #fff;
 }
 
 input,
@@ -1348,6 +1500,13 @@ Directory
 .important-counts * {
     color: #fff !important;
     text-align: center;
+}
+
+/* counters were <h1>s (one page must have one H1); same look as before */
+.important-counts .counter-num {
+    font-family: "Outfit", sans-serif;
+    font-weight: 700;
+    margin: 0;
 }
 
 

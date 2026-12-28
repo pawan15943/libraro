@@ -1,24 +1,24 @@
 @extends('sitelayouts.layout')
 @section('content')
 
-<link rel="stylesheet" href="{{ asset('public/css/landing-page-upgrade.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ site_css_asset('public/css/landing-page-upgrade.css') }}">
 
 <!-- Section 1 -->
  <section class="hero_Section">
     <div class="container">
         <div class="row g-4 align-items-center">
             <div class="col-lg-6 order-2 order-md-1 text-center text-md-start">
-                <h4 class="head-text-1">Revolutionize Your Library with the Best Library Management Software</h4>
+                <h1 class="h4 head-text-1">Revolutionize Your Library with the Best Library Management Software</h1>
                 
                 <h2 id="typing-text" class="head-text-2 d-inline"></h2>
-                <h1 class="typing-cursor d-inline">|</h1>
+                <span class="typing-cursor d-inline h1" aria-hidden="true">|</span>
 
                 
                 <p class="head-text-3 mt-4">Optimize your library operations with our feature-rich, user-friendly software perfect for public and private libraries.</p>
                 <a href="{{route('register')}}" class="cta">Sign Up for Easy Management</a>
             </div>
             <div class="col-lg-6 order-1 order-md-2 mb-4 mb-md-0">
-                <img src="{{ asset('public/img/head.webp') }}" loading="lazy" alt="Library management software" class="img-fluid">
+                <img src="{{ asset('public/img/head.webp') }}" srcset="{{ asset('public/img/head-680.webp') }} 680w, {{ asset('public/img/head.webp') }} 1024w" sizes="(max-width: 575px) 92vw, (max-width: 991px) 80vw, 640px" width="1024" height="769" fetchpriority="high" alt="Library management software" class="img-fluid">
             </div>
         </div>
     </div>
@@ -37,7 +37,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box">
                     <div class="step-number">1</div>
-                    <h4>Create Account</h4>
+                    <h4 aria-level="3">Create Account</h4>
                     <p>Sign up with your mobile number & library details. Instant OTP verification—no credit card required.</p>
                 </div>
             </div>
@@ -46,7 +46,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box">
                     <div class="step-number">2</div>
-                    <h4>Set Shifts & Seats</h4>
+                    <h4 aria-level="3">Set Shifts & Seats</h4>
                     <p>Configure your branch, floors, and custom shifts (Morning, Evening, 24x7) in a few seconds.</p>
                 </div>
             </div>
@@ -55,7 +55,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box">
                     <div class="step-number">3</div>
-                    <h4>Admit Learners</h4>
+                    <h4 aria-level="3">Admit Learners</h4>
                     <p>Admit students via desk QR scan with selfie & Aadhaar, or import your existing Excel list.</p>
                 </div>
             </div>
@@ -64,7 +64,7 @@
             <div class="col-lg-3 col-md-6">
                 <div class="step-box step-highlight">
                     <div class="step-number">4</div>
-                    <h4>Collect Fees & Relax</h4>
+                    <h4 aria-level="3">Collect Fees & Relax</h4>
                     <p>Automated WhatsApp fee reminders, live seat tracking, and daily collection reports.</p>
                 </div>
             </div>
@@ -79,13 +79,13 @@
 <!-- <section class="mt-2 d-none">
     <div class="owl-carousel owl-theme" id="mainSlider">
         <div class="item">
-            <img src="{{ asset('public/img/slider/slider-3.png') }}" loading="lazy" alt="slider" class="img-fluid rounded-4">
+            <img src="{{ asset('public/img/slider/slider-3.webp') }}" loading="lazy" alt="Libraro library management software screen 1" class="img-fluid rounded-4">
         </div>
         <div class="item">
-            <img src="{{ asset('public/img/slider/slider-2.png') }}" loading="lazy" alt="slider" class="img-fluid rounded-4">
+            <img src="{{ asset('public/img/slider/slider-2.webp') }}" loading="lazy" alt="Libraro library management software screen 2" class="img-fluid rounded-4">
         </div>
         <div class="item">
-            <img src="{{ asset('public/img/slider/slider-1.png') }}" loading="lazy" alt="slider" class="img-fluid rounded-4">
+            <img src="{{ asset('public/img/slider/slider-1.webp') }}" loading="lazy" alt="Libraro library management software screen 3" class="img-fluid rounded-4">
         </div>
     </div>
 </section> -->
@@ -120,20 +120,20 @@
         <div class="row d-none">
             <div class="col-lg-4">
                 <div class="featureBox">
-                    <img src="{{ asset('public/img/dashboard.png') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
-                    <h4>Interactive Dashboard with Complete Seat Tracking</h4>
+                    <img src="{{ asset('public/img/dashboard.webp') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
+                    <h4 aria-level="3">Interactive Dashboard with Complete Seat Tracking</h4>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="featureBox">
-                    <img src="{{ asset('public/img/seat-assignment.png') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
-                    <h4>Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
+                    <img src="{{ asset('public/img/seat-assignment.webp') }}" loading="lazy" alt="Library seat map with expired and extended seats" class="img-fluid">
+                    <h4 aria-level="3">Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
                 </div>
             </div>
             <div class="col-lg-4">
                 <div class="featureBox">
-                    <img src="{{ asset('public/img/reporting.png') }}" loading="lazy" alt="Interactive Dashboard" class="img-fluid">
-                    <h4>Efficient & Seamless Reporting that makes you Hassle-free</h4>
+                    <img src="{{ asset('public/img/reporting.webp') }}" loading="lazy" alt="Library fee collection and reports" class="img-fluid">
+                    <h4 aria-level="3">Efficient & Seamless Reporting that makes you Hassle-free</h4>
                 </div>
             </div>
 
@@ -145,24 +145,24 @@
 
                     <div class="item">
                         <div class="product-features-box">
-                            <h4>Interactive Dashboard with <br>
+                            <h4 aria-level="3">Interactive Dashboard with <br>
                                 Complete Seat Tracking</h4>
-                            <img src="{{ asset('public/img/01.webp') }}" loading="lazy" alt="Library management system">
+                            <img src="{{ asset('public/img/01.webp') }}" srcset="{{ asset('public/img/01-560.webp') }} 560w, {{ asset('public/img/01.webp') }} 937w" sizes="312px" width="937" height="1139" loading="lazy" alt="Library management system">
                         </div>
                     </div>
 
                     <div class="item">
                         <div class="product-features-box">
-                            <h4>Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
-                            <img src="{{ asset('public/img/02.webp') }}" loading="lazy" alt="Library manager tool">
+                            <h4 aria-level="3">Engage with Our Seat Mapping Feature: Expired and Extended Highlights</h4>
+                            <img src="{{ asset('public/img/02.webp') }}" srcset="{{ asset('public/img/02-560.webp') }} 560w, {{ asset('public/img/02.webp') }} 937w" sizes="312px" width="937" height="1139" loading="lazy" alt="Library manager tool">
                         </div>
                     </div>
 
                     <div class="item">
                         <div class="product-features-box">
-                            <h4>Efficient & Seamless
+                            <h4 aria-level="3">Efficient & Seamless
                                 Reporting that makes you Hassle-free</h4>
-                            <img src="{{ asset('public/img/03.webp') }}" loading="lazy" alt="Online library system">
+                            <img src="{{ asset('public/img/03.webp') }}" srcset="{{ asset('public/img/03-560.webp') }} 560w, {{ asset('public/img/03.webp') }} 937w" sizes="312px" width="937" height="1139" loading="lazy" alt="Online library system">
                         </div>
                     </div>
 
@@ -185,9 +185,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/detailed-dashboard.png') }}" alt="Live Seat Matrix" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/detailed-dashboard-160.webp') }}" width="80" height="80" alt="Live Seat Matrix" class="icon" loading="lazy">
                     </div>
-                    <h4>Live Visual Seat Matrix</h4>
+                    <h4 aria-level="3">Live Visual Seat Matrix</h4>
                     <span>Real-time color-coded seat layout showing occupied, available, and expiring seats across all shifts.</span>
                 </div>
             </div>
@@ -196,9 +196,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/user-interface.png') }}" alt="Automated WhatsApp" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/user-interface-160.webp') }}" width="80" height="80" alt="Automated WhatsApp" class="icon" loading="lazy">
                     </div>
-                    <h4>Automated WhatsApp Due Alerts</h4>
+                    <h4 aria-level="3">Automated WhatsApp Due Alerts</h4>
                     <span>Auto-send fee reminders directly on WhatsApp before expiry and share instant fee receipts with 1-click.</span>
                 </div>
             </div>
@@ -207,9 +207,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/identity-card.png') }}" alt="Touchless QR Admission" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/identity-card-160.webp') }}" width="80" height="80" alt="Touchless QR Admission" class="icon" loading="lazy">
                     </div>
-                    <h4>Touchless QR Admission</h4>
+                    <h4 aria-level="3">Touchless QR Admission</h4>
                     <span>Students scan desk QR code to register online, take selfie, and upload Aadhaar verification digitally.</span>
                 </div>
             </div>
@@ -218,9 +218,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/report.png') }}" alt="Payment Collection Reports" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/report-160.webp') }}" width="80" height="80" alt="Payment Collection Reports" class="icon" loading="lazy">
                     </div>
-                    <h4>Payment Collection Reports</h4>
+                    <h4 aria-level="3">Payment Collection Reports</h4>
                     <span>Track daily and monthly revenue by UPI, Cash, and Cheque with balancesheets and 1-click CSV/Excel export.</span>
                 </div>
             </div>
@@ -229,9 +229,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/seat-management.png') }}" alt="Smart Seat Management" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/seat-management-160.webp') }}" width="80" height="80" alt="Smart Seat Management" class="icon" loading="lazy">
                     </div>
-                    <h4>Seat Swap & Shift Management</h4>
+                    <h4 aria-level="3">Seat Swap & Shift Management</h4>
                     <span>Easily swap learner seats, freeze membership days during exams, and prevent double-booking conflicts.</span>
                 </div>
             </div>
@@ -240,9 +240,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/data-security.png') }}" alt="WebGuard Privacy" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/data-security-160.webp') }}" width="80" height="80" alt="WebGuard Privacy" class="icon" loading="lazy">
                     </div>
-                    <h4>WebGuard™ Data Privacy</h4>
+                    <h4 aria-level="3">WebGuard™ Data Privacy</h4>
                     <span>Bank-grade encryption ensures learner mobile and email are visible strictly to the authorized library owner.</span>
                 </div>
             </div>
@@ -251,9 +251,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/import-data.png') }}" alt="One-Click Data Import" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/import-data-160.webp') }}" width="80" height="80" alt="One-Click Data Import" class="icon" loading="lazy">
                     </div>
-                    <h4>One-Click Data Import</h4>
+                    <h4 aria-level="3">One-Click Data Import</h4>
                     <span>Switch effortlessly from physical registers or old spreadsheets. Import your entire student roster in seconds.</span>
                 </div>
             </div>
@@ -262,9 +262,9 @@
             <div class="col-lg-3 col-md-6">
                 <div class="benefits">
                     <div class="iconbox">
-                        <img src="{{ asset('public/img/libraro-features/directory-listing.png') }}" alt="Student ID Cards" class="icon" loading="lazy">
+                        <img src="{{ asset('public/img/libraro-features/directory-listing-160.webp') }}" width="80" height="80" alt="Student ID Cards" class="icon" loading="lazy">
                     </div>
-                    <h4>Digital Student ID Cards</h4>
+                    <h4 aria-level="3">Digital Student ID Cards</h4>
                     <span>Auto-generate official, printable learner ID cards featuring unique QR codes, photos, and shift timings.</span>
                 </div>
             </div>
@@ -272,7 +272,7 @@
 
         <div class="row pt-5">
             <div class="col-lg-12 text-center">
-                <h4 class="text-white">Make library management effortless and efficient</h4>
+                <h4 aria-level="3" class="text-white">Make library management effortless and efficient</h4>
                 <a href="{{ url('/#demo') }}" class="cta mt-4" style="display: inline-block;">Get Started Today!</a>
             </div>
         </div>
@@ -296,7 +296,7 @@
 
         <div class="row g-4 justify-content-center">
             <div class="col-lg-4 payment-mode">
-                <select name="plan_mode" id="plan_mode" class="form-select">
+                <select name="plan_mode" id="plan_mode" class="form-select" aria-label="Billing period: monthly or yearly">
                     <option value="1">MONTHLY</option>
                     <option value="2">YEARLY</option>
                 </select>
@@ -328,14 +328,14 @@
                         @endif
 
                         <div class="plan-content">
-                            <h4 class="plan-name">{{$subscription->name}}</h4>
+                            <h4 aria-level="3" class="plan-name">{{$subscription->name}}</h4>
                             <span class="d-block plan-subtitle" id="planDescription_{{$subscription->id}}">{{ $professionalDesc }}</span>
 
                             <div class="plan-price-row">
-                                <h1 id="subscription_fees_{{$subscription->id}}" class="plan-fees">--</h1>
+                                <div id="subscription_fees_{{$subscription->id}}" class="plan-fees">@if(!is_null($subscription->monthly_fees))₹ {{ $subscription->monthly_fees }}<span>/month</span>@else--@endif</div>
                                 <span class="plan-period" id="plan_period_{{$subscription->id}}"></span>
                             </div>
-                            <div class="plan-slash-row" id="before_discount_fees_{{$subscription->id}}"></div>
+                            <div class="plan-slash-row" id="before_discount_fees_{{$subscription->id}}">@if($subscription->slash_price)<span class="slash">₹ {{ $subscription->slash_price }}</span> <span class="save">(You Save ₹ {{ $subscription->slash_price - $subscription->monthly_fees }})</span>@endif</div>
 
                             <button class="btn btn-primary button plan-cta buy-now-btn" data-id="{{ $subscription->id }}" data-plan_mode="">
                                 Buy Now <i class="fa-solid fa-arrow-right ms-1"></i>
@@ -555,208 +555,7 @@
     </div>
 </div>
 
-<!-- Customer's Feedback -->
-<section class="customer-feedback">
-
-    <div class="container">
-        <div class="heading mb-5 text-center text-md-start">
-            <span>Customer's Feedback</span>
-            <h2>What Our <br>
-                Happy Customers Say’s</h2>
-        </div>
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="owl-carousel owl-theme" id="clientsFeedbacks">
-
-                    @if(!($happy_customers->isEmpty()))
-                    <div class="item">
-                        <div class="feedback-box">
-                            <img src="{{url('public/img/comma.png')}}" loading="lazy" alt="comma" class="comma">
-                            @php
-                                $founderMsg = "As the Founder & Director, I created Libraro to simplify library operations with automation, seamless bookings, and powerful analytics. It's the all-in-one solution for modern libraries!";
-                                $isLongFounder = mb_strlen($founderMsg) > 130;
-                            @endphp
-                            <div class="message">
-                                <div class="message-clamp">{{ $founderMsg }}</div>
-                                <button type="button" 
-                                        class="btn-view-feedback-modal {{ $isLongFounder ? '' : 'd-none' }}" 
-                                        data-full-text="{{ $founderMsg }}" 
-                                        data-customer-name="Pawan Rathore" 
-                                        data-customer-sub="Founder: Libraro" 
-                                        data-customer-image="{{ asset('public/img/pawan-profile.jpg') }}" 
-                                        data-rating="5">
-                                    View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                </button>
-                            </div>
-                            <div class="customer-info">
-                                <img src="{{ asset('public/img/pawan-profile.jpg') }}" loading="lazy" alt="user" class="profile rounded-circle">
-                                <div class="customer-details">
-                                    <h4 title="Pawan Rathore">Pawan Rathore</h4>
-                                    <span title="Founder: Libraro">Founder: Libraro</span>
-                                </div>
-                                <ul class="customer-ratings" aria-label="5 out of 5 stars">
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="item">
-                        <div class="feedback-box">
-                            <img src="{{url('public/img/comma.png')}}" loading="lazy" alt="comma" class="comma">
-                            @php
-                                $sandeepMsg = "We’ve been using Library Manager for over a year now, and it has exceeded all our expectations. The analytics and reporting features provide valuable insights. It’s an all-in-one solution for modern library management!";
-                                $isLongSandeep = mb_strlen($sandeepMsg) > 130;
-                            @endphp
-                            <div class="message">
-                                <div class="message-clamp">{{ $sandeepMsg }}</div>
-                                <button type="button" 
-                                        class="btn-view-feedback-modal {{ $isLongSandeep ? '' : 'd-none' }}" 
-                                        data-full-text="{{ $sandeepMsg }}" 
-                                        data-customer-name="Sandeep Rathor" 
-                                        data-customer-sub="Libraro Manager" 
-                                        data-customer-image="{{ asset('public/img/user.png') }}" 
-                                        data-rating="5">
-                                    View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                </button>
-                            </div>
-                            <div class="customer-info">
-                                <img src="{{ asset('public/img/user.png') }}" loading="lazy" alt="user" class="profile">
-                                <div class="customer-details">
-                                    <h4 title="Sandeep Rathor">Sandeep Rathor</h4>
-                                    <span title="Libraro Manager">Libraro Manager</span>
-                                </div>
-                                <ul class="customer-ratings" aria-label="5 out of 5 stars">
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                   
-                    @foreach($happy_customers as $key => $value)
-                    <div class="item">
-                        <div class="feedback-box">
-                            <img src="{{url('public/img/comma.png')}}" loading="lazy" alt="comma" class="comma">
-                            @php
-                                $rawMsg = $value->description ?? '';
-                                $ownerName = !empty($value->library_owner) ? $value->library_owner : (!empty($value->library_name) ? $value->library_name : 'Library Partner');
-                                $subTitle = !empty($value->library_name) ? (!empty($value->city_name) ? $value->library_name . ' • ' . $value->city_name : $value->library_name) : (!empty($value->city_name) ? $value->city_name : 'Verified Partner');
-                                $ratingVal = (int)($value->rating ?? 5);
-                                $isLong = mb_strlen($rawMsg) > 130 || substr_count($rawMsg, "\n") >= 3;
-                            @endphp
-                            <div class="message">
-                                <div class="message-clamp">{{ $rawMsg }}</div>
-                                <button type="button" 
-                                        class="btn-view-feedback-modal {{ $isLong ? '' : 'd-none' }}" 
-                                        data-full-text="{{ $rawMsg }}" 
-                                        data-customer-name="{{ $ownerName }}" 
-                                        data-customer-sub="{{ $subTitle }}" 
-                                        data-customer-image="{{ asset('public/img/user.png') }}" 
-                                        data-rating="{{ $ratingVal }}">
-                                    View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                </button>
-                            </div>
-                            <div class="customer-info">
-                                <img src="{{ asset('public/img/user.png') }}" loading="lazy" alt="user" class="profile rounded-circle">
-                                <div class="customer-details">
-                                    <h4 title="{{ $ownerName }}">{{ $ownerName }}</h4>
-                                    <span title="{{ $subTitle }}">{{ $subTitle }}</span>
-                                </div>
-                                <ul class="customer-ratings" aria-label="{{ $ratingVal }} out of 5 stars">
-                                    @for($i = 1; $i <= 5; $i++)
-                                        <li><i class="fa-solid fa-star {{ $i <= $ratingVal ? 'star-active' : 'star-inactive' }}"></i></li>
-                                    @endfor
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    @endforeach
-
-                    @else
-                    <div class="item">
-                        <div class="feedback-box">
-                            <img src="{{url('public/img/comma.png')}}" loading="lazy" alt="comma" class="comma">
-                            @php
-                                $founderMsg = "As the Founder & Director, I created Libraro to simplify library operations with automation, seamless bookings, and powerful analytics. It's the all-in-one solution for modern libraries!";
-                                $isLongFounder = mb_strlen($founderMsg) > 130;
-                            @endphp
-                            <div class="message">
-                                <div class="message-clamp">{{ $founderMsg }}</div>
-                                <button type="button" 
-                                        class="btn-view-feedback-modal {{ $isLongFounder ? '' : 'd-none' }}" 
-                                        data-full-text="{{ $founderMsg }}" 
-                                        data-customer-name="Pawan Rathore" 
-                                        data-customer-sub="Founder: Libraro" 
-                                        data-customer-image="{{ asset('public/img/pawan-profile.jpg') }}" 
-                                        data-rating="5">
-                                    View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                </button>
-                            </div>
-                            <div class="customer-info">
-                                <img src="{{ asset('public/img/pawan-profile.jpg') }}" loading="lazy" alt="user" class="profile rounded-circle">
-                                <div class="customer-details">
-                                    <h4 title="Pawan Rathore">Pawan Rathore</h4>
-                                    <span title="Founder: Libraro">Founder: Libraro</span>
-                                </div>
-                                <ul class="customer-ratings" aria-label="5 out of 5 stars">
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="item">
-                        <div class="feedback-box">
-                            <img src="{{url('public/img/comma.png')}}" loading="lazy" alt="comma" class="comma">
-                            @php
-                                $sandeepMsg = "We’ve been using Library Manager for over a year now, and it has exceeded all our expectations. The analytics and reporting features provide valuable insights. It’s an all-in-one solution for modern library management!";
-                                $isLongSandeep = mb_strlen($sandeepMsg) > 130;
-                            @endphp
-                            <div class="message">
-                                <div class="message-clamp">{{ $sandeepMsg }}</div>
-                                <button type="button" 
-                                        class="btn-view-feedback-modal {{ $isLongSandeep ? '' : 'd-none' }}" 
-                                        data-full-text="{{ $sandeepMsg }}" 
-                                        data-customer-name="Sandeep Rathor" 
-                                        data-customer-sub="Libraro Manager" 
-                                        data-customer-image="{{ asset('public/img/user.png') }}" 
-                                        data-rating="5">
-                                    View all <i class="fa-solid fa-arrow-right-long ms-1"></i>
-                                </button>
-                            </div>
-                            <div class="customer-info">
-                                <img src="{{ asset('public/img/user.png') }}" loading="lazy" alt="user" class="profile">
-                                <div class="customer-details">
-                                    <h4 title="Sandeep Rathor">Sandeep Rathor</h4>
-                                    <span title="Libraro Manager">Libraro Manager</span>
-                                </div>
-                                <ul class="customer-ratings" aria-label="5 out of 5 stars">
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                    <li><i class="fa-solid fa-star star-active"></i></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+@include('sitelayouts.partials.customer-feedback')
 
 <!-- Frequently Asked Questions -->
 <section class="py-5" id="faqy">
@@ -764,93 +563,46 @@
         <h2 class="text-center mb-5">Frequently Asked Questions</h2>
         <div class="row justify-content-center">
             <div class="col-lg-8">
+                @php
+                // Single source for the FAQ accordion and its FAQPage schema, so the two never drift apart.
+                $faqs = [
+                    ['id' => 'faq_01', 'q' => 'What is Libraro, and how does it work?', 'a' => 'Libraro is a comprehensive library management portal designed to simplify and automate library operations.'],
+                    ['id' => 'faq_02', 'q' => 'Who can use Libraro?', 'a' => 'Libraro is suitable for public libraries, and private libraries looking for a modern solution to streamline their library management processes.'],
+                    ['id' => 'faq_03', 'q' => 'Is Libraro compatible with different devices?', 'a' => 'Yes, Libraro is accessible on desktops (Preferred), laptops, tablets, and smartphones (Support Available Soon), ensuring convenience for library staff and users anytime, anywhere.'],
+                    ['id' => 'faq_04', 'q' => 'Can I import my existing library data into Libraro?', 'a' => 'Absolutely! Libraro allows you to import existing data in bulk using easy-to-use templates (.csv file), making the transition seamless for your library.'],
+                    ['id' => 'faq_06', 'q' => 'Is my library data secure with Libraro?', 'a' => 'Security is our top priority. Libraro uses end to end encryption (for Learner Mobile and Email) and data protection measures to ensure your library\'s data is safe and accessible only to authorized users.'],
+                    ['id' => 'faq_07', 'q' => 'How do I get support if I face any issues?', 'a' => 'We provide dedicated customer support via email (support@libraro.in), phone (+91-8114479678), and chat to assist you with any technical or operational queries.'],
+                ];
+                @endphp
                 <div class="accordion" id="accordionExample">
+                    @foreach($faqs as $faq)
                     <div class="accordion-item">
                         <h2 class="accordion-header">
-                            <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_01" aria-expanded="true" aria-controls="faq_01">
-                                Qus 1: What is Libraro, and how does it work?
+                            <button class="accordion-button {{ $loop->first ? '' : 'collapsed' }}" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#{{ $faq['id'] }}" aria-expanded="{{ $loop->first ? 'true' : 'false' }}" aria-controls="{{ $faq['id'] }}">
+                                Q{{ $loop->iteration }}. {{ $faq['q'] }}
                             </button>
                         </h2>
-                        <div id="faq_01" class="accordion-collapse collapse show"
+                        <div id="{{ $faq['id'] }}" class="accordion-collapse collapse {{ $loop->first ? 'show' : '' }}"
                             data-bs-parent="#accordionExample">
                             <div class="accordion-body">
-                                <strong>Answer</strong> Libraro is a comprehensive library management portal designed to simplify and automate library operations.
+                                <strong>Answer</strong> {{ $faq['a'] }}
                             </div>
                         </div>
                     </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_02" aria-expanded="false" aria-controls="faq_02">
-                                Qus 2: Who can use Libraro?
-                            </button>
-                        </h2>
-                        <div id="faq_02" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Libraro is suitable for public libraries, and private libraries looking for a modern solution to streamline their library management processes.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_03" aria-expanded="false" aria-controls="faq_03">
-                                Qus 3: Is Libraro compatible with different devices?
-                            </button>
-                        </h2>
-                        <div id="faq_03" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Yes, Libraro is accessible on desktops (Preferred), laptops, tablets, and smartphones (Support Available Soon), ensuring convenience for library staff and users anytime, anywhere.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_04" aria-expanded="false" aria-controls="faq_04">
-                                Qus 4: Can I import my existing library data into Libraro?
-                            </button>
-                        </h2>
-                        <div id="faq_04" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Absolutely! Libraro allows you to import existing data in bulk using easy-to-use templates (.csv file), making the transition seamless for your library.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_06" aria-expanded="false" aria-controls="faq_06">
-                                Qus 5: Is my library data secure with Libraro?
-                            </button>
-                        </h2>
-                        <div id="faq_06" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> Security is our top priority. Libraro uses end to end encryption (for Learner Mobile and Email) and data protection measures to ensure your library's data is safe and accessible only to authorized users.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#faq_07" aria-expanded="false" aria-controls="faq_07">
-                                Qus 6: How do I get support if I face any issues?
-                            </button>
-                        </h2>
-                        <div id="faq_07" class="accordion-collapse collapse"
-                            data-bs-parent="#accordionExample">
-                            <div class="accordion-body">
-                                <strong>Answer</strong> We provide dedicated customer support via email (support@libraro.in), phone (+91-8114479678, +91-7737918848), and chat to assist you with any technical or operational queries.
-                            </div>
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
+                <script type="application/ld+json">
+                {!! json_encode([
+                    '@context' => 'https://schema.org',
+                    '@type' => 'FAQPage',
+                    'mainEntity' => collect($faqs)->map(fn ($faq) => [
+                        '@type' => 'Question',
+                        'name' => $faq['q'],
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $faq['a']],
+                    ])->values()->all(),
+                ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+                </script>
             </div>
         </div>
     </div>
@@ -867,7 +619,7 @@
             @endif
             <div class="col-lg-5 order-2 order-md-2">
                 <h2 class="mb-4">Would you like to <br><span>Schedule a free Demo?</span></h2>
-                <form class="me-3" id="demoRequest">
+                <form class="me-3" id="demoRequest" toolname="request_libraro_demo" tooldescription="Book a free Libraro software demo for a library or study-hall owner: name, mobile number, email, preferred date and time slot.">
                     @csrf
                     <input type="hidden" name="databasemodel" value="">
                     <div class="form-box">
@@ -895,7 +647,7 @@
                             </div>
                             
                             <div class="col-lg-12">
-                                <select class="form-select no-validate" id="timeSlot" name="preferred_time">
+                                <select class="form-select no-validate" id="timeSlot" name="preferred_time" aria-label="Preferred demo time slot">
                                     <option value="">Select Preferred Time Slot</option>
                                     <option value="7:00 AM - 7:30 AM">7:00 AM - 7:30 AM</option>
                                     <option value="7:30 AM - 8:00 AM">7:30 AM - 8:00 AM</option>
@@ -943,12 +695,11 @@
                 <div class="main-box">
                     <div class="support">
                         <img src="{{ asset('public/img/direcotry/call.png') }}" loading="lazy" alt="call">
-                        <h4>We Are Here
-                            to Assist you</h4>
-                        <p class="m-0">Call : <a href="tel:91-8114479678">91-8114479678</a></p>
-                        <p>Mail : <a href="mailto:info@libraro.in">info@libraro.in</a></p>
+                        <h4 aria-level="3">We Are Here to<br>Assist you</h4>
+                        <p class="m-0">Call : <a href="tel:+918114479678">+91-8114479678</a></p>
+                        <p>Mail : <a href="mailto:support@libraro.in">support@libraro.in</a></p>
                     </div>
-                    <img src="{{ asset('public/img/contact.png') }}" loading="lazy" alt="support" class="img-fluid">
+                    <img src="{{ asset('public/img/contact.webp') }}" loading="lazy" alt="support" class="img-fluid">
                 </div>
             </div>
         </div>

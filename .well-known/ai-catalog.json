@@ -1,0 +1,25 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Libraro",
+    "identifier": "https://libraro.in"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:libraro.in:libraro-site-guide:skill",
+      "displayName": "Libraro site guide",
+      "description": "How to answer questions about Libraro study library management software (features, pricing, demo booking) and how to find study libraries in Indian cities on libraro.in.",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://libraro.in/.well-known/agent-skills/libraro-site-guide/SKILL.md",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-27T00:00:00+05:30",
+      "representativeQueries": [
+        "library management software for study library in India",
+        "how much does Libraro cost",
+        "book a demo of study library software",
+        "find a self study library near me in India",
+        "reading room seat and fee management app"
+      ]
+    }
+  ]
+}
