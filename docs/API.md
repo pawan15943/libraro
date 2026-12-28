@@ -996,7 +996,7 @@ Identical to `POST library/branch/configure` above — this is a second route al
 | data.razorpay_order_id | string\|null | present on failure/error paths |
 | data.library_no | string | present only on successful verification |
 
-On success (and for a free plan in `create-order`) the transaction is finalized by `LibraryPaymentService::finalize()`. If the Razorpay webhook (`POST /api/webhooks/razorpay`) already finalized the same payment (`library_transactions.transaction_id` equals `razorpay_payment_id`), verify still returns the success response instead of failing; a paid transaction with a different payment id returns `status:false`, `Payment already processed`. When the new plan starts today and the library is inactive with setup already complete (a renewal after expiry), `libraries.status` is set back to 1, matching the web renewal flow. A first-time payment leaves `status = 0` until branch/shift configuration completes.
+On success (and for a free plan in `create-order`) the transaction is finalized by `LibraryPaymentService::finalize()`. Before finalizing, the order is fetched from Razorpay and must have been created for this transaction (`receipt` = `TXN_<transaction_id>`, amount within ₹1 of `paid_amount`); otherwise the response is `status:false`, `Payment does not match this transaction` (or `Unable to confirm the payment with Razorpay right now. Please try again.` if Razorpay cannot be reached). If the Razorpay webhook (`POST /api/webhooks/razorpay`) already finalized the same payment (`library_transactions.transaction_id` equals `razorpay_payment_id`), verify still returns the success response instead of failing; a paid transaction with a different payment id returns `status:false`, `Payment already processed`. When the new plan starts today and the library is inactive with setup already complete (a renewal after expiry), `libraries.status` is set back to 1, matching the web renewal flow. A first-time payment leaves `status = 0` until branch/shift configuration completes.
 
 ---
 
@@ -2502,8 +2502,8 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`. Manages bookings cre
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | booking_id | integer | yes | must exist in bookings table |
-| direct_validate | boolean | no | nullable |
-| due_date | string (date) | no | nullable |
+| direct_validate | boolean | no | nullable. For a renewal booking (`transaction_id` set) the paid amount is the booking's `total_amount`; any shortfall is saved as pending. HTTP 500 `Paid amount is not valid` if it is 0 or more than what is due |
+| due_date | string (date) | no | nullable. With `direct_validate`, a part-paid renewal defaults to the new plan's start date (or today if that has passed) |
 | id_proof_name | — | no | nullable, no type rule |
 | id_proof_number | string | no | nullable |
 | exam_id | integer | no | nullable |
@@ -3638,7 +3638,7 @@ Same field set as the web QR booking form (`QrEntryController::store`) and the u
 | seat_no | integer | required if general_seat=no | |
 | plan_id | integer | yes | exists:plans,id |
 | plan_type_id | integer | yes | exists:plan_types,id |
-| plan_price_id | numeric | yes | |
+| plan_price_id | numeric | yes | still required, but the value is ignored: the server computes the price (same as `POST plan-price`; a renewal with unchanged plan and shift keeps the learner's last plan price). HTTP 422 if no price is set for the plan |
 | plan_start_date | string (date) | yes | |
 | payment_mode | string | yes | online\|offline |
 | id_proof_name | integer | no | 1=Aadhar, 2=Driving License, 3=Other |
@@ -3655,7 +3655,7 @@ Same field set as the web QR booking form (`QrEntryController::store`) and the u
 | message | string | |
 | data.booking_id | integer | present on success (201) |
 | data.payment_mode | string | |
-| data.total_amount | number | |
+| data.total_amount | number | server-computed price — show/charge this, not the amount that was sent |
 
 ### `GET /api/v1/learner/app-settings`
 **Controller:** `Api\V1\Auth\LearnerAuthController@setting`

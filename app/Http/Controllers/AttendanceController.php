@@ -106,9 +106,17 @@ class AttendanceController extends Controller
         \Log::info('Attendqance verify', ['request' => $request->all()]);
        $validator = Validator::make($request->all(), [
             'login_with' => 'required|in:dob,email,learner_no',
-            'uid'        => 'required',
+            // The identifier must be valid for the chosen login type, otherwise the
+            // learner would be matched by mobile number alone.
+            'uid'        => ['required', 'string', ...match ($request->login_with) {
+                'dob'   => ['date_format:d/m/Y,j/n/Y,d/n/Y,j/m/Y'],
+                'email' => ['email'],
+                default => [],
+            }],
             'mobile'     => 'required|regex:/^[5-9]\d{9}$/'
         ], [
+            'uid.date_format'     => 'Enter date of birth in DD/MM/YYYY format',
+            'uid.email'           => 'Enter a valid email address',
             'login_with.required' => 'Please choose login type',
             'uid.required'        => 'This field is required',
             'mobile.required'     => 'Mobile number is required',
@@ -121,33 +129,17 @@ class AttendanceController extends Controller
                 'errors'  => $validator->errors()
             ], 422);
         }
-        $dob = null;
 
-        // Safe DOB conversion
-        try {
-            $dob = Carbon::createFromFormat('d/m/Y', $request->uid)->format('Y-m-d');
-        } catch (\Exception $e) {
-            $dob = null;
-        }
-            \Log::info('Attendqance dob', ['dob' => $dob]);
+        [$column, $value] = match ($request->login_with) {
+            'dob'        => ['dob', Carbon::createFromFormat('d/m/Y', $request->uid)->format('Y-m-d')],
+            'email'      => ['email', encryptData($request->uid)],
+            'learner_no' => ['learner_no', $request->uid],
+        };
 
- 
         $learner = Learner::withoutGlobalScopes()
-        ->where('mobile', encryptData($request->mobile))
-        ->when($request->login_with === 'learner_no' && $request->uid, function ($q) use ($request) {
-            $q->where('learner_no', $request->uid);
-        })
-        ->when($request->login_with === 'dob' && $dob, function ($q) use ($dob) {
-            
-            $q->where('dob', $dob);
-        })
-        ->when(
-            $request->login_with === 'email' &&
-            filter_var($request->uid, FILTER_VALIDATE_EMAIL),
-            function ($q) use ($request) {
-                $q->where('email', encryptData($request->uid));
-            }
-        )->first();
+            ->where('mobile', encryptData($request->mobile))
+            ->where($column, $value)
+            ->first();
        
         
         if (!$learner) {

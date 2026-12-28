@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use DB;
 use App\Services\LearnerService;
 use App\Services\LearnerOperationService;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 class QrBookingService
@@ -52,6 +53,9 @@ class QrBookingService
             |--------------------------------------------------------------------------
             */
 
+            $due_date = $request->due_date;
+            $old_pending = null;
+
             if ($request->direct_validate) {
 
                 $planPrice     = $booking->plan_price_id;
@@ -66,6 +70,17 @@ class QrBookingService
                 $total_amt      = $planPrice;
                 $paid_amount    = $planPrice;
                 $pending_amount = 0;
+
+                if ($renewal = $this->directRenewalBilling($booking)) {
+                    $locker_no      = $renewal['locker_no'];
+                    $locker         = $renewal['locker'];
+                    $discount       = $renewal['discount'];
+                    $total_amt      = $renewal['total_amount'];
+                    $paid_amount    = $renewal['paid_amount'];
+                    $pending_amount = $renewal['pending_amount'];
+                    $old_pending    = $renewal['previous_pending'];
+                    $due_date       = $due_date ?: $renewal['due_date'];
+                }
             }
 
             /*
@@ -250,7 +265,9 @@ class QrBookingService
                 }
             }
 
-            if($request->previous_pending){
+            if($old_pending !== null){
+                $reprevious_pending=$old_pending;
+            }elseif($request->previous_pending){
                 $reprevious_pending=$request->previous_pending;
             }else{
                 $reprevious_pending=0;
@@ -265,7 +282,7 @@ class QrBookingService
                 throw new \Exception('Paid amount is not valid');
             }
 
-            if (($pending_amount > 0) && (!$request->due_date)) {
+            if (($pending_amount > 0) && (!$due_date)) {
 
                 throw new \Exception('Due Date is required');
             }
@@ -395,7 +412,7 @@ class QrBookingService
 
                 'payment_type' =>$booking->type == 'qr_renew' ? 'RENEW': 'SEAT ASSIGNMENT',
                 'payment_mode' => $payment_mode,
-                'due_date' => $request->due_date ?? null,
+                'due_date' => $due_date ?? null,
                 'particular' => 'Paid By Trans',
                 'library_id' => getLibraryId(),
                 'branchId' => getCurrentBranch(),
@@ -442,6 +459,126 @@ class QrBookingService
 
             throw new \Exception($e->getMessage());
         }
+    }
+
+    /**
+     * Billing for one-click (direct) approval of a renewal booking: what the
+     * learner actually paid (bookings.total_amount) against what is due, so a
+     * part payment leaves the rest pending. Returns null for other bookings.
+     *
+     * The renewal form charges the last transaction's total, so its locker and
+     * discount carry over. When exactly the plan price was charged (learner app)
+     * they were not part of the bill and are left out.
+     */
+    public function directRenewalBilling(Booking $booking): ?array
+    {
+        $last = $booking->transaction_id ? LearnerTransaction::find($booking->transaction_id) : null;
+
+        if (!$last) {
+            return null;
+        }
+
+        $planPrice = (float) $booking->plan_price_id;
+        $paid = (float) $booking->total_amount;
+        $locker = 0.0;
+        $discount = 0.0;
+
+        if (abs($paid - $planPrice) >= 0.01) {
+            $detail = LearnerDetail::withoutGlobalScopes()->find($last->learner_detail_id);
+
+            if ($detail
+                && (int) $detail->plan_id === (int) $booking->plan_id
+                && (int) $detail->plan_type_id === (int) $booking->plan_type_id
+                && abs((float) $detail->plan_price_id - $planPrice) < 0.01) {
+                $locker = (float) $last->locker_amount;
+                $discount = min((float) $last->discount_amount, $planPrice + $locker);
+            }
+        }
+
+        // Same split as TransactionActivityService: old pending is settled first.
+        $previousPending = (float) LearnerTransaction::where('learner_id', $last->learner_id)
+            ->where('branch_id', $booking->branch_id)
+            ->where('pending_amount', '>', 0)
+            ->sum('pending_amount');
+        $total = $planPrice + $locker - $discount;
+
+        return [
+            'locker' => $locker,
+            'locker_no' => $locker > 0 ? Learner::where('id', $last->learner_id)->value('locker_no') : null,
+            'discount' => $discount,
+            'total_amount' => $total,
+            'paid_amount' => $paid,
+            'previous_pending' => $previousPending,
+            'pending_amount' => max(0, $total - max(0, $paid - $previousPending)),
+            // No due date is asked in one-click approval: due when the new plan starts
+            'due_date' => Carbon::parse($booking->plan_start_date)->max(Carbon::today())->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * Plan price for a public booking, always computed on the server: the
+     * amount sent by the browser/app is never trusted.
+     *
+     * A renewal keeps the price of the learner's own last plan (it may differ
+     * from the current price list) as long as plan and shift are unchanged and
+     * the transaction really belongs to that mobile number in this branch.
+     *
+     * @throws \DomainException with a user-facing message when no price is set
+     */
+    public function resolvePlanPrice(array $validated, \App\Models\Branch $branch, ?LearnerTransaction $transaction = null): float
+    {
+        if ($transaction) {
+            $detail = LearnerDetail::withoutGlobalScopes()->find($transaction->learner_detail_id);
+            $ownsTransaction = Learner::withoutGlobalScopes()
+                ->where('id', $transaction->learner_id)
+                ->where('branch_id', $branch->id)
+                ->where('mobile', encryptData($validated['mobile']))
+                ->exists();
+
+            if ($ownsTransaction && $detail
+                && (int) $detail->learner_id === (int) $transaction->learner_id
+                && (int) $detail->plan_id === (int) $validated['plan_id']
+                && (int) $detail->plan_type_id === (int) $validated['plan_type_id']
+                && (float) $detail->plan_price_id > 0) {
+                return (float) $detail->plan_price_id;
+            }
+        }
+
+        $price = !empty($branch->fixed_billing_date)
+            ? getBillingCyclePrice(
+                $validated['plan_id'],
+                $validated['plan_type_id'],
+                Carbon::parse($validated['plan_start_date']),
+                $branch->id
+            )
+            : getPlanPrice($validated['plan_id'], $validated['plan_type_id'], $branch->id);
+
+        if ((float) $price <= 0) {
+            throw new \DomainException('Price is not set for the selected plan. Please contact the library.');
+        }
+
+        return (float) $price;
+    }
+
+    /**
+     * Amount a learner chose to pay on the renewal form. A part payment is
+     * allowed, but it must be positive and no more than what is due.
+     *
+     * @throws \DomainException with a user-facing message
+     */
+    public function resolveRenewalAmount($paidAmount, float $planPrice, LearnerTransaction $transaction): float
+    {
+        if ($paidAmount === null || $paidAmount === '') {
+            return $planPrice;
+        }
+
+        $maxDue = max($planPrice, (float) $transaction->total_amount) + (float) totalPending($transaction->learner_id);
+
+        if (!is_numeric($paidAmount) || (float) $paidAmount <= 0 || (float) $paidAmount > $maxDue) {
+            throw new \DomainException('Paid amount is not valid.');
+        }
+
+        return (float) $paidAmount;
     }
 
     /**
@@ -497,12 +634,14 @@ class QrBookingService
             }
         }
 
+        $planPrice = $this->resolvePlanPrice($validated, $branch, $transaction);
+
         if ($transaction) {
             $password = Learner::where('id', $learnerId)->value('password') ?? Hash::make($validated['mobile']);
-            $totalAmount = $extra['paid_amount'] ?? $validated['plan_price_id'];
+            $totalAmount = $this->resolveRenewalAmount($extra['paid_amount'] ?? null, $planPrice, $transaction);
         } else {
             $password = Hash::make($validated['mobile']);
-            $totalAmount = $validated['plan_price_id'];
+            $totalAmount = $planPrice;
         }
 
         $profilePicturePath = null;
@@ -533,7 +672,7 @@ class QrBookingService
             'branch_id'       => $branch->id,
             'plan_id'         => $validated['plan_id'],
             'plan_type_id'    => $validated['plan_type_id'],
-            'plan_price_id'   => $validated['plan_price_id'],
+            'plan_price_id'   => $planPrice,
             'plan_start_date' => $validated['plan_start_date'],
             'plan_end_date'   => $endDate,
             'payment_mode'    => $validated['payment_mode'],

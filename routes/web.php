@@ -505,9 +505,9 @@ Route::middleware(['auth:web'])->group(function () {
 
   Route::post('library/verify/otp', [AdminController::class, 'libraryVerify'])->name('library.verify.otp');
   Route::get('/home', [DashboardController::class, 'index'])->name('home'); // Admin or superadmin home
-  Route::get('library/payment/{id}', [AdminController::class, 'libraryPayment'])->name('library.payment');
+  Route::get('library/payment/{id}', [AdminController::class, 'libraryPayment'])->name('library.payment')->middleware('role:superadmin');
   Route::get('get/subscription/fees', [AdminController::class, 'getSubscriptionFees'])->name('get.subscription.fees');
-  Route::post('admin/library/payment/store', [AdminController::class, 'libraryPaymentStore'])->name('admin.library.payment.store');
+  Route::post('admin/library/payment/store', [AdminController::class, 'libraryPaymentStore'])->name('admin.library.payment.store')->middleware('role:superadmin');
   Route::middleware(['role:superadmin'])->group(function () {
     Route::post('library/dashboard/data', [DashboardController::class, 'libraryGetData'])->name('library.dashboard.data.get');
     Route::delete('/activeDeactive/{id}/toggle', [MasterController::class, 'activeDeactive'])->name('activeDeactive');

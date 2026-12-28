@@ -47,6 +47,7 @@ use App\Models\FeedbackFeature;
 use App\Models\LibraryReferral;
 use App\Services\LibraryConfigurationService;
 use App\Services\LibraryLifecycleService;
+use App\Services\LibraryPaymentService;
 use App\Services\ReferralRewardService;
 use Illuminate\Validation\ValidationException;
 
@@ -819,7 +820,7 @@ class LibraryController extends Controller
     }
 
     
-    public function handleSuccess(Request $request)
+    public function handleSuccess(Request $request, LibraryPaymentService $paymentService)
     {
         $razorpayPaymentId = $request->input('razorpay_payment_id');
         $razorpayOrderId = $request->input('razorpay_order_id');
@@ -867,6 +868,25 @@ class LibraryController extends Controller
             // throw new \Exception('Transaction not found.');
             return response()->json(['success' => false, 'error_url' => route('library.payment.error'),'message' => 'Transaction not found.']);
         }
+
+        if ((int) $transaction->is_paid !== 1) {
+            try {
+                $paymentService->assertOrderMatchesTransaction((string) $razorpayOrderId, $transaction);
+            } catch (\Exception $e) {
+                \Log::warning('Razorpay order check failed', [
+                    'library_transaction_id' => $transaction->id,
+                    'razorpay_order_id' => $razorpayOrderId,
+                    'error' => $e->getMessage(),
+                ]);
+                $tempOrder->update([
+                    'payment_status' => 'fail',
+                    'error_message' => $e->getMessage(),
+                ]);
+
+                return response()->json(['success' => false, 'error_url' => route('library.payment.error'), 'message' => $e->getMessage()]);
+            }
+        }
+
         try {
             if ($transaction) {
 
@@ -1863,113 +1883,59 @@ class LibraryController extends Controller
     public function paymentStore(Request $request)
     {
        
+        // Online only: a library must never be able to mark its own plan as paid.
+        // Offline payments are recorded by the superadmin (AdminController@libraryPaymentStore).
         $this->validate($request, [
-            'payment_method' => 'required',
-           
+            'payment_method' => 'required|in:1',
+        ], [
+            'payment_method.in' => 'Only online payment is available. For offline payment please contact support.',
         ]);
         $library_transaction_id = LibraryTransaction::where('id', $request->library_transaction_id)->first();
 
-        if ($request->payment_method == '2') {
-            LibraryTransaction::where('id', $request->library_transaction_id)->update([
-                'transaction_id' => $request->transaction_id ?? mt_rand(10000000, 99999999),
-            ]);
-        } elseif($request->payment_method=='1'){
-           
-            $key=config('services.razorpay.key');
-            $secret = config('services.razorpay.secret');
-          
-            $amountInPaise = intval($library_transaction_id->paid_amount * 100);
-            \Log::info('Razorpay Order Request Parameters', [
-                'amount' => $amountInPaise,
-                'currency' => 'INR',
-                'receipt' => $request->transaction_id,
-                'payment_capture' => 1
-            ]);
-
-            $response = Http::withBasicAuth($key, $secret)
-            ->timeout(30)
-            ->post('https://api.razorpay.com/v1/orders', [
-                'amount' => $amountInPaise,
-                'currency' => 'INR',
-                'receipt' => $request->transaction_id,
-                'payment_capture' => 1,
-            ]);
-           \Log::info('Razorpay API Response', [
-                'status' => $response->status(),
-                'body' => $response->body()
-            ]);
-            if ($response->successful()) {
-                $order = $response->json();
-
-                // Redirect to Razorpay Checkout
-                return view('library.razorpay-checkout', [
-                    'key' => $key,
-                    'order_id' => $order['id'],
-                    'amount' => $order['amount'],
-                    'currency' => $order['currency'],
-                    'library_transaction_id' => $library_transaction_id->id,
-                    'name' => 'Library Payment',
-                    'description' => 'Library Payment',
-                ]);
-            }
-
-            return back()->with('error', 'Unable to create Razorpay order.');
+        if (!$library_transaction_id) {
+            return redirect()->back()->with('error', 'Transaction not found.');
         }
 
-        
+        $key=config('services.razorpay.key');
+        $secret = config('services.razorpay.secret');
+      
+        $amountInPaise = intval($library_transaction_id->paid_amount * 100);
+        \Log::info('Razorpay Order Request Parameters', [
+            'amount' => $amountInPaise,
+            'currency' => 'INR',
+            'receipt' => 'TXN_'.$library_transaction_id->id,
+            'payment_capture' => 1
+        ]);
 
-        if ($library_transaction_id) {
-           
-            $duration = $library_transaction_id->month ?? 0;
+        $response = Http::withBasicAuth($key, $secret)
+        ->timeout(30)
+        ->post('https://api.razorpay.com/v1/orders', [
+            'amount' => $amountInPaise,
+            'currency' => 'INR',
+            // handleSuccess and the webhook match the order by this receipt
+            'receipt' => 'TXN_'.$library_transaction_id->id,
+            'payment_capture' => 1,
+        ]);
+       \Log::info('Razorpay API Response', [
+            'status' => $response->status(),
+            'body' => $response->body()
+        ]);
+        if ($response->successful()) {
+            $order = $response->json();
 
-            if (LibraryTransaction::where('library_id', $library_transaction_id->library_id)->where('status', 1)->exists()) {
-                $library_tra = LibraryTransaction::where('library_id', $library_transaction_id->library_id)
-                                                 ->where('status', 1)
-                                                 ->orderBy('id', 'desc')
-                                                 ->first();
-            
-                $start_date = Carbon::parse($library_tra->end_date)->addDay(1);
-                $endDate = $start_date->copy()->addMonths($duration);
-                $status = 0;
-                
-            } else {
-                
-                $start_date = now(); 
-                $endDate = $start_date->copy()->addMonths($duration);
-                $status = 1;
-            }
-            
-            
-           
-            // Update the transaction details
-            LibraryTransaction::where('id', $request->library_transaction_id)->update([
-                'start_date' => $start_date->format('Y-m-d'),
-                'end_date' => $endDate->format('Y-m-d'),
-                'transaction_date' => now()->format('Y-m-d'),
-                'payment_mode'=>$request->payment_method,
-                'is_paid' => 1,
-                'status' => $status,
+            // Redirect to Razorpay Checkout
+            return view('library.razorpay-checkout', [
+                'key' => $key,
+                'order_id' => $order['id'],
+                'amount' => $order['amount'],
+                'currency' => $order['currency'],
+                'library_transaction_id' => $library_transaction_id->id,
+                'name' => 'Library Payment',
+                'description' => 'Library Payment',
             ]);
-
-            $this->markLibraryPaidAndAssignNo($library_transaction_id->library_id);
-          
-            if( session('selected_plan_id') && session('selected_plan_mode')){
-                session()->forget(['selected_plan_id', 'selected_plan_mode']);
-
-            }
-
-
-            $isProfile = Library::where('id', $library_transaction_id->library_id)->where('is_profile', 1)->exists();
-            if($isProfile){
-                
-                return redirect()->route('library.home')->with('success', 'Payment successfully processed.');
-            }else{
-                return redirect()->route('profile')->with('success', 'Payment successfully processed.');
-            }
-           
-           
         }
-        return redirect()->back()->with('error', 'Transaction not found.');
+
+        return back()->with('error', 'Unable to create Razorpay order.');
     }
     // Library Setting
     public function librarySetting()

@@ -1270,6 +1270,8 @@ class LibraryAuthController extends Controller
                     throw new \Exception('Payment already processed');
                 }
             } else {
+                $service->assertOrderMatchesTransaction($validated['razorpay_order_id'], $transaction);
+
                 $service->finalize(
                     $transaction,
                     $validated['razorpay_payment_id'],

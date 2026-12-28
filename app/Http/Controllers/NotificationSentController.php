@@ -146,18 +146,39 @@ class NotificationSentController extends Controller
 
             $api->utility->verifyPaymentSignature($attributes);
             \Log::channel('razorpay')->info("Signature Verified", $attributes);
-            // Update DB order
-            DB::table('notification_orders')
-                ->where('id', $request->db_order_id)
-                ->update([
-                    'status' => 'paid',
-                    'razorpay_payment_id' => $request->razorpay_payment_id,
-                    'razorpay_signature'  => $request->razorpay_signature,
-                    'updated_at' => now()
-                ]);
 
-            // Now activate credits
-            $this->activateSubscription($request->db_order_id);
+            // The signature only proves the payment belongs to the Razorpay order,
+            // so the DB order must be this library's and carry that same order id.
+            // Locked + skipped when already paid: reloading this URL must not add
+            // the credits again.
+            DB::transaction(function () use ($request, $attributes) {
+                $order = DB::table('notification_orders')
+                    ->where('id', $request->db_order_id)
+                    ->where('library_id', getLibraryId())
+                    ->where('razorpay_order_id', $attributes['razorpay_order_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$order) {
+                    throw new \Exception('Payment does not match this order');
+                }
+
+                if ($order->status === 'paid') {
+                    return;
+                }
+
+                DB::table('notification_orders')
+                    ->where('id', $order->id)
+                    ->update([
+                        'status' => 'paid',
+                        'razorpay_payment_id' => $attributes['razorpay_payment_id'],
+                        'razorpay_signature'  => $attributes['razorpay_signature'],
+                        'updated_at' => now()
+                    ]);
+
+                // Now activate credits
+                $this->activateSubscription($order->id);
+            });
 
             return redirect()
                 ->route('notifications.settings')
@@ -166,6 +187,8 @@ class NotificationSentController extends Controller
 
             DB::table('notification_orders')
                 ->where('id', $request->db_order_id)
+                ->where('library_id', getLibraryId())
+                ->where('status', '!=', 'paid')
                 ->update(['status' => 'failed']);
 
             \Log::channel('razorpay')->error("Signature Verify Failed", [

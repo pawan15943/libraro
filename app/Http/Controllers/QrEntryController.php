@@ -554,6 +554,10 @@ class QrEntryController extends Controller
             }
             
 
+            // Never trust the amount posted by the browser
+            $bookingService = app(\App\Services\QrBookingService::class);
+            $planPrice = $bookingService->resolvePlanPrice($validated, $branch, $transactions);
+
             if (!is_null($transactions)) {
            
                 $learnerId = $transactions->learner_id;
@@ -561,12 +565,12 @@ class QrEntryController extends Controller
                 $password = Learner::where('id', $learnerId)->value('password')
                             ?? Hash::make($validated['mobile']);
 
-                $total_amount = $request->paid_amount ?? $validated['plan_price_id'];
+                $total_amount = $bookingService->resolveRenewalAmount($request->paid_amount, $planPrice, $transactions);
 
             } else {
   
                 $password     = Hash::make($validated['mobile']);
-                $total_amount = $validated['plan_price_id'];
+                $total_amount = $planPrice;
             }
           
             Log::info('Password & Total amount set', ['total_amount' => $total_amount,'password'=>$password]);
@@ -620,7 +624,7 @@ class QrEntryController extends Controller
                 'branch_id'       => $branch->id,
                 'plan_id'         => $validated['plan_id'],
                 'plan_type_id'    => $validated['plan_type_id'],
-                'plan_price_id'   => $validated['plan_price_id'],
+                'plan_price_id'   => $planPrice,
                 'plan_start_date' => $validated['plan_start_date'],
                 'plan_end_date'   => $endDate,
                 'payment_mode'    => $validated['payment_mode'],
@@ -658,6 +662,11 @@ class QrEntryController extends Controller
             return redirect()
                 ->route('booking.form', $uuid)
                 ->withErrors($e->validator)
+                ->withInput();
+        } catch (\DomainException $e) {
+            return redirect()
+                ->route($request->has('renewal') ? 'renew.form' : 'booking.form', $uuid)
+                ->with('error', $e->getMessage())
                 ->withInput();
         } catch (\Exception $e) {
            
@@ -888,6 +897,8 @@ class QrEntryController extends Controller
             } else {
                 $seat_no = $bookingurl->seat_no;
             }
+            $due_date = $request->due_date;
+            $old_pending = null;
             if($request->direct_validate){
                 $planPrice= $bookingurl->plan_price_id;
                 $start_date = Carbon::parse($bookingurl->plan_start_date);
@@ -900,6 +911,17 @@ class QrEntryController extends Controller
                 $locker=0;
                 $discount=0;
                 $pending_refund=0;
+
+                if ($renewal = app(\App\Services\QrBookingService::class)->directRenewalBilling($bookingurl)) {
+                    $locker_no = $renewal['locker_no'];
+                    $locker = $renewal['locker'];
+                    $discount = $renewal['discount'];
+                    $total_amt = $renewal['total_amount'];
+                    $paid_amount = $renewal['paid_amount'];
+                    $pending_amount = $renewal['pending_amount'];
+                    $old_pending = $renewal['previous_pending'];
+                    $due_date = $due_date ?: $renewal['due_date'];
+                }
             }else{
 
             
@@ -974,7 +996,9 @@ class QrEntryController extends Controller
            
 
              $is_paid = 1;
-            if($request->payment_mode=='online'){
+            // One-click approval posts no payment mode: use the booking's own
+            $paidVia = $request->direct_validate ? $bookingurl->payment_mode : $request->payment_mode;
+            if($paidVia=='online'){
                 $payment_mode = 1;
             }else{
                 $payment_mode = 2;
@@ -1046,7 +1070,9 @@ class QrEntryController extends Controller
                 }
             }
            
-            if($request->previous_pending){
+            if($old_pending !== null){
+                $reprevious_pending=$old_pending;
+            }elseif($request->previous_pending){
                 $reprevious_pending=$request->previous_pending;
             }else{
                 $reprevious_pending=0;
@@ -1060,7 +1086,7 @@ class QrEntryController extends Controller
                 return redirect()->back()->with('error', 'Paid amount is not valid')->withInput();
                
             }
-            if (($pending_amount > 0) && (!$request->due_date)) {
+            if (($pending_amount > 0) && (!$due_date)) {
                 return redirect()->back()->with('error', 'Due Date is required')->withInput();
               
             }
@@ -1170,33 +1196,17 @@ class QrEntryController extends Controller
                 'learner_id' => $customer->id,
                 'payment_type' => $bookingurl->type == 'qr_renew' ? 'RENEW' : 'SEAT ASSIGNMENT',
                 'payment_mode' => $payment_mode,
-                'due_date' => $request->due_date ?? null,
-                'particular' => $data['particular'] ?? 'System',
+                'due_date' => $due_date ?? null,
+                'particular' => 'Paid By Trans',
                 'library_id'=>getLibraryId(),
                 'branchId'    =>getCurrentBranch(),
                 'transaction_date'=>$bookingurl->created_at->format('Y-m-d')
             ];
        
 
-            $result = $service->learnerTransactionAddUpdate($tran);
+            // learnerTransactionAddUpdate() also creates the payment activity entry
+            $service->learnerTransactionAddUpdate($tran);
 
-
-
-       
-            //learner Activity
-            $data=[];
-            $data['learner_id']=$customer->id;
-            $data['particular']='Paid By Trans';
-            
-            $data['payment_mode']=1;
-            $data['amount']=$paid_amount;
-            $data['dr_cr']='Cr';
-             if($bookingurl->type=='qr_renew'){
-                 $data['payment_type']='RENEW';
-            }else{
-                 $data['payment_type']='SEAT ASSIGNMENT';
-            }
-            $learnerController->learnerTransactionActivity($data);
             $previousLearnerDetail = LearnerDetail::where('learner_id', $learnerId)
             ->where('id', '!=', $learner_detail->id) // important
             ->orderByDesc('plan_end_date')
@@ -1235,8 +1245,16 @@ class QrEntryController extends Controller
         $validator = Validator::make($request->all(), [
             'login_with' => 'required|in:dob,email,learner_no',
             'mobile' => 'required|digits:10',
-            'learner_no'=>'required'
+            // Must be valid for the chosen login type, otherwise the learner
+            // would be matched by mobile number alone.
+            'learner_no' => ['required', 'string', ...match ($request->login_with) {
+                'dob'   => ['date_format:d/m/Y,j/n/Y,d/n/Y,j/m/Y'],
+                'email' => ['email'],
+                default => [],
+            }],
         ],[
+             'learner_no.date_format' => 'Enter date of birth in DD/MM/YYYY format',
+             'learner_no.email' => 'Enter a valid email address',
              'login_with.required' => 'Please choose login type',
         ]);
         if ($validator->fails()) {
@@ -1245,34 +1263,19 @@ class QrEntryController extends Controller
                 ->withInput();   // important
         }
          
-        $dob = null;
-
-        // Safe DOB conversion
-        try {
-            $dob = Carbon::createFromFormat('d/m/Y', $request->learner_no)->format('Y-m-d');
-        } catch (\Exception $e) {
-            $dob = null;
-        }
-
+        [$column, $value] = match ($request->login_with) {
+            'dob'        => ['dob', Carbon::createFromFormat('d/m/Y', $request->learner_no)->format('Y-m-d')],
+            'email'      => ['email', encryptData($request->learner_no)],
+            'learner_no' => ['learner_no', $request->learner_no],
+        };
 
         $branch = Branch::where('uuid', $uuid)->firstOrFail();
       
         $customer = Learner::withoutGlobalScopes()
-        ->where('branch_id', $branch->id) ->where('mobile', encryptData($request->mobile))
-       ->when($request->login_with === 'learner_no' && $request->learner_no, function ($q) use ($request) {
-            $q->where('learner_no', $request->learner_no);
-        })
-        ->when($request->login_with === 'dob' && $dob, function ($q) use ($dob) {
-            
-            $q->where('dob', $dob);
-        })
-        ->when(
-            $request->login_with === 'email' &&
-            filter_var($request->learner_no, FILTER_VALIDATE_EMAIL),
-            function ($q) use ($request) {
-                $q->where('email', encryptData($request->learner_no));
-            }
-        )->first();
+            ->where('branch_id', $branch->id)
+            ->where('mobile', encryptData($request->mobile))
+            ->where($column, $value)
+            ->first();
 
         if (!$customer) {
             return redirect()->back()->with('error', 'Sorry, we couldn’t find your record. Please verify your details and try again.')->withInput();

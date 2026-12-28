@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Carbon\Carbon;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use App\Models\Subscription;
@@ -104,6 +105,40 @@ class LibraryPaymentService
         );
 
         return hash_equals($generatedSignature, $signature);
+    }
+
+    /**
+     * The signature only proves that a payment belongs to an order. This proves
+     * the order was created for this transaction (receipt "TXN_<id>") and for
+     * its amount, so a paid order cannot be replayed on another transaction.
+     *
+     * @throws \Exception when the order does not match or cannot be fetched
+     */
+    public function assertOrderMatchesTransaction(string $orderId, LibraryTransaction $transaction): void
+    {
+        try {
+            $response = Http::withBasicAuth(
+                config('services.razorpay.key'),
+                config('services.razorpay.secret')
+            )
+            ->timeout(10)
+            ->retry(2, 200, null, false)
+            ->get('https://api.razorpay.com/v1/orders/'.rawurlencode($orderId));
+        } catch (ConnectionException $e) {
+            $response = null;
+        }
+
+        if (!$response || !$response->successful()) {
+            throw new \Exception('Unable to confirm the payment with Razorpay right now. Please try again.');
+        }
+
+        // Order amount is (int)(paid_amount * 100); allow 1 rupee of rounding.
+        $expectedPaise = (int) round((float) $transaction->paid_amount * 100);
+
+        if ((string) $response->json('receipt') !== 'TXN_'.$transaction->id
+            || abs((int) $response->json('amount') - $expectedPaise) > 100) {
+            throw new \Exception('Payment does not match this transaction');
+        }
     }
 
     /*
