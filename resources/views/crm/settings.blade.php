@@ -7,7 +7,7 @@
 @include('crm.partials.flash')
 
 @php
-    $settingTabs = collect(['stages' => 'Stages', 'dispositions' => 'Call results', 'templates' => 'Templates'])->map(fn ($v, $k) => [
+    $settingTabs = collect(['stages' => 'Stages', 'dispositions' => 'Call results', 'templates' => 'Templates', 'districts' => 'District assignment'])->map(fn ($v, $k) => [
         'label' => $v, 'href' => route('crm.settings.index', ['tab' => $k]), 'active' => $tab === $k,
     ])->values()->all();
 @endphp
@@ -141,6 +141,67 @@
             </x-ui.card>
         @endforeach
     </div>
+@endif
+@if($tab === 'districts')
+    @php $pendingTotal = $districtRules->where('is_active', true)->sum(fn ($r) => $districtPending[\App\Models\Crm\CrmDistrictRule::key($r->district)] ?? 0); @endphp
+    <p class="crm-hint mb-4 px-1">
+        A new lead that nobody is assigned to goes to the agent of its <b>district</b> automatically: added by hand, uploaded, or when a district is filled in on an unassigned lead.
+        Leads that already have an agent are never moved. District names match without case or extra spaces (<code>kota</code> = <code>Kota</code>).
+    </p>
+
+    <datalist id="crmDistrictList">
+        @foreach($districtOptions as $dName)<option value="{{ $dName }}"></option>@endforeach
+    </datalist>
+
+    @if($districtAgents->isEmpty())
+        <x-ui.card><p class="mb-0 text-label-3">No user has the CRM “view leads” permission yet, so there is nobody to assign leads to.</p></x-ui.card>
+    @else
+        <x-ui.card>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="min-w-0 flex-1 text-[13.5px]">
+                    <b class="tabular-nums">{{ number_format($pendingTotal) }}</b> open {{ \Illuminate\Support\Str::plural('lead', $pendingTotal) }} without an agent match a rule below.
+                </div>
+                <form method="POST" action="{{ route('crm.settings.districts.apply') }}" onsubmit="return confirm('Assign all open, unassigned leads that match a district rule?')">
+                    @csrf
+                    <x-ui.button type="submit" variant="tinted" size="sm" icon="fa-solid fa-wand-magic-sparkles" :disabled="!$pendingTotal">Apply to unassigned leads now</x-ui.button>
+                </form>
+            </div>
+        </x-ui.card>
+
+        @foreach($districtRules as $r)
+            <x-ui.card>
+                <form method="POST" action="{{ route('crm.settings.districts.update', $r->id) }}" class="crm-stage-row">
+                    @csrf @method('PUT')
+                    <input name="district" value="{{ $r->district }}" list="crmDistrictList" class="ui-input crm-stage-name font-semibold" required maxlength="100" aria-label="District">
+                    <i class="fa-solid fa-arrow-right text-label-3" aria-hidden="true"></i>
+                    <select name="user_id" class="ui-select w-auto min-w-[180px]" required aria-label="Agent">
+                        @if(!$districtAgents->contains('id', $r->user_id))<option value="{{ $r->user_id }}" selected>{{ $r->agent->name ?? 'Removed user' }} (cannot work leads)</option>@endif
+                        @foreach($districtAgents as $a)<option value="{{ $a->id }}" @selected($r->user_id === $a->id)>{{ $a->name }}</option>@endforeach
+                    </select>
+                    <span class="min-w-[90px] text-xs text-label-3 tabular-nums" title="Open leads without an agent from this district">{{ $districtPending[\App\Models\Crm\CrmDistrictRule::key($r->district)] ?? 0 }} unassigned</span>
+                    <label class="ui-switch" title="Active"><input type="checkbox" name="is_active" value="1" @checked($r->is_active) aria-label="Active"><span class="ui-switch__track" aria-hidden="true"></span></label>
+                    <x-ui.button type="submit" variant="destructive" size="sm" class="ms-auto sm:ms-0" form="crmDistDel{{ $r->id }}">Delete</x-ui.button>
+                    <x-ui.button type="submit" variant="tinted" size="sm">Save</x-ui.button>
+                </form>
+                <form method="POST" action="{{ route('crm.settings.districts.destroy', $r->id) }}" id="crmDistDel{{ $r->id }}" hidden onsubmit="return confirm('Delete the rule for {{ e($r->district) }}?')">@csrf @method('DELETE')</form>
+            </x-ui.card>
+        @endforeach
+
+        <x-ui.section label="New rule">
+            <x-ui.card>
+                <form method="POST" action="{{ route('crm.settings.districts.store') }}" class="crm-stage-row">
+                    @csrf
+                    <input name="district" value="{{ old('district') }}" list="crmDistrictList" class="ui-input crm-stage-name" placeholder="District, e.g. Kota" required maxlength="100" aria-label="District">
+                    <i class="fa-solid fa-arrow-right text-label-3" aria-hidden="true"></i>
+                    <select name="user_id" class="ui-select w-auto min-w-[180px]" required aria-label="Agent">
+                        <option value="">Choose agent</option>
+                        @foreach($districtAgents as $a)<option value="{{ $a->id }}" @selected((int) old('user_id') === $a->id)>{{ $a->name }}</option>@endforeach
+                    </select>
+                    <x-ui.button type="submit" icon="fa-solid fa-plus" class="ms-auto sm:ms-0">Add rule</x-ui.button>
+                </form>
+            </x-ui.card>
+        </x-ui.section>
+    @endif
 @endif
 @endsection
 

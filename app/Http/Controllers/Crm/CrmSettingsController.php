@@ -3,20 +3,27 @@
 namespace App\Http\Controllers\Crm;
 
 use App\Models\Crm\CrmDisposition;
+use App\Models\Crm\CrmDistrictRule;
 use App\Models\Crm\CrmLead;
 use App\Models\Crm\CrmStage;
 use App\Models\Crm\CrmTemplate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
-/** Stages + sub-stages, call dispositions and WhatsApp / SMS templates. */
+/** Stages + sub-stages, call dispositions, WhatsApp / SMS templates and district-wise auto assignment. */
 class CrmSettingsController extends CrmBaseController
 {
     public function index(Request $request)
     {
         return view('crm.settings', [
-            'tab' => in_array($request->get('tab'), ['stages', 'dispositions', 'templates'], true) ? $request->get('tab') : 'stages',
+            'tab' => in_array($request->get('tab'), ['stages', 'dispositions', 'templates', 'districts'], true) ? $request->get('tab') : 'stages',
+            'districtRules' => CrmDistrictRule::with('agent')->orderBy('district')->get(),
+            'districtAgents' => $request->get('tab') === 'districts' ? $this->leads->agents() : collect(),
+            'districtPending' => $request->get('tab') === 'districts' ? $this->leads->districtRulePending() : [],
+            'districtOptions' => CrmLead::whereNotNull('district')->where('district', '!=', '')->distinct()->orderBy('district')->pluck('district')
+                ->map(fn ($v) => trim($v))->unique(fn ($v) => mb_strtolower($v))->values(),
             'allStages' => CrmStage::main()->with('children')->withCount('children')->get(),
             'leadCounts' => CrmLead::selectRaw('stage_id, COUNT(*) n')->groupBy('stage_id')->pluck('n', 'stage_id'),
             'subCounts' => CrmLead::selectRaw('sub_stage_id, COUNT(*) n')->whereNotNull('sub_stage_id')->groupBy('sub_stage_id')->pluck('n', 'sub_stage_id'),
@@ -132,6 +139,65 @@ class CrmSettingsController extends CrmBaseController
         CrmTemplate::findOrFail($id)->delete();
 
         return redirect()->route('crm.settings.index', ['tab' => 'templates'])->with('success', 'Template deleted.');
+    }
+
+    /* ---------- District-wise auto assignment ---------- */
+
+    public function storeDistrictRule(Request $request)
+    {
+        $data = $this->districtRuleData($request);
+        CrmDistrictRule::create($data + ['is_active' => true, 'created_by' => $this->user()->id]);
+
+        return $this->toDistricts("Rule added: new {$data['district']} leads will go to the chosen agent.");
+    }
+
+    public function updateDistrictRule(Request $request, int $id)
+    {
+        $rule = CrmDistrictRule::findOrFail($id);
+        $rule->update($this->districtRuleData($request, $rule) + ['is_active' => $request->boolean('is_active')]);
+
+        return $this->toDistricts('Saved.');
+    }
+
+    public function destroyDistrictRule(int $id)
+    {
+        CrmDistrictRule::findOrFail($id)->delete();
+
+        return $this->toDistricts('Rule deleted. Leads already assigned keep their agent.');
+    }
+
+    /** Assign the open, unassigned leads that match a rule right now. */
+    public function applyDistrictRules()
+    {
+        $n = $this->leads->applyDistrictRules($this->user());
+
+        return $this->toDistricts($n ? $n.' '.Str::plural('lead', $n).' assigned by district.' : 'No unassigned lead matched a district rule.');
+    }
+
+    private function districtRuleData(Request $request, ?CrmDistrictRule $rule = null): array
+    {
+        $request->merge(['district' => trim((string) $request->input('district'))]);
+        $data = $request->validate([
+            'district' => ['required', 'string', 'max:100'],
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+        ], [], ['user_id' => 'agent']);
+
+        $taken = CrmDistrictRule::whereRaw('LOWER(TRIM(district)) = ?', [CrmDistrictRule::key($data['district'])])
+            ->when($rule, fn ($q) => $q->where('id', '!=', $rule->id))
+            ->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['district' => 'There is already a rule for '.$data['district'].'.']);
+        }
+        if (! $this->leads->agents()->contains('id', (int) $data['user_id'])) {
+            throw ValidationException::withMessages(['user_id' => 'This user cannot work CRM leads (needs the "view leads" permission).']);
+        }
+
+        return $data;
+    }
+
+    private function toDistricts(string $message)
+    {
+        return redirect()->route('crm.settings.index', ['tab' => 'districts'])->with('success', $message);
     }
 
     private function templateData(Request $request): array
