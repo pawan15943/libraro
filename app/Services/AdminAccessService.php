@@ -150,6 +150,11 @@ class AdminAccessService
         foreach ($this->menus() as $menu) {
             $nodes = $menu->children->count() ? $menu->children : collect([$menu]);
             foreach ($nodes as $node) {
+                // Skip the dashboard itself (/home sends users here, so it would loop)
+                // and menus without a permission (those are not an assigned page).
+                if ($node->url === 'home' || trim((string) $node->has_permissions) === '') {
+                    continue;
+                }
                 if ($node->url && Route::has($node->url)
                     && Gate::forUser($user)->allows('has-permission', [$node->has_permissions])) {
                     return route($node->url);
