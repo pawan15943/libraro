@@ -14,7 +14,8 @@ class CrmImportController extends CrmBaseController
         'library_name' => ['library', 'library name', 'business', 'company', 'study centre', 'study center'],
         'contact_name' => ['name', 'contact name', 'owner', 'owner name', 'person'],
         'email' => ['email', 'email id', 'mail'],
-        'city' => ['city', 'town', 'district'],
+        'city' => ['city', 'town'],
+        'district' => ['district', 'zila', 'jila'],
         'state' => ['state'],
         'notes' => ['notes', 'note', 'remarks', 'comment', 'comments'],
         'priority' => ['priority'],
@@ -53,8 +54,8 @@ class CrmImportController extends CrmBaseController
 
     public function template()
     {
-        $csv = "library_name,contact_name,mobile,email,city,state,priority,notes\n"
-            ."Gyan Deep Library,Rakesh Sharma,9876543210,rakesh@example.com,Jaipur,Rajasthan,hot,Met at expo\n";
+        $csv = "library_name,contact_name,mobile,email,city,district,state,priority,notes\n"
+            ."Gyan Deep Library,Rakesh Sharma,9876543210,rakesh@example.com,Jaipur,Jaipur,Rajasthan,hot,Met at expo\n";
 
         return response($csv, 200, ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="libraro-leads-template.csv"']);
     }

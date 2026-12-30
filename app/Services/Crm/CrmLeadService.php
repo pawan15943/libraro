@@ -75,6 +75,7 @@ class CrmLeadService
                 'alt_mobile' => CrmLead::normaliseMobile($data['alt_mobile'] ?? null),
                 'email' => $data['email'] ?? null,
                 'city' => $data['city'] ?? null,
+                'district' => $data['district'] ?? null,
                 'state' => $data['state'] ?? null,
                 'address' => $data['address'] ?? null,
                 'source' => $source,
@@ -116,7 +117,7 @@ class CrmLeadService
             $data['alt_mobile'] = CrmLead::normaliseMobile($data['alt_mobile']);
         }
 
-        $fields = ['contact_name', 'library_name', 'mobile', 'alt_mobile', 'email', 'city', 'state', 'address', 'priority', 'notes', 'source'];
+        $fields = ['contact_name', 'library_name', 'mobile', 'alt_mobile', 'email', 'city', 'district', 'state', 'address', 'priority', 'notes', 'source'];
         $lead->fill(array_intersect_key($data, array_flip($fields)));
         $changed = array_keys($lead->getDirty());
         $lead->save();
@@ -297,7 +298,7 @@ class CrmLeadService
     }
 
     /**
-     * @param  array<int, array<string, string|null>>  $rows  contact_name, library_name, mobile, email, city, state, notes, priority
+     * @param  array<int, array<string, string|null>>  $rows  contact_name, library_name, mobile, email, city, district, state, notes, priority
      * @return array{import: CrmImport, created: int, duplicates: int, invalid: int, total: int}
      */
     public function import(array $rows, User $by, ?int $assignTo, string $method, ?string $fileName = null): array

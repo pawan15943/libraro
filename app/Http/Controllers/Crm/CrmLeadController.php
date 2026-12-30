@@ -70,10 +70,33 @@ class CrmLeadController extends CrmBaseController
             ->paginate((int) $request->get('per_page', 25))
             ->withQueryString();
 
-        $active = collect($request->only(['stage', 'sub', 'source', 'agent', 'priority', 'follow', 'from', 'to']))->filter(fn ($v) => $v !== null && $v !== '')->count()
+        $active = collect($request->only(['stage', 'sub', 'source', 'agent', 'priority', 'follow', 'from', 'to', 'city', 'district']))->filter(fn ($v) => $v !== null && $v !== '')->count()
             + ($request->get('status', 'open') !== 'open' ? 1 : 0);
 
-        return view('crm.leads.index', ['leads' => $leads, 'activeFilters' => $active]);
+        return view('crm.leads.index', [
+            'leads' => $leads,
+            'activeFilters' => $active,
+            'cities' => $this->placeOptions('city'),
+            'districts' => $this->placeOptions('district'),
+        ]);
+    }
+
+    /**
+     * City / District filter choices: the values present on the leads this
+     * user can see (spelling as entered, case-insensitive duplicates merged).
+     */
+    private function placeOptions(string $column): array
+    {
+        return $this->leads->visibleTo($this->user())
+            ->whereNotNull($column)
+            ->where($column, '!=', '')
+            ->distinct()
+            ->orderBy($column)
+            ->pluck($column)
+            ->map(fn ($v) => trim($v))
+            ->unique(fn ($v) => mb_strtolower($v))
+            ->mapWithKeys(fn ($v) => [$v => $v])
+            ->all();
     }
 
     /** List filters, shared with the CSV export. */
@@ -95,6 +118,9 @@ class CrmLeadController extends CrmBaseController
             ->when($request->filled('sub'), fn ($q) => $q->where('sub_stage_id', $request->integer('sub')))
             ->when($request->filled('source'), fn ($q) => $q->where('source', $request->get('source')))
             ->when($request->filled('priority'), fn ($q) => $q->where('priority', $request->get('priority')))
+            // trimmed match; the column collation already ignores case
+            ->when($request->filled('city'), fn ($q) => $q->whereRaw('TRIM(city) = ?', [trim($request->get('city'))]))
+            ->when($request->filled('district'), fn ($q) => $q->whereRaw('TRIM(district) = ?', [trim($request->get('district'))]))
             ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->get('from')))
             ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->get('to')));
 
@@ -132,6 +158,7 @@ class CrmLeadController extends CrmBaseController
             $w->where('library_name', 'like', "%{$term}%")
                 ->orWhere('contact_name', 'like', "%{$term}%")
                 ->orWhere('city', 'like', "%{$term}%")
+                ->orWhere('district', 'like', "%{$term}%")
                 ->orWhere('email', 'like', "%{$term}%");
             if (strlen($digits) >= 4) {
                 $w->orWhere('mobile', 'like', "%{$digits}%")->orWhere('alt_mobile', 'like', "%{$digits}%");
@@ -241,11 +268,11 @@ class CrmLeadController extends CrmBaseController
 
         return response()->streamDownload(function () use ($q) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Library', 'Contact', 'Mobile', 'Email', 'City', 'Source', 'Stage', 'Sub-stage', 'Priority', 'Agent', 'Calls', 'Connected', 'Last disposition', 'Last called', 'Next follow-up', 'Created']);
+            fputcsv($out, ['Library', 'Contact', 'Mobile', 'Email', 'City', 'District', 'Source', 'Stage', 'Sub-stage', 'Priority', 'Agent', 'Calls', 'Connected', 'Last disposition', 'Last called', 'Next follow-up', 'Created']);
             $q->chunk(500, function ($rows) use ($out) {
                 foreach ($rows as $l) {
                     fputcsv($out, [
-                        $l->library_name, $l->contact_name, $l->mobile, $l->email, $l->city,
+                        $l->library_name, $l->contact_name, $l->mobile, $l->email, $l->city, $l->district,
                         CrmLead::SOURCES[$l->source] ?? $l->source, $l->stage?->name, $l->subStage?->name, $l->priority,
                         $l->agent?->name, $l->calls_count, $l->connected_count, $l->lastDisposition?->name,
                         $l->last_called_at?->format('Y-m-d H:i'), $l->next_follow_up_at?->format('Y-m-d H:i'), $l->created_at?->format('Y-m-d H:i'),
@@ -265,6 +292,7 @@ class CrmLeadController extends CrmBaseController
             'alt_mobile' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:255'],
             'city' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
             'state' => ['nullable', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:1000'],
             'source' => ['nullable', Rule::in(array_keys(CrmLead::SOURCES))],

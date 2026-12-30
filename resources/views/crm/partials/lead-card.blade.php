@@ -9,7 +9,7 @@
     <div class="crm-lead__sub">
         @if($lead->library_name && $lead->contact_name)<span>{{ $lead->contact_name }}</span>@endif
         <a href="tel:+91{{ $lead->mobile }}" class="crm-mono">+91 {{ $lead->mobile }}</a>
-        @if($lead->city)<span>{{ $lead->city }}</span>@endif
+        @if($lead->city || $lead->district)<span>{{ collect([$lead->city, $lead->district])->filter()->unique(fn ($v) => mb_strtolower(trim($v)))->implode(', ') }}</span>@endif
     </div>
     <div class="flex flex-wrap items-center gap-1.5">
         @include('crm.partials.stage-chip')
