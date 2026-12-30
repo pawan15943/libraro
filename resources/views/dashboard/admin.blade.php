@@ -1056,16 +1056,24 @@ $alertClass = $completion < 50 ? 'alert-danger' : 'alert-warning' ;
                         $duePendingAmount = rtrim(rtrim(number_format((float) ($member['payment']['pending_amount'] ?? 0), 2, '.', ''), '0'), '.');
                         $dueDate = $member['payment']['due_date'] ?? null;
                         // same text as the learner list "Pending Payment Reminder" (learner-actions), so WhatsApp opens with the message typed
-                        $dueWaMsg = rawurlencode(
-                            'Dear ' . ($member['name'] ?? '') . ",\n\n" .
-                            'This is a gentle reminder that your library seat payment is still pending.' . "\n\n" .
-                            ($dueDate ? 'Your due date was ' . date('d-m-Y', strtotime($dueDate)) . '. ' : '') .
-                            'To avoid seat cancellation, please complete the payment at the earliest.' . "\n\n" .
-                            'Pending Amount: ₹' . number_format((float) ($member['payment']['pending_amount'] ?? 0), 2) . "\n\n" .
-                            'If you have already made the payment, kindly ignore this message.' . "\n\n" .
-                            'For any assistance, feel free to contact our support team.' . "\n\n" .
-                            '– Team ' . getCurrentBranchName()
-                        );
+                        // OLD static pending-payment text (now from Message Templates → Pending Payment Reminder, operation 18):
+                        // $dueWaMsg = rawurlencode(
+                        //     'Dear ' . ($member['name'] ?? '') . ",\n\n" .
+                        //     'This is a gentle reminder that your library seat payment is still pending.' . "\n\n" .
+                        //     ($dueDate ? 'Your due date was ' . date('d-m-Y', strtotime($dueDate)) . '. ' : '') .
+                        //     'To avoid seat cancellation, please complete the payment at the earliest.' . "\n\n" .
+                        //     'Pending Amount: ₹' . number_format((float) ($member['payment']['pending_amount'] ?? 0), 2) . "\n\n" .
+                        //     'If you have already made the payment, kindly ignore this message.' . "\n\n" .
+                        //     'For any assistance, feel free to contact our support team.' . "\n\n" .
+                        //     '– Team ' . getCurrentBranchName()
+                        // );
+                        $dueWaMsg = rawurlencode(renderLibraryMessage(18, [
+                            'learner_name'   => $member['name'] ?? '',
+                            'due_date'       => $dueDate ? date('d-m-Y', strtotime($dueDate)) : '',
+                            'pending_amount' => number_format((float) ($member['payment']['pending_amount'] ?? 0), 2),
+                            'library_name'   => getCurrentBranchName(),
+                            'mobile'         => $member['mobile'] ?? '',
+                        ], 'waba'));
                     @endphp
                     <div class="payment-due-card">
                         @if(!empty($member['mobile']))
@@ -1592,9 +1600,14 @@ $alertClass = $completion < 50 ? 'alert-danger' : 'alert-warning' ;
                                     <ul class="d-flex inner">
                                         <li>
                                             <a target="_blank"
-                                                href="https://wa.me/91{{ substr(preg_replace('/[^0-9]/', '', $value->mobile), -10) }}?text={{ rawurlencode(
-                                                    "Dear {$value->name}(Seat No-{$value->seat_no}),\n\nYour plan expired on " . changeFormate($value['plan_end_date']) . ".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\n\nFor help, feel free to contact our support team.\n\n– Team " . getCurrentBranchName()
-                                                ) }}">
+                                                {{-- OLD static text: "Dear {name}(Seat No-{seat}),\n\nYour plan expired on {date}.\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\n\nFor help, feel free to contact our support team.\n\n– Team {branch}" --}}
+                                                href="https://wa.me/91{{ substr(preg_replace('/[^0-9]/', '', $value->mobile), -10) }}?text={{ rawurlencode(renderLibraryMessage(11, [
+                                                    'learner_name'  => $value->name,
+                                                    'seat_no'       => $value->seat_no ?: 'GEN',
+                                                    'plan_end_date' => changeFormate($value['plan_end_date']),
+                                                    'library_name'  => getCurrentBranchName(),
+                                                    'mobile'        => $value->mobile,
+                                                ], 'waba')) }}">
                                                 <i class="fab fa-whatsapp"
                                                     data-bs-placement="bottom"
                                                     data-bs-toggle="tooltip"
@@ -1675,9 +1688,14 @@ $alertClass = $completion < 50 ? 'alert-danger' : 'alert-warning' ;
                                     <ul class="d-flex inner">
                                         <li>
                                             <a target="_blank"
-                                                href="https://wa.me/91{{ substr(preg_replace('/[^0-9]/', '', $seat->mobile), -10) }}?text={{ rawurlencode(
-                                                    "{$seat->name}(Seat No-{$seat->seat_no}),\n\nYour plan expired on ".changeFormate($seat->plan_end_date). ".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\nYou are currently in the extension period — after this, your seat may be allotted to another learner.\n\nFor help, feel free to contact our support team.\n\n– Team " . getCurrentBranchName()
-                                            ) }}">
+                                                {{-- OLD static text: "{name}(Seat No-{seat}),\n\nYour plan expired on {date}.\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\nYou are currently in the extension period — after this, your seat may be allotted to another learner.\n\nFor help, feel free to contact our support team.\n\n– Team {branch}" --}}
+                                                href="https://wa.me/91{{ substr(preg_replace('/[^0-9]/', '', $seat->mobile), -10) }}?text={{ rawurlencode(renderLibraryMessage(12, [
+                                                    'learner_name'  => $seat->name,
+                                                    'seat_no'       => $seat->seat_no ?: 'GEN',
+                                                    'plan_end_date' => changeFormate($seat->plan_end_date),
+                                                    'library_name'  => getCurrentBranchName(),
+                                                    'mobile'        => $seat->mobile,
+                                                ], 'waba')) }}">
                                                 <i class="fab fa-whatsapp"
                                                     data-bs-placement="bottom"
                                                     data-bs-toggle="tooltip"

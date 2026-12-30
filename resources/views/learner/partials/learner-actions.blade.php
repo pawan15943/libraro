@@ -91,15 +91,24 @@
 @if($planStatus['diff_extend_day'] >= 0)
     @if($overdueFlag && ($totalPendingAmt > 0 || ($transaction && (float)($transaction->pending_amount ?? 0) > 0)) && !empty($due_date))
         @php
-            $overdueMsg = rawurlencode(
-                'Dear ' . $value->name . ",\n\n" .
-                'This is a gentle reminder that your library seat payment is still pending.' . "\n\n" .
-                'Your due date was ' . \Carbon\Carbon::parse($due_date)->format('d-m-Y') . '. To avoid seat cancellation, please complete the payment at the earliest.' . "\n\n" .
-                'Pending Amount: ₹' . number_format($totalPendingAmt > 0 ? $totalPendingAmt : (float)($transaction->pending_amount ?? 0), 2) . "\n\n" .
-                'If you have already made the payment, kindly ignore this message.' . "\n\n" .
-                'For any assistance, feel free to contact our support team.' . "\n\n" .
-                '– Team ' . $currentBranchName
-            );
+            // OLD static pending-payment text (now from Message Templates → Pending Payment Reminder, operation 18):
+            // $overdueMsg = rawurlencode(
+            //     'Dear ' . $value->name . ",\n\n" .
+            //     'This is a gentle reminder that your library seat payment is still pending.' . "\n\n" .
+            //     'Your due date was ' . \Carbon\Carbon::parse($due_date)->format('d-m-Y') . '. To avoid seat cancellation, please complete the payment at the earliest.' . "\n\n" .
+            //     'Pending Amount: ₹' . number_format($totalPendingAmt > 0 ? $totalPendingAmt : (float)($transaction->pending_amount ?? 0), 2) . "\n\n" .
+            //     'If you have already made the payment, kindly ignore this message.' . "\n\n" .
+            //     'For any assistance, feel free to contact our support team.' . "\n\n" .
+            //     '– Team ' . $currentBranchName
+            // );
+            $overdueMsg = rawurlencode(renderLibraryMessage(18, [
+                'learner_name'   => $value->name,
+                'seat_no'        => (!empty($value->seat_no) && $value->seat_no != 0) ? $value->seat_no : 'GEN',
+                'due_date'       => \Carbon\Carbon::parse($due_date)->format('d-m-Y'),
+                'pending_amount' => number_format($totalPendingAmt > 0 ? $totalPendingAmt : (float)($transaction->pending_amount ?? 0), 2),
+                'library_name'   => $currentBranchName,
+                'mobile'         => $value->mobile,
+            ], 'waba'));
         @endphp
         @if($isModalAction)
             <a target="_blank" href="https://wa.me/+91{{ $value->mobile }}?text={{ $overdueMsg }}" class="modal-op-item" data-bs-toggle="tooltip" title="Send Pending Payment Reminder">
@@ -152,13 +161,24 @@
         @php
             $sendPref = $value->sended_message_type ?? 'no';
             $seatNo = (!empty($value->seat_no) && $value->seat_no != 0) ? $value->seat_no : 'GEN';
-            if ($planStatus['class']=='extedned') {
-                $reminderMessage = "Dear {$value->name}(Seat No-{$seatNo}),\n\nYour plan expired on ".changeFormate($value->plan_end_date).".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\nYou are currently in the extension period — after this, your seat may be allotted to another learner.\n\nFor help, feel free to contact our support team.\n\n– Team " . $currentBranchName;
-            } else {
-                $reminderMessage = "Dear {$value->name}(Seat No-{$seatNo}),\n\nYour plan expired on ".changeFormate($value->plan_end_date).".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\n\nFor help, feel free to contact our support team.\n\n– Team " . $currentBranchName;
-            }
-            $freeWabaLink = "https://wa.me/+91{$value->mobile}?text=" . rawurlencode($reminderMessage);
-            $freeTextLink = "sms:+91{$value->mobile}?body=" . rawurlencode($reminderMessage);
+            // OLD static text (now from Message Templates: Extend Reminder = operation 12, Reminder/Expired = operation 11):
+            // if ($planStatus['class']=='extedned') {
+            //     $reminderMessage = "Dear {$value->name}(Seat No-{$seatNo}),\n\nYour plan expired on ".changeFormate($value->plan_end_date).".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\nYou are currently in the extension period — after this, your seat may be allotted to another learner.\n\nFor help, feel free to contact our support team.\n\n– Team " . $currentBranchName;
+            // } else {
+            //     $reminderMessage = "Dear {$value->name}(Seat No-{$seatNo}),\n\nYour plan expired on ".changeFormate($value->plan_end_date).".\n\nPlease renew it as soon as possible to continue uninterrupted access to your library seat.\n\nFor help, feel free to contact our support team.\n\n– Team " . $currentBranchName;
+            // }
+            $reminderOperationId = $planStatus['class'] == 'extedned' ? 12 : 11;
+            $reminderVars = [
+                'learner_name'  => $value->name,
+                'seat_no'       => $seatNo,
+                'plan_end_date' => !empty($value->plan_end_date) ? changeFormate($value->plan_end_date) : '',
+                'library_name'  => $currentBranchName,
+                'mobile'        => $value->mobile,
+            ];
+            $reminderMessage = renderLibraryMessage($reminderOperationId, $reminderVars, 'waba');
+            $reminderTextMessage = renderLibraryMessage($reminderOperationId, $reminderVars, 'text') ?: $reminderMessage;
+            $freeWabaLink = "https://wa.me/+91{$value->mobile}" . ($reminderMessage !== '' ? '?text=' . rawurlencode($reminderMessage) : '');
+            $freeTextLink = "sms:+91{$value->mobile}" . ($reminderTextMessage !== '' ? '?body=' . rawurlencode($reminderTextMessage) : '');
         @endphp
 
         @if($isNotificationActive)

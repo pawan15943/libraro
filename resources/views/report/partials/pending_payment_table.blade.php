@@ -23,12 +23,20 @@
     $planTypeName = optional($value->planType)->name ?? 'Slot';
     $planPrice = (float) myPlanPrice($value->id);
 
-    $waMessage = "Dear {$learnerName},\n\n" .
-                 "Your library plan expired on {$value->plan_end_date}.\n\n" .
-                 "Please renew it soon to continue uninterrupted access to your seat (Seat {$seat}).\n\n" .
-                 "You are currently in the extension grace period — after this, your seat may be allotted to another learner.\n\n" .
-                 "– Team " . $branchName;
-    $waUrl = "https://wa.me/91" . preg_replace('/[^0-9]/', '', $learnerMobile) . "?text=" . rawurlencode($waMessage);
+    // OLD static text (now from Message Templates: Extend Reminder = operation 12 in grace period, else Reminder/Expired = 11):
+    // $waMessage = "Dear {$learnerName},\n\n" .
+    //              "Your library plan expired on {$value->plan_end_date}.\n\n" .
+    //              "Please renew it soon to continue uninterrupted access to your seat (Seat {$seat}).\n\n" .
+    //              "You are currently in the extension grace period — after this, your seat may be allotted to another learner.\n\n" .
+    //              "– Team " . $branchName;
+    $waMessage = renderLibraryMessage($isExtended ? 12 : 11, [
+        'learner_name'  => $learnerName,
+        'seat_no'       => $seat,
+        'plan_end_date' => changeFormate($value->plan_end_date),
+        'library_name'  => $branchName,
+        'mobile'        => $learnerMobile,
+    ], 'waba');
+    $waUrl = "https://wa.me/91" . preg_replace('/[^0-9]/', '', $learnerMobile) . ($waMessage !== '' ? "?text=" . rawurlencode($waMessage) : '');
 
     $searchKeywords = strtolower($learnerName . ' ' . $learnerMobile . ' ' . ($seat ? 'seat ' . $seat : 'general') . ' ' . $planName . ' ' . $formattedDueDate);
 @endphp
