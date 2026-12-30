@@ -33,7 +33,7 @@
         @endforeach
         <div class="ui-input-wrap">
             <i class="ui-input-icon fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            <input type="search" name="q" value="{{ request('q') }}" class="ui-input" placeholder="Name, library, mobile, city, e-mail" aria-label="Search leads">
+            <input type="search" name="q" value="{{ request('q') }}" class="ui-input" placeholder="Name, library, mobile, city, district, e-mail" aria-label="Search leads">
         </div>
     </form>
     <button class="ui-btn {{ $activeFilters ? 'ui-btn--tinted' : 'ui-btn--gray' }} ms-auto sm:ms-0" type="button" data-bs-toggle="collapse" data-bs-target="#crmFilters" aria-controls="crmFilters" aria-expanded="{{ $activeFilters ? 'true' : 'false' }}">
@@ -57,6 +57,8 @@
                 <x-ui.select name="priority" label="Priority" :value="request('priority')" placeholder="Any" :options="\App\Models\Crm\CrmLead::PRIORITIES" />
                 <x-ui.select name="agent" label="Agent" :value="request('agent')" placeholder="Anyone"
                     :options="['me' => 'Me', 'none' => 'Not assigned'] + $crm['agents']->pluck('name', 'id')->all()" />
+                <x-ui.select name="district" label="District" :value="request('district')" placeholder="Any district" :options="$districts" />
+                <x-ui.select name="city" label="City" :value="request('city')" placeholder="Any city" :options="$cities" />
                 <x-ui.input type="date" name="from" label="Added from" :value="request('from')" />
                 <x-ui.input type="date" name="to" label="Added to" :value="request('to')" />
                 <div class="col-span-2 lg:col-span-1">

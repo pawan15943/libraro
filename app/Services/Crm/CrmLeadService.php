@@ -5,6 +5,7 @@ namespace App\Services\Crm;
 use App\Models\Crm\CrmActivity;
 use App\Models\Crm\CrmCall;
 use App\Models\Crm\CrmDisposition;
+use App\Models\Crm\CrmDistrictRule;
 use App\Models\Crm\CrmImport;
 use App\Models\Crm\CrmLead;
 use App\Models\Crm\CrmReminder;
@@ -67,7 +68,13 @@ class CrmLeadService
 
         [$stageId, $subId] = $this->defaultStage($source, $data['stage_id'] ?? null, $data['sub_stage_id'] ?? null);
 
-        return DB::transaction(function () use ($data, $by, $source, $importId, $mobile, $stageId, $subId) {
+        // nobody picked an agent: the district rule (if any) decides
+        $autoRule = empty($data['assigned_to']) ? $this->districtRuleFor($data['district'] ?? null) : null;
+        if ($autoRule) {
+            $data['assigned_to'] = $autoRule->user_id;
+        }
+
+        return DB::transaction(function () use ($data, $by, $source, $importId, $mobile, $stageId, $subId, $autoRule) {
             $lead = CrmLead::create([
                 'contact_name' => $data['contact_name'] ?? null,
                 'library_name' => $data['library_name'] ?? null,
@@ -75,6 +82,7 @@ class CrmLeadService
                 'alt_mobile' => CrmLead::normaliseMobile($data['alt_mobile'] ?? null),
                 'email' => $data['email'] ?? null,
                 'city' => $data['city'] ?? null,
+                'district' => $data['district'] ?? null,
                 'state' => $data['state'] ?? null,
                 'address' => $data['address'] ?? null,
                 'source' => $source,
@@ -91,6 +99,10 @@ class CrmLeadService
             $this->log($lead, $by, $source === 'signup' ? 'sync' : ($importId ? 'import' : 'created'),
                 $source === 'signup' ? 'Library registered, payment pending' : ($importId ? 'Uploaded' : 'Lead added'),
                 $data['notes'] ?? null, ['source' => $source]);
+
+            if ($autoRule) {
+                $this->logAutoAssigned($lead, $by, $autoRule);
+            }
 
             if (! empty($data['follow_up_at']) && $by) {
                 $this->addReminder($lead, $by, Carbon::parse($data['follow_up_at']), 'First call');
@@ -116,7 +128,7 @@ class CrmLeadService
             $data['alt_mobile'] = CrmLead::normaliseMobile($data['alt_mobile']);
         }
 
-        $fields = ['contact_name', 'library_name', 'mobile', 'alt_mobile', 'email', 'city', 'state', 'address', 'priority', 'notes', 'source'];
+        $fields = ['contact_name', 'library_name', 'mobile', 'alt_mobile', 'email', 'city', 'district', 'state', 'address', 'priority', 'notes', 'source'];
         $lead->fill(array_intersect_key($data, array_flip($fields)));
         $changed = array_keys($lead->getDirty());
         $lead->save();
@@ -125,7 +137,86 @@ class CrmLeadService
             $this->log($lead, $by, 'edit', 'Details updated', implode(', ', array_map(fn ($f) => str_replace('_', ' ', $f), $changed)));
         }
 
+        // district filled in / changed on a lead nobody owns yet → district rule
+        if (in_array('district', $changed, true) && ! $lead->assigned_to) {
+            $this->autoAssignByDistrict($lead, $by);
+        }
+
         return $lead;
+    }
+
+    /* ---------------- District-wise auto assignment ---------------- */
+
+    /** @var array<string, CrmDistrictRule|null> rules looked up in this request (imports call this per row) */
+    private array $districtRuleCache = [];
+
+    /**
+     * The active rule for a district, if its agent can still work leads.
+     * Matching is trimmed and case-insensitive ("kota " = "Kota").
+     */
+    public function districtRuleFor(?string $district): ?CrmDistrictRule
+    {
+        $key = CrmDistrictRule::key($district);
+        if ($key === '') {
+            return null;
+        }
+        if (! array_key_exists($key, $this->districtRuleCache)) {
+            $rule = CrmDistrictRule::active()->with('agent')
+                ->whereRaw('LOWER(TRIM(district)) = ?', [$key])
+                ->first();
+            $this->districtRuleCache[$key] = $rule && self::can($rule->agent, 'crm-view-leads') ? $rule : null;
+        }
+
+        return $this->districtRuleCache[$key];
+    }
+
+    /** Give an unassigned lead to its district's agent. Returns true when assigned. */
+    public function autoAssignByDistrict(CrmLead $lead, ?User $by): bool
+    {
+        if ($lead->assigned_to || in_array($lead->stage_id, CrmStage::closedIds(), false)) {
+            return false;
+        }
+        $rule = $this->districtRuleFor($lead->district);
+        if (! $rule) {
+            return false;
+        }
+
+        $lead->update(['assigned_to' => $rule->user_id]);
+        $lead->reminders()->pending()->update(['user_id' => $rule->user_id]);
+        $this->logAutoAssigned($lead, $by, $rule);
+
+        return true;
+    }
+
+    /**
+     * Run the district rules over open leads nobody owns yet (Settings →
+     * District assignment → Apply now). Assigned leads are never moved.
+     */
+    public function applyDistrictRules(?User $by): int
+    {
+        $this->districtRuleCache = [];
+        $n = 0;
+        CrmLead::open()->whereNull('assigned_to')->whereNotNull('district')->where('district', '!=', '')
+            ->chunkById(500, function ($leads) use ($by, &$n) {
+                foreach ($leads as $lead) {
+                    $n += $this->autoAssignByDistrict($lead, $by) ? 1 : 0;
+                }
+            });
+
+        return $n;
+    }
+
+    /** How many open, unassigned leads each rule would pick up now (for the settings page). */
+    public function districtRulePending(): array
+    {
+        return CrmLead::open()->whereNull('assigned_to')->whereNotNull('district')
+            ->selectRaw('LOWER(TRIM(district)) k, COUNT(*) n')->groupBy('k')->pluck('n', 'k')->all();
+    }
+
+    private function logAutoAssigned(CrmLead $lead, ?User $by, CrmDistrictRule $rule): void
+    {
+        $this->log($lead, $by, 'assigned', 'Auto-assigned to '.($rule->agent->name ?? 'agent'),
+            'District rule: '.$rule->district, ['rule_id' => $rule->id, 'auto' => true]);
     }
 
     /** Stage / status update (with an optional note). Closed stages end the follow-ups. */
@@ -297,7 +388,7 @@ class CrmLeadService
     }
 
     /**
-     * @param  array<int, array<string, string|null>>  $rows  contact_name, library_name, mobile, email, city, state, notes, priority
+     * @param  array<int, array<string, string|null>>  $rows  contact_name, library_name, mobile, email, city, district, state, notes, priority
      * @return array{import: CrmImport, created: int, duplicates: int, invalid: int, total: int}
      */
     public function import(array $rows, User $by, ?int $assignTo, string $method, ?string $fileName = null): array

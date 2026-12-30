@@ -22,8 +22,9 @@
                 <x-ui.input name="mobile" id="f_mobile" label="Mobile" type="tel" prefix="+91" inputmode="numeric" :value="$lead->mobile" required maxlength="20" placeholder="10 digit mobile" />
                 <x-ui.input name="alt_mobile" id="f_alt" label="Other number" type="tel" prefix="+91" inputmode="numeric" :value="$lead->alt_mobile" maxlength="20" />
                 <x-ui.input name="email" id="f_email" label="E-mail" type="email" :value="$lead->email" maxlength="255" />
-                <div class="grid grid-cols-2 gap-3 *:mb-0">
+                <div class="grid grid-cols-3 gap-3 *:mb-0 md:col-span-2">
                     <x-ui.input name="city" id="f_city" label="City" :value="$lead->city" maxlength="100" />
+                    <x-ui.input name="district" id="f_district" label="District" :value="$lead->district" maxlength="100" />
                     <x-ui.input name="state" id="f_state" label="State" :value="$lead->state" maxlength="100" />
                 </div>
                 <div class="md:col-span-2">

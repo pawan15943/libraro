@@ -24,7 +24,7 @@
                     <label class="crm-drop" for="crmFile">
                         <i class="fa-solid fa-cloud-arrow-up"></i>
                         <strong data-crm-file-name>Choose a .csv file</strong>
-                        <span>Columns: library_name, contact_name, <b>mobile</b>, email, city, state, priority, notes.<br class="hidden sm:inline"> From Excel: File → Save as → CSV.</span>
+                        <span>Columns: library_name, contact_name, <b>mobile</b>, email, city, district, state, priority, notes.<br class="hidden sm:inline"> From Excel: File → Save as → CSV.</span>
                         <input type="file" id="crmFile" name="file" accept=".csv,text/csv">
                     </label>
                     <x-ui.button variant="plain" size="sm" :href="route('crm.import.template')" icon="fa-solid fa-download" class="!px-1">Download the sample file</x-ui.button>

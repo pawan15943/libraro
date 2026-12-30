@@ -100,6 +100,11 @@ Route::middleware(['auth:web', 'admin.active'])->prefix('administrator/crm')->na
     Route::post('templates', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'storeTemplate'])->name('templates.store');
     Route::put('templates/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'updateTemplate'])->whereNumber('id')->name('templates.update');
     Route::delete('templates/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'destroyTemplate'])->whereNumber('id')->name('templates.destroy');
+    // district-wise auto assignment
+    Route::post('districts', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'storeDistrictRule'])->name('districts.store');
+    Route::put('districts/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'updateDistrictRule'])->whereNumber('id')->name('districts.update');
+    Route::delete('districts/{id}', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'destroyDistrictRule'])->whereNumber('id')->name('districts.destroy');
+    Route::post('districts/apply', [\App\Http\Controllers\Crm\CrmSettingsController::class, 'applyDistrictRules'])->name('districts.apply');
   });
 });
 
