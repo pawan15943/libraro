@@ -1,5 +1,17 @@
 @php
 $current_route = Route::currentRouteName();
+
+// Admin panel (web guard) only: a menu with no permission set is shown to the super admin
+// alone, so admin users see exactly the menus ticked for them. Library / learner sidebars
+// keep the old rule (no permission = shown).
+$sidebarAdmin = Auth::guard('web')->user();
+$sidebarIsSuperadmin = $sidebarAdmin && ($sidebarAdmin->hasRole('superadmin') || $sidebarAdmin->hasRole('Super Admin'));
+$menuPermitted = function ($item) use ($sidebarAdmin, $sidebarIsSuperadmin) {
+    if ($sidebarAdmin && trim((string) $item->has_permissions) === '') {
+        return $sidebarIsSuperadmin;
+    }
+    return Gate::allows('has-permission', [$item->has_permissions]);
+};
 @endphp
 
 <div class="sidebar scroll">
@@ -27,9 +39,9 @@ $current_route = Route::currentRouteName();
         // Admin (web) parent with sub-menus: shown when at least one sub-menu is allowed.
         // Every other menu keeps its own permission check.
         if ($menu->guard === 'web' && $menu->children->count()) {
-            $menuAllowed = $menu->children->contains(fn ($child) => Gate::allows('has-permission', [$child->has_permissions]));
+            $menuAllowed = $menu->children->contains(fn ($child) => $menuPermitted($child));
         } else {
-            $menuAllowed = Gate::allows('has-permission', [$menu->has_permissions]);
+            $menuAllowed = $menuPermitted($menu);
         }
         @endphp
     
@@ -58,14 +70,14 @@ $current_route = Route::currentRouteName();
                     @if($submenu->guard === null || Auth::guard($submenu->guard)->check())
 
                     @if($submenu->guard !== 'library')
-                    @can('has-permission', [$submenu->has_permissions])
+                    @if($menuPermitted($submenu))
                     <li>
                         <a href="{{ Route::has($submenu->url) ? route($submenu->url) : '#' }}"
                             class="{{ $current_route == $submenu->url ? 'active' : '' }}">
                             {{ $submenu->name }}
                         </a>
                     </li>
-                    @endcan
+                    @endif
                     
                     {{-- Show submenu for library guard only if conditions are met --}}
                     @elseif(Auth::guard('library')->check() && (($checkSub && $ispaid && $isProfile && $iscomp) || $is_renew_comp || $inExtension_lib))
