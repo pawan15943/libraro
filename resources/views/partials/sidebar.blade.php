@@ -23,12 +23,20 @@ $current_route = Route::currentRouteName();
         }
         
         $hasActiveChild = $menu->children->pluck('url')->contains($current_route);
+
+        // Admin (web) parent with sub-menus: shown when at least one sub-menu is allowed.
+        // Every other menu keeps its own permission check.
+        if ($menu->guard === 'web' && $menu->children->count()) {
+            $menuAllowed = $menu->children->contains(fn ($child) => Gate::allows('has-permission', [$child->has_permissions]));
+        } else {
+            $menuAllowed = Gate::allows('has-permission', [$menu->has_permissions]);
+        }
         @endphp
     
         {{-- Check if it's a parent menu and the guard matches --}}
         @if(is_null($menu->parent_id) && $show==1 && ($menu->guard === null || Auth::guard($menu->guard)->check()))
         {{-- Parent menu logic --}}
-        @can('has-permission', [$menu->has_permissions])
+        @if($menuAllowed)
         <li class="mb-1 {{ ($current_route == $menu->url || $hasActiveChild) ? 'active' : '' }}">
             <a class="btn btn-toggle d-flex align-items-center justify-content-between w-100 rounded border-0 {{ $menu->children->count() ? '' : 'flex-start' }}"
                 href="{{ $menu->children->count() ? '#menu_' . $menu->id : (Route::has($menu->url) ? route($menu->url) : '#') }}"
@@ -77,7 +85,7 @@ $current_route = Route::currentRouteName();
             </div>
             @endif
         </li>
-        @endcan
+        @endif
         @endif
         @endforeach
     </ul>

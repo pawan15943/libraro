@@ -116,6 +116,11 @@ class Handler extends ExceptionHandler
             ], 401);
         }
 
+        // Admin panel pages (auth:web only) go back to the admin login, not the library one.
+        if ($exception->guards() === ['web']) {
+            return redirect()->guest(route('login.administrator'));
+        }
+
         return redirect()->guest(route('login.library'));
     }
 

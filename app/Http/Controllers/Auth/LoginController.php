@@ -101,11 +101,18 @@ class LoginController extends Controller
         switch ($request->input('user_type')) {
             case 'superadmin':
                 if (Auth::guard('web')->attempt($credentials, $remember)) {
+                    $adminUser = Auth::guard('web')->user();
+                    if (isset($adminUser->status) && (int) $adminUser->status === 0) {
+                        Auth::guard('web')->logout();
+                        return redirect()->back()->withInput($request->except('password'))
+                            ->withErrors(['error' => \App\Http\Middleware\EnsureAdminUserActive::INACTIVE_MESSAGE]);
+                    }
                     logoutOtherGuards('web');
                     $request->session()->regenerate();
                     return redirect()->intended(route('home'));
                 } else {
-                    return redirect()->back()->withErrors(['error' => 'Invalid email or password for Superadmin.']);
+                    return redirect()->back()->withInput($request->except('password'))
+                        ->withErrors(['error' => 'Invalid email or password.']);
                 }
                 break;
 
@@ -229,6 +236,7 @@ class LoginController extends Controller
     {
         $wasLearner = Auth::guard('learner')->check();
         $wasLibrary = Auth::guard('library')->check() || Auth::guard('library_user')->check();
+        $wasAdmin = Auth::guard('web')->check();
 
         foreach (['library', 'library_user', 'learner', 'web'] as $guard) {
             if (Auth::guard($guard)->check()) {
@@ -245,6 +253,10 @@ class LoginController extends Controller
 
         if ($wasLibrary) {
             return redirect()->route('login.library')->with('info', 'You have been logged out.');
+        }
+
+        if ($wasAdmin) {
+            return redirect()->route('login.administrator')->with('success', 'You have been logged out.');
         }
 
         return redirect()->route('login.library')->with('info', 'You have been logged out.');

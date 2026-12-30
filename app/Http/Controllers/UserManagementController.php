@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AdminAccessService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -13,52 +16,75 @@ use Spatie\Permission\Models\Permission;
 class UserManagementController extends Controller
 {
     // ==========================================
-    // USERS MANAGEMENT (Web Guard & admin_user_permissions Table)
+    // USERS MANAGEMENT (web guard; access = admin_user_permissions)
     // ==========================================
+
+    public function __construct(private AdminAccessService $access)
+    {
+    }
 
     public function usersIndex()
     {
-        $users = User::orderBy('id', 'desc')->paginate(15);
-        return view('administrator.users.index', compact('users'));
+        $users = User::with('roles')->orderBy('id', 'desc')->paginate(15);
+        $actorIsSuperadmin = $this->access->isSuperadmin(Auth::guard('web')->user());
+
+        return view('administrator.users.index', compact('users', 'actorIsSuperadmin'));
     }
 
     public function usersCreate()
     {
-        $roles = Role::where('guard_name', 'web')->get();
-        $permissions = Permission::where('guard_name', 'web')->get()->groupBy(function($item) {
-            return explode('-', $item->name)[0] ?? 'General';
-        });
-        return view('administrator.users.form', compact('roles', 'permissions'));
+        return view('administrator.users.form', $this->userFormData());
     }
 
     public function usersEdit($id)
     {
         $user = User::findOrFail($id);
-        $roles = Role::where('guard_name', 'web')->get();
-        $userRole = $user->roles->first() ? $user->roles->first()->name : '';
-        $permissions = Permission::where('guard_name', 'web')->get()->groupBy(function($item) {
-            return explode('-', $item->name)[0] ?? 'General';
-        });
-        $userPermissions = DB::table('admin_user_permissions')
-            ->join('permissions', 'permissions.id', '=', 'admin_user_permissions.permission_id')
-            ->where('admin_user_permissions.user_id', $user->id)
-            ->pluck('permissions.name')
-            ->toArray();
+        if ($denied = $this->guardTarget($user, 'edit')) {
+            return $denied;
+        }
 
-        return view('administrator.users.form', compact('user', 'roles', 'userRole', 'permissions', 'userPermissions'));
+        return view('administrator.users.form', $this->userFormData($user));
     }
 
     public function usersStore(Request $request, $id = null)
     {
+        $actor = Auth::guard('web')->user();
+        $user = $id ? User::findOrFail($id) : null;
+        if ($user && ($denied = $this->guardTarget($user, 'edit'))) {
+            return $denied;
+        }
+        $isSelf = $user && $user->id === $actor->id;
+
+        $roleNames = $this->assignableRoles()->pluck('name')->all();
+
         $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email,' . $id,
-            'role'     => 'nullable|string',
-            'password' => $id ? 'nullable|min:6' : 'required|min:6',
+            'name'          => 'required|string|max:255',
+            'email'         => 'required|email|max:191|unique:users,email,' . ($user->id ?? 'NULL'),
+            'role'          => ['nullable', 'string', Rule::in($roleNames)],
+            'password'      => $user ? 'nullable|string|min:6' : 'required|string|min:6',
+            'status'        => 'nullable|in:0,1',
+            'permissions'   => 'nullable|array',
+            'permissions.*' => 'string',
+        ], [
+            'name.required'     => 'Please enter the user\'s full name.',
+            'email.required'    => 'Please enter an email address.',
+            'email.email'       => 'Please enter a valid email address.',
+            'email.unique'      => 'This email is already used by another admin user.',
+            'role.in'           => 'Please choose a valid role.',
+            'password.required' => 'Please set a password for the new user.',
+            'password.min'      => 'Password must be at least 6 characters.',
         ]);
 
-        if ($id) {
-            $user = User::findOrFail($id);
+        $role = $isSelf ? optional($user->roles->first())->name : $request->input('role');
+        $makesSuperadmin = $role === AdminAccessService::SUPERADMIN_ROLE;
+
+        if (! $makesSuperadmin && empty($request->input('permissions'))) {
+            return back()->withInput($request->except('password'))
+                ->withErrors(['permissions' => 'Please tick at least one menu this user can open.']);
+        }
+
+        DB::transaction(function () use ($request, &$user, $role, $isSelf) {
+            $user = $user ?? new User();
             $user->name = $request->name;
             $user->email = $request->email;
             if ($request->filled('password')) {
@@ -67,67 +93,101 @@ class UserManagementController extends Controller
                     $user->original_password = $request->password;
                 }
             }
-            if ($request->has('status') && Schema::hasColumn('users', 'status')) {
-                $user->status = $request->status;
+            if (Schema::hasColumn('users', 'status') && ! $isSelf) {
+                $user->status = (int) $request->input('status', $user->status ?? 1);
             }
             $user->save();
 
-            if ($request->filled('role')) {
-                $user->syncRoles([$request->role]);
+            if (! $isSelf) {
+                $user->syncRoles($role ? [$role] : []);
             }
-            $msg = 'User updated successfully.';
-        } else {
-            $user = new User();
-            $user->name = $request->name;
-            $user->email = $request->email;
-            $user->password = Hash::make($request->password);
-            if (Schema::hasColumn('users', 'original_password')) {
-                $user->original_password = $request->password;
-            }
-            if (Schema::hasColumn('users', 'status')) {
-                $user->status = $request->status ?? 1;
-            }
-            $user->save();
 
-            if ($request->filled('role')) {
-                $user->assignRole($request->role);
-            }
-            $msg = 'User created successfully.';
-        }
+            $this->access->syncUserPermissions(
+                $user,
+                $role === AdminAccessService::SUPERADMIN_ROLE ? [] : (array) $request->input('permissions', [])
+            );
+        });
 
-        // Sync permissions in admin_user_permissions table
-        DB::table('admin_user_permissions')->where('user_id', $user->id)->delete();
-        if ($request->has('permissions')) {
-            $permIds = Permission::where('guard_name', 'web')->whereIn('name', $request->permissions)->pluck('id');
-            foreach ($permIds as $pId) {
-                DB::table('admin_user_permissions')->insert([
-                    'user_id' => $user->id,
-                    'permission_id' => $pId,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ]);
-            }
-        }
-
-        return redirect()->route('admin.users')->with('success', $msg);
+        return redirect()->route('admin.users')->with('success', $id ? 'User updated successfully.' : 'User created successfully.');
     }
 
     public function usersToggleStatus($id)
     {
         $user = User::findOrFail($id);
-        if (Schema::hasColumn('users', 'status')) {
-            $user->status = ($user->status ?? 1) == 1 ? 0 : 1;
-            $user->save();
+        if ($denied = $this->guardTarget($user, 'deactivate', true)) {
+            return $denied;
         }
-        return redirect()->back()->with('success', 'User status updated.');
+        if (! Schema::hasColumn('users', 'status')) {
+            return back()->withErrors(['error' => 'User status is not available yet. Please run the latest database update.']);
+        }
+
+        $user->status = ((int) ($user->status ?? 1)) === 1 ? 0 : 1;
+        $user->save();
+
+        return back()->with('success', $user->status ? 'User activated.' : 'User deactivated. They can no longer log in.');
     }
 
     public function usersDestroy($id)
     {
         $user = User::findOrFail($id);
-        DB::table('admin_user_permissions')->where('user_id', $user->id)->delete();
-        $user->delete();
+        if ($denied = $this->guardTarget($user, 'delete', true)) {
+            return $denied;
+        }
+
+        DB::transaction(function () use ($user) {
+            DB::table('admin_user_permissions')->where('user_id', $user->id)->delete();
+            $user->syncRoles([]);
+            $user->delete();
+        });
+
         return redirect()->route('admin.users')->with('success', 'User deleted successfully.');
+    }
+
+    /** Data for the add / edit user form. */
+    private function userFormData(?User $user = null): array
+    {
+        $roles = $this->assignableRoles();
+        $assignable = $this->access->assignablePermissions();
+
+        return [
+            'user'            => $user,
+            'roles'           => $roles,
+            'roleTemplates'   => $roles->mapWithKeys(fn ($r) => [$r->name => array_values(array_intersect($r->permissions->pluck('name')->all(), $assignable))]),
+            'userRole'        => $user ? optional($user->roles->first())->name : '',
+            'permissionTree'  => $this->access->permissionTree(),
+            'userPermissions' => $user ? $this->access->userPermissions($user) : [],
+            'isSelf'          => $user && $user->id === Auth::guard('web')->id(),
+        ];
+    }
+
+    /** Roles the signed-in admin may give: the superadmin role only by a superadmin. */
+    private function assignableRoles()
+    {
+        $roles = Role::where('guard_name', 'web')->with('permissions')->orderBy('name')->get();
+        if (! $this->access->isSuperadmin(Auth::guard('web')->user())) {
+            $roles = $roles->reject(fn ($r) => in_array($r->name, [AdminAccessService::SUPERADMIN_ROLE, 'Super Admin'], true))->values();
+        }
+
+        return $roles;
+    }
+
+    /**
+     * Safety rules: only a superadmin may change a superadmin account, and nobody
+     * may delete or deactivate their own account. Returns a redirect when not allowed.
+     */
+    private function guardTarget(User $target, string $action, bool $blockSelf = false)
+    {
+        $actor = Auth::guard('web')->user();
+
+        if ($blockSelf && $target->id === $actor->id) {
+            return redirect()->route('admin.users')->withErrors(['error' => "You cannot {$action} your own account."]);
+        }
+
+        if ($this->access->isSuperadmin($target) && ! $this->access->isSuperadmin($actor)) {
+            return redirect()->route('admin.users')->withErrors(['error' => "Only a super admin can {$action} a super admin account."]);
+        }
+
+        return null;
     }
 
     // ==========================================
@@ -142,46 +202,57 @@ class UserManagementController extends Controller
 
     public function rolesCreate()
     {
-        $permissions = Permission::where('guard_name', 'web')->get()->groupBy(function($item) {
-            return explode('-', $item->name)[0] ?? 'General';
-        });
-        return view('administrator.roles.form', compact('permissions'));
+        $permissionTree = $this->access->permissionTree();
+
+        return view('administrator.roles.form', compact('permissionTree'));
     }
 
     public function rolesEdit($id)
     {
         $role = Role::where('guard_name', 'web')->findOrFail($id);
-        $permissions = Permission::where('guard_name', 'web')->get()->groupBy(function($item) {
-            return explode('-', $item->name)[0] ?? 'General';
-        });
+        if ($this->isProtectedRole($role)) {
+            return redirect()->route('admin.roles')->withErrors(['error' => 'The super admin role always has full access and cannot be changed.']);
+        }
+        $permissionTree = $this->access->permissionTree();
         $rolePermissions = $role->permissions->pluck('name')->toArray();
-        return view('administrator.roles.form', compact('role', 'permissions', 'rolePermissions'));
+
+        return view('administrator.roles.form', compact('role', 'permissionTree', 'rolePermissions'));
     }
 
     public function rolesStore(Request $request, $id = null)
     {
+        $role = $id ? Role::where('guard_name', 'web')->findOrFail($id) : null;
+        if ($role && $this->isProtectedRole($role)) {
+            return redirect()->route('admin.roles')->withErrors(['error' => 'The super admin role always has full access and cannot be changed.']);
+        }
+
         $request->validate([
-            'name' => 'required|string|max:255|unique:roles,name,' . $id,
+            'name' => [
+                'required', 'string', 'max:255',
+                Rule::unique('roles', 'name')->where('guard_name', 'web')->ignore($role->id ?? null),
+                Rule::notIn([AdminAccessService::SUPERADMIN_ROLE, 'Super Admin']),
+            ],
+            'permissions'   => 'nullable|array',
+            'permissions.*' => 'string',
+        ], [
+            'name.required' => 'Please enter a role name.',
+            'name.unique'   => 'A role with this name already exists.',
+            'name.not_in'   => 'This role name is reserved.',
         ]);
 
-        if ($id) {
-            $role = Role::where('guard_name', 'web')->findOrFail($id);
+        if ($role) {
             $role->name = $request->name;
             $role->save();
             $msg = 'Role updated successfully.';
         } else {
-            $role = Role::create([
-                'name'       => $request->name,
-                'guard_name' => 'web',
-            ]);
+            $role = Role::create(['name' => $request->name, 'guard_name' => 'web']);
             $msg = 'Role created successfully.';
         }
 
-        if ($request->has('permissions')) {
-            $role->syncPermissions($request->permissions);
-        } else {
-            $role->syncPermissions([]);
-        }
+        $role->syncPermissions(array_values(array_intersect(
+            (array) $request->input('permissions', []),
+            $this->access->assignablePermissions()
+        )));
 
         return redirect()->route('admin.roles')->with('success', $msg);
     }
@@ -189,8 +260,17 @@ class UserManagementController extends Controller
     public function rolesDestroy($id)
     {
         $role = Role::where('guard_name', 'web')->findOrFail($id);
+        if ($this->isProtectedRole($role)) {
+            return redirect()->route('admin.roles')->withErrors(['error' => 'The super admin role cannot be deleted.']);
+        }
         $role->delete();
+
         return redirect()->route('admin.roles')->with('success', 'Role deleted successfully.');
+    }
+
+    private function isProtectedRole(Role $role): bool
+    {
+        return in_array($role->name, [AdminAccessService::SUPERADMIN_ROLE, 'Super Admin'], true);
     }
 
     // ==========================================

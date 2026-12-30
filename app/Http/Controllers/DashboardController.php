@@ -53,7 +53,24 @@ class DashboardController extends Controller
     {
         $user = Auth::user() ?? Auth::guard('web')->user();
 
-        if ($user && ($user->hasRole('superadmin') || $user->hasRole('admin'))) {
+        // Admin users other than superadmin: dashboard needs 'view-dashboard'; otherwise open
+        // their first allowed menu page. No page at all → back to login with a clear message.
+        if ($user instanceof \App\Models\User && ! $user->hasRole('superadmin') && ! $user->hasRole('admin')
+            && ! \Illuminate\Support\Facades\Gate::allows('has-permission', ['view-dashboard'])) {
+            $firstUrl = app(\App\Services\AdminAccessService::class)->firstAllowedUrl($user);
+            if ($firstUrl) {
+                return redirect()->to($firstUrl);
+            }
+
+            Auth::guard('web')->logout();
+            request()->session()->invalidate();
+            request()->session()->regenerateToken();
+
+            return redirect()->route('login.administrator')
+                ->withErrors(['error' => 'No access has been given to your account yet. Please contact the super admin.']);
+        }
+
+        if ($user && ($user->hasRole('superadmin') || $user->hasRole('admin') || \Illuminate\Support\Facades\Gate::allows('has-permission', ['view-dashboard']))) {
             $totalregistration = Library::count();
             $paidregistration = Library::where('is_paid', 1)->count();
             $unpaidregistration = Library::where('is_paid', 0)->count();

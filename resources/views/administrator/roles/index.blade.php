@@ -17,6 +17,12 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         @endif
+        @if($errors->has('error'))
+            <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <i class="fa-solid fa-circle-exclamation me-2"></i> {{ $errors->first('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
 
         <!-- Table Responsive matching Library List UI -->
         <div class="table-responsive mb-4">
@@ -48,6 +54,9 @@
                             </span>
                         </td>
                         <td>
+                            @if(in_array($role->name, ['superadmin', 'Super Admin'], true))
+                                <small class="text-muted fw-bold"><i class="fa-solid fa-lock me-1"></i> Full access</small>
+                            @else
                             <ul class="actionalbls">
                                 <li>
                                     <a href="{{ route('admin.roles.edit', $role->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Edit Role & Permissions"><i class="fas fa-edit"></i></a>
@@ -56,6 +65,7 @@
                                     <a href="{{ route('admin.roles.destroy', $role->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete Role" onclick="return confirm('Are you sure you want to delete this role?');"><i class="fas fa-trash"></i></a>
                                 </li>
                             </ul>
+                            @endif
                         </td>
                     </tr>
                     @endforeach

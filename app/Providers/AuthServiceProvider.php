@@ -44,27 +44,10 @@ class AuthServiceProvider extends ServiceProvider
                 ->where('permissions.name', $permissionName)
                 ->exists();
 
-            if ($hasAdminPerm) {
-                return true;
-            }
-
-            // Fallback to Spatie permission check if roles used
-            if (method_exists($user, 'hasPermissionTo')) {
-                try {
-                    return $user->hasPermissionTo($permissionName);
-                } catch (\Spatie\Permission\Exceptions\PermissionDoesNotExist $e) {
-                    // The cached permission list is older than the permission (e.g. added by a
-                    // migration): refresh the cache once and ask again; unknown → not allowed.
-                    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-                    try {
-                        return $user->fresh()->hasPermissionTo($permissionName);
-                    } catch (\Spatie\Permission\Exceptions\PermissionDoesNotExist $e) {
-                        return false;
-                    }
-                }
-            }
-
-            return false;
+            // Admin access comes only from the permissions ticked on the user's form
+            // (admin_user_permissions). A role is just a template that pre-ticks them,
+            // so role permissions are not checked here.
+            return $hasAdminPerm;
         }
 
         if (Auth::guard('library')->check()) {

@@ -42,7 +42,7 @@ use SebastianBergmann\CodeCoverage\Report\Html\Dashboard;
 
 
 
-Route::prefix('leads')->name('leads.')->middleware('auth:web')->group(function () {
+Route::prefix('leads')->name('leads.')->middleware(['auth:web', 'admin.active', "can:has-permission,'crm-view-leads'"])->group(function () {
     Route::get('/', [LeadContactController::class, 'index'])->name('index');
     
 
@@ -53,7 +53,7 @@ Route::prefix('leads')->name('leads.')->middleware('auth:web')->group(function (
 });
 
 // Calling CRM — leads, calls with dispositions, follow-ups, WhatsApp / SMS, dashboard (docs/CALLING_CRM.md)
-Route::middleware(['auth:web'])->prefix('administrator/crm')->name('crm.')->group(function () {
+Route::middleware(['auth:web', 'admin.active'])->prefix('administrator/crm')->name('crm.')->group(function () {
   $can = fn (string $permission) => "can:has-permission,'{$permission}'"; // quoted: a bare word would be read as a route parameter
 
   Route::get('dashboard', [\App\Http\Controllers\Crm\CrmDashboardController::class, 'index'])->middleware($can('crm-view-dashboard'))->name('dashboard');
@@ -507,128 +507,130 @@ Route::middleware(['auth.library_or_user', 'verified.library', 'library.plan', '
 });
  
 // Routes for superadmin and admin users
-Route::middleware(['auth:web'])->group(function () {
-  Route::post('library/storedata', [AdminController::class, 'libraryStore'])->name('library.storedata');
-  Route::get('library/create', [LibraryController::class, 'create'])->name('library.create');
+Route::middleware(['auth:web', 'admin.active'])->group(function () {
+  $can = fn (string $permission) => "can:has-permission,'{$permission}'"; // quoted: a bare word would be read as a route parameter
+  Route::post('library/storedata', [AdminController::class, 'libraryStore'])->middleware($can('manage-libraries'))->name('library.storedata');
+  Route::get('library/create', [LibraryController::class, 'create'])->middleware($can('manage-libraries'))->name('library.create');
 
-  Route::post('library/verify/otp', [AdminController::class, 'libraryVerify'])->name('library.verify.otp');
+  Route::post('library/verify/otp', [AdminController::class, 'libraryVerify'])->middleware($can('manage-libraries'))->name('library.verify.otp');
   Route::get('/home', [DashboardController::class, 'index'])->name('home'); // Admin or superadmin home
   Route::get('library/payment/{id}', [AdminController::class, 'libraryPayment'])->name('library.payment')->middleware('role:superadmin');
-  Route::get('get/subscription/fees', [AdminController::class, 'getSubscriptionFees'])->name('get.subscription.fees');
+  Route::get('get/subscription/fees', [AdminController::class, 'getSubscriptionFees'])->middleware($can('manage-libraries'))->name('get.subscription.fees');
   Route::post('admin/library/payment/store', [AdminController::class, 'libraryPaymentStore'])->name('admin.library.payment.store')->middleware('role:superadmin');
-  Route::middleware(['role:superadmin'])->group(function () {
-    Route::post('library/dashboard/data', [DashboardController::class, 'libraryGetData'])->name('library.dashboard.data.get');
-    Route::delete('/activeDeactive/{id}/toggle', [MasterController::class, 'activeDeactive'])->name('activeDeactive');
-    Route::get('/csv/web/upload/{id?}', [Controller::class, 'showUploadForm'])->name('configration.upload');
+  // Each admin page needs its menu permission (superadmin always passes); risky pages stay superadmin-only.
+  Route::group([], function () use ($can) {
+    Route::post('library/dashboard/data', [DashboardController::class, 'libraryGetData'])->middleware($can('view-dashboard'))->name('library.dashboard.data.get');
+    Route::delete('/activeDeactive/{id}/toggle', [MasterController::class, 'activeDeactive'])->middleware('role:superadmin')->name('activeDeactive');
+    Route::get('/csv/web/upload/{id?}', [Controller::class, 'showUploadForm'])->middleware('role:superadmin')->name('configration.upload');
 
-    Route::get('/export-invalid-records/web', [Controller::class, 'exportCsv'])->name('web.export.invalid.records');
-    Route::post('/clear-invalid-records/web', [Controller::class, 'clearSession'])->name('web.clear.session');
+    Route::get('/export-invalid-records/web', [Controller::class, 'exportCsv'])->middleware('role:superadmin')->name('web.export.invalid.records');
+    Route::post('/clear-invalid-records/web', [Controller::class, 'clearSession'])->middleware('role:superadmin')->name('web.clear.session');
 
-    Route::get('library', [AdminController::class, 'index'])->name('library');
+    Route::get('library', [AdminController::class, 'index'])->middleware($can('manage-libraries'))->name('library');
 
-    Route::get('/subscriptions', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsIndex'])->name('admin.subscriptions');
-    Route::get('subscription/master', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsIndex'])->name('subscription.master');
-    Route::get('/subscriptions/create', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsCreate'])->name('admin.subscriptions.create');
-    Route::post('/subscriptions/store/{id?}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsStore'])->name('subscriptions.store');
-    Route::get('/subscriptions/edit/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->name('subscriptions.edit');
-    Route::get('/subscription/master/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->name('subscriptions.edit.legacy');
-    Route::get('/subscriptions/delete/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsDestroy'])->name('subscriptions.destroy');
-    Route::get('/subscriptions/toggle-status/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsToggleStatus'])->name('subscriptions.toggle-status');
-    Route::get('subscriptions-permissions', [MasterController::class, 'index'])->name('subscriptions.permissions');
-    Route::get('planwise/permissions/{id}', [MasterController::class, 'showPlanwisePermission'])->name('planwise.permissions');
+    Route::get('/subscriptions', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsIndex'])->middleware($can('view-subscriptions'))->name('admin.subscriptions');
+    Route::get('subscription/master', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsIndex'])->middleware($can('view-subscriptions'))->name('subscription.master');
+    Route::get('/subscriptions/create', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsCreate'])->middleware($can('view-subscriptions'))->name('admin.subscriptions.create');
+    Route::post('/subscriptions/store/{id?}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsStore'])->middleware($can('view-subscriptions'))->name('subscriptions.store');
+    Route::get('/subscriptions/edit/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->middleware($can('view-subscriptions'))->name('subscriptions.edit');
+    Route::get('/subscription/master/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->middleware($can('view-subscriptions'))->name('subscriptions.edit.legacy');
+    Route::get('/subscriptions/delete/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsDestroy'])->middleware($can('view-subscriptions'))->name('subscriptions.destroy');
+    Route::get('/subscriptions/toggle-status/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsToggleStatus'])->middleware($can('view-subscriptions'))->name('subscriptions.toggle-status');
+    Route::get('subscriptions-permissions', [MasterController::class, 'index'])->middleware($can('manage-permissions'))->name('subscriptions.permissions');
+    Route::get('planwise/permissions/{id}', [MasterController::class, 'showPlanwisePermission'])->middleware($can('manage-permissions'))->name('planwise.permissions');
     // Permission Categories Routes
-    Route::get('/permission-categories', [MasterController::class, 'permissionCategoriesIndex'])->name('permission-categories.index');
-    Route::get('/permission-categories/create', [MasterController::class, 'permissionCategoryCreate'])->name('permission-categories.create');
-    Route::post('/permission-categories/store/{id?}', [MasterController::class, 'storeOrUpdateCategory'])->name('permission-categories.store');
-    Route::get('/permission-categories/edit/{id}', [MasterController::class, 'permissionCategoryEdit'])->name('permission-categories.edit');
-    Route::delete('/permission-categories/delete/{id}', [MasterController::class, 'deleteCategory'])->name('permission-categories.delete');
+    Route::get('/permission-categories', [MasterController::class, 'permissionCategoriesIndex'])->middleware($can('manage-permissions'))->name('permission-categories.index');
+    Route::get('/permission-categories/create', [MasterController::class, 'permissionCategoryCreate'])->middleware($can('manage-permissions'))->name('permission-categories.create');
+    Route::post('/permission-categories/store/{id?}', [MasterController::class, 'storeOrUpdateCategory'])->middleware($can('manage-permissions'))->name('permission-categories.store');
+    Route::get('/permission-categories/edit/{id}', [MasterController::class, 'permissionCategoryEdit'])->middleware($can('manage-permissions'))->name('permission-categories.edit');
+    Route::delete('/permission-categories/delete/{id}', [MasterController::class, 'deleteCategory'])->middleware($can('manage-permissions'))->name('permission-categories.delete');
 
     // Permissions Routes (Separate Add/Edit Pages)
-    Route::get('/permissions', [MasterController::class, 'managePermissions'])->name('permissions');
-    Route::get('/permissions/create', [MasterController::class, 'permissionCreate'])->name('permissions.create');
-    Route::post('/permissions/store/{id?}', [MasterController::class, 'storeOrUpdatePermission'])->name('permissions.store');
-    Route::get('/permissions/edit/{id}', [MasterController::class, 'permissionEdit'])->name('permissions.edit');
-    Route::delete('/permissions/delete/{id}', [MasterController::class, 'deletePermission'])->name('permissions.delete');
-    Route::delete('subscriptionPermissions/{permissionId}', [MasterController::class, 'deleteSubscriptionPermission'])->name('subscriptionPermissions.delete');
-    Route::get('library/show/{id?}', [LibraryController::class, 'showLibrary'])->name('library.show');
-    Route::post('library/{id}/generate-app-verification-code', [AdminController::class, 'generateAppVerificationCode'])->name('library.generateAppVerificationCode');
-    Route::post('library/{id}/toggle-app-verification', [AdminController::class, 'toggleAppVerification'])->name('library.toggleAppVerification');
-    Route::delete('library/learners/delete/{id?}', [LibraryController::class, 'destroyLearners'])->name('library.learners.destroy');
-    Route::delete('library/masters/delete/{id?}', [LibraryController::class, 'destroyAllMasters'])->name('library.masters.destroy');
+    Route::get('/permissions', [MasterController::class, 'managePermissions'])->middleware($can('manage-permissions'))->name('permissions');
+    Route::get('/permissions/create', [MasterController::class, 'permissionCreate'])->middleware($can('manage-permissions'))->name('permissions.create');
+    Route::post('/permissions/store/{id?}', [MasterController::class, 'storeOrUpdatePermission'])->middleware($can('manage-permissions'))->name('permissions.store');
+    Route::get('/permissions/edit/{id}', [MasterController::class, 'permissionEdit'])->middleware($can('manage-permissions'))->name('permissions.edit');
+    Route::delete('/permissions/delete/{id}', [MasterController::class, 'deletePermission'])->middleware($can('manage-permissions'))->name('permissions.delete');
+    Route::delete('subscriptionPermissions/{permissionId}', [MasterController::class, 'deleteSubscriptionPermission'])->middleware($can('manage-permissions'))->name('subscriptionPermissions.delete');
+    Route::get('library/show/{id?}', [LibraryController::class, 'showLibrary'])->middleware($can('manage-libraries'))->name('library.show');
+    Route::post('library/{id}/generate-app-verification-code', [AdminController::class, 'generateAppVerificationCode'])->middleware($can('manage-libraries'))->name('library.generateAppVerificationCode');
+    Route::post('library/{id}/toggle-app-verification', [AdminController::class, 'toggleAppVerification'])->middleware($can('manage-libraries'))->name('library.toggleAppVerification');
+    Route::delete('library/learners/delete/{id?}', [LibraryController::class, 'destroyLearners'])->middleware('role:superadmin')->name('library.learners.destroy');
+    Route::delete('library/masters/delete/{id?}', [LibraryController::class, 'destroyAllMasters'])->middleware('role:superadmin')->name('library.masters.destroy');
 
-    Route::get('library/{id}/branches', [LibraryAdminController::class, 'branches'])->name('library.branches');
+    Route::get('library/{id}/branches', [LibraryAdminController::class, 'branches'])->middleware($can('manage-libraries'))->name('library.branches');
 
-    Route::get('library/branch/{branchId}/plans', [LibraryAdminController::class, 'branchPlans'])->name('library.branch.plans');
-    Route::post('library/branch/{branchId}/plans/save', [LibraryAdminController::class, 'saveBranchPlan'])->name('library.branch.plans.save');
-    Route::delete('library/branch/plans/{planId}/delete', [LibraryAdminController::class, 'deleteBranchPlan'])->name('library.branch.plans.delete');
+    Route::get('library/branch/{branchId}/plans', [LibraryAdminController::class, 'branchPlans'])->middleware($can('manage-libraries'))->name('library.branch.plans');
+    Route::post('library/branch/{branchId}/plans/save', [LibraryAdminController::class, 'saveBranchPlan'])->middleware($can('manage-libraries'))->name('library.branch.plans.save');
+    Route::delete('library/branch/plans/{planId}/delete', [LibraryAdminController::class, 'deleteBranchPlan'])->middleware($can('manage-libraries'))->name('library.branch.plans.delete');
 
-    Route::get('library/branch/{branchId}/plan-types', [LibraryAdminController::class, 'branchPlanTypes'])->name('library.branch.plantypes');
-    Route::post('library/branch/{branchId}/plan-types/save', [LibraryAdminController::class, 'saveBranchPlanTypes'])->name('library.branch.plantypes.save');
-    Route::delete('library/branch/plan-types/{planTypeId}/delete', [LibraryAdminController::class, 'deleteBranchPlanType'])->name('library.branch.plantypes.delete');
+    Route::get('library/branch/{branchId}/plan-types', [LibraryAdminController::class, 'branchPlanTypes'])->middleware($can('manage-libraries'))->name('library.branch.plantypes');
+    Route::post('library/branch/{branchId}/plan-types/save', [LibraryAdminController::class, 'saveBranchPlanTypes'])->middleware($can('manage-libraries'))->name('library.branch.plantypes.save');
+    Route::delete('library/branch/plan-types/{planTypeId}/delete', [LibraryAdminController::class, 'deleteBranchPlanType'])->middleware($can('manage-libraries'))->name('library.branch.plantypes.delete');
 
-    Route::get('library/branch/{branchId}/prices', [LibraryAdminController::class, 'branchPrices'])->name('library.branch.prices');
-    Route::post('library/branch/{branchId}/prices/save', [LibraryAdminController::class, 'saveBranchPrice'])->name('library.branch.prices.save');
-    Route::delete('library/branch/prices/{priceId}/delete', [LibraryAdminController::class, 'deleteBranchPrice'])->name('library.branch.prices.delete');
+    Route::get('library/branch/{branchId}/prices', [LibraryAdminController::class, 'branchPrices'])->middleware($can('manage-libraries'))->name('library.branch.prices');
+    Route::post('library/branch/{branchId}/prices/save', [LibraryAdminController::class, 'saveBranchPrice'])->middleware($can('manage-libraries'))->name('library.branch.prices.save');
+    Route::delete('library/branch/prices/{priceId}/delete', [LibraryAdminController::class, 'deleteBranchPrice'])->middleware($can('manage-libraries'))->name('library.branch.prices.delete');
 
-    Route::get('library/branch/{branchId}/seat-hour', [LibraryAdminController::class, 'branchSeatHour'])->name('library.branch.seatHour');
-    Route::post('library/branch/{branchId}/seat-hour/save', [LibraryAdminController::class, 'saveBranchSeatHour'])->name('library.branch.seatHour.save');
+    Route::get('library/branch/{branchId}/seat-hour', [LibraryAdminController::class, 'branchSeatHour'])->middleware($can('manage-libraries'))->name('library.branch.seatHour');
+    Route::post('library/branch/{branchId}/seat-hour/save', [LibraryAdminController::class, 'saveBranchSeatHour'])->middleware($can('manage-libraries'))->name('library.branch.seatHour.save');
 
-    Route::get('library/branch/{branchId}/edit', [LibraryAdminController::class, 'editBranch'])->name('library.branch.edit');
-    Route::put('library/branch/{branchId}/update', [LibraryAdminController::class, 'updateBranch'])->name('library.branch.update');
-    Route::get('notifications', [NotificationController::class, 'index'])->name('admin.notifications.index');
-    Route::get('create/notification', [NotificationController::class, 'create'])->name('create.notification');
-    Route::get('edit/notification/{id?}', [NotificationController::class, 'edit'])->name('notifications.edit');
-    Route::post('/notifications/send', [NotificationController::class, 'send'])->name('notifications.send');
-    Route::put('/notifications/update', [NotificationController::class, 'update'])->name('notifications.update');
-    Route::delete('/notifications/{batchId}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
-    Route::get('/library/count/view', [DashboardController::class, 'libraryView'])->name('library.count.view');
-    Route::get('/features', [MasterController::class, 'featureCreate'])->name('feature.create');
-    Route::post('/features/store/{id?}', [MasterController::class, 'storeFeature'])->name('feature.storeFeature');
-    Route::get('/features/edit/{id}', [MasterController::class, 'featureEdit'])->name('feature.edit');
-    Route::delete('/features/delete/{id}', [MasterController::class, 'destroy'])->name('feature.destroy');
-    Route::get('/add-page', [SiteController::class, 'createpage'])->name('add-page');
-    Route::get('/page', [SiteController::class, 'listPage'])->name('page');
-    Route::post('/page/store/{id?}', [SiteController::class, 'pageStore'])->name('page.store');
-    Route::get('/page/edit/{id}', [SiteController::class, 'editPage'])->name('page.edit');
-    Route::get('/add-blog', [SiteController::class, 'createBlog'])->name('add-blog');
-    Route::post('/blog/store/{id?}', [SiteController::class, 'blogStore'])->name('blog.store');
-    Route::get('/blogs', [SiteController::class, 'listBlog'])->name('blogs');
-    Route::get('/blog/edit/{id}', [SiteController::class, 'editBlog'])->name('blog.edit');
-    Route::get('/inquery', [SiteController::class, 'inqueryShow'])->name('inquiry');
-    Route::get('/demo', [SiteController::class, 'demoRequest'])->name('demo');
+    Route::get('library/branch/{branchId}/edit', [LibraryAdminController::class, 'editBranch'])->middleware($can('manage-libraries'))->name('library.branch.edit');
+    Route::put('library/branch/{branchId}/update', [LibraryAdminController::class, 'updateBranch'])->middleware($can('manage-libraries'))->name('library.branch.update');
+    Route::get('notifications', [NotificationController::class, 'index'])->middleware($can('manage-notifications'))->name('admin.notifications.index');
+    Route::get('create/notification', [NotificationController::class, 'create'])->middleware($can('manage-notifications'))->name('create.notification');
+    Route::get('edit/notification/{id?}', [NotificationController::class, 'edit'])->middleware($can('manage-notifications'))->name('notifications.edit');
+    Route::post('/notifications/send', [NotificationController::class, 'send'])->middleware($can('manage-notifications'))->name('notifications.send');
+    Route::put('/notifications/update', [NotificationController::class, 'update'])->middleware($can('manage-notifications'))->name('notifications.update');
+    Route::delete('/notifications/{batchId}', [NotificationController::class, 'destroy'])->middleware($can('manage-notifications'))->name('notifications.destroy');
+    Route::get('/library/count/view', [DashboardController::class, 'libraryView'])->middleware($can('view-dashboard'))->name('library.count.view');
+    Route::get('/features', [MasterController::class, 'featureCreate'])->middleware($can('manage-features'))->name('feature.create');
+    Route::post('/features/store/{id?}', [MasterController::class, 'storeFeature'])->middleware($can('manage-features'))->name('feature.storeFeature');
+    Route::get('/features/edit/{id}', [MasterController::class, 'featureEdit'])->middleware($can('manage-features'))->name('feature.edit');
+    Route::delete('/features/delete/{id}', [MasterController::class, 'destroy'])->middleware($can('manage-features'))->name('feature.destroy');
+    Route::get('/add-page', [SiteController::class, 'createpage'])->middleware($can('manage-website-pages'))->name('add-page');
+    Route::get('/page', [SiteController::class, 'listPage'])->middleware($can('manage-website-pages'))->name('page');
+    Route::post('/page/store/{id?}', [SiteController::class, 'pageStore'])->middleware($can('manage-website-pages'))->name('page.store');
+    Route::get('/page/edit/{id}', [SiteController::class, 'editPage'])->middleware($can('manage-website-pages'))->name('page.edit');
+    Route::get('/add-blog', [SiteController::class, 'createBlog'])->middleware($can('manage-blogs'))->name('add-blog');
+    Route::post('/blog/store/{id?}', [SiteController::class, 'blogStore'])->middleware($can('manage-blogs'))->name('blog.store');
+    Route::get('/blogs', [SiteController::class, 'listBlog'])->middleware($can('manage-blogs'))->name('blogs');
+    Route::get('/blog/edit/{id}', [SiteController::class, 'editBlog'])->middleware($can('manage-blogs'))->name('blog.edit');
+    Route::get('/inquery', [SiteController::class, 'inqueryShow'])->middleware($can('manage-inquiries'))->name('inquiry');
+    Route::get('/demo', [SiteController::class, 'demoRequest'])->middleware($can('manage-demo-requests'))->name('demo');
   
-    Route::get('menu/create', [DataController::class, 'create'])->name('menu.create');
-    Route::post('menu/store', [DataController::class, 'store'])->name('menu.store');
-    Route::get('menu/edit/{id?}', [DataController::class, 'edit'])->name('menu.edit');
-    Route::put('menu/update', [DataController::class, 'update'])->name('menu.update');
-    Route::delete('menu/destroy', [DataController::class, 'delete'])->name('menu.destroy');
-    Route::get('inquery/get', [AdminController::class, 'contactInqueryGet'])->name('inquery.list');
-    Route::get('demo/request/get', [AdminController::class, 'demoRequestGet'])->name('demo.list');
-    Route::get('library/upgrade/{id?}', [AdminController::class, 'libraryUpgrade'])->name('library.upgrade');
+    Route::get('menu/create', [DataController::class, 'create'])->middleware('role:superadmin')->name('menu.create');
+    Route::post('menu/store', [DataController::class, 'store'])->middleware('role:superadmin')->name('menu.store');
+    Route::get('menu/edit/{id?}', [DataController::class, 'edit'])->middleware('role:superadmin')->name('menu.edit');
+    Route::put('menu/update', [DataController::class, 'update'])->middleware('role:superadmin')->name('menu.update');
+    Route::delete('menu/destroy', [DataController::class, 'delete'])->middleware('role:superadmin')->name('menu.destroy');
+    Route::get('inquery/get', [AdminController::class, 'contactInqueryGet'])->middleware($can('manage-inquiries'))->name('inquery.list');
+    Route::get('demo/request/get', [AdminController::class, 'demoRequestGet'])->middleware($can('manage-demo-requests'))->name('demo.list');
+    Route::get('library/upgrade/{id?}', [AdminController::class, 'libraryUpgrade'])->middleware('role:superadmin')->name('library.upgrade');
 
-    Route::get('php', [SiteController::class, 'videoIndex'])->name('videos.index');
-    Route::post('videos', [SiteController::class, 'videoStore'])->name('videos.store');
+    Route::get('php', [SiteController::class, 'videoIndex'])->middleware($can('manage-videos'))->name('videos.index');
+    Route::post('videos', [SiteController::class, 'videoStore'])->middleware($can('manage-videos'))->name('videos.store');
 
     // User Management Module Routes
-    Route::get('/users', [\App\Http\Controllers\UserManagementController::class, 'usersIndex'])->name('admin.users');
-    Route::get('/users/create', [\App\Http\Controllers\UserManagementController::class, 'usersCreate'])->name('admin.users.create');
-    Route::post('/users/store/{id?}', [\App\Http\Controllers\UserManagementController::class, 'usersStore'])->name('admin.users.store');
-    Route::get('/users/edit/{id}', [\App\Http\Controllers\UserManagementController::class, 'usersEdit'])->name('admin.users.edit');
-    Route::get('/users/delete/{id}', [\App\Http\Controllers\UserManagementController::class, 'usersDestroy'])->name('admin.users.destroy');
-    Route::get('/users/toggle-status/{id}', [\App\Http\Controllers\UserManagementController::class, 'usersToggleStatus'])->name('admin.users.toggle-status');
+    Route::get('/users', [\App\Http\Controllers\UserManagementController::class, 'usersIndex'])->middleware($can('view-users'))->name('admin.users');
+    Route::get('/users/create', [\App\Http\Controllers\UserManagementController::class, 'usersCreate'])->middleware($can('view-users'))->name('admin.users.create');
+    Route::post('/users/store/{id?}', [\App\Http\Controllers\UserManagementController::class, 'usersStore'])->middleware($can('view-users'))->name('admin.users.store');
+    Route::get('/users/edit/{id}', [\App\Http\Controllers\UserManagementController::class, 'usersEdit'])->middleware($can('view-users'))->name('admin.users.edit');
+    Route::get('/users/delete/{id}', [\App\Http\Controllers\UserManagementController::class, 'usersDestroy'])->middleware($can('view-users'))->name('admin.users.destroy');
+    Route::get('/users/toggle-status/{id}', [\App\Http\Controllers\UserManagementController::class, 'usersToggleStatus'])->middleware($can('view-users'))->name('admin.users.toggle-status');
 
-    Route::get('/roles', [\App\Http\Controllers\UserManagementController::class, 'rolesIndex'])->name('admin.roles');
-    Route::get('/roles/create', [\App\Http\Controllers\UserManagementController::class, 'rolesCreate'])->name('admin.roles.create');
-    Route::post('/roles/store/{id?}', [\App\Http\Controllers\UserManagementController::class, 'rolesStore'])->name('admin.roles.store');
-    Route::get('/roles/edit/{id}', [\App\Http\Controllers\UserManagementController::class, 'rolesEdit'])->name('admin.roles.edit');
-    Route::get('/roles/delete/{id}', [\App\Http\Controllers\UserManagementController::class, 'rolesDestroy'])->name('admin.roles.destroy');
+    Route::get('/roles', [\App\Http\Controllers\UserManagementController::class, 'rolesIndex'])->middleware($can('view-roles'))->name('admin.roles');
+    Route::get('/roles/create', [\App\Http\Controllers\UserManagementController::class, 'rolesCreate'])->middleware($can('view-roles'))->name('admin.roles.create');
+    Route::post('/roles/store/{id?}', [\App\Http\Controllers\UserManagementController::class, 'rolesStore'])->middleware($can('view-roles'))->name('admin.roles.store');
+    Route::get('/roles/edit/{id}', [\App\Http\Controllers\UserManagementController::class, 'rolesEdit'])->middleware($can('view-roles'))->name('admin.roles.edit');
+    Route::get('/roles/delete/{id}', [\App\Http\Controllers\UserManagementController::class, 'rolesDestroy'])->middleware($can('view-roles'))->name('admin.roles.destroy');
 
-    Route::get('/admin-permissions', [\App\Http\Controllers\UserManagementController::class, 'permissionsIndex'])->name('admin-permissions');
-    Route::get('/admin-permissions/create', [\App\Http\Controllers\UserManagementController::class, 'permissionsCreate'])->name('admin-permissions.create');
-    Route::post('/admin-permissions/store/{id?}', [\App\Http\Controllers\UserManagementController::class, 'permissionsStore'])->name('admin-permissions.store');
-    Route::get('/admin-permissions/edit/{id}', [\App\Http\Controllers\UserManagementController::class, 'permissionsEdit'])->name('admin-permissions.edit');
-    Route::get('/admin-permissions/delete/{id}', [\App\Http\Controllers\UserManagementController::class, 'permissionsDestroy'])->name('admin-permissions.destroy');
-    Route::post('/admin-permissions/assign', [\App\Http\Controllers\UserManagementController::class, 'permissionsAssign'])->name('admin-permissions.assign');
+    Route::get('/admin-permissions', [\App\Http\Controllers\UserManagementController::class, 'permissionsIndex'])->middleware($can('view-permissions'))->name('admin-permissions');
+    Route::get('/admin-permissions/create', [\App\Http\Controllers\UserManagementController::class, 'permissionsCreate'])->middleware($can('view-permissions'))->name('admin-permissions.create');
+    Route::post('/admin-permissions/store/{id?}', [\App\Http\Controllers\UserManagementController::class, 'permissionsStore'])->middleware($can('view-permissions'))->name('admin-permissions.store');
+    Route::get('/admin-permissions/edit/{id}', [\App\Http\Controllers\UserManagementController::class, 'permissionsEdit'])->middleware($can('view-permissions'))->name('admin-permissions.edit');
+    Route::get('/admin-permissions/delete/{id}', [\App\Http\Controllers\UserManagementController::class, 'permissionsDestroy'])->middleware($can('view-permissions'))->name('admin-permissions.destroy');
+    Route::post('/admin-permissions/assign', [\App\Http\Controllers\UserManagementController::class, 'permissionsAssign'])->middleware($can('view-permissions'))->name('admin-permissions.assign');
   });
 });
 

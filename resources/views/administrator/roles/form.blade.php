@@ -99,44 +99,12 @@
 
                         <hr class="my-4">
 
-                        <h5 class="fw-bold mb-3" style="color: #18225f; font-family: 'Outfit', sans-serif;">
-                            <i class="fa-solid fa-lock me-2" style="color: #34939F;"></i> Web Module Permissions (Show/Hide Administrator Options)
+                        <h5 class="fw-bold mb-1" style="color: #18225f; font-family: 'Outfit', sans-serif;">
+                            <i class="fa-solid fa-lock me-2" style="color: #34939F;"></i> Menu Access Template
                         </h5>
+                        <p class="text-muted small mb-3">A role is a template. When you pick this role on the Add/Edit User form, these menus are ticked for the user. Changing a role later does not change users who already exist.</p>
 
-                        <!-- Permissions Checkboxes Grouped by Module (Web Guard Only) -->
-                        <div class="row">
-                            @forelse($permissions as $group => $groupPerms)
-                                <div class="col-md-6">
-                                    <div class="permission-group-card">
-                                        <div class="permission-group-title d-flex justify-content-between align-items-center">
-                                            <span><i class="fa-solid fa-folder me-1 text-primary"></i> {{ ucfirst($group) }} Module</span>
-                                        </div>
-                                        <div class="row g-2">
-                                            @foreach($groupPerms as $perm)
-                                                <div class="col-12">
-                                                    <div class="form-check">
-                                                        <input 
-                                                            class="form-check-input" 
-                                                            type="checkbox" 
-                                                            name="permissions[]" 
-                                                            id="perm_{{ $perm->id }}" 
-                                                            value="{{ $perm->name }}" 
-                                                            {{ in_array($perm->name, $rolePermissions ?? []) ? 'checked' : '' }}>
-                                                        <label class="form-check-label text-dark fw-semibold" for="perm_{{ $perm->id }}" style="font-size: 0.88rem; font-family: 'Mulish', sans-serif;">
-                                                            {{ $perm->name }}
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                </div>
-                            @empty
-                                <div class="col-12 text-center text-muted py-4">
-                                    No web permissions found. Create permissions in the Permissions tab to map them here.
-                                </div>
-                            @endforelse
-                        </div>
+                        @include('administrator.users._permission_tree', ['checked' => old('permissions', $rolePermissions ?? [])])
 
                         <hr class="my-4">
 
