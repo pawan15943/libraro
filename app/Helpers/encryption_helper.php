@@ -2407,6 +2407,14 @@ if (!function_exists('filterPlantypeFromseat')) {
             ->where('learner_detail.status', 1)
             ->where('learners.branch_id', $branchId)
             ->where('learner_detail.branch_id', $branchId)
+            ->whereNull('learner_detail.deleted_at')
+            // The status is only updated once a day, so also check the dates: a plan that
+            // ended (with its extension days) does not hold the seat.
+            ->where(function ($q) use ($branchId) {
+                $q->where('learners.no_expiry', 1)
+                    ->orWhere('learners.frozen_status', 1)
+                    ->orWhereRaw('DATE_ADD(learner_detail.plan_end_date, INTERVAL ? DAY) >= ?', [(int) getExtendDays($branchId), Carbon::today()->toDateString()]);
+            })
             ->get([
                 'learner_detail.plan_type_id',
                 'plan_types.start_time',
@@ -3328,23 +3336,37 @@ if (!function_exists('learnerReceiptPayloadByTransactionId')) {
         $carryForward = (float) $previousTransactions->sum('pending_amount')
             - (float) $previousTransactions->sum('refund');
 
-        $thatLastActivity = LearnerTransactionActivity::withoutGlobalScopes()
+        // Money received and money given back are kept apart: refunds are 'Dr' rows.
+        $ownActivities = LearnerTransactionActivity::withoutGlobalScopes()
             ->where('learner_transaction_id', $transaction->id)
-            ->orderByDesc('id')
-            ->first();
+            ->whereNull('deleted_at')
+            ->orderBy('id')
+            ->get();
+        $payments = $ownActivities->filter(fn ($row) => in_array($row->dr_cr, [null, '', 'Cr'], true));
+        $refunded = (float) $ownActivities->where('dr_cr', 'Dr')->sum('amount');
+        $thatLastActivity = $payments->last();
         $thatPrevActivity = null;
         if ($thatLastActivity) {
             $thatPrevActivity = LearnerTransactionActivity::withoutGlobalScopes()
                 ->where('id', ($thatLastActivity->id - 1))
                 ->where('learner_id', $transaction->learner_id)
+                // Same transaction: already part of "Paid Earlier".
+                ->where('learner_transaction_id', '!=', $transaction->id)
+                ->where(fn ($q) => $q->whereNull('dr_cr')->orWhere('dr_cr', 'Cr'))
                 ->first();
         }
 
         $currentAmount = (float) ($thatLastActivity->amount ?? $transaction->paid_amount ?? 0);
+        $currentModes = [$thatLastActivity->payment_mode ?? null];
         // Carry forward base: previous pending as +ve, extra/refund as -ve
         if($thatLastActivity && $thatPrevActivity && $thatLastActivity->date == $thatPrevActivity->date){
                 $carryForward = (float) $thatPrevActivity->amount;
                 $currentAmount = (float) $thatLastActivity->amount + (float) $thatPrevActivity->amount;
+                // Two payments shown as one amount: name both modes, skipping a ₹0 row.
+                $currentModes = collect([$thatPrevActivity, $thatLastActivity])
+                    ->filter(fn ($row) => (float) $row->amount > 0)
+                    ->pluck('payment_mode')
+                    ->all();
         }
        
         
@@ -3437,17 +3459,9 @@ if (!function_exists('learnerReceiptPayloadByTransactionId')) {
         $carryForward = max(0, $carryForward);
 
         // Paid earlier: transaction-id based previous paid totals (no carry-forward addition).
-        $paidEarlierQuery = LearnerTransactionActivity::withoutGlobalScopes()
-            ->where('learner_transaction_id', $transaction->id);
-
-        if ($thatLastActivity) {
-            $paidEarlierQuery->where('id', '<', $thatLastActivity->id);
-        } else {
-            // No activity row yet for this transaction, so no "paid earlier" inside this transaction.
-            $paidEarlierQuery->whereRaw('1 = 0');
-        }
-
-        $paidEarlier = (float) $paidEarlierQuery->sum('amount');
+        $paidEarlier = $thatLastActivity
+            ? (float) $payments->where('id', '<', $thatLastActivity->id)->sum('amount')
+            : 0.0;
 
         $invoiceRef = LearnerTransactionActivity::withoutGlobalScopes()
             ->where('learner_id', $transaction->learner_id)
@@ -3481,7 +3495,19 @@ if (!function_exists('learnerReceiptPayloadByTransactionId')) {
             'pending_amount' => (float) ($transaction->pending_amount ?? 0),
             'activities' => $activities,
             'current_paid' => $currentAmount,
+            'current_payment_mode' => collect($currentModes)
+                ->filter()
+                ->map(fn ($mode) => match (strtoupper(trim($mode))) {
+                    'PAYLATER' => 'Pay Later',
+                    'UPI' => 'UPI',
+                    default => ucfirst(strtolower(trim($mode))),
+                })
+                ->unique()
+                ->implode(' + '),
             'paid_earlier' => $paidEarlier,
+            'refunded' => $refunded,
+            'net_paid' => (float) $payments->sum('amount') - $refunded,
+            'adjusted' => (float) ($transaction->sattle_amount ?? 0),
             'current_transaction_id' => (int) $transaction->id,
         ];
     }

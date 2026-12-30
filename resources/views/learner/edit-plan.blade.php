@@ -411,7 +411,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                         <div class="live-price-summary-banner" id="livePriceSummaryBanner">
                             <div class="summary-box">
                                 <span class="summary-sublabel">Previous Paid</span>
-                                <span class="summary-amount" id="summaryPrevPaid">₹{{ (int) round((float) currentTransaction($customer->learner_detail_id)->paid_amount) }}</span>
+                                <span class="summary-amount" id="summaryPrevPaid">₹{{ (int) round((float) currentTransaction($customer->learner_detail_id)->paidForPlanChange()) }}</span>
                             </div>
                             <div class="summary-arrow-circle">
                                 <i class="fa-solid fa-arrow-right"></i>
@@ -431,7 +431,7 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
                                 <label class="form-label" for="previous_amount10">Previous Paid Amount <span class="required-star">*</span></label>
                                 <input type="text" class="form-control @error('previous_amount') is-invalid @enderror"
                                     name="previous_amount" id="previous_amount10"
-                                    value="{{ (int) round((float) currentTransaction($customer->learner_detail_id)->paid_amount) }}" readonly>
+                                    value="{{ (int) round((float) currentTransaction($customer->learner_detail_id)->paidForPlanChange()) }}" readonly>
                                 @error('previous_amount')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>

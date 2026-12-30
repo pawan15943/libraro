@@ -59,6 +59,30 @@ class LearnerTransaction extends Model
         return $amount;
     }
 
+    /**
+     * What the learner has really paid towards this plan: the "previous paid" amount of
+     * Change Plan / Edit. Refunds already paid out or waived in a settlement are taken
+     * off, and a refund still owed that paid_amount no longer contains is added, so it is
+     * used for the new plan instead of getting lost.
+     */
+    public function paidForPlanChange(): float
+    {
+        $paid = (float) $this->paid_amount;
+        $total = (float) $this->total_amount;
+        $refund = max(0, (float) $this->refund);
+
+        $unexplained = $paid - $total - $refund;
+        if ($unexplained > 0.009) {
+            $waived = min($unexplained, max(0, -(float) $this->sattle_amount));
+            // Refunds paid out before payOutRefund() lowered paid_amount for them.
+            $refunded = min($unexplained - $waived, (float) LearnerTransactionActivity::where('learner_id', $this->learner_id)
+                ->where('payment_type', 'REFUND')->sum('amount'));
+            $paid -= $waived + $refunded;
+        }
+
+        return $paid + max(0, $refund - max(0, $paid - $total));
+    }
+
     public function learner()
     {
         return $this->belongsTo(Learner::class, 'learner_id')->withTrashed();

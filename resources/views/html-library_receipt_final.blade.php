@@ -60,6 +60,10 @@
             color: #94a3b8; font-size: 9px;
         }
         .no-break { page-break-inside: avoid; }
+        @if($refunded > 0 || $adjusted != 0)
+        /* The extra summary rows must still fit on one page. */
+        .info-table tr td, .pay-history td, .sum-table td { padding: 5px 0; }
+        @endif
     </style>
 </head>
 <body>
@@ -168,7 +172,14 @@
             <tr><td class="label">Carryforward / Extra (as of {{ now()->format('d/m/Y') }})</td><td class="val">₹{{ $carry_forward }}</td></tr>
             <tr class="bold"><td>Final Subscription Price</td><td class="val">₹{{ $final_amount }}</td></tr>
             <tr><td class="label">Paid Earlier</td><td class="val green">&#8377;{{ rtrim(rtrim(number_format((float)($paid_earlier ?? 0), 2, '.', ''), '0'), '.') }}</td></tr>
-            <tr><td class="label">Paid Amount ({{ \Carbon\Carbon::parse($invoice_date)->format('d M Y') }} � Cash)</td><td class="val green">&#8377;{{ rtrim(rtrim(number_format((float)($current_paid ?? 0), 2, '.', ''), '0'), '.') }}</td></tr>
+            <tr><td class="label">Paid Amount ({{ \Carbon\Carbon::parse($invoice_date)->format('d M Y') }}{{ $current_payment_mode !== '' ? ' · ' . $current_payment_mode : '' }})</td><td class="val green">&#8377;{{ rtrim(rtrim(number_format((float)($current_paid ?? 0), 2, '.', ''), '0'), '.') }}</td></tr>
+            @if($refunded > 0)
+            <tr><td class="label">Refunded</td><td class="val red">- &#8377;{{ rtrim(rtrim(number_format($refunded, 2, '.', ''), '0'), '.') }}</td></tr>
+            <tr class="bold"><td>Net Paid</td><td class="val green">&#8377;{{ rtrim(rtrim(number_format($net_paid, 2, '.', ''), '0'), '.') }}</td></tr>
+            @endif
+            @if($adjusted != 0)
+            <tr><td class="label">Adjusted in Settlement</td><td class="val">{{ $adjusted < 0 ? '- ' : '' }}&#8377;{{ rtrim(rtrim(number_format(abs($adjusted), 2, '.', ''), '0'), '.') }}</td></tr>
+            @endif
             <tr class="bold"><td>Pending Amt</td><td class="val red">₹{{ $pending_amount }}</td></tr>
         </table>
     </div>

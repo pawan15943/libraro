@@ -3031,7 +3031,7 @@ None — no request body
 | previous_pending | numeric | no | min:0 |
 | pending_amount | mixed | no | |
 | due_date | string (date) | no | |
-| diffrence_amount / difference_amount | numeric | no | either key accepted, normalized to `diffrence_amount`. CHANGE PLAN/EDIT: amount paid (positive) or refunded (negative) now. When the new total is less than the amount already paid it is always treated as a refund, so `300` and `-300` mean the same |
+| diffrence_amount / difference_amount | numeric | no | either key accepted, normalized to `diffrence_amount`. CHANGE PLAN/EDIT: amount paid (positive) or refunded (negative) now. When the new total is less than the amount already paid it is always treated as a refund, so `300` and `-300` mean the same; `0` keeps the whole refund pending. A refund still pending counts as paid towards the new plan (paid 500 + 40 refund pending, new total 800: 260 is payable). A wrong amount returns the correct one in `message` |
 | dob | string (date) | no | |
 | name | string | no | max:255 |
 | email | string (email) | no | |

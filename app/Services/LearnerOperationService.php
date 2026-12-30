@@ -287,21 +287,9 @@ class LearnerOperationService
         if($dto->operation=='CHANGE PLAN' || $dto->operation=='EDIT'){
             $learnerTransaction = LearnerTransaction::where('learner_id', $customer->id)->latest()->first();
         
-             $old_price      = (float) ($learnerTransaction->paid_amount ?? 0);
-             $old_pending      = (float) ($learnerTransaction->pending_amount ?? 0);
-             $old_pending_refund      = (float) ($learnerTransaction->refund ?? 0);
+            // Includes any refund still owed, so pending / refund below are worked out fresh.
+            $old_price = $learnerTransaction ? $learnerTransaction->paidForPlanChange() : 0.0;
             $old_total = (float) ($learnerTransaction->total_amount ?? 0);
-            // Refunds paid out before paid_amount was lowered for them (see
-            // LearnerTransaction::payOutRefund) are still inside paid_amount; take them
-            // off, so the same refund is not offered again.
-            $alreadyRefunded = $old_price - $old_total - max(0, $old_pending_refund);
-            if ($alreadyRefunded > 0.009) {
-                $old_price -= min($alreadyRefunded, (float) LearnerTransactionActivity::where('learner_id', $customer->id)
-                    ->where('payment_type', 'REFUND')->sum('amount'));
-            }
-            // The part of the pending refund that paid_amount already shows as paid over
-            // total is worked out again below; only the rest is carried forward.
-            $old_pending_refund = max(0, $old_pending_refund - max(0, $old_price - $old_total));
 
             // Tag the activity's particular when this edit's only meaningful change is the
             // locker or discount, so the transaction module can show "Locker Added/Removed" /
@@ -348,13 +336,13 @@ class LearnerOperationService
                 $pending_amount = $effective;
             }
             $activityamount = 0;
-            $pending_refund = $old_pending_refund;
+            $pending_refund = 0;
 
             if ((int) $dto->payment_mode === 3) {
                 $pending_amount = $effective - $old_price;
                 if ($pending_amount < 0) {
                     $pending = 0;
-                    $pending_refund = abs($pending_amount) + $pending_refund;
+                    $pending_refund = abs($pending_amount);
                     $dr_cr = 'Dr';
                 } else {
                     $pending = $pending_amount;
@@ -382,10 +370,12 @@ class LearnerOperationService
                 // vs. how much of that is actually being handed back right now. The app can
                 // split this — e.g. total owed 120, hand back 100 offline now, leave 20 as
                 // pending_refund to settle later — by sending a smaller diffrence_amount than
-                // the full difference. If it doesn't specify one, we settle the whole amount
-                // now (same as it always has for a plain refund).
+                // the full difference; 0 leaves all of it pending. If it doesn't specify one,
+                // what this change makes cheaper is settled now.
                 $totalRefundOwed = abs($pending_amount);
-                $refundedNow = abs($diff_amount ?: $total_difference);
+                $refundedNow = $dto->diffrence_amount === null
+                    ? min(max(0, -$total_difference), $totalRefundOwed)
+                    : abs($diff_amount);
 
                 Log::info([
                     'totalRefundOwed'=>$totalRefundOwed,
@@ -394,16 +384,16 @@ class LearnerOperationService
                 ]);
 
                 if ($refundedNow > $totalRefundOwed + 0.01) {
-                    throw new Exception("Refund amount not valid");
+                    throw new Exception('Refund amount not valid. Refund due is ₹'.round($totalRefundOwed, 2).'.');
                 }
 
                 $refundedNow = min($refundedNow, $totalRefundOwed);
                 $paid_amount = $old_price - $refundedNow;
                 $activityamount = $refundedNow;
-                $pending_refund = ($totalRefundOwed - $refundedNow) + $old_pending_refund;
+                $pending_refund = $totalRefundOwed - $refundedNow;
                 $pending = 0;
                 $dr_cr = 'Dr';
-                $has_adjustment = true;
+                $has_adjustment = $refundedNow > 0 || $total_difference != 0.0;
             } else {
 
               // extra payment (pending dues)
@@ -415,7 +405,7 @@ class LearnerOperationService
                     $diff_amount = 0;
                 }
                 if ($pending_amount < -0.01) {
-                    throw new Exception("Paid amount not valid");
+                    throw new Exception('Paid amount not valid. Payable amount is ₹'.round($effective - $old_price, 2).'.');
                 }
                 $pending = max(0, $pending_amount);
                 $activityamount = $diff_amount;
