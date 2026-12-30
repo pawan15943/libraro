@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 class MessageTemplateController extends Controller
 {
+    /** Older web templates use this name for expiry_date; it still works. */
+    private const EXPIRY_ALIAS = 'plan_end_date';
+
     public const SUPPORTED_OPERATIONS = [
         11 => [
             'name' => 'Reminder Message',
@@ -16,11 +19,11 @@ class MessageTemplateController extends Controller
             'icon' => 'fa-solid fa-bell',
             'color' => '#f59e0b',
             'bg' => '#fef3c7',
-            'variables' => ['learner_name', 'seat_no', 'plan_end_date', 'library_name'],
+            'variables' => ['learner_name', 'seat_no', 'expiry_date', 'library_name'],
             'descriptions' => [
                 'learner_name' => 'Learner Full Name',
                 'seat_no' => 'Assigned Seat No.',
-                'plan_end_date' => 'Plan Expiry Date',
+                'expiry_date' => 'Plan Expiry Date',
                 'library_name' => 'Your Library Name',
             ],
         ],
@@ -30,11 +33,11 @@ class MessageTemplateController extends Controller
             'icon' => 'fa-solid fa-hourglass-half',
             'color' => '#f97316',
             'bg' => '#ffedd5',
-            'variables' => ['learner_name', 'seat_no', 'plan_end_date', 'library_name'],
+            'variables' => ['learner_name', 'seat_no', 'expiry_date', 'library_name'],
             'descriptions' => [
                 'learner_name' => 'Learner Full Name',
                 'seat_no' => 'Assigned Seat No.',
-                'plan_end_date' => 'Plan Expiry Date',
+                'expiry_date' => 'Plan Expiry Date',
                 'library_name' => 'Your Library Name',
             ],
         ],
@@ -141,7 +144,10 @@ class MessageTemplateController extends Controller
             }
 
             $allowedVars = $config['variables'];
-            $usedVars = $this->extractVariables($item['template_message']);
+            if (in_array('expiry_date', $allowedVars, true)) {
+                $allowedVars[] = self::EXPIRY_ALIAS;
+            }
+            $usedVars = self::extractVariables($item['template_message']);
             $invalidVars = array_diff($usedVars, $allowedVars);
 
             if (!empty($invalidVars)) {
@@ -184,7 +190,15 @@ class MessageTemplateController extends Controller
         return back()->with('success', 'Templates updated successfully');
     }
 
-    private function extractVariables(?string $message): array
+    /** Variables in a message that no template can fill (used when the app saves templates). */
+    public static function unknownVariables(?string $message): array
+    {
+        $known = array_merge([self::EXPIRY_ALIAS, 'mobile'], ...array_column(self::SUPPORTED_OPERATIONS, 'variables'));
+
+        return array_values(array_diff(self::extractVariables($message), $known));
+    }
+
+    private static function extractVariables(?string $message): array
     {
         preg_match_all('/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/', $message ?? '', $matches);
 

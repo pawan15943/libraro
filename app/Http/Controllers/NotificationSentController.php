@@ -458,22 +458,43 @@ class NotificationSentController extends Controller
             return response()->json(['message' => 'Learner not found'], 404);
         }
 
-        // 3. Prepare dynamic values
-        $replace = [
-            '{{learner_name}}' => $student->name,
-            '{{seat_no}}'     => $student->seat_no,
-            '{{library_name}}' => getLibrary()->library_name,
-            '{{mobile}}'      => $student->mobile,
-        ];
-
-        // 4. Replace dynamic values
-        $finalMessage = str_replace(array_keys($replace), array_values($replace), $template->template_message);
+        // 4. Replace dynamic values (a reminder is about the plan running now)
+        $finalMessage = fillMessageVariables($template->template_message, $this->messageVariables($student, true));
 
         // 5. Send back
         return response()->json([
             'message' => $finalMessage
         ]);
     }
+    /** Values for the variables of a paid WhatsApp / SMS template. */
+    private function messageVariables(Learner $learner, bool $runningPlanFirst = false): array
+    {
+        $endDate = DB::table('learner_detail')
+            ->where('learner_id', $learner->id)
+            ->orderByRaw('deleted_at IS NULL DESC')
+            ->when($runningPlanFirst, fn ($q) => $q->orderByDesc('status'))
+            ->orderByDesc('id')
+            ->value('plan_end_date');
+
+        $pending = DB::table('learner_transactions')
+            ->where('learner_id', $learner->id)
+            ->whereNull('deleted_at')
+            ->where('pending_amount', '>', 0)
+            ->orderByDesc('id')
+            ->get(['pending_amount', 'due_date']);
+        $dueDate = $pending->pluck('due_date')->filter()->first();
+
+        return [
+            'learner_name'   => $learner->name,
+            'seat_no'        => $learner->seat_no ?: 'GEN',
+            'library_name'   => getLibrary()->library_name,
+            'mobile'         => $learner->mobile,
+            'expiry_date'    => $endDate ? changeFormate($endDate) : '',
+            'due_date'       => $dueDate ? changeFormate($dueDate) : '',
+            'pending_amount' => number_format((float) $pending->sum('pending_amount'), 2),
+        ];
+    }
+
     public function getLearnerMobiles(Request $request)
     {
         $learner = Learner::select('mobile', 'alternate_mobile')->where('id', $request->learner_id)->first();
@@ -509,23 +530,16 @@ class NotificationSentController extends Controller
 
         // 2. Learner
         $learner = Learner::withTrashed()->where('id', $learner_id)
-            ->select('sended_message_type', 'mobile', 'name')
+            ->select('id', 'sended_message_type', 'mobile', 'name', 'seat_no')
             ->first();
 
         if (!$learner || empty($learner->mobile)) {
             return;
         }
 
-        // 3. Prepare dynamic values
-        $replace = [
-            '{{learner_name}}' => $learner->name,
-            '{{seat_no}}'     => $learner->seat_no,
-            '{{mobile}}'      => $learner->mobile,
-            '{{library_name}}' => getLibrary()->library_name
-        ];
         \LOG::info('automessage', ['template' => $template, 'learner' => $learner]);
         // 4. Replace dynamic values
-        $finalMessage = str_replace(array_keys($replace), array_values($replace), $template->message);
+        $finalMessage = fillMessageVariables($template->message, $this->messageVariables($learner));
 
         // 3. Payload
         $data = [

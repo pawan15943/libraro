@@ -1881,6 +1881,8 @@ Middleware: `auth:library_api`, `api_key`, `throttle:60,1`.
 | text_pending_payment | string | No | nullable; used if `templates` absent |
 | text_birthday | string | No | nullable; used if `templates` absent; at least one of these six fields required |
 
+Variables allowed in a message: `{{learner_name}}`, `{{seat_no}}`, `{{expiry_date}}` (`{{plan_end_date}}` means the same), `{{due_date}}`, `{{pending_amount}}`, `{{library_name}}`, `{{mobile}}`. Any other `{{...}}` is rejected with HTTP 422, `status: false` and the names in `message`; nothing is saved.
+
 **Response**
 | Field | Type | Notes |
 |---|---|---|

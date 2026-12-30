@@ -658,6 +658,21 @@ class LibraryController extends Controller
             }
         }
 
+        // A variable nobody fills would reach the learner as raw {{...}} text.
+        foreach ($templates as $item) {
+            $unknown = \App\Http\Controllers\MessageTemplateController::unknownVariables($item['template_message']);
+
+            if ($unknown && isset(\App\Http\Controllers\MessageTemplateController::SUPPORTED_OPERATIONS[(int) $item['operation_id']])) {
+                $message = 'Invalid variable(s): {{' . implode('}}, {{', $unknown) . '}}. Please use only the provided variables.';
+
+                return response()->json([
+                    'status' => false,
+                    'message' => $message,
+                    'errors' => ['templates' => [$message]],
+                ], 422);
+            }
+        }
+
         try {
             $libraryId = authLibraryId();
 

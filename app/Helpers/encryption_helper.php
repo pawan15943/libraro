@@ -2991,14 +2991,32 @@ if (!function_exists('renderLibraryMessage')) {
             return '';
         }
 
-        $replace = [];
-        foreach ($variables as $name => $value) {
-            $replace['{{' . $name . '}}'] = (string) $value;
-            $replace['{{ ' . $name . ' }}'] = (string) $value;
-            $replace['{' . $name . '}'] = (string) $value;
+        return fillMessageVariables($template, $variables);
+    }
+}
+if (!function_exists('fillMessageVariables')) {
+    /**
+     * Fills {{name}} / {name} in a message; unknown names are left as they are.
+     * The plan expiry date is called expiry_date in the default templates and the app,
+     * and plan_end_date in older web templates, so either name works.
+     */
+    function fillMessageVariables(string $template, array $variables): string
+    {
+        $expiry = $variables['expiry_date'] ?? $variables['plan_end_date'] ?? null;
+        if ($expiry !== null) {
+            $variables += ['expiry_date' => $expiry, 'plan_end_date' => $expiry];
         }
 
-        return strtr($template, $replace);
+        // "{{library_name}} Library" with a name like "Royal Library": say Library only once.
+        if (preg_match('/\blibrary\b/i', (string) ($variables['library_name'] ?? ''))) {
+            $template = preg_replace('/(\{\{\s*library_name\s*\}\}|\{library_name\})[ \t]+library\b/i', '$1', $template) ?? $template;
+        }
+
+        return preg_replace_callback('/\{\{\s*(\w+)\s*\}\}|\{(\w+)\}/', function ($match) use ($variables) {
+            $name = $match[2] ?? $match[1];
+
+            return array_key_exists($name, $variables) ? (string) $variables[$name] : $match[0];
+        }, $template) ?? $template;
     }
 }
 if (!function_exists('whatsappReceiptMessage')) {
