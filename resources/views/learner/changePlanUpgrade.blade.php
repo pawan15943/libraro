@@ -568,6 +568,8 @@ $whenLabel = $pendingSign < 0 ? 'When do you want to refund this amount' : 'When
 </div>
 
 <script>
+    // learner.script (shared helpers) is loaded after this section, so wait for it.
+    document.addEventListener('DOMContentLoaded', function() {
         $(document).on('click', '.date-input-calendar-icon, #due_date10', function(e) {
             const input = document.getElementById('due_date10');
             if (input && !input.readOnly && !input.disabled && typeof input.showPicker === 'function') {

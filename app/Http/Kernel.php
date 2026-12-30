@@ -87,6 +87,8 @@ class Kernel extends HttpKernel
         'api_key' => \App\Http\Middleware\ApiKeyMiddleware::class,
         'api_security' => \App\Http\Middleware\ApiSecurityMiddleware::class,
         'device.check' => \App\Http\Middleware\CheckDeviceHeader::class,
+        'library.plan' => \App\Http\Middleware\EnsureLibraryPlanActive::class,
+        'staff.can' => \App\Http\Middleware\StaffPermission::class,
         'library.owner' => \App\Http\Middleware\LibraryOwnerOnly::class,
         'library_user.active' => \App\Http\Middleware\EnsureLibraryUserActive::class,
     ];

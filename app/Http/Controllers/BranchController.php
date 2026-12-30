@@ -31,9 +31,16 @@ class BranchController extends Controller
         $id = $req->branch_id;
         $user = getAuthenticatedUser();
      
-        // if ($id > 0 && ! $user->branches->contains('id', $id)) {
-        //     abort(403);
-        // }
+        // Only a branch of this library, and for staff only an assigned one.
+        $allowed = Branch::where('library_id', getLibraryId())->pluck('id')->map(fn ($v) => (int) $v)->all();
+        if (Auth::guard('library_user')->check()) {
+            $allowed = libraryUserBranchIds($user) ?: $allowed;
+        }
+        $allBranches = (int) $id === 0 && Auth::guard('library')->check();
+        if (!$allBranches && !in_array((int) $id, $allowed, true)) {
+            return back()->with('error', 'You do not have access to this branch.');
+        }
+
         if (Auth::guard('library')->check()){
             Library::where('id',$user->id)->update([
                 'current_branch' => $id,

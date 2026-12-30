@@ -214,12 +214,12 @@ Route::get('/id-card/signed/mobile/{id}', [IdCardController::class, 'mobile'])
     ->name('idCard.signed.mobile');
 Route::get('/get-chargeable-days', [LearnerController::class, 'getChargeableDaysAjax'])->name('getChargeableDays');
 // Routes for library users with 'auth:library' guard
-Route::middleware(['auth.library_or_user', 'verified.library', 'log.requests'])->group(function () {
+Route::middleware(['auth.library_or_user', 'verified.library', 'library.plan', 'log.requests'])->group(function () {
  
   Route::post('/learner/receipt/download', [ReceiptController::class, 'learnerDownload'])->name('learner.receipt.download');
   Route::get('/booking/{id}/details', [QrEntryController::class, 'showBookingDetails'])->name('booking.details');
-  Route::delete('/booking/{id}', [QrEntryController::class, 'destroy'])->name('booking.destroy');
-  Route::post('/booking/approve', [QrEntryController::class, 'requestApproveEdit'])->name('booking.details.approve');
+  Route::delete('/booking/{id}', [QrEntryController::class, 'destroy'])->name('booking.destroy')->middleware('staff.can:QR Seat Booking,General Seat Booking,Book Seat,Delete Seat');
+  Route::post('/booking/approve', [QrEntryController::class, 'requestApproveEdit'])->name('booking.details.approve')->middleware('staff.can:QR Seat Booking,General Seat Booking,Book Seat');
   Route::get('/branch/index', [BranchController::class, 'index'])->name('branch.list');
 
   Route::middleware('library.owner')->group(function () {
@@ -249,12 +249,12 @@ Route::middleware(['auth.library_or_user', 'verified.library', 'log.requests'])-
   Route::get('/renew/configration/library', [Controller::class, 'renewConfigration'])->name('renew.configration');
 
   Route::get('/learner/expire/{id?}', [LearnerController::class, 'learnerExpire'])->name('learner.expire');
-  Route::put('/learner/expire/update/{id?}', [LearnerController::class, 'editLearnerExpire'])->name('learner.expire.update');
+  Route::put('/learner/expire/update/{id?}', [LearnerController::class, 'editLearnerExpire'])->name('learner.expire.update')->middleware('staff.can:Edit Seat,Renew Seat,Extend Seat');
   Route::get('/add/expense/list', [LibraryController::class, 'expenceList'])->name('add.expense.list');
   Route::get('/add/expense/list/page', [LibraryController::class, 'expenceListPage'])->name('add.expense.list.page');
   Route::get('/add/expense/list/fragment', [LibraryController::class, 'expenceListFragment'])->name('add.expense.list.fragment');
-  Route::post('/add/expense/store', [LibraryController::class, 'expenceStore'])->name('daily.expense.store');
-  Route::delete('/add/expense/{id}', [LibraryController::class, 'expencedestroy'])->name('add.expenses.destroy');
+  Route::post('/add/expense/store', [LibraryController::class, 'expenceStore'])->name('daily.expense.store')->middleware('staff.can:Add Daily Expense,Add Expense');
+  Route::delete('/add/expense/{id}', [LibraryController::class, 'expencedestroy'])->name('add.expenses.destroy')->middleware('staff.can:Add Daily Expense,Add Expense');
 
   //**LEARNER**//
   Route::get('library/learners', [LearnerController::class, 'index'])->name('seats');
@@ -278,7 +278,7 @@ Route::middleware(['auth.library_or_user', 'verified.library', 'log.requests'])-
     Route::get('/home', [DashboardController::class, 'libraryDashboard'])->name('library.home');
     Route::get('/transaction', [LibraryController::class, 'transaction'])->name('library.transaction');
     Route::get('/myplan', [LibraryController::class, 'myplan'])->name('library.myplan')->middleware('library.owner');
-    Route::post('/plan-type/delete', [MasterController::class, 'deletePlanType'])->name('plan-type.delete');
+    Route::post('/plan-type/delete', [MasterController::class, 'deletePlanType'])->name('plan-type.delete')->middleware('staff.can:Add Plan Type Master,Add Plan Type');
 
     Route::get('/library-master', [MasterController::class, 'masterPlan'])->name('library.master');
     Route::get('/plantype', [MasterController::class, 'planTypeView'])->name('plantype.index');
@@ -387,58 +387,58 @@ Route::middleware(['auth.library_or_user', 'verified.library', 'log.requests'])-
 
   Route::prefix('library/learners')->group(function () {
     Route::get('future/bookings', [LearnerController::class, 'learnerFuture'])->name('future.bookings');
-    Route::post('/store', [LearnerController::class, 'learnerStore'])->name('learners.store');
-    Route::post('/generallearner/store', [LearnerController::class, 'generallearnerStore'])->name('genral.learners.store');
+    Route::post('/store', [LearnerController::class, 'learnerStore'])->name('learners.store')->middleware('staff.can:Book Seat,Seat Booking,General Seat Booking,QR Seat Booking');
+    Route::post('/generallearner/store', [LearnerController::class, 'generallearnerStore'])->name('genral.learners.store')->middleware('staff.can:General Seat Booking,Book Seat,Seat Booking');
     Route::get('/list', [LearnerController::class, 'learnerList'])->name('learners');
     Route::post('/sync-status', [LearnerController::class, 'syncStatus'])->name('learners.sync.status');
     Route::get('/list/pdf', [LearnerController::class, 'learnerListPdf'])->name('learners.list.pdf');
     Route::get('/search', [LearnerController::class, 'learnerSearch'])->name('learner.search');
     Route::get('/renew-delete', [RenewDeleteController::class, 'index'])->name('create.renew.delete.index');
     Route::get('/renew-delete/{learner}/transaction', [RenewDeleteController::class, 'showTransaction'])->name('create.renew.delete.transaction');
-    Route::post('/renew-delete/transactions/{transaction}/delete', [RenewDeleteController::class, 'destroy'])->name('create.renew.delete.destroy');
+    Route::post('/renew-delete/transactions/{transaction}/delete', [RenewDeleteController::class, 'destroy'])->name('create.renew.delete.destroy')->middleware('staff.can:Delete Seat');
     Route::get('/history/list', [LearnerController::class, 'learnerHistory'])->name('learnerHistory');
     Route::get('/booking-info/{id?}', [LearnerController::class, 'showLearner'])->name('learners.show');
     Route::get('/edit-plan/{id?}', [LearnerController::class, 'getUser'])->name('learners.edit.plan');
     Route::get('/edit/{id?}', [LearnerController::class, 'getUser'])->name('learners.edit');
-    Route::put('/upgrade/update/{id?}', [LearnerController::class, 'userUpdate'])->name('learners.update.upgrade');
-    Route::post('/change/plan/update/{id?}', [LearnerController::class, 'changePlanUpdate'])->name('learners.update.changePlan');
-    Route::put('/update/{id?}', [LearnerController::class, 'learnerUpdate'])->name('learners.update');
+    Route::put('/upgrade/update/{id?}', [LearnerController::class, 'userUpdate'])->name('learners.update.upgrade')->middleware('staff.can:Upgrade Seat Plan,Edit Seat');
+    Route::post('/change/plan/update/{id?}', [LearnerController::class, 'changePlanUpdate'])->name('learners.update.changePlan')->middleware('staff.can:Change Plan');
+    Route::put('/update/{id?}', [LearnerController::class, 'learnerUpdate'])->name('learners.update')->middleware('staff.can:Edit Seat,Learners Edit,Learner Edit');
 
     Route::get('/swap/{id?}', [LearnerController::class, 'getSwapUser'])->name('learners.swap');
-    Route::put('/swap-seat', [LearnerController::class, 'swapSeat'])->name('learners.swap-seat');
+    Route::put('/swap-seat', [LearnerController::class, 'swapSeat'])->name('learners.swap-seat')->middleware('staff.can:Swap Seat');
     Route::get('/change/plan/{id?}', [LearnerController::class, 'getLearner'])->name('learner.change.plan');
-    Route::post('/close', [LearnerController::class, 'userclose'])->name('learners.close');
-    Route::delete('/{Learner}', [LearnerController::class, 'destroy'])->name('learners.destroy');
+    Route::post('/close', [LearnerController::class, 'userclose'])->name('learners.close')->middleware('staff.can:Close Seat');
+    Route::delete('/{Learner}', [LearnerController::class, 'destroy'])->name('learners.destroy')->middleware('staff.can:Delete Seat');
     Route::get('/{Learner}/settlement/details', [LearnerDeleteController::class, 'settlementDetails'])->name('learners.settlement.details');
     Route::get('/{Learner}/soft-delete-v2/details', [LearnerDeleteController::class, 'softDeleteV2Details'])->name('learners.soft.destroy.v2.details');
     // Route::post('/{Learner}/soft-delete-v2', [LearnerController::class, 'softDeleteV2'])->name('learners.soft.destroy.v2');
    
 
-      Route::post('/{Learner}/soft-delete-v2', [LearnerDeleteController::class, 'prepare'])->name('learners.soft.destroy.v2');
+      Route::post('/{Learner}/soft-delete-v2', [LearnerDeleteController::class, 'prepare'])->name('learners.soft.destroy.v2')->middleware('staff.can:Delete Seat');
       Route::get('/settlement/{learnerId?}/{detailId?}', [LearnerController::class, 'settlementPage'])->name('learners.settlement.page');
-      Route::post('/settlement/{id}', [LearnerController::class, 'settlement'])->name('learners.settlement');
-      Route::post('/execute/{id}', [LearnerDeleteController::class, 'delete']);
+      Route::post('/settlement/{id}', [LearnerController::class, 'settlement'])->name('learners.settlement')->middleware('staff.can:Close Seat,Delete Seat,Edit Seat,Pending Payment,Add Misllaneous Payment');
+      Route::post('/execute/{id}', [LearnerDeleteController::class, 'delete'])->middleware('staff.can:Delete Seat');
 
 
     Route::get('/reactive/{id?}', [LearnerController::class, 'reactiveUser'])->name('learners.reactive');
-    Route::put('/reactive/{id?}', [LearnerController::class, 'reactiveLearner'])->name('learner.reactive.store');
+    Route::put('/reactive/{id?}', [LearnerController::class, 'reactiveLearner'])->name('learner.reactive.store')->middleware('staff.can:Reactive Seat');
     Route::get('/payment/{id?}', [LearnerController::class, 'makePayment'])->name('learner.payment');
-    Route::post('/payment/store', [LearnerController::class, 'paymentStore'])->name('learner.payment.store');
+    Route::post('/payment/store', [LearnerController::class, 'paymentStore'])->name('learner.payment.store')->middleware('staff.can:Pending Payment,Add Misllaneous Payment,Renew Seat,Edit Seat');
     Route::get('/getTransactionDetail', [LearnerController::class, 'getTransactionDetail'])->name('getTransactionDetail');
     Route::get('/transactions-data/{learnerId}', [LearnerController::class, 'learnerTransactionsModalData'])->name('learners.transactions.modal');
     Route::get('/{learner}/transactions', [LearnerController::class, 'learnerTransactionSection'])->name('learners.transactions');
-    Route::get('/transactions/{transaction}/edit', [LearnerController::class, 'editTransaction'])->name('learners.transactions.edit');
-    Route::put('/transactions/{transaction}', [LearnerController::class, 'updateTransaction'])->name('learners.transactions.update');
-    Route::delete('/transactions/{transaction}', [LearnerController::class, 'destroyTransaction'])->name('learners.transactions.destroy');
-    Route::delete('/transactions/activity/{activity}', [LearnerController::class, 'destroyTransactionActivity'])->name('learners.transactions.activity.destroy');
+    Route::get('/transactions/{transaction}/edit', [LearnerController::class, 'editTransaction'])->name('learners.transactions.edit')->middleware('staff.can:Edit Seat');
+    Route::put('/transactions/{transaction}', [LearnerController::class, 'updateTransaction'])->name('learners.transactions.update')->middleware('staff.can:Edit Seat');
+    Route::delete('/transactions/{transaction}', [LearnerController::class, 'destroyTransaction'])->name('learners.transactions.destroy')->middleware('staff.can:Delete Seat');
+    Route::delete('/transactions/activity/{activity}', [LearnerController::class, 'destroyTransactionActivity'])->name('learners.transactions.activity.destroy')->middleware('staff.can:Delete Seat');
     Route::get('pending/payment/{id?}', [LearnerController::class, 'pendingPayment'])->name('learner.pending.payment');
-    Route::post('pending/payment/store', [LearnerController::class, 'pendingPaymentStore'])->name('learner.pending.payment.store');
+    Route::post('pending/payment/store', [LearnerController::class, 'pendingPaymentStore'])->name('learner.pending.payment.store')->middleware('staff.can:Pending Payment,Add Misllaneous Payment,Renew Seat,Edit Seat');
     Route::get('pending-payment/list', [LearnerController::class, 'pendingPaymentList'])->name('learner.pending.payment.list');
 
     Route::get('/seats/view', [DashboardController::class, 'viewSeats'])->name('learners.list.view');
     Route::get('/upgrade/{id?}', [LearnerController::class, 'getLearner'])->name('learners.upgrade');
     Route::get('/renew/{id?}', [LearnerController::class, 'getLearner'])->name('learner.renew.plan');
-    Route::post('/upgrade/renew/store', [LearnerController::class, 'learnerUpgradeRenew'])->name('learner.upgrade.renew.store');
+    Route::post('/upgrade/renew/store', [LearnerController::class, 'learnerUpgradeRenew'])->name('learner.upgrade.renew.store')->middleware('staff.can:Renew Seat,Upgrade Seat Plan');
     Route::get('/attendance', [LearnerController::class, 'learnerAttendence'])->name('attendance');
     Route::get('get/learner/attendance', [LearnerController::class, 'getLearnerAttendence'])->name('get.learner.attendance');
     Route::post('/update-attendance', [LearnerController::class, 'updateAttendance'])->name('update.attendance');
@@ -448,14 +448,14 @@ Route::middleware(['auth.library_or_user', 'verified.library', 'log.requests'])-
     Route::post('/clarification/submit/status', [LibraryController::class, 'clarificationStatus'])->name('clarification.submit.status');
     Route::get('/library/transaction/view', [DashboardController::class, 'libraryTran'])->name('library.transaction.view');
     Route::get('other/payment/{id?}', [LearnerController::class, 'makeOtherPayment'])->name('learner.other.payment');
-    Route::post('other/payment/store', [LearnerController::class, 'otherPaymentStore'])->name('learner.other.payment.store');
+    Route::post('other/payment/store', [LearnerController::class, 'otherPaymentStore'])->name('learner.other.payment.store')->middleware('staff.can:Add Misllaneous Payment');
     Route::get('learner/checklist', [LearnerController::class, 'learnerChecklist'])->name('learner.checklist');
     Route::post('/learner/idcard/bulk', [LearnerController::class, 'printBulkIdCard'])->name('learner.idcard.bulk');
    
-    Route::post('/learners/restore', [LearnerController::class, 'restore'])->name('learners.restore');
-    Route::post('/assign-gift-days', [LearnerController::class, 'giftDaysAssign'])->name('assign.gift.days');
+    Route::post('/learners/restore', [LearnerController::class, 'restore'])->name('learners.restore')->middleware('staff.can:Reactive Seat,Delete Seat');
+    Route::post('/assign-gift-days', [LearnerController::class, 'giftDaysAssign'])->name('assign.gift.days')->middleware('staff.can:Gift Days');
     Route::post('/get-gift-days', [LearnerController::class, 'getGiftDays']) ->name('get.gift.days');
-    Route::post('/freeze-unfreeze', [LearnerController::class, 'freezeUnfreeze'])->name('freeze.unfreeze');
+    Route::post('/freeze-unfreeze', [LearnerController::class, 'freezeUnfreeze'])->name('freeze.unfreeze')->middleware('staff.can:Freez Days');
 
     Route::get(
         '/attendance/{learner}',
@@ -480,7 +480,7 @@ Route::middleware(['auth.library_or_user', 'verified.library', 'log.requests'])-
   Route::get('change/password', [UserController::class, 'changePasswordView'])->name('change.password');
 
   //condition base route
-  Route::post('learner/renew/', [LearnerController::class, 'learnerRenew'])->name('learners.renew');
+  Route::post('learner/renew/', [LearnerController::class, 'learnerRenew'])->name('learners.renew')->middleware('staff.can:Renew Seat');
   // Logic shared with API: App\Services\SeatAvailabilityService::getSwapSeatStatusCode
   Route::match(['get', 'post'], 'getSeatStatus', [LearnerController::class, 'getSeatStatus'])->name('getSeatStatus');
   Route::get('getPlanType', [LearnerController::class, 'getPlanType'])->name('gettypePlanwise');

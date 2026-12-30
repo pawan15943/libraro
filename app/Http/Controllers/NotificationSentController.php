@@ -580,6 +580,13 @@ class NotificationSentController extends Controller
 
         $message = $request->message;
 
+        // The number picked on screen, but only if it is this learner's own number.
+        $mobile = in_array((string) $request->mobileNo, [(string) $student->mobile, (string) $student->alternate_mobile], true)
+            ? (string) $request->mobileNo
+            : (string) $student->mobile;
+        // Test setups send everything to one number instead of real learners.
+        $mobile = config('services.notification_test_mobile') ?: $mobile;
+
         // Detect channel based on template type
         $template = NotificationTemplate::find($request->template_id);
 
@@ -600,16 +607,14 @@ class NotificationSentController extends Controller
             if ($channel === 'waba') {
 
 
-                // $apiResponse = $this->sendWaba($student->mobile, $message);
-                $apiResponse = $this->sendWaba("8114479678", $message);
+                $apiResponse = $this->sendWaba($mobile, $message);
                 $status = 'sent';
                 $deliveryStatus = json_encode($apiResponse);
             }
 
             if ($channel === 'text') {
 
-                $apiResponse = $this->sendSMS("8114479678", $message);
-                // $apiResponse = $this->sendSMS($student->mobile, $message);
+                $apiResponse = $this->sendSMS($mobile, $message);
                 $status = 'sent';
                 $deliveryStatus = json_encode($apiResponse);
             }
@@ -665,7 +670,6 @@ class NotificationSentController extends Controller
 
         $sid    = env('TWILIO_SID');
         $token  = env('TWILIO_AUTH_TOKEN');
-        \Log::info('TWILIO_SID', ['TWILIO_SID' => $sid, 'TWILIO_AUTH_TOKEN' => $token]);
         if (!$sid || !$token) {
              \Log::info('Twilio credentials missing in .env');
             return [

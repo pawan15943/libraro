@@ -121,6 +121,9 @@ class LearnerTransactionActivity extends Model
         static::addGlobalScope('branch', function ($builder) {
             if (getCurrentBranch()) {
                 $builder->where('branch_id', getCurrentBranch());
+            } elseif ($libraryId = getLibraryId()) {
+                // No branch selected: all branches of this library, never other libraries.
+                $builder->whereIn('branch_id', DB::table('branches')->select('id')->where('library_id', $libraryId));
             }
         });
     }

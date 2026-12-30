@@ -29,7 +29,9 @@ $finalHiddenName = DB::table('toggle_features')->whereIn('id', $finalHidden)
     $isPlanExpired = (!$inExtension_lib && (!empty($is_expire) || empty($is_renew_comp) || empty($checkSub) || optional($lib)->status != 1 || optional($lib)->is_paid != 1));
     $sidebarBranches = $branches ?? [];
     if (empty($sidebarBranches) && function_exists('getLibraryId')) {
-        $sidebarBranches = \App\Models\Branch::where('library_id', getLibraryId())->get();
+        $sidebarBranches = \App\Models\Branch::where('library_id', getLibraryId())
+            ->when(libraryUserBranchIds(Auth::guard('library_user')->user() ?? new \App\Models\LibraryUser), fn ($q, $ids) => $q->whereIn('id', $ids))
+            ->get();
     }
     @endphp
 

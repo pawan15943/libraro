@@ -4115,10 +4115,8 @@ class LearnerController extends Controller
 
     public function destroyTransactionActivity($activity)
     {
-        $activity = LearnerTransactionActivity::withoutGlobalScopes()
-            ->where('id', $activity)
-            ->when(getCurrentBranch(), fn ($q) => $q->where('branch_id', getCurrentBranch()))
-            ->first();
+        // The model's branch scope keeps this to the current library / branch.
+        $activity = LearnerTransactionActivity::where('id', $activity)->first();
 
         if (! $activity) {
             return redirect()->back()->with('error', 'Activity not found.');
@@ -4234,6 +4232,11 @@ class LearnerController extends Controller
 
         $customer_detail_id = $request->id;
         $customer = LearnerDetail::withTrashed()->where('learner_detail.id', $customer_detail_id)->leftJoin('learner_transactions', 'learner_transactions.learner_detail_id', '=', 'learner_detail.id')->with('learner', 'plan', 'plantype')->select('learner_detail.*', 'learner_transactions.token_money', 'learner_transactions.refund as pending_refund')->first();
+
+        if ($customer) {
+            // What is really still owed over all of the learner's transactions.
+            $customer->pending_refund = LearnerTransaction::refundDue((int) $customer->learner_id);
+        }
 
         $tokenMoney = token_money();
 

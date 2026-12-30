@@ -2904,9 +2904,7 @@ class LearnerService
             $refund = (float) $transaction->refund;
             $paidNow = min($refund, $remaining);
 
-            $transaction->update([
-                'refund' => $refund - $paidNow,
-            ]);
+            $transaction->payOutRefund($paidNow);
 
             $remaining -= $paidNow;
         }

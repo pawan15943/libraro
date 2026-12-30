@@ -188,7 +188,9 @@ $isLibraryActiveAndSetup = (($checkSub ?? false) && ($ispaid ?? false) && ($isPr
             $isPlanExpired = (!$inExtension_lib && (!empty($is_expire) || empty($is_renew_comp) || empty($checkSub) || optional($lib)->status != 1 || optional($lib)->is_paid != 1));
             $headerBranches = $branches ?? [];
             if (empty($headerBranches) && function_exists('getLibraryId')) {
-                $headerBranches = \App\Models\Branch::where('library_id', getLibraryId())->get();
+                $headerBranches = \App\Models\Branch::where('library_id', getLibraryId())
+                    ->when(libraryUserBranchIds(Auth::guard('library_user')->user() ?? new \App\Models\LibraryUser), fn ($q, $ids) => $q->whereIn('id', $ids))
+                    ->get();
             }
             @endphp
 

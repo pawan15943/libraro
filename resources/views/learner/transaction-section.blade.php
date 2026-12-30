@@ -299,10 +299,10 @@
                         @if(!empty($subscription['subscription_download_receipt_link']))
                             <a href="{{ $subscription['subscription_download_receipt_link'] }}" target="_blank" class="trxn-action-btn" data-bs-toggle="tooltip" data-bs-title="Download Receipt"><i class="fa-solid fa-download"></i></a>
                         @endif
-                        @if(!empty($subscription['id']))
+                        @if(!empty($subscription['id']) && (!Auth::guard('library_user')->check() || Gate::allows('has-permission', 'Edit Seat')))
                             <a href="{{ route('learners.transactions.edit', $subscription['id']) }}" class="trxn-action-btn" data-bs-toggle="tooltip" data-bs-title="Edit"><i class="fa-solid fa-pen-to-square"></i></a>
                         @endif
-                        @if(!empty($subscription['delete_url']))
+                        @if(!empty($subscription['delete_url']) && (!Auth::guard('library_user')->check() || Gate::allows('has-permission', 'Delete Seat')))
                             <form method="POST" action="{{ $subscription['delete_url'] }}" onsubmit="return confirm('Delete this renew transaction?');" class="d-inline m-0">
                                 @csrf
                                 @method('DELETE')

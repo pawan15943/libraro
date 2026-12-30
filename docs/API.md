@@ -3029,7 +3029,7 @@ None — no request body
 | previous_pending | numeric | no | min:0 |
 | pending_amount | mixed | no | |
 | due_date | string (date) | no | |
-| diffrence_amount / difference_amount | numeric | no | either key accepted, normalized to `diffrence_amount` |
+| diffrence_amount / difference_amount | numeric | no | either key accepted, normalized to `diffrence_amount`. CHANGE PLAN/EDIT: amount paid (positive) or refunded (negative) now. When the new total is less than the amount already paid it is always treated as a refund, so `300` and `-300` mean the same |
 | dob | string (date) | no | |
 | name | string | no | max:255 |
 | email | string (email) | no | |
@@ -3153,14 +3153,14 @@ None — no request body
 |---|---|---|---|
 | learner_id | integer | yes | exists:learner_transactions,learner_id |
 | payment_type | string | yes | enum: token_money\|miscellaneous\|pending_refund |
-| fees | numeric | yes | min:1 |
+| fees | numeric | yes | min:1. For `pending_refund` it cannot be more than the learner's total pending refund |
 
 **Response**
 | Field | Type | Notes |
 |---|---|---|
 | status | boolean | |
 | payment_type | string | enum: TOKEN MONEY\|MISCELLANEOUS\|REFUND — present only on success |
-| message | string | |
+| message | string | `status: false` (HTTP 200) with "No refund is pending for this learner." or "Refund amount cannot be more than the pending refund (…)." when the refund is not due |
 
 ### `POST /api/v1/library/learners/transactions`
 **Controller:** `LearnerController@transactions`

@@ -11,6 +11,16 @@ trait HasBranch
 {
     private static bool $isResolvingBranchScope = false;
 
+    /** Library of a logged-in owner or staff user; null for other users. */
+    private static function panelLibraryId($user): ?int
+    {
+        return match (true) {
+            $user instanceof \App\Models\Library => (int) $user->id,
+            $user instanceof \App\Models\LibraryUser => (int) $user->library_id,
+            default => null,
+        };
+    }
+
     public static function bootHasBranch()
     {
         if (!Auth::guard('learner')->check()) {
@@ -23,11 +33,13 @@ trait HasBranch
 
                 try {
                     $branchId = null;
+                    $libraryId = null;
                     
                     // 1. Check guards that already have a resolved user
                     foreach (array_keys(config('auth.guards')) as $guard) {
                         if (Auth::guard($guard)->hasUser()) {
                             $user = Auth::guard($guard)->user();
+                            $libraryId = $libraryId ?? static::panelLibraryId($user);
                             if ($user && isset($user->current_branch)) {
                                 $branchId = $user->current_branch;
                                 break;
@@ -40,6 +52,7 @@ trait HasBranch
                         foreach (['library', 'library_user', 'web', 'library_api', 'library_user_api'] as $guard) {
                             if (Auth::guard($guard)->check()) {
                                 $user = Auth::guard($guard)->user();
+                                $libraryId = $libraryId ?? static::panelLibraryId($user);
 
                                 if ($user && isset($user->current_branch)) {
                                     $branchId = $user->current_branch;
@@ -54,6 +67,12 @@ trait HasBranch
                         $builder->where(
                             $builder->getModel()->getTable() . '.branch_id',
                             $branchId
+                        );
+                    } elseif ($libraryId) {
+                        // No branch selected: all branches of this library, never other libraries.
+                        $builder->whereIn(
+                            $builder->getModel()->getTable() . '.branch_id',
+                            \Illuminate\Support\Facades\DB::table('branches')->select('id')->where('library_id', $libraryId)
                         );
                     }
                 } finally {

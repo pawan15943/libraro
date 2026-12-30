@@ -35,7 +35,29 @@ class LearnerTransaction extends Model
             }
         });
     }
-  
+
+    /** Refund still owed to the learner over all (not deleted) transactions. */
+    public static function refundDue(int $learnerId): float
+    {
+        return max(0, (float) static::where('learner_id', $learnerId)->whereNull('deleted_at')->sum('refund'));
+    }
+
+    /**
+     * Takes a paid-out refund off this transaction and returns the amount taken.
+     * paid_amount is lowered too when it still contains that extra money; otherwise
+     * the next plan change would find paid > total and offer the same refund again.
+     */
+    public function payOutRefund(float $amount): float
+    {
+        $amount = min($amount, max(0, (float) $this->refund));
+        $excess = max(0, (float) $this->paid_amount + (float) $this->sattle_amount - (float) $this->total_amount);
+
+        $this->refund = (float) $this->refund - $amount;
+        $this->paid_amount = (float) $this->paid_amount - min($amount, $excess);
+        $this->save();
+
+        return $amount;
+    }
 
     public function learner()
     {

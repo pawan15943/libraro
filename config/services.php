@@ -38,6 +38,9 @@ return [
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
+    // Set only on test setups: all WhatsApp / SMS go to this number.
+    'notification_test_mobile' => env('NOTIFICATION_TEST_MOBILE'),
+
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
     ],

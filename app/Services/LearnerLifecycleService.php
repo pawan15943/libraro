@@ -420,11 +420,8 @@ class LearnerLifecycleService
 
     private function activityInCurrentContext(int $activityId): LearnerTransactionActivity
     {
-        $activity = LearnerTransactionActivity::withoutGlobalScopes()
-           
-            ->where('id', $activityId)
-            ->when(getCurrentBranch(), fn ($q) => $q->where('branch_id', getCurrentBranch()))
-            ->first();
+        // The model's branch scope keeps this to the current library / branch.
+        $activity = LearnerTransactionActivity::where('id', $activityId)->first();
 
         if (! $activity) {
             throw new Exception('Transaction activity not found.');
@@ -1491,7 +1488,8 @@ class LearnerLifecycleService
 
     private function learnerBelongsToCurrentContext(int $learnerId): bool
     {
-        $q = Learner::withTrashed()->where('id', $learnerId);
+        $q = Learner::withTrashed()->where('id', $learnerId)
+            ->when(getLibraryId(), fn ($q, $libraryId) => $q->where('library_id', $libraryId));
         $branchId = getCurrentBranch();
         if ($branchId) {
             $q->where('branch_id', $branchId);
@@ -1787,6 +1785,14 @@ class LearnerLifecycleService
             ];
         }
 
+        if ($request->payment_type === 'pending_refund') {
+            try {
+                $transaction = $this->payOutRefund((int) $request->learner_id, (float) $request->fees);
+            } catch (Exception $e) {
+                return ['status' => false, 'message' => $e->getMessage()];
+            }
+        }
+
         // Payment Logic
         if ($request->payment_type === 'token_money') {
             $transaction->token_money = $request->fees;
@@ -1799,7 +1805,6 @@ class LearnerLifecycleService
             $dr_cr = 'Cr';
 
         } elseif ($request->payment_type === 'pending_refund') {
-            $transaction->refund = ($transaction->refund ?? 0) - $request->fees;
             $payment_type = 'REFUND';
             $dr_cr = 'Dr';
         }
@@ -1844,6 +1849,35 @@ class LearnerLifecycleService
                 ? 'Refund Processed Successfully.'
                 : 'Payment successfully recorded.'
         ];
+    }
+
+    /** Pays a refund from the transactions that owe it; returns the first one used. */
+    private function payOutRefund(int $learnerId, float $amount): LearnerTransaction
+    {
+        return DB::transaction(function () use ($learnerId, $amount) {
+            $transactions = LearnerTransaction::where('learner_id', $learnerId)
+                ->whereNull('deleted_at')
+                ->where('refund', '>', 0)
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->get();
+
+            $due = LearnerTransaction::refundDue($learnerId);
+            if ($transactions->isEmpty() || $amount > $due + 0.01) {
+                throw new Exception($due > 0
+                    ? 'Refund amount cannot be more than the pending refund ('.$due.').'
+                    : 'No refund is pending for this learner.');
+            }
+
+            foreach ($transactions as $transaction) {
+                if ($amount <= 0) {
+                    break;
+                }
+                $amount -= $transaction->payOutRefund($amount);
+            }
+
+            return $transactions->first();
+        });
     }
 
     public function learnerActivityAmountManage($activityId,$reqAmount){

@@ -210,14 +210,14 @@
                     </span>
                 @endif
 
-                @if(!empty($transaction['id']))
+                @if(!empty($transaction['id']) && (!Auth::guard('library_user')->check() || Gate::allows('has-permission', 'Edit Seat')))
                     <a href="{{ route('learners.transactions.edit', $transaction['id']) }}" class="trxn-btn trxn-btn-edit" title="Edit Transaction">
                         <i class="fa-solid fa-pen-to-square"></i>
                         <span>Edit Transaction</span>
                     </a>
                 @endif
 
-                @if($deleteUrl)
+                @if($deleteUrl && (!Auth::guard('library_user')->check() || Gate::allows('has-permission', 'Delete Seat')))
                     <form method="POST" action="{{ $deleteUrl }}" onsubmit="return confirm('Are you sure you want to delete this transaction?');" class="d-inline m-0">
                         @csrf
                         @method('DELETE')

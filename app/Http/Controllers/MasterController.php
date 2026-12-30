@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\File;
 
+use App\Services\MasterRecordAccess;
 class MasterController extends Controller
 {
     public const PERMISSION_MANAGE_FEATURE_TOGGLES = 'Manage Feature Toggles';
@@ -323,6 +324,12 @@ class MasterController extends Controller
     public function storemaster(Request $request, $id = null)
     {
        
+        $access = app(MasterRecordAccess::class);
+        $denied = $this->denyMasterSave($request, $access);
+        if ($denied) {
+            return response()->json(['error' => true, 'message' => $denied], 403);
+        }
+
         $this->validationfunction($request);
         $modelClass = 'App\\Models\\' . $request->databasemodel;
         $table=$request->databasetable;
@@ -541,13 +548,18 @@ class MasterController extends Controller
             
           
             if($request->databasemodel ){
-                if (is_null($data['id'])) {
-                       
+                $recordId = $data['id'];
+                $data = $access->onlyFormFields($request->databasemodel, $data);
+
+                if (is_null($recordId)) {
                     $modelInstance = $modelClass::create($data);
                 } else {
-                    
-                    $modelInstance = $modelClass::findOrFail($data['id']);
-                    
+                    $modelInstance = $access->find($request->databasemodel, $recordId);
+
+                    if (!$modelInstance) {
+                        throw new Exception('Record not found.');
+                    }
+
                     $modelInstance->update($data);
                 }
             }
@@ -565,6 +577,34 @@ class MasterController extends Controller
         
     }
 
+    /** Reason why this master form may not be saved, or null when it may. */
+    private function denyMasterSave(Request $request, MasterRecordAccess $access): ?string
+    {
+        $name = $request->databasemodel;
+
+        if (!is_string($name) || !$access->isMaster($name)) {
+            return 'Invalid request.';
+        }
+        if (!$access->canManage($name)) {
+            return 'You do not have permission to perform this action.';
+        }
+        if ($request->filled('id') && !$access->find($name, $request->id)) {
+            return 'Record not found.';
+        }
+        // Branches are created from the branch form; here only their settings are edited.
+        if ($name === 'Branch' && !$request->filled('id')) {
+            return 'Record not found.';
+        }
+        if (!in_array((string) $request->branch_id, ['', '0'], true) && !$access->canUseBranch($request->branch_id)) {
+            return 'Branch not found.';
+        }
+        if ($name === 'PlanPrice' && $request->filled('plan_id') && !$access->find('Plan', $request->plan_id, true)) {
+            return 'Plan not found.';
+        }
+
+        return null;
+    }
+
     public function extendDay(Request $request){
        
         $request->validate([
@@ -580,9 +620,9 @@ class MasterController extends Controller
         }
         
        
-        if(DB::table('hour')->where('library_id', $request->library_id)){
+        if(DB::table('hour')->where('library_id', getLibraryId())){
 
-            $hourData=DB::table('hour')->where('library_id', $request->library_id)->update([
+            $hourData=DB::table('hour')->where('library_id', getLibraryId())->update([
                 'extend_days'=>$extend_day
             ]);
         }else{
@@ -607,8 +647,13 @@ class MasterController extends Controller
         $id=$request->id;
       
         try {
-           $modelClass = 'App\\Models\\' . $request->modeltable;
-            $data=$modelClass::findOrFail($id);
+           $data = is_string($request->modeltable)
+                ? app(MasterRecordAccess::class)->find($request->modeltable, $id)
+                : null;
+
+            if (!$data) {
+                return response()->json(['success' => false, 'message' => 'Record not found.'], 404);
+            }
 
             return response()->json([$request->modeltable => $data]);
            
@@ -665,7 +710,7 @@ class MasterController extends Controller
     {
         $floor = null;
         if ($id) {
-            $floor = Floor::find($id);  // Load existing record for edit
+            $floor = app(MasterRecordAccess::class)->find('Floor', $id);  // Load existing record for edit
             if (!$floor) {
                 return redirect()->route('floor.create')->with('error', 'Floor not found.');
             }
@@ -734,7 +779,7 @@ class MasterController extends Controller
        
         $seats = null;
         if ($id) {
-            $seats =DB::table('hour')->where('branch_id',$id)->first();  
+            $seats =DB::table('hour')->where('library_id',getLibraryId())->where('branch_id',$id)->first();  
               
             if (!$seats) {
                 return redirect()->route('branch.list')->with('error', 'Seats not found.');
@@ -748,7 +793,7 @@ class MasterController extends Controller
        
         $hour = null;
         if ($id) {
-            $hour =DB::table('hour')->where('branch_id',$id)->first();  
+            $hour =DB::table('hour')->where('library_id',getLibraryId())->where('branch_id',$id)->first();  
               
             if (!$hour) {
                 return redirect()->route('branch.list')->with('error', 'Hour not found.');
@@ -761,7 +806,7 @@ class MasterController extends Controller
     {
         $extend = null;
         if ($id) {
-            $extend = Branch::find($id);  
+            $extend = app(MasterRecordAccess::class)->find('Branch', $id);  
             if (!$extend) {
                 return redirect()->route('branch.list')->with('error', 'Branch not found.');
             }
@@ -773,7 +818,7 @@ class MasterController extends Controller
     {
         $locker_amount = null;
         if ($id) {
-            $locker_amount = Branch::find($id);  
+            $locker_amount = app(MasterRecordAccess::class)->find('Branch', $id);  
             if (!$locker_amount) {
                 return redirect()->route('branch.list')->with('error', 'Branch not found.');
             }
@@ -785,7 +830,7 @@ class MasterController extends Controller
     {
         $token_amount = null;
         if ($id) {
-            $token_amount = Branch::find($id);  
+            $token_amount = app(MasterRecordAccess::class)->find('Branch', $id);  
             if (!$token_amount) {
                 return redirect()->route('branch.list')->with('error', 'Branch not found.');
             }
@@ -817,6 +862,15 @@ class MasterController extends Controller
 
     public function activeDeactive(Request $request, $id)
     {
+        // Superadmin toggles any master (menus, cities...); a library only its own.
+        if (!Auth::guard('web')->check()) {
+            $name = (string) $request->dataTable;
+            $access = app(MasterRecordAccess::class);
+
+            if (!$access->isMaster($name) || !$access->canManage($name) || !$access->find($name, $id, true)) {
+                return response()->json(['status' => 'error', 'message' => 'Data not found'], 404);
+            }
+        }
       
         $modelClass = 'App\\Models\\' . $request->dataTable;
 
@@ -859,12 +913,20 @@ class MasterController extends Controller
         $table = $request->input('table');
         $deleteType = $request->input('deleteType'); // soft | permanent
         
-        $modelClass = 'App\\Models\\' . $table;
-        
-        if (!class_exists($modelClass)) {
+        $access = app(MasterRecordAccess::class);
+
+        if (!is_string($table) || ($table !== 'LibraryUser' && !$access->isMaster($table))) {
             return response()->json(['status' => 'error', 'message' => 'Invalid model'], 400);
         }
-        $data = $modelClass::withTrashed()->find($id);
+
+        // Branches and staff accounts may only be deleted by the library owner.
+        $isOwner = Auth::guard('library')->check();
+        if (in_array($table, ['Branch', 'LibraryUser'], true) ? !$isOwner : !$access->canManage($table)) {
+            return response()->json(['status' => 'error', 'message' => 'You do not have permission to perform this action.'], 403);
+        }
+
+        $modelClass = 'App\\Models\\' . $table;
+        $data = $table === 'LibraryUser' ? $access->findStaff($id) : $access->find($table, $id, true);
             if (!$data) {
             return response()->json(['status' => 'error', 'message' => 'Data not found'], 404);
         }

@@ -291,6 +291,17 @@ class LearnerOperationService
              $old_pending      = (float) ($learnerTransaction->pending_amount ?? 0);
              $old_pending_refund      = (float) ($learnerTransaction->refund ?? 0);
             $old_total = (float) ($learnerTransaction->total_amount ?? 0);
+            // Refunds paid out before paid_amount was lowered for them (see
+            // LearnerTransaction::payOutRefund) are still inside paid_amount; take them
+            // off, so the same refund is not offered again.
+            $alreadyRefunded = $old_price - $old_total - max(0, $old_pending_refund);
+            if ($alreadyRefunded > 0.009) {
+                $old_price -= min($alreadyRefunded, (float) LearnerTransactionActivity::where('learner_id', $customer->id)
+                    ->where('payment_type', 'REFUND')->sum('amount'));
+            }
+            // The part of the pending refund that paid_amount already shows as paid over
+            // total is worked out again below; only the rest is carried forward.
+            $old_pending_refund = max(0, $old_pending_refund - max(0, $old_price - $old_total));
 
             // Tag the activity's particular when this edit's only meaningful change is the
             // locker or discount, so the transaction module can show "Locker Added/Removed" /
@@ -318,6 +329,11 @@ class LearnerOperationService
             }
             $total_difference = $effective - $old_total;
             $diff_amount =  $dto->diffrence_amount === null ? $total_difference : (float) ($dto->diffrence_amount ?? 0);
+            // New total below what was paid: money can only go back to the learner, so an
+            // unsigned difference (300 instead of -300) is a refund too, not a payment.
+            if ($effective < $old_price) {
+                $diff_amount = -abs($diff_amount);
+            }
             $paid_amount = ($dto->operation === 'EDIT' || $dto->operation=='CHANGE PLAN')  ? $old_price + (((int) $dto->payment_mode === 3) ? 0 : max(0, $diff_amount)) : $old_price + $diff_amount;
             if ((int) $dto->payment_mode !== 3 && $diff_amount > $grossAmount) {
                 throw new Exception("Paid amount not valid");
@@ -358,7 +374,9 @@ class LearnerOperationService
                 $has_adjustment = $total_difference != 0.0;
 
                 // Handle difference amount (refund vs pending)
-            } elseif ($diff_amount < 0 || $pending_amount <0 || $total_difference < 0) {
+            } elseif ($effective < $old_price) {
+                // Compared with what was paid, not with the old total: a learner who paid
+                // 300 of 800 and moves to a 500 plan still owes 200, nothing is refunded.
 
                  // refund case: total owed back to the learner given the new (lower) total,
                 // vs. how much of that is actually being handed back right now. The app can
@@ -389,7 +407,17 @@ class LearnerOperationService
             } else {
 
               // extra payment (pending dues)
-                $pending = $pending_amount ?? 0;
+                if ($diff_amount < 0) {
+                    if ($dto->diffrence_amount !== null) {
+                        throw new Exception("Refund amount not valid");
+                    }
+                    // No amount sent and the plan got cheaper: nothing is collected now.
+                    $diff_amount = 0;
+                }
+                if ($pending_amount < -0.01) {
+                    throw new Exception("Paid amount not valid");
+                }
+                $pending = max(0, $pending_amount);
                 $activityamount = $diff_amount;
                 $pending_refund = 0;
                 $dr_cr = 'Cr';

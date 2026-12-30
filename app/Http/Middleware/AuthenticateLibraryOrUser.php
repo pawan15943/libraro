@@ -37,6 +37,11 @@ class AuthenticateLibraryOrUser
         // 4️⃣ Tell Laravel which guard to use
         Auth::shouldUse($activeGuard);
 
+        // Staff always work on one of their assigned branches (new staff have none yet).
+        if ($activeGuard === 'library_user') {
+            ensureLibraryUserCurrentBranch(Auth::guard('library_user')->user());
+        }
+
         // Optional (debug / audit)
         session(['active_guard' => $activeGuard]);
 
