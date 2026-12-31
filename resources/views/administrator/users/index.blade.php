@@ -17,6 +17,12 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         @endif
+        @if($errors->has('error'))
+            <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <i class="fa-solid fa-circle-exclamation me-2"></i> {{ $errors->first('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
 
         <!-- Table Responsive matching Library List UI -->
         <div class="table-responsive mb-4">
@@ -40,7 +46,7 @@
                             <span class="truncate d-block m-auto fw-bold" data-bs-toggle="tooltip" data-bs-title="{{ $user->name }}" data-bs-placement="bottom">
                                 {{ $user->name }}
                             </span>
-                            @if(Auth::id() == $user->id)
+                            @if(Auth::guard('web')->id() == $user->id)
                                 <small class="text-primary fw-bold">Logged In</small>
                             @endif
                         </td>
@@ -59,28 +65,43 @@
                             @endif
                         </td>
                         <td>
-                            <a href="{{ route('admin.users.toggle-status', $user->id) }}" class="text-decoration-none">
-                                @if(($user->status ?? 1) == 1)
+                            @php
+                                $isSuperRow = $user->roles->contains(fn ($r) => in_array($r->name, ['superadmin', 'Super Admin'], true));
+                                $canManageRow = $actorIsSuperadmin || ! $isSuperRow;
+                                $isActive = ((int) ($user->status ?? 1)) === 1;
+                            @endphp
+                            @if($canManageRow && Auth::guard('web')->id() != $user->id)
+                            <a href="{{ route('admin.users.toggle-status', $user->id) }}" class="text-decoration-none"
+                               data-bs-toggle="tooltip" data-bs-placement="bottom" title="{{ $isActive ? 'Click to deactivate' : 'Click to activate' }}"
+                               onclick="return confirm('{{ $isActive ? 'Deactivate this user? They will be logged out and cannot log in.' : 'Activate this user?' }}');">
+                            @endif
+                                @if($isActive)
                                     <small class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i> Active</small>
                                 @else
                                     <small class="text-danger fw-bold"><i class="fa-solid fa-circle-xmark me-1"></i> Inactive</small>
                                 @endif
+                            @if($canManageRow && Auth::guard('web')->id() != $user->id)
                             </a>
+                            @endif
                         </td>
                         <td>
                             <span class="d-block m-auto">{{ $user->created_at ? $user->created_at->format('M d, Y') : 'N/A' }}</span>
                         </td>
                         <td>
+                            @if(! $canManageRow)
+                                <small class="text-muted fw-bold"><i class="fa-solid fa-lock me-1"></i> Super admin</small>
+                            @else
                             <ul class="actionalbls">
                                 <li>
                                     <a href="{{ route('admin.users.edit', $user->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Edit User"><i class="fas fa-edit"></i></a>
                                 </li>
-                                @if(Auth::id() != $user->id)
+                                @if(Auth::guard('web')->id() != $user->id)
                                 <li>
                                     <a href="{{ route('admin.users.destroy', $user->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete User" onclick="return confirm('Are you sure you want to delete this user?');"><i class="fas fa-trash"></i></a>
                                 </li>
                                 @endif
                             </ul>
+                            @endif
                         </td>
                     </tr>
                     @endforeach

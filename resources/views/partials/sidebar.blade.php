@@ -1,5 +1,17 @@
 @php
 $current_route = Route::currentRouteName();
+
+// Admin panel (web guard) only: a menu with no permission set is shown to the super admin
+// alone, so admin users see exactly the menus ticked for them. Library / learner sidebars
+// keep the old rule (no permission = shown).
+$sidebarAdmin = Auth::guard('web')->user();
+$sidebarIsSuperadmin = $sidebarAdmin && ($sidebarAdmin->hasRole('superadmin') || $sidebarAdmin->hasRole('Super Admin'));
+$menuPermitted = function ($item) use ($sidebarAdmin, $sidebarIsSuperadmin) {
+    if ($sidebarAdmin && trim((string) $item->has_permissions) === '') {
+        return $sidebarIsSuperadmin;
+    }
+    return Gate::allows('has-permission', [$item->has_permissions]);
+};
 @endphp
 
 <div class="sidebar scroll">
@@ -23,12 +35,20 @@ $current_route = Route::currentRouteName();
         }
         
         $hasActiveChild = $menu->children->pluck('url')->contains($current_route);
+
+        // Admin (web) parent with sub-menus: shown when at least one sub-menu is allowed.
+        // Every other menu keeps its own permission check.
+        if ($menu->guard === 'web' && $menu->children->count()) {
+            $menuAllowed = $menu->children->contains(fn ($child) => $menuPermitted($child));
+        } else {
+            $menuAllowed = $menuPermitted($menu);
+        }
         @endphp
     
         {{-- Check if it's a parent menu and the guard matches --}}
         @if(is_null($menu->parent_id) && $show==1 && ($menu->guard === null || Auth::guard($menu->guard)->check()))
         {{-- Parent menu logic --}}
-        @can('has-permission', [$menu->has_permissions])
+        @if($menuAllowed)
         <li class="mb-1 {{ ($current_route == $menu->url || $hasActiveChild) ? 'active' : '' }}">
             <a class="btn btn-toggle d-flex align-items-center justify-content-between w-100 rounded border-0 {{ $menu->children->count() ? '' : 'flex-start' }}"
                 href="{{ $menu->children->count() ? '#menu_' . $menu->id : (Route::has($menu->url) ? route($menu->url) : '#') }}"
@@ -50,14 +70,14 @@ $current_route = Route::currentRouteName();
                     @if($submenu->guard === null || Auth::guard($submenu->guard)->check())
 
                     @if($submenu->guard !== 'library')
-                    @can('has-permission', [$submenu->has_permissions])
+                    @if($menuPermitted($submenu))
                     <li>
                         <a href="{{ Route::has($submenu->url) ? route($submenu->url) : '#' }}"
                             class="{{ $current_route == $submenu->url ? 'active' : '' }}">
                             {{ $submenu->name }}
                         </a>
                     </li>
-                    @endcan
+                    @endif
                     
                     {{-- Show submenu for library guard only if conditions are met --}}
                     @elseif(Auth::guard('library')->check() && (($checkSub && $ispaid && $isProfile && $iscomp) || $is_renew_comp || $inExtension_lib))
@@ -77,7 +97,7 @@ $current_route = Route::currentRouteName();
             </div>
             @endif
         </li>
-        @endcan
+        @endif
         @endif
         @endforeach
     </ul>
