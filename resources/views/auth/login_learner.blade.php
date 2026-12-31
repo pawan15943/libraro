@@ -50,6 +50,10 @@
                 <div class="alert alert-success mb-0 mt-1">
                     {{ session('success') }}
                 </div>
+                @elseif(session('info'))
+                <div class="alert alert-info mb-0 mt-1">
+                    {{ session('info') }}
+                </div>
                 @elseif(session('session_expired'))
                 <div class="alert alert-warning mb-0 mt-1">
                     {{ session('session_expired') }}

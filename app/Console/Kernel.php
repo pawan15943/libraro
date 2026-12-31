@@ -18,12 +18,12 @@ class Kernel extends ConsoleKernel
     {
         //Learner status update
         $schedule->job(new DailyStatusUpdateJob())
-             ->dailyAt('07:53')
+             ->dailyAt('0:05')
              ->withoutOverlapping();
       
              //Library status update
          $schedule->command('library:daily-status')
-        ->dailyAt('03:00')
+        ->dailyAt('00:15')
         ->withoutOverlapping()
         ->runInBackground();
 
