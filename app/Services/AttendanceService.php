@@ -476,6 +476,18 @@ public function summary($request)
 
     /*
     |--------------------------------------------------------------------------
+    | Order: latest date first (learner app and library app)
+    |--------------------------------------------------------------------------
+    |
+    | Rows are built learner by learner with dates ascending; return them with
+    | the newest attendance_date first. The sort is stable, so on the same date
+    | learners keep their order (newest learner first).
+    */
+
+    $data = $data->sortByDesc('attendance_date')->values();
+
+    /*
+    |--------------------------------------------------------------------------
     | Summary Counts
     |--------------------------------------------------------------------------
     */

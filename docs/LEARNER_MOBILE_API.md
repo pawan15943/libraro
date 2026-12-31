@@ -949,7 +949,7 @@ Retrieve payment transaction logs showing Transaction ID, Amount Paid, Payment M
 ---
 
 #### 15. Attendance Summary & History
-Retrieve attendance statistics (total members, present days, absent days) and daily records for a given date range. *The backend automatically scopes records to the authenticated learner.*
+Retrieve attendance statistics (total members, present days, absent days) and daily records for a given date range. *The backend automatically scopes records to the authenticated learner.* Records in `data.attendance` are sorted **latest date first**.
 
 - **Method:** `POST`
 - **Endpoint:** `/learner/attendance/summary`

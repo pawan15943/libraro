@@ -3452,7 +3452,7 @@ Activity shape (`formatActivity`):
 | data.joining_date | string\|null | Y-m-d — earliest `plan_start_date` across *all* `learner_detail` rows for the learner(s) in this result (original join date); with multiple learners in the result (no `learner_id` filter), the earliest among them |
 | data.filters.from_date | string | d/m/Y |
 | data.filters.to_date | string | d/m/Y |
-| data.attendance[] | array | one row per learner per date in range |
+| data.attendance[] | array | one row per learner per date in range, sorted by `attendance_date` **descending** (latest date first); rows on the same date keep the learner order (newest learner first) |
 | data.attendance[].learner_id | integer | |
 | data.attendance[].name | string | |
 | data.attendance[].seat_no | mixed | |
@@ -3858,7 +3858,7 @@ JSON port of the web learner dashboard (`DashboardController::learnerDashboard()
 **Controller:** `Api\V1\AttendanceController@summary` (same controller action as the staff `attendance/summary`)
 **Auth:** `auth:learner_api`, `api_key`, `throttle:learner_api`
 
-Same method as the staff-side summary (`AttendanceService::summary()`) — it now resolves `library_id` for any guard (via `authLibraryId()` → `getLibraryId()`), and when called by a learner it hard-locks the query to that learner's own row before any client-supplied `learner_id`/`search`/`learner_name` filters are applied, so a learner can never see another learner's attendance. Response shape is the same "list" shape as the staff version (one row per learner-per-day); for a learner it's effectively a single-member list.
+Same method as the staff-side summary (`AttendanceService::summary()`) — it now resolves `library_id` for any guard (via `authLibraryId()` → `getLibraryId()`), and when called by a learner it hard-locks the query to that learner's own row before any client-supplied `learner_id`/`search`/`learner_name` filters are applied, so a learner can never see another learner's attendance. Response shape is the same "list" shape as the staff version (one row per learner-per-day); for a learner it's effectively a single-member list. `data.attendance[]` is sorted by `attendance_date` descending (latest date first), same as the staff version.
 
 **Request payload**
 | Field | Type | Required | Notes |
