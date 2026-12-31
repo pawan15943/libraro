@@ -197,8 +197,8 @@ class LearnerAuthController extends Controller
             'status'  => true,
             'message' => 'Learner settings fetched successfully.',
             'data'    => [
-                'android_version'      => (string) config('app.min_versions.android', '1.0.0'),
-                'ios_version'          => (string) config('app.min_versions.ios', '1.0.0'),
+                'android_version'      => env('LEARNER_APP_ANDROID_VERSION', '1.0.0'),
+                'ios_version'          => env('LEARNER_APP_IOS_VERSION', '1.0.0'),
                 'force_update'         => filter_var(config('app.force_update', false), FILTER_VALIDATE_BOOLEAN),
                 'privacy_policy'       => 'https://www.libraro.in/privacy-policy',
                 'terms_and_conditions' => 'https://www.libraro.in/terms-and-condition',
@@ -211,7 +211,7 @@ class LearnerAuthController extends Controller
                 'instagram'            => 'https://www.instagram.com/libraro.in/',
                 'facebook'             => 'https://www.facebook.com/libraro.in',
                 'whatsapp'             => 'https://wa.me/+918114479678',
-                'isMaintenance'        => filter_var(env('APP_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN),
+                'isMaintenance'        => filter_var(env('APP_LEARNER_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN),
             ]
         ], 200);
     }
