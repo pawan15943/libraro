@@ -77,6 +77,7 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | data.contact_number | array\<string\> | |
 | data.contact_email | array\<string\> | |
 | data.isMaintenance | boolean | |
+| data.attendance_sounds | object | `{success, extension, expired, error}` — sound URL for each attendance scan `type`; download once and cache |
 
 ### `GET /api/v1/library/subscription/plan`
 **Controller:** `LibraryAuthController@libraryPlan`
@@ -3543,8 +3544,10 @@ None — no request body
 **Response**
 | Field | Type | Notes |
 |---|---|---|
-| status | boolean or string | boolean for unauthorized/not-found/wrong-branch/duplicate; string (error\|expired\|success\|extension) from `processAttendance()` |
+| status | boolean | |
+| type | string | success\|extension\|expired\|error |
 | message | string | |
+| sound_url | string | sound to play for `type` (`public/audio/*.mp3`); same URLs as `data.attendance_sounds` in `app-settings` |
 | code | integer | present only on the `processAttendance()` path (HTTP status stays 200; code not used as response status here) |
 
 ### `POST /api/v1/attendance/manual`
@@ -3689,6 +3692,7 @@ None — no request body
 | data.facebook | string | Facebook page URL |
 | data.whatsapp | string | WhatsApp support URL |
 | data.isMaintenance | boolean | App maintenance flag |
+| data.attendance_sounds | object | `{success, extension, expired, error}` — sound URL for each attendance scan `type`; download once and cache |
 
 ### `POST /api/v1/learner/login`
 **Controller:** `Api\V1\Auth\LearnerAuthController@login`
@@ -3918,6 +3922,8 @@ Learner scans the branch's rotating QR code (from `attendance/qr-token`, staff-s
 **Response**
 | Field | Type | Notes |
 |---|---|---|
-| status | string | success\|extension\|expired\|error |
+| status | boolean | |
+| type | string | success\|extension\|expired\|error |
 | message | string | |
-| code | integer | HTTP status echoed in body and as the response code |
+| sound_url | string | sound to play for `type` (`public/audio/*.mp3`); same URLs as `data.attendance_sounds` in `app-settings` |
+| code | integer | HTTP status echoed in body and as the response code; absent on unauthorized/invalid-QR/duplicate-scan responses |

@@ -215,6 +215,7 @@ class LearnerAuthController extends Controller
                 'facebook'             => 'https://www.facebook.com/libraro.in',
                 'whatsapp'             => 'https://wa.me/+918114479678',
                 'isMaintenance'        => filter_var(env('APP_LEARNER_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN),
+                'attendance_sounds' => \App\Services\AttendanceService::soundUrls(),
             ]
         ], 200);
     }
