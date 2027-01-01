@@ -61,6 +61,8 @@ class LearnerAuthController extends Controller
                   ->orWhere('email', $encryptedUid)
                   ->orWhere('email', $identifierInput);
             })
+            // Same learner may have an old deleted/inactive record: prefer the active one.
+            ->orderByRaw('deleted_at IS NOT NULL, status = 1 DESC, id')
             ->first();
 
         // Fallback for bcrypt hashed password
@@ -71,6 +73,7 @@ class LearnerAuthController extends Controller
                       ->orWhere('email', $encryptedUid)
                       ->orWhere('email', $identifierInput);
                 })
+                ->orderByRaw('deleted_at IS NOT NULL, status = 1 DESC, id')
                 ->first();
 
             if ($candidate && $candidate->password && Hash::check($passwordInput, $candidate->password)) {
@@ -81,14 +84,14 @@ class LearnerAuthController extends Controller
         if (!$learner) {
             return response()->json([
                 'status'  => false,
-                'message' => 'Sorry, we couldn’t find your record. Please verify your details and try again.'
+                'message' => 'Invalid username or password. Please try again.'
             ], 200);
         }
 
-        if ($learner->deleted_at !== null || (int) $learner->status !== 1) {
+        if ($blockedMessage = $learner->loginBlockedMessage()) {
             return response()->json([
                 'status'  => false,
-                'message' => 'Your seat is not active. Please contact your library.',
+                'message' => $blockedMessage,
             ], 200);
         }
 
@@ -187,7 +190,7 @@ class LearnerAuthController extends Controller
 
         return response()->json([
             'status'  => true,
-            'message' => 'Logged out from all devices successfully.',
+            'message' => 'You have been logged out successfully.',
         ], 200);
     }
 
@@ -212,6 +215,7 @@ class LearnerAuthController extends Controller
                 'facebook'             => 'https://www.facebook.com/libraro.in',
                 'whatsapp'             => 'https://wa.me/+918114479678',
                 'isMaintenance'        => filter_var(env('APP_LEARNER_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN),
+                'attendance_sounds' => \App\Services\AttendanceService::soundUrls(),
             ]
         ], 200);
     }

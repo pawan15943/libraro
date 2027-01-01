@@ -82,6 +82,7 @@ class LibraryAuthController extends Controller
                 'contact_number' => ['+91-8114479678'],
                 'contact_email' => ['support@libraro.in'],
                 'isMaintenance' => filter_var(env('APP_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN),
+                'attendance_sounds' => \App\Services\AttendanceService::soundUrls(),
                 // 'address' => '955, Vinoba Bhave Nagar, Kota, Landmark: New Balaji Computer Classes'
             ]
         ], 200);
@@ -345,7 +346,7 @@ class LibraryAuthController extends Controller
         if (!$user) {
             return response()->json([
                 'status'  => false,
-                'message' => 'Invalid email or password',
+                'message' => 'Invalid username or password. Please try again.',
             ],200); // ⭐ CHANGED (added response code)
         }
 
@@ -1139,7 +1140,7 @@ class LibraryAuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
-        return response()->json(['message' => 'Logged out']);
+        return response()->json(['message' => 'You have been logged out successfully.']);
     }
 
     public function createOrderApi(Request $request, LibraryPaymentService $service)

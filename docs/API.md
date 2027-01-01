@@ -77,6 +77,7 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | data.contact_number | array\<string\> | |
 | data.contact_email | array\<string\> | |
 | data.isMaintenance | boolean | |
+| data.attendance_sounds | object | `{success, extension, expired, error}` — sound URL for each attendance scan `type`; download once and cache |
 
 ### `GET /api/v1/library/subscription/plan`
 **Controller:** `LibraryAuthController@libraryPlan`
@@ -131,6 +132,8 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | data.branch[].is_profile | integer | |
 | data.branch[].operating_hour | numeric | from `hour.hour` |
 | data.branch[].seats | integer | from `hour.seats` |
+
+**Wrong email or password:** HTTP 200 `{"status":false,"message":"Invalid username or password. Please try again."}`.
 
 **Blocked account (HTTP 403, `status:false`, no `data`).** Checked only after the password matches. `libraries.status` is not set to 1 by payment: it stays 0 (DB default) from registration until branch/floor/plan setup is complete, and returns to 0 when the plan expires. So a `status = 0` library is classified by its **paid** `library_transactions` rows (`is_paid = 1`, latest by `end_date`; valid until `end_date + libraries.extend_days`):
 
@@ -746,7 +749,7 @@ With `LIBRARY_ACCOUNT_DELETE_ENABLED=true` it permanently soft-deletes the libra
 **Response**
 | Field | Type | Notes |
 |---|---|---|
-| message | string | no `status` key in this response |
+| message | string | `You have been logged out successfully.` — no `status` key in this response |
 
 ### `GET /api/v1/razorpay-credentials`
 **Controller:** `LibraryAuthController@getRazorpayCredentials`
@@ -3541,8 +3544,10 @@ None — no request body
 **Response**
 | Field | Type | Notes |
 |---|---|---|
-| status | boolean or string | boolean for unauthorized/not-found/wrong-branch/duplicate; string (error\|expired\|success\|extension) from `processAttendance()` |
+| status | boolean | |
+| type | string | success\|extension\|expired\|error |
 | message | string | |
+| sound_url | string | sound to play for `type` (`public/audio/*.mp3`); same URLs as `data.attendance_sounds` in `app-settings` |
 | code | integer | present only on the `processAttendance()` path (HTTP status stays 200; code not used as response status here) |
 
 ### `POST /api/v1/attendance/manual`
@@ -3687,6 +3692,7 @@ None — no request body
 | data.facebook | string | Facebook page URL |
 | data.whatsapp | string | WhatsApp support URL |
 | data.isMaintenance | boolean | App maintenance flag |
+| data.attendance_sounds | object | `{success, extension, expired, error}` — sound URL for each attendance scan `type`; download once and cache |
 
 ### `POST /api/v1/learner/login`
 **Controller:** `Api\V1\Auth\LearnerAuthController@login`
@@ -3713,6 +3719,18 @@ Self-service learner login using Username (`uid`: Learner No or Email) and Passw
 | status | boolean | |
 | message | string | |
 | token | string | Sanctum bearer token, present on success |
+
+**Login refused (HTTP 200, `status:false`, no `token`)**
+| Condition | `message` |
+|---|---|
+| no learner matches the username + password | `Invalid username or password. Please try again.` |
+| learner soft-deleted | `Your account has been deleted. Please contact the library owner.` |
+| learner inactive, latest plan closed (`closeSeat`) | `Your subscription plan is closed. Please contact the library owner.` |
+| learner inactive, latest plan past `plan_end_date` + branch `extend_days` | `Your plan has expired. Please contact your library owner.` |
+| learner inactive for any other reason (e.g. upcoming plan) | `Your seat is not active. Please contact your library.` |
+| parent library deleted or inactive | `Library account is no longer active. Please contact support.` |
+
+If several records match, a non-deleted, active one is preferred.
 
 ### `POST /api/v1/learner/reset-password`
 **Controller:** `Api\V1\Auth\LearnerAuthController@resetPassword`
@@ -3795,7 +3813,7 @@ Same payload shape as `data.*` below (`detail`) — thin alias kept for post-log
 **Controller:** `Api\V1\Auth\LearnerAuthController@logout`
 **Auth:** `auth:learner_api`, `api_key`, `throttle:learner_api`
 
-Revokes all Sanctum tokens across all devices and clears device token mappings for the authenticated learner. No request payload. Response: `{status, message}`.
+Revokes all Sanctum tokens across all devices and clears device token mappings for the authenticated learner. No request payload. Response: `{status, message}`, `message` = `You have been logged out successfully.`.
 
 ### `POST /api/v1/learner/detail`
 **Controller:** `Api\V1\Learner\LearnerAppController@detail`
@@ -3904,6 +3922,8 @@ Learner scans the branch's rotating QR code (from `attendance/qr-token`, staff-s
 **Response**
 | Field | Type | Notes |
 |---|---|---|
-| status | string | success\|extension\|expired\|error |
+| status | boolean | |
+| type | string | success\|extension\|expired\|error |
 | message | string | |
-| code | integer | HTTP status echoed in body and as the response code |
+| sound_url | string | sound to play for `type` (`public/audio/*.mp3`); same URLs as `data.attendance_sounds` in `app-settings` |
+| code | integer | HTTP status echoed in body and as the response code; absent on unauthorized/invalid-QR/duplicate-scan responses |

@@ -21,6 +21,30 @@ class AttendanceService
     private const QR_SLOT_SECONDS = 30;
     private const QR_STATIC_SLOT = 'download';
 
+    /** Scan result type => sound file in public/audio. */
+    private const SOUND_FILES = [
+        'success'   => 'success.mp3',
+        'extension' => 'extension.mp3',
+        'expired'   => 'expired.mp3',
+        'error'     => 'error.mp3',
+    ];
+
+    /** Sound URL for every scan result type, for the apps to download once and cache. */
+    public static function soundUrls(): array
+    {
+        return array_map(fn ($file) => asset('public/audio/' . $file), self::SOUND_FILES);
+    }
+
+    /** Add the matching sound_url (and a type, when missing) to a scan response. */
+    public static function withSound(array $response): array
+    {
+        $response['type'] ??= $response['status'] ? 'success' : 'error';
+        $sounds = self::soundUrls();
+        $response['sound_url'] = $sounds[$response['type']] ?? $sounds['error'];
+
+        return $response;
+    }
+
     public static function attendanceQrTokens(int $branchId): array
     {
         $branch = Branch::with('library')->find($branchId);

@@ -171,7 +171,7 @@ class LoginController extends Controller
                     }
 
                     Log::warning('Library user login failed.', ['email' => $request->email, 'ip' => $request->ip()]);
-                    return redirect()->back()->withErrors(['error' => 'Invalid email or password for Admin.']);
+                    return redirect()->back()->withErrors(['error' => 'Invalid username or password. Please try again.']);
                 }
                 break;
 
@@ -194,10 +194,16 @@ class LoginController extends Controller
                     logoutOtherGuards('learner'); // 🔥 CORE FIX
                     $user = Auth::guard('learner')->user();
 
-                    $parentLib = \App\Models\Library::find($user->library_id);
-                    if (!$parentLib || $parentLib->deleted_at !== null || (int)$parentLib->status === 0 || $user->deleted_at !== null || (int)$user->status === 0) {
+                    $blockedMessage = $user->loginBlockedMessage();
+                    if (!$blockedMessage) {
+                        $parentLib = \App\Models\Library::find($user->library_id);
+                        if (!$parentLib || $parentLib->deleted_at !== null || (int)$parentLib->status === 0) {
+                            $blockedMessage = 'Library account is no longer active. Please contact support.';
+                        }
+                    }
+                    if ($blockedMessage) {
                         Auth::guard('learner')->logout();
-                        return redirect()->back()->withErrors(['error' => 'This account has been deleted or deactivated.']);
+                        return redirect()->back()->withErrors(['error' => $blockedMessage]);
                     }
 
                     // 🔐 Assign learner role if not already assigned
@@ -209,7 +215,19 @@ class LoginController extends Controller
                     return redirect()->intended(route('learner.home'));
                 }
 
-                return redirect()->back()->withErrors(['error' => 'Invalid learner number or password']);
+                // attempt() never finds soft-deleted rows. Show the deleted message
+                // only when the password actually matches.
+                $deletedLearners = \App\Models\Learner::withoutGlobalScopes()
+                    ->whereNotNull('deleted_at')
+                    ->where('learner_no', $request->learner_no)
+                    ->get();
+                foreach ($deletedLearners as $deletedLearner) {
+                    if ($deletedLearner->password && Hash::check($request->password, $deletedLearner->password)) {
+                        return redirect()->back()->withErrors(['error' => \App\Models\Learner::MSG_DELETED]);
+                    }
+                }
+
+                return redirect()->back()->withErrors(['error' => 'Invalid username or password. Please try again.']);
                 break;
 
             default:
@@ -236,18 +254,18 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         if ($wasLearner) {
-            return redirect()->route('login.learner')->with('info', 'You have been logged out.');
+            return redirect()->route('login.learner')->with('info', 'You have been logged out successfully.');
         }
 
         if ($wasLibrary) {
-            return redirect()->route('login.library')->with('info', 'You have been logged out.');
+            return redirect()->route('login.library')->with('info', 'You have been logged out successfully.');
         }
 
         if ($wasAdmin || $request->input('from') === 'admin') { // "from": the admin session had already ended
-            return redirect()->route('login.administrator')->with('success', 'You have been logged out.');
+            return redirect()->route('login.administrator')->with('success', 'You have been logged out successfully.');
         }
 
-        return redirect()->route('login.library')->with('info', 'You have been logged out.');
+        return redirect()->route('login.library')->with('info', 'You have been logged out successfully.');
     }
 
     /**

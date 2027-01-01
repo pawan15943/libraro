@@ -63,10 +63,10 @@ class AttendanceController extends Controller
         $learner = auth()->user();
 
         if (!$learner) {
-            return response()->json([
+            return response()->json(AttendanceService::withSound([
                 'status' => false,
                 'message' => 'Unauthorized'
-            ], 401);
+            ]), 401);
         }
 
         // ✅ Validate Branch QR or Learner Encrypted QR (Permanent ID Card QR)
@@ -78,10 +78,10 @@ class AttendanceController extends Controller
             if ($decryptedLearnerQr && isset($decryptedLearnerQr['l_no'])) {
                 $branchId = $learner->branch_id;
             } else {
-                return response()->json([
+                return response()->json(AttendanceService::withSound([
                     'status' => false,
                     'message' => 'QR expired or invalid'
-                ], 403);
+                ]), 403);
             }
         }
 
@@ -89,10 +89,10 @@ class AttendanceController extends Controller
         $cacheKey = 'scan_' . $learner->id;
 
         if (cache()->has($cacheKey)) {
-            return response()->json([
+            return response()->json(AttendanceService::withSound([
                 'status' => true,
                 'message' => 'Attendance already captured'
-            ]);
+            ]));
         }
 
         cache()->put($cacheKey, true, 5);
@@ -100,7 +100,7 @@ class AttendanceController extends Controller
         // ✅ Mark attendance
         $result = $service->processAttendance($learner->id, $branchId, 'QR');
 
-        return response()->json($result, $result['code'] ?? 200);
+        return response()->json(AttendanceService::withSound($result), $result['code'] ?? 200);
     }
 
     public function idCardScanAttendance(Request $request, AttendanceService $service)
@@ -114,10 +114,10 @@ class AttendanceController extends Controller
        
 
         if (!$owner) {
-            return response()->json([
+            return response()->json(AttendanceService::withSound([
                 'status' => false,
                 'message' => 'Unauthorized'
-            ], 401);
+            ]), 401);
         }
 
         $branchId = $owner->current_branch;
@@ -146,18 +146,18 @@ class AttendanceController extends Controller
                 'guard_model' => get_class($owner),
             ]);
 
-            return response()->json([
+            return response()->json(AttendanceService::withSound([
                 'status' => false,
                 'message' => 'Learner not found'
-            ], 404);
+            ]), 404);
         }
 
         // ✅ Security: same branch
         if ($learner->branch_id != $branchId) {
-            return response()->json([
+            return response()->json(AttendanceService::withSound([
                 'status' => false,
                 'message' => 'Wrong library QR'
-            ], );
+            ]));
         }
        
 
@@ -165,10 +165,10 @@ class AttendanceController extends Controller
         $cacheKey = 'scan_' . $learner->id;
 
         if (cache()->has($cacheKey)) {
-            return response()->json([
+            return response()->json(AttendanceService::withSound([
                 'status' => true,
                 'message' => 'Attendance already captured'
-            ]);
+            ]));
         }
 
         cache()->put($cacheKey, true, 5);
@@ -176,7 +176,7 @@ class AttendanceController extends Controller
         // ✅ Mark attendance
         $result = $service->processAttendance($learner->id, $branchId, 'SCAN');
 
-        return response()->json($result);
+        return response()->json(AttendanceService::withSound($result));
     }
 
     public function manualAttendance(Request $request, AttendanceService $service)
