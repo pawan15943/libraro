@@ -119,10 +119,9 @@ body.ax :focus-visible{outline:none;box-shadow:var(--ring);border-radius:var(--r
 .ax-side__nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 var(--s-2) var(--s-2);scrollbar-width:thin;scrollbar-color:var(--ax-line) transparent}
 .ax-side__nav::-webkit-scrollbar{width:8px}
 .ax-side__nav::-webkit-scrollbar-thumb{background:var(--ax-line);border-radius:8px;border:2px solid var(--ax-surface)}
-.ax-side__foot{flex:none;padding:var(--s-2);border-top:1px solid var(--ax-line-2)}
-.ax-nav-group{margin-top:var(--s-2)}
+.ax-nav-group{margin-top:28px}
 .ax-nav-group:first-child{margin-top:var(--s-1)}
-.ax-nav-label{display:block;padding:0 var(--s-1) var(--s-half) 12px;font:700 11px/16px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ax-nav-icon);white-space:nowrap}
+.ax-nav-label{display:block;padding:0 var(--s-1) 6px 12px;font:600 11px/16px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--ax-subtle);white-space:nowrap}
 .ax-nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-half)}
 
 body.ax a.ax-nav-link,body.ax .ax-nav-link{position:relative;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:var(--r-2);
@@ -151,12 +150,6 @@ body.ax .ax-subnav li:first-child>a.ax-subnav-link::before{top:-4px}
 body.ax .ax-subnav li:last-child>a.ax-subnav-link::before{bottom:50%}
 body.ax a.ax-subnav-link:hover{color:var(--ax-navy)!important;background:var(--ax-navy-50);padding-left:25px}
 body.ax a.ax-subnav-link.is-active{color:var(--ax-navy)!important;font-weight:700!important;background:var(--ax-navy-100)}
-
-/* sidebar user card */
-.ax-usercard{display:flex;align-items:center;gap:12px;padding:var(--s-1);border-radius:var(--r-2);background:var(--ax-grad-mist);border:1px solid var(--ax-line-2)}
-.ax-usercard__meta{min-width:0;flex:1}
-.ax-usercard__name{font:700 13px/20px var(--f-body);color:var(--ax-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ax-usercard__role{font:500 12px/16px var(--f-body);color:var(--ax-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* main column */
 .ax-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -226,9 +219,11 @@ body.ax .ax-crumbs a:hover{color:var(--ax-teal)!important}
 .ax-crumbs .ax-i{width:14px;height:14px;color:var(--ax-subtle);display:block}
 
 /* footer */
-.ax-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap;padding:var(--s-2) var(--s-4);border-top:1px solid var(--ax-line);
+.ax-foot{display:flex;align-items:center;justify-content:center;gap:4px 20px;flex-wrap:wrap;padding:var(--s-2) var(--s-4);border-top:1px solid var(--ax-line);
   font:500 13px/20px var(--f-body);color:var(--ax-muted);background:transparent}
 .ax-foot strong{color:var(--ax-navy);font-weight:700}
+body.ax .ax-foot a{color:var(--ax-teal-700)!important;font-weight:700!important;text-decoration:none}
+body.ax .ax-foot a:hover{text-decoration:underline}
 
 /* mobile bottom dock */
 .ax-dock{display:none}
@@ -238,12 +233,23 @@ body.ax .ax-crumbs a:hover{color:var(--ax-teal)!important}
 .ax-support__btn{width:48px;height:48px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--ax-grad-brand);box-shadow:var(--sh-lg);cursor:pointer;
   transition:transform var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease)}
 .ax-support__btn:hover{transform:translateY(-2px) scale(1.04)}
-.ax-support__card{position:absolute;right:0;bottom:calc(100% + 12px);width:264px;padding:var(--s-2);border-radius:var(--r-3);background:var(--ax-surface);border:1px solid var(--ax-line);box-shadow:var(--sh-lg);
+.ax-support__card{position:absolute;right:0;bottom:calc(100% + 12px);width:304px;max-width:calc(100vw - 32px);padding:0 0 8px;overflow:hidden;border-radius:20px;background:var(--ax-surface);border:1px solid var(--ax-line);box-shadow:var(--sh-lg);
   opacity:0;visibility:hidden;translate:0 8px;transition:opacity .14s ease-in,translate .14s ease-in,visibility 0s linear .14s}
 .ax-support__card.is-open{opacity:1;visibility:visible;translate:0 0;transition:opacity .18s var(--ease),translate .22s var(--ease),visibility 0s}
-.ax-support__card p{margin:0 0 var(--s-1);font:500 13px/20px var(--f-body)}
-.ax-support__card p:last-child{margin:0}
-body.ax .ax-support__card a{color:var(--ax-teal-700)!important;font-weight:700!important}
+.ax-support__head{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:20px;background:var(--ax-grad-brand);color:#fff}
+.ax-support__ico{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:14px;background:rgba(255,255,255,.16)}
+.ax-support__card :is(b,small){display:block}
+.ax-support__head b{font:700 17px/24px var(--f-head)}
+.ax-support__head small{font:500 12.5px/18px var(--f-body);color:rgba(255,255,255,.84)}
+body.ax .ax-support__row{display:flex;align-items:center;gap:12px;margin:0 8px;padding:10px 12px;border-radius:14px;text-decoration:none;color:var(--ax-ink)!important;transition:background var(--t-fast)}
+body.ax .ax-support__row:is(:hover,:focus-visible){background:var(--ax-hover)}
+.ax-support__row>.ax-i{color:var(--ax-subtle);transition:transform var(--t-base) var(--ease)}
+.ax-support__row:hover>.ax-i{transform:translateX(3px)}
+.ax-support__txt{flex:1;min-width:0}
+.ax-support__txt small{font:500 12px/16px var(--f-body);color:var(--ax-muted)}
+.ax-support__txt b{font:700 14px/20px var(--f-body);color:var(--ax-ink)}
+.ax-support__btn .ax-i:last-child,.ax-support__card.is-open+.ax-support__btn .ax-i:first-child{display:none}
+.ax-support__card.is-open+.ax-support__btn .ax-i:last-child{display:block}
 
 /* backdrop for the mobile drawer */
 .ax-backdrop{position:fixed;inset:0;z-index:1045;background:rgba(12,18,54,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
@@ -548,6 +554,11 @@ body.ax .ax-tab.is-active::after{transform:scaleX(1)}
 body.ax .content h1,body.ax .content h2,body.ax .content h3,body.ax .content h4,body.ax .content h5{font-family:var(--f-head)}
 body.ax .dropdown-menu{border-color:var(--ax-line);border-radius:var(--r-2);box-shadow:var(--sh-md)}
 body.ax .modal-content{border:0;border-radius:var(--r-3);box-shadow:var(--sh-lg)}
+/* pop-ups cover the whole screen: above the sidebar (1050) and the top bar, below SweetAlert (1060). The doubled classes
+   beat the !important z-index rules of style.css and header-sidebar-theme.css. */
+body.ax .modal-backdrop.modal-backdrop.modal-backdrop{z-index:1056!important;background:rgba(12,18,54,.48);opacity:1;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);transition:opacity .15s linear}
+body.ax .modal-backdrop.modal-backdrop.modal-backdrop:not(.show){opacity:0}
+body.ax .modal.modal.modal.modal{z-index:1058!important}
 body.ax .form-control:focus,body.ax .form-select:focus{border-color:var(--ax-teal);box-shadow:var(--ring)}
 body.ax .card{border-color:var(--ax-line);border-radius:var(--r-3)}
 /* style.css hides every <nav> on small screens — keep the admin shell's own navs visible */

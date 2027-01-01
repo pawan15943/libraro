@@ -57,15 +57,23 @@
         var b = e.target.closest && e.target.closest('[data-crm-enable-alerts]');
         if (!b || !('Notification' in window)) return;
         Notification.requestPermission().then(function (p) {
-            b.textContent = p === 'granted' ? 'Alerts are on' : 'Alerts blocked in browser';
+            label(b, p === 'granted' ? 'Alerts are on' : 'Alerts blocked in browser');
             b.disabled = true;
         });
     });
 
+    // phones show only the bell, so it stays and the text goes to the label too
+    function label(b, text) {
+        var icon = b.querySelector('i');
+        b.textContent = text;
+        if (icon) b.insertBefore(icon, b.firstChild);
+        b.setAttribute('aria-label', text);
+    }
+
     function initButtons() {
         document.querySelectorAll('[data-crm-enable-alerts]').forEach(function (b) {
             if (!('Notification' in window)) { b.hidden = true; return; }
-            if (Notification.permission === 'granted') { b.textContent = 'Alerts are on'; b.disabled = true; }
+            if (Notification.permission === 'granted') { label(b, 'Alerts are on'); b.disabled = true; }
         });
     }
 

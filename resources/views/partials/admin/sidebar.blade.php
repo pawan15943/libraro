@@ -64,9 +64,6 @@
     }
     $navGroups = array_filter($navGroups);
 
-    $axUser = $sidebarAdmin ?? Auth::user();
-    $axRole = $axUser && method_exists($axUser, 'getRoleNames') ? ($axUser->getRoleNames()->first() ?? 'Admin') : 'Admin';
-    $axInitials = collect(preg_split('/\s+/', trim((string) ($axUser->name ?? 'A'))))->filter()->take(2)->map(fn ($p) => mb_substr($p, 0, 1))->implode('');
 @endphp
 
 <aside class="ax-side" id="axSide" aria-label="Main menu">
@@ -129,18 +126,6 @@
             </div>
         @endforeach
     </nav>
-
-    @if($axUser)
-        <div class="ax-side__foot">
-            <div class="ax-usercard" title="{{ $axUser->name }}">
-                <span class="ax-avatar">{{ $axInitials ?: 'A' }}</span>
-                <div class="ax-usercard__meta">
-                    <div class="ax-usercard__name">{{ $axUser->name }}</div>
-                    <div class="ax-usercard__role">{{ ucwords(str_replace(['-', '_'], ' ', $axRole)) }}</div>
-                </div>
-            </div>
-        </div>
-    @endif
 </aside>
 
 {{-- same menus, same permission rules: shown at the bottom while the sidebar is collapsed (desktop) --}}

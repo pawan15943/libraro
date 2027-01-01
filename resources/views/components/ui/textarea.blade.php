@@ -9,5 +9,5 @@
 <div class="ui-field{{ $fieldClass ? ' '.$fieldClass : '' }}">
     @if($label)<label class="ui-label" for="{{ $id }}">{{ $label }}@if($attributes->has('required'))<span class="req">*</span>@endif</label>@endif
     <textarea id="{{ $id }}" name="{{ $name }}" {{ $attributes->merge(['class' => 'ui-textarea'.($error ? ' is-invalid' : ''), 'rows' => 3]) }}>{{ old($key, $value) }}</textarea>
-    @if($error)<div class="ui-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
+    @if($error)<div class="ui-error"><i class="ci ci-triangle-alert"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
 </div>

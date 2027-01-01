@@ -1,6 +1,6 @@
 {{--
   A titled group of checkboxes (permission matrix, feature lists):
-  <x-ui.check-group title="Learners" :count="12" icon="fa-solid fa-folder"
+  <x-ui.check-group title="Learners" :count="12" icon="ci ci-folder"
       :select-all="['id' => 'cat_cb_3', 'class' => 'category-select-all', 'data-cat-id' => 3]">
       <x-ui.check name="permissions[]" value="5" id="perm_5">Add learner</x-ui.check>
       …

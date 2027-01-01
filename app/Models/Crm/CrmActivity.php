@@ -14,10 +14,10 @@ class CrmActivity extends Model
     protected $casts = ['meta' => 'array'];
 
     public const ICONS = [
-        'created' => 'fa-solid fa-plus', 'import' => 'fa-solid fa-file-arrow-up', 'sync' => 'fa-solid fa-rotate',
-        'call' => 'fa-solid fa-phone', 'stage' => 'fa-solid fa-flag', 'note' => 'fa-regular fa-note-sticky',
-        'whatsapp' => 'fa-brands fa-whatsapp', 'sms' => 'fa-regular fa-comment-dots', 'assigned' => 'fa-solid fa-user-check',
-        'reminder' => 'fa-regular fa-bell', 'edit' => 'fa-solid fa-pen', 'enrolled' => 'fa-solid fa-trophy',
+        'created' => 'ci ci-plus', 'import' => 'ci ci-upload', 'sync' => 'ci ci-refresh-cw',
+        'call' => 'ci ci-phone', 'stage' => 'ci ci-flag', 'note' => 'ci ci-file-text',
+        'whatsapp' => 'ci ci-whatsapp', 'sms' => 'ci ci-message-square', 'assigned' => 'ci ci-user-check',
+        'reminder' => 'ci ci-bell', 'edit' => 'ci ci-pencil', 'enrolled' => 'ci ci-trophy',
     ];
 
     public function user(): BelongsTo
@@ -27,6 +27,6 @@ class CrmActivity extends Model
 
     public function getIconAttribute(): string
     {
-        return self::ICONS[$this->type] ?? 'fa-solid fa-circle';
+        return self::ICONS[$this->type] ?? 'ci ci-circle-dot';
     }
 }

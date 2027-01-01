@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Calling CRM on tablets and desktops (768px and up): the same look as every other admin page
+   (Libraries, Users, Dashboard). Loaded after crm-ui.css by layouts/crm.blade.php; phones: crm-app.css.
+   Only the --ax-* tokens of admin-ui.css are used, so Light, Dark and Black follow by themselves. One exception: inside
+   .crm-scope --ax-navy is a fill colour (crm-scoped.min.css), so navy text and icons use --tint-text.
+   ========================================================================== */
+@media (min-width:768px){
+
+/* 1. PAGE HEAD + SECTION TABS (.ax-pagehead, .ax-tabs) */
+.crm-scope .crm-head{margin-bottom:12px}
+.crm-scope .crm-head p{font:500 13px/20px var(--f-body);color:var(--ax-muted);margin-top:4px}
+.crm-scope.ax .ui-tabs{gap:24px;padding:0;margin-bottom:24px;border-bottom:1px solid var(--ax-line);border-radius:0;background:none;box-shadow:none}
+.crm-scope.ax .ui-tab{height:48px;padding:0;gap:8px;border-radius:0;font:600 14px/20px var(--f-body);color:var(--ax-muted)}
+.crm-scope.ax .ui-tab:hover{background:none;color:var(--tint-text)}
+.crm-scope.ax .ui-tab.is-active{background:none;color:var(--tint-text)!important}
+.crm-scope.ax .ui-tab.is-active:after{display:block;left:0;right:0;bottom:0;height:2px;background:var(--ax-grad-brand-h)}
+.crm-scope.ax .ui-tab i{font-size:15px}
+
+/* 2. BUTTONS (.ax-btn): pills, round icon buttons */
+.crm-scope.ax .ui-btn{border-radius:var(--r-pill);font:600 14px/20px var(--f-body)}
+.crm-scope.ax .ui-btn--sm{font-size:13px}
+.crm-scope.ax .ui-btn>i{font-size:15px}
+.crm-scope.ax .ui-btn:not([class*="ui-btn--"]):not(.crm-send){box-shadow:0 4px 12px rgba(24,34,95,.22)}
+.crm-scope.ax .ui-btn--gray:not(.ui-btn--icon){background:var(--ax-surface);color:var(--ax-ink);box-shadow:inset 0 0 0 1px var(--ax-line)}
+.crm-scope.ax .ui-btn--gray:not(.ui-btn--icon):hover{background:var(--ax-surface-2);color:var(--tint-text);box-shadow:inset 0 0 0 1px var(--ax-navy-200)}
+.crm-scope.ax .ui-btn--tinted{background:var(--ax-navy-50);color:var(--tint-text)}
+.crm-scope.ax .ui-btn--tinted:hover{background:var(--ax-navy-100)}
+.crm-scope.ax .ui-btn--plain:not(.\!text-bad){color:var(--ax-teal-700)}
+.crm-scope.ax .crm-actions .ui-btn--gray.ui-btn--icon{background:var(--ax-navy-50);color:var(--tint-text)}
+.crm-scope.ax .crm-actions .ui-btn--gray.ui-btn--icon:hover{background:var(--ax-navy-100);color:var(--tint-text)}
+.crm-scope.ax .crm-actions .ui-btn{height:40px;border-radius:var(--r-pill)}
+.crm-scope.ax .crm-actions .ui-btn--icon{width:40px;padding:0}
+.crm-scope.ax .crm-actions.is-compact .ui-btn{height:32px;border-radius:var(--r-pill)}
+.crm-scope.ax .crm-actions.is-compact :is(.ui-btn--icon,.crm-call){width:32px}
+.crm-scope.ax .crm-actions.is-compact .ui-btn>i{font-size:14px}
+
+/* 3. FILTERS: pill switch, search, dropdowns */
+.crm-scope.ax .ui-seg{gap:4px;padding:4px;border-radius:var(--r-pill);background:var(--ax-navy-50);box-shadow:inset 0 0 0 1px var(--ax-line-2)}
+.crm-scope.ax .ui-seg :is(a,.ui-seg__item){height:32px;padding:0 16px;border-radius:var(--r-pill);font:600 13px/20px var(--f-body);color:var(--ax-muted)}
+.crm-scope.ax .ui-seg--sm :is(a,.ui-seg__item){height:28px;padding:0 12px;font-size:12px}
+.crm-scope.ax .ui-seg :is(a:hover,label:hover .ui-seg__item){color:var(--tint-text)}
+.crm-scope.ax .ui-seg :is(a.is-active,input:checked+.ui-seg__item){background:var(--ax-surface);color:var(--tint-text);box-shadow:var(--sh-sm)}
+.crm-scope.ax .ui-seg .ui-seg__count{background:var(--ax-navy-100);color:var(--tint-text)}
+.crm-scope.ax .ui-seg a.is-active .ui-seg__count{background:var(--ax-teal-50);color:var(--ax-teal-700)}
+.crm-scope.ax .ui-input{font-family:var(--f-body)!important;font-weight:500!important}
+.crm-scope.ax .crm-toolbar--row>.ui-select{flex:1 1 0;min-width:112px;max-width:150px}
+.crm-scope.ax .crm-search .ui-input{border-radius:var(--r-pill)}
+.crm-scope.ax :is(.ui-input,.ui-select,.ui-textarea){border-radius:var(--r-2);box-shadow:inset 0 0 0 1px var(--ax-line)}
+.crm-scope.ax :is(.ui-input,.ui-select,.ui-textarea):focus{box-shadow:inset 0 0 0 1px var(--ax-teal),var(--ring)}
+.crm-scope.ax .ui-input::placeholder,.crm-scope.ax .ui-textarea::placeholder{color:var(--ax-subtle)!important;font-weight:500}
+.crm-scope.ax .ui-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-position:right 12px center;background-size:16px;background-repeat:no-repeat;padding-right:36px}
+.crm-scope.ax .ui-label{font:600 13px/20px var(--f-body);color:var(--ax-ink)}
+.crm-scope.ax .ui-switch input:checked+.ui-switch__track{background:var(--ax-teal)}
+.crm-scope.ax .ui-check input:checked{background:var(--ax-teal)}
+
+/* 4. CARDS (.ax-card): thin line, head with an icon tile and a rule under it */
+.crm-scope.ax :is(.ui-card,.ui-stat,.crm-attention a){border:1px solid var(--ax-line);border-radius:var(--r-3);box-shadow:var(--sh-xs)}
+.crm-scope.ax .ui-card__head{min-height:65px;padding:12px 24px;border-bottom:1px solid var(--ax-line-2)}
+.crm-scope.ax .ui-card__head+.ui-card__body:not(.ui-card__body--flush){padding-top:20px}
+.crm-scope.ax .ui-card__body:not(.ui-card__body--flush){padding-left:24px;padding-right:24px}
+.crm-scope.ax .ui-card__title{gap:12px;font:600 16px/24px var(--f-head)}
+.crm-scope.ax .ui-card__title>i{width:36px;height:36px;border-radius:10px;background:var(--ax-navy-50);color:var(--tint-text)!important;font-size:15px}
+.crm-scope.ax .ui-card:nth-of-type(even) .ui-card__title>i{background:var(--ax-teal-50);color:var(--ax-teal-700)!important}
+.crm-scope.ax .ui-card__foot{padding:16px 24px;border-top:1px solid var(--ax-line-2);background:var(--ax-surface-2);border-radius:0 0 var(--r-3) var(--r-3)}
+.crm-scope.ax .ui-card__subtitle{font:500 13px/20px var(--f-body);color:var(--ax-muted);margin:0}
+.crm-scope.ax .ui-badge{height:24px;border-radius:var(--r-pill)}
+.crm-scope.ax .ui-avatar--soft:not(.ui-avatar--lg){width:40px;height:40px;border-radius:50%;font-size:13px}
+
+/* a head with a second line: the icon stands beside both */
+.crm-scope.ax .ui-card__head>.min-w-0:has(.ui-card__subtitle){position:relative}
+.crm-scope.ax .ui-card__head>.min-w-0:has(.ui-card__subtitle):has(.ui-card__title>i){padding-left:48px}
+.crm-scope.ax .ui-card__head>.min-w-0:has(.ui-card__subtitle) .ui-card__title>i{position:absolute;left:0;top:4px}
+.crm-scope.ax .crm-leaders .truncate{color:var(--ax-ink)}
+
+/* numbers: light navy and light teal in turn, red only when something is late */
+.crm-scope.ax .ui-stat,.crm-scope.ax .ui-stat:nth-child(odd){--a:var(--tint-text)!important;--b:var(--ax-navy-50)!important;gap:4px;padding:16px;background:linear-gradient(180deg,var(--b) 0%,var(--ax-surface) 75%)}
+.crm-scope.ax .ui-stat:nth-child(even){--a:var(--ax-teal-700)!important;--b:var(--ax-teal-50)!important}
+.crm-scope.ax .ui-stats .ui-stat.ui-stat--alert{--a:var(--ax-red)!important;--b:var(--ax-red-bg)!important;border-color:var(--ax-line);box-shadow:var(--sh-xs)}
+.crm-scope.ax .ui-stat__top{flex-direction:row-reverse;justify-content:flex-end;gap:10px;margin-bottom:4px}
+.crm-scope.ax .ui-stat__icon{width:32px;height:32px;flex:none;border-radius:10px;font-size:14px}
+.crm-scope.ax .ui-stat__label{font:600 13px/18px var(--f-body);color:var(--ax-ink-2)}
+.crm-scope.ax .ui-stat__value{font:700 26px/32px var(--f-head);letter-spacing:-.02em;color:var(--tint-text)}
+.crm-scope.ax .ui-stat__note{margin-top:0;font:500 12px/16px var(--f-body);color:var(--ax-muted)}
+.crm-scope.ax .ui-meter i{background:var(--ax-grad-brand-h)}
+
+/* call log: the numbers are one strip, as on Libraries and Users */
+.crm-scope.ax .crm-stats-strip{gap:0;border:1px solid var(--ax-line);border-radius:var(--r-3);background:var(--ax-surface);box-shadow:var(--sh-xs)}
+.crm-scope.ax .crm-stats-strip .ui-stat{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;row-gap:0;align-items:center;padding:16px 24px;border:0;border-radius:0;background:none;box-shadow:none}
+.crm-scope.ax .crm-stats-strip .ui-stat+.ui-stat{border-left:1px solid var(--ax-line-2)}
+.crm-scope.ax .crm-stats-strip .ui-stat__top{display:contents}
+.crm-scope.ax .crm-stats-strip .ui-stat__icon{grid-row:1/4;width:40px;height:40px;background:var(--b);box-shadow:none}
+.crm-scope.ax .crm-stats-strip .ui-stat__label{grid-column:2;grid-row:1;font:700 12px/16px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ax-muted)}
+.crm-scope.ax .crm-stats-strip .ui-stat__value{grid-column:2;grid-row:2;font-size:20px;line-height:26px}
+.crm-scope.ax .crm-stats-strip .ui-stat__note{grid-column:2;grid-row:3}
+
+/* 5. TABLES (.ax-table) */
+.crm-scope.ax .ui-table th{height:40px;background:var(--ax-surface-2);border-bottom:1px solid var(--ax-line);font:700 12px/16px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ax-muted)}
+.crm-scope.ax .ui-table td{border-color:var(--ax-line-2)}
+.crm-scope.ax .ui-table :is(th,td):first-child{padding-left:24px!important}
+.crm-scope.ax .ui-table :is(th,td):last-child{padding-right:24px!important}
+.crm-scope.ax .ui-table tbody tr:hover td{background:var(--ax-hover)}
+.crm-scope.ax .ui-table .crm-group-row td{background:var(--ax-surface-2)}
+.crm-scope.ax .ui-table__title{font-weight:700!important}
+.crm-scope.ax .ui-table__sub{font-size:12.5px;color:var(--ax-muted)}
+.crm-scope.ax .ui-card__body--flush .ui-table-wrap{border-radius:var(--r-3)}
+.crm-scope.ax .ui-card__head+.ui-card__body--flush .ui-table-wrap{border-radius:0 0 var(--r-3) var(--r-3)}
+
+.crm-scope.ax .ui-table .ui-avatar--soft{width:36px;height:36px}
+.crm-scope.ax .ui-table :is(.crm-agent,.crm-col-stage .ui-table__sub){white-space:nowrap}
+.crm-scope.ax .ui-table .crm-agent .ui-avatar{width:24px;height:24px;font-size:10px}
+.crm-scope.ax .ui-table .crm-col-lead{min-width:236px;max-width:284px}
+
+/* All leads: normal text a step heavier, so the rows read easily */
+.crm-scope.ax .crm-leads-table .ui-table td{font-weight:600;color:var(--ax-ink-2)}
+.crm-scope.ax .crm-leads-table .ui-table__sub{font-weight:600}
+
+/* call log: calendar tile + time; notes stay on two lines (all of it on hover) */
+.crm-scope.ax .ui-table .crm-col-name{min-width:140px}
+.crm-scope.ax .ui-table .crm-col-note{min-width:180px;max-width:320px;font-size:13px;font-weight:500}
+.crm-scope .crm-col-note div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.crm-scope .crm-when{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+.crm-scope .crm-when :is(b,small){display:block}
+.crm-scope .crm-when__d{width:40px;flex:none;overflow:hidden;border:1px solid var(--ax-line);border-radius:10px;background:var(--ax-surface);text-align:center}
+.crm-scope .crm-when__d small{background:var(--ax-navy-50);font:700 9.5px/15px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--tint-text)}
+.crm-scope .crm-when__d b{font:700 15px/23px var(--f-head);color:var(--ax-ink)}
+.crm-scope .crm-when.is-today .crm-when__d small{background:var(--ax-teal-50);color:var(--ax-teal-700)}
+.crm-scope .crm-when__t b{font:700 13.5px/20px var(--f-body);font-variant-numeric:tabular-nums;color:var(--ax-ink)}
+.crm-scope .crm-when__t small{font:500 12px/16px var(--f-body);color:var(--ax-muted)}
+
+/* 6. CALL QUEUE: small cards, as many in a row as fit (3 on a laptop) */
+.crm-scope.ax .grid[data-crm-feed]{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.crm-scope.ax .crm-lead{padding:0;gap:0;overflow:hidden;border:1px solid var(--ax-line);box-shadow:var(--sh-xs)}
+.crm-scope.ax .crm-lead:hover{border-color:var(--ax-navy-200);box-shadow:var(--sh-md)}
+.crm-scope.ax .crm-lead__top .crm-lead__sub{flex-wrap:nowrap}
+.crm-scope.ax .crm-lead__top .crm-lead__sub>*{flex:none;white-space:nowrap}
+.crm-scope.ax .crm-lead__top .crm-lead__sub>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.crm-scope.ax .crm-lead>*{margin-left:16px;margin-right:16px}
+.crm-scope.ax .crm-lead>:first-child{margin-top:16px}
+.crm-scope.ax .crm-lead>*+*{margin-top:10px}
+.crm-scope.ax .crm-lead>.crm-lead__foot{margin:auto 0 0;padding:12px 16px;border-top:1px solid var(--ax-line-2);background:var(--ax-surface-2)}
+.crm-scope.ax .crm-lead>:nth-last-child(2){margin-bottom:14px}
+.crm-scope.ax .crm-lead .crm-lead__title{font:700 14px/20px var(--f-body);letter-spacing:.02em}
+.crm-scope.ax .crm-lead .crm-actions .crm-call{flex:1;padding:0 12px}
+.crm-scope.ax .crm-lead .crm-actions .ui-btn{height:36px}
+.crm-scope.ax .crm-lead .crm-actions .ui-btn--icon{width:36px;flex:none}
+
+/* 7. FOLLOW-UPS: one line each: time, library, what was agreed, buttons */
+.crm-scope.ax .crm-rem{grid-template-columns:92px minmax(0,1fr) auto;gap:20px;padding:12px 24px}
+.crm-scope.ax .crm-rem+.crm-rem{border-top:1px solid var(--ax-line-2)}
+.crm-scope.ax .crm-rem:hover{background:var(--ax-hover)}
+.crm-scope.ax .crm-rem__time{padding:8px 4px;border-radius:10px;background:var(--ax-teal-50)}
+
+/* 8. ONE LEAD */
+.crm-scope.ax .crm-hero h2{font:700 20px/28px var(--f-head);color:var(--ax-ink)}
+.crm-scope.ax .crm-tl-ico{background:var(--ax-navy-50);color:var(--tint-text);font-size:14px}
+.crm-scope.ax .crm-next{border:0;border-radius:var(--r-2);background:var(--ax-teal-50)}
+.crm-scope.ax .crm-next.is-overdue{background:var(--ax-red-bg)}
+
+/* 9. SETTINGS: sub-stages open on a click, so all stages fit on the screen */
+.crm-scope.ax .crm-stage-card{margin-bottom:12px;padding:14px 24px 8px!important}
+.crm-scope.ax .crm-stage-card .crm-fold>summary{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:4px 0;font:600 13px/20px var(--f-body);color:var(--ax-teal-700);cursor:pointer;list-style:none}
+.crm-scope .crm-stage-card .crm-fold>summary::-webkit-details-marker{display:none}
+.crm-scope .crm-stage-card .crm-fold>summary:after{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:var(--crm-caret) center/contain no-repeat;mask:var(--crm-caret) center/contain no-repeat;transition:transform .2s}
+.crm-scope .crm-stage-card .crm-fold[open]>summary:after{transform:rotate(180deg)}
+
+/* 10. POP-UPS: same head as the admin cards */
+.crm-scope.ax .modal-content{border:1px solid var(--ax-line);border-radius:var(--r-3)}
+.crm-scope.ax .ui-section-label{font:600 16px/24px var(--f-head);color:var(--ax-ink)}
+}
+
+/* follow-ups: the note and the stage get their own column when there is room */
+@media (min-width:1100px){
+.crm-scope.ax .crm-rem>.min-w-0{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px;align-items:center}
+.crm-scope.ax .crm-rem>.min-w-0>*{grid-column:1;min-width:0}
+.crm-scope.ax .crm-rem>.min-w-0>:last-child{grid-column:2;grid-row:1;margin:0!important}
+.crm-scope.ax .crm-rem>.min-w-0>.crm-rem__note{grid-column:2;grid-row:2;margin:0}
+.crm-scope.ax .crm-rem>.min-w-0:not(:has(.crm-rem__note))>:last-child{grid-row:1/3}
+}
+
+/* call results: one line each, the switches beside the fields */
+@media (min-width:1280px){
+.crm-scope.ax [data-crm-disp]{grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,2fr) 104px auto}
+.crm-scope.ax [data-crm-disp]>*{grid-column:auto}
+.crm-scope.ax [data-crm-disp]>:last-child{flex-wrap:nowrap}
+}
+@media (min-width:768px) and (max-width:1279.98px){
+.crm-scope.ax [data-crm-disp]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.crm-scope.ax [data-crm-disp]>*{grid-column:auto}
+.crm-scope.ax [data-crm-disp]>:is(:nth-last-child(5),:last-child){grid-column:span 2}
+}
+
+/* leads: cards until the table has room, then a tighter table on small laptops */
+@media (min-width:1024px) and (max-width:1279.98px){
+.crm-scope.ax :is(.crm-leads-table,.crm-calls-table){display:none}
+.crm-scope.ax .crm-calls-list{display:block}
+.crm-scope.ax .crm-leads-cards{display:grid!important}
+}
+@media (min-width:1280px) and (max-width:1359.98px){
+.crm-scope.ax .ui-table :is(.crm-agent,.crm-col-stage .ui-table__sub){white-space:normal}
+.crm-scope.ax .ui-table .crm-agent .ui-avatar{display:none}
+.crm-scope.ax :is(.crm-leads-table,.crm-calls-table) .ui-table :is(th,td){padding-left:10px!important;padding-right:10px!important}
+.crm-scope.ax .ui-table .crm-col-note{min-width:140px}
+.crm-scope.ax .ui-table .crm-col-lead{max-width:262px}
+}
+/* tablets and narrow windows */
+@media (min-width:768px) and (max-width:1279.98px){
+.crm-scope.ax .ui-tabs{gap:20px}
+.crm-scope.ax .ui-tab i{display:none}
+.crm-scope.ax .crm-attention{grid-template-columns:repeat(2,minmax(0,1fr))}
+.crm-scope.ax .crm-stats-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+.crm-scope.ax .crm-stats-strip .ui-stat{padding:14px 12px;column-gap:10px}
+.crm-scope.ax .crm-stats-strip .ui-stat__label{letter-spacing:0;font-size:11px}
+}

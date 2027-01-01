@@ -12,7 +12,7 @@
         <dd>
             <x-ui.badge :tone="$lead->library->is_paid ? 'green' : 'orange'" pill>{{ $lead->library->is_paid ? 'Paid' : 'Not paid' }}</x-ui.badge>
             <span class="text-label-3"> · registered {{ optional($lead->library->created_at)->format('j M Y') }}</span>
-            @if(Route::has('library.show'))<div class="mt-1"><a href="{{ route('library.show', $lead->library_id) }}">Open library <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i></a></div>@endif
+            @if(Route::has('library.show'))<div class="mt-1"><a href="{{ route('library.show', $lead->library_id) }}">Open library <i class="ci ci-external-link text-[11px]"></i></a></div>@endif
         </dd>
     @endif
     @if($lead->notes)<dt>Notes</dt><dd>{!! nl2br(e($lead->notes)) !!}</dd>@endif

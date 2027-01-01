@@ -1,4 +1,4 @@
-{{-- <x-ui.stat label="Libraries" :value="311" note="215 joined" icon="fa-solid fa-building" tone="green|red|orange" href="..." alert /> --}}
+{{-- <x-ui.stat label="Libraries" :value="311" note="215 joined" icon="ci ci-building-2" tone="green|red|orange" href="..." alert /> --}}
 @props(['label', 'value', 'note' => null, 'icon' => null, 'tone' => null, 'href' => null, 'alert' => false])
 @php $cls = 'ui-stat'.($tone ? ' ui-stat--'.$tone : '').($alert ? ' ui-stat--alert' : ''); @endphp
 <{{ $href ? 'a' : 'div' }} @if($href) href="{{ $href }}" @endif {{ $attributes->merge(['class' => $cls]) }}>

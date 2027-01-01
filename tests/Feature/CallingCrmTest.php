@@ -26,6 +26,10 @@ class CallingCrmTest extends TestCase
         $u = User::create(['name' => 'Test Agent', 'email' => 'agent'.uniqid().'@example.com', 'password' => bcrypt('x')]);
         $u->assignRole(Role::findByName('Calling Agent', 'web'));
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        // the role only pre-ticks the user form; access comes from the ticked permissions
+        foreach (Role::findByName('Calling Agent', 'web')->permissions as $permission) {
+            \Illuminate\Support\Facades\DB::table('admin_user_permissions')->insert(['user_id' => $u->id, 'permission_id' => $permission->id]);
+        }
 
         return $u->fresh();
     }
@@ -91,6 +95,7 @@ class CallingCrmTest extends TestCase
         $this->assertSame('2m 10s', collect($json['items'])->firstWhere('result', 'Interested')['duration']);
 
         // an agent cannot read the history of a lead owned by someone else
+        $this->flushSession(); // another person, so another login
         $this->actingAs($agent, 'web')->getJson('/administrator/crm/leads/'.$lead->id.'/history')->assertNotFound();
     }
 

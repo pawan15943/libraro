@@ -1,5 +1,5 @@
 {{--
-  <x-ui.card title="Plans" subtitle="..." icon="fa-solid fa-layer-group">
+  <x-ui.card title="Plans" subtitle="..." icon="ci ci-layers">
       <x-slot:actions><x-ui.button size="sm" variant="tinted">Manage</x-ui.button></x-slot:actions>
       body…
       <x-slot:footer>…</x-slot:footer>

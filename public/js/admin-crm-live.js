@@ -41,6 +41,7 @@
             var again = document.querySelector('[data-crm-live] [name="' + keep + '"]');
             if (again) again.focus({ preventScroll: true });
         }
+        document.dispatchEvent(new CustomEvent('crm:live')); // admin-crm-app.js: a new list is on the page
     }
 
     /** history: 'push' (a new step for the Back button), 'replace' (search typing) or null (Back / Forward) */
@@ -103,6 +104,7 @@
     });
 
     window.addEventListener('popstate', function (e) {
+        if (window.crmSkipPop) { window.crmSkipPop = false; return; } // Back only closed a sheet (admin-crm-app.js)
         if (!e.state || !e.state.crm) return;
         document.querySelectorAll('[data-crm-live-form="search"] [name="q"]').forEach(function (q) {
             q.value = new URLSearchParams(window.location.search).get('q') || '';

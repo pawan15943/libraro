@@ -245,7 +245,9 @@ class CrmLeadController extends CrmBaseController
         }
         $this->leads->changeStage($lead, (int) $data['stage_id'], $data['sub_stage_id'] ?? null, $this->user(), $data['note'] ?? null);
 
-        return back()->with('success', 'Status updated: '.CrmStage::find($data['stage_id'])->name.'.');
+        $msg = 'Status updated: '.CrmStage::find($data['stage_id'])->name.'.';
+
+        return $request->expectsJson() ? response()->json(['ok' => true, 'message' => $msg]) : back()->with('success', $msg);
     }
 
     public function note(Request $request, int $id)

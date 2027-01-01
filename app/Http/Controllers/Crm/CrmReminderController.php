@@ -67,7 +67,9 @@ class CrmReminderController extends CrmBaseController
             ->findOrFail($id);
         $this->leads->completeReminder($reminder, $user, $action === 'done' ? 'done' : 'cancelled');
 
-        return back()->with('success', $action === 'done' ? 'Marked as done.' : 'Follow-up cancelled.');
+        $msg = $action === 'done' ? 'Marked as done.' : 'Follow-up cancelled.';
+
+        return $request->expectsJson() ? response()->json(['ok' => true, 'message' => $msg]) : back()->with('success', $msg);
     }
 
     /** Polled by admin-crm-notify.js on every admin page: follow-ups that just became due. */

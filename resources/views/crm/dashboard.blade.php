@@ -3,7 +3,7 @@
 @section('body_class', 'ax-custom-page crm-page')
 
 @section('page_actions')
-    <x-ui.button :href="route('crm.queue')" icon="fa-solid fa-phone-volume">Start calling</x-ui.button>
+    <x-ui.button :href="route('crm.queue')" icon="ci ci-phone-call" class="crm-desk">Start calling</x-ui.button>
 @endsection
 
 @section('crm_content')
@@ -25,7 +25,7 @@
 
 {{-- period + agent --}}
 <div data-crm-live="list" data-crm-live-main>
-<form method="GET" action="{{ route('crm.dashboard') }}" data-crm-live-form="filters" class="crm-toolbar mb-5 flex flex-wrap items-center gap-2.5">
+<form method="GET" action="{{ route('crm.dashboard') }}" data-crm-live-form="filters" class="crm-toolbar crm-toolbar--row mb-5 flex flex-wrap items-center gap-2.5">
     <x-ui.segmented :links="$rangeLinks" />
     <input type="hidden" name="range" value="{{ $range }}">
     @if($range === 'custom')
@@ -43,15 +43,15 @@
 
 {{-- KPIs --}}
 <div class="ui-stats ui-stats--6">
-    <x-ui.stat label="Open leads" :value="number_format($k['open'])" :note="number_format($k['new']).' new · '.$periodLabel" icon="fa-solid fa-address-book" :href="route('crm.leads.index')" />
-    <x-ui.stat label="Calls" :value="number_format($k['calls'])" :note="number_format($k['leads_called']).' leads reached'" icon="fa-solid fa-phone"
+    <x-ui.stat label="Open leads" :value="number_format($k['open'])" :note="number_format($k['new']).' new · '.$periodLabel" icon="ci ci-users" :href="route('crm.leads.index')" />
+    <x-ui.stat label="Calls" :value="number_format($k['calls'])" :note="number_format($k['leads_called']).' leads reached'" icon="ci ci-phone"
         :href="route('crm.calls.index', ['range' => $range === 'custom' ? 'custom' : $range, 'from' => $from->toDateString(), 'to' => $to->toDateString()])" />
-    <x-ui.stat label="Connected" :value="number_format($k['connected'])" icon="fa-solid fa-link">
+    <x-ui.stat label="Connected" :value="number_format($k['connected'])" icon="ci ci-circle-check">
         <span>{{ $k['connect_rate'] }}% connect rate</span><span class="ui-meter mt-1 !h-1 basis-full"><i style="width: {{ $k['connect_rate'] }}%"></i></span>
     </x-ui.stat>
-    <x-ui.stat label="Enrolled" :value="number_format($k['enrolled'])" :note="$k['conversion_rate'].'% of leads reached'" icon="fa-solid fa-trophy" tone="green" />
-    <x-ui.stat label="Talk time" :value="$fmtTalk($k['talk_minutes'])" :note="($k['calls'] ? round($k['talk_minutes'] * 60 / max(1, $k['connected'])) : 0).'s per connected call'" icon="fa-regular fa-clock" />
-    <x-ui.stat label="Due today" :value="number_format($k['due_today'])" icon="fa-regular fa-bell" :tone="$k['overdue'] ? 'red' : null" :alert="(bool) $k['overdue']"
+    <x-ui.stat label="Enrolled" :value="number_format($k['enrolled'])" :note="$k['conversion_rate'].'% of leads reached'" icon="ci ci-trophy" tone="green" />
+    <x-ui.stat label="Talk time" :value="$fmtTalk($k['talk_minutes'])" :note="($k['calls'] ? round($k['talk_minutes'] * 60 / max(1, $k['connected'])) : 0).'s average call'" icon="ci ci-clock" />
+    <x-ui.stat label="Due today" :value="number_format($k['due_today'])" icon="ci ci-bell" :tone="$k['overdue'] ? 'red' : null" :alert="(bool) $k['overdue']"
         :href="route('crm.reminders.index', ['tab' => $k['overdue'] ? 'overdue' : 'today'])">
         <span class="{{ $k['overdue'] ? 'font-semibold text-bad' : '' }}">{{ $k['overdue'] }} overdue</span>
     </x-ui.stat>
@@ -59,15 +59,15 @@
 
 {{-- needs attention --}}
 <div class="crm-attention">
-    <a href="{{ route('crm.reminders.index', ['tab' => 'overdue']) }}" class="{{ $k['overdue'] ? 'is-red' : '' }}"><i class="fa-regular fa-clock"></i><b>{{ $k['overdue'] }}</b> overdue follow-ups</a>
-    <a href="{{ route('crm.queue', ['tab' => 'new']) }}"><i class="fa-regular fa-circle-dot"></i><b>{{ $k['never_called'] }}</b> never called</a>
-    <a href="{{ route('crm.queue', ['tab' => 'notpaid']) }}" class="is-amber"><i class="fa-solid fa-indian-rupee-sign"></i><b>{{ $k['not_paid'] }}</b> registered, not paid</a>
-    <a href="{{ route('crm.leads.index', ['follow' => 'stale']) }}"><i class="fa-solid fa-hourglass-half"></i><b>{{ $k['stale'] }}</b> not called for 7+ days</a>
+    <a href="{{ route('crm.reminders.index', ['tab' => 'overdue']) }}" class="{{ $k['overdue'] ? 'is-red' : '' }}"><i class="ci ci-clock"></i><b>{{ $k['overdue'] }}</b> overdue follow-ups</a>
+    <a href="{{ route('crm.queue', ['tab' => 'new']) }}"><i class="ci ci-circle-dot"></i><b>{{ $k['never_called'] }}</b> never called</a>
+    <a href="{{ route('crm.queue', ['tab' => 'notpaid']) }}" class="is-amber"><i class="ci ci-indian-rupee"></i><b>{{ $k['not_paid'] }}</b> registered, not paid</a>
+    <a href="{{ route('crm.leads.index', ['follow' => 'stale']) }}"><i class="ci ci-hourglass"></i><b>{{ $k['stale'] }}</b> not called for 7+ days</a>
 </div>
 
 <div class="crm-dash">
     {{-- top performers --}}
-    <x-ui.card title="Top performers" icon="fa-solid fa-trophy">
+    <x-ui.card title="Top performers" icon="ci ci-trophy">
         <x-slot:actions>
             <x-ui.segmented name="crm_lb" :options="['week' => 'This week', 'month' => 'This month']" value="week" size="sm" />
         </x-slot:actions>
@@ -80,17 +80,17 @@
                         <div class="min-w-0 flex-1">
                             <div class="truncate text-sm font-semibold">{{ $r['user']->name }}</div>
                             <div class="crm-leader-stats">
-                                <span title="Calls"><i class="fa-solid fa-phone"></i>{{ $r['calls'] }}</span>
-                                <span title="Connected"><i class="fa-solid fa-link"></i>{{ $r['connected'] }} <em>({{ $r['connect_rate'] }}%)</em></span>
-                                <span title="Enrolled" class="is-win"><i class="fa-solid fa-trophy"></i>{{ $r['enrolled'] }}</span>
-                                <span title="Talk time"><i class="fa-regular fa-clock"></i>{{ $fmtTalk($r['talk_minutes']) }}</span>
+                                <span title="Calls"><i class="ci ci-phone"></i>{{ $r['calls'] }}</span>
+                                <span title="Connected"><i class="ci ci-circle-check"></i>{{ $r['connected'] }} <em>({{ $r['connect_rate'] }}%)</em></span>
+                                <span title="Enrolled" class="is-win"><i class="ci ci-trophy"></i>{{ $r['enrolled'] }}</span>
+                                <span title="Talk time"><i class="ci ci-clock"></i>{{ $fmtTalk($r['talk_minutes']) }}</span>
                             </div>
                             <div class="ui-meter !h-1"><i style="width: {{ round($r['score'] / max(1, $rows->first()['score']) * 100) }}%"></i></div>
                         </div>
                         <b class="crm-score" title="Score: 1 per call, 2 per connected call, 25 per enrolment">{{ $r['score'] }}</b>
                     </li>
                 @empty
-                    <li><x-ui.empty icon="fa-solid fa-headset" title="No calls yet" :text="$key === 'week' ? 'Nobody has called this week.' : 'Nobody has called this month.'" class="w-full !py-6" /></li>
+                    <li><x-ui.empty icon="ci ci-headset" title="No calls yet" :text="$key === 'week' ? 'Nobody has called this week.' : 'Nobody has called this month.'" class="w-full !py-6" /></li>
                 @endforelse
             </ol>
         @endforeach
@@ -98,7 +98,7 @@
     </x-ui.card>
 
     {{-- calls per day --}}
-    <x-ui.card title="Calls, last 14 days" class="crm-chart-card">
+    <x-ui.card title="Calls, last 14 days" icon="ci ci-chart-column" class="crm-chart-card">
         <x-slot:actions><div class="crm-legend"><span class="l-all"></span>All <span class="l-con"></span>Connected</div></x-slot:actions>
         <div class="crm-bars">
             @foreach($d['daily'] as $day)
@@ -112,7 +112,7 @@
     </x-ui.card>
 
     {{-- funnel --}}
-    <x-ui.card title="Leads by stage">
+    <x-ui.card title="Leads by stage" icon="ci ci-layers">
         <x-slot:actions><x-ui.button variant="plain" size="sm" :href="route('crm.leads.index', ['status' => 'all'])">All leads</x-ui.button></x-slot:actions>
         <ul class="crm-funnel">
             @foreach($d['funnel'] as $f)
@@ -133,7 +133,7 @@
     </x-ui.card>
 
     {{-- dispositions --}}
-    <x-ui.card :title="'Call results · '.$periodLabel">
+    <x-ui.card :title="'Call results · '.$periodLabel" icon="ci ci-target">
         @forelse($d['dispositions'] as $r)
             <div class="crm-hbar" style="--c: {{ $r['d']->color }}">
                 <span class="crm-hbar-name">{{ $r['d']->name }}</span>
@@ -146,7 +146,7 @@
     </x-ui.card>
 
     {{-- best time --}}
-    <x-ui.card title="Best time to call" subtitle="Connect rate by hour">
+    <x-ui.card title="Best time to call" icon="ci ci-clock" subtitle="Connect rate by hour">
         <div class="crm-hours">
             @foreach($d['hours'] as $h)
                 <div class="crm-hour {{ ($h['rate'] ?? 0) >= 45 ? 'is-strong' : '' }}" title="{{ $h['calls'] }} calls{{ $h['rate'] !== null ? ', '.$h['rate'].'% connected' : '' }}" style="--a: {{ $h['rate'] !== null ? max(.08, $h['rate'] / 100) : 0 }}">
@@ -158,7 +158,7 @@
     </x-ui.card>
 
     {{-- sources --}}
-    <x-ui.card title="Lead sources" flush>
+    <x-ui.card title="Lead sources" icon="ci ci-globe" flush>
         <x-ui.table>
             <x-slot:head><th>Source</th><th class="is-num">Leads</th><th class="is-num">Untouched</th><th class="is-num">Enrolled</th></x-slot:head>
             @forelse($d['sources'] as $s)
@@ -176,9 +176,20 @@
 
     {{-- team: deep tracking --}}
     @if($crm['seesAll'])
-        <x-ui.card :title="'Team · '.$periodLabel" flush class="crm-dash__wide">
+        <x-ui.card :title="'Team · '.$periodLabel" icon="ci ci-users" flush class="crm-dash__wide">
             <x-slot:actions><x-ui.button variant="plain" size="sm" :href="route('crm.calls.index', ['range' => $range])">Call log</x-ui.button></x-slot:actions>
-            <x-ui.table>
+            <ul class="crm-team">
+                @foreach($d['agents'] as $a)
+                    <li><a href="{{ route('crm.dashboard', ['range' => $range, 'agent' => $a['user']->id]) }}">
+                        <x-ui.avatar :name="$a['user']->name" />
+                        <span class="crm-team__m"><b>{{ $a['user']->name }}</b><small>{{ $a['last_call'] ? 'Last call '.$a['last_call']->diffForHumans(null, true, true).' ago' : 'No calls yet' }}@if($a['overdue']) · <em>{{ $a['overdue'] }} overdue</em>@endif</small></span>
+                        <span class="crm-team__n"><b>{{ $a['calls'] }}</b><small>calls</small></span>
+                        <span class="crm-team__n"><b>{{ $a['rate'] }}%</b><small>connect</small></span>
+                        <span class="crm-team__n"><b>{{ $a['enrolled'] }}</b><small>enrolled</small></span>
+                    </a></li>
+                @endforeach
+            </ul>
+            <x-ui.table class="crm-team-table">
                 <x-slot:head><th>Agent</th><th class="is-num">Open</th><th class="is-num">Calls</th><th class="is-num">Connected</th><th class="is-num">Avg call</th><th class="is-num">Enrolled</th><th class="is-num">Overdue</th><th>Last call</th></x-slot:head>
                 @forelse($d['agents'] as $a)
                     <tr>

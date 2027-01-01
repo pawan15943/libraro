@@ -3,7 +3,7 @@
 @section('body_class', 'ax-custom-page crm-page')
 
 @section('page_actions')
-    <x-ui.button variant="gray" :href="$lead->exists ? route('crm.leads.show', $lead->id) : route('crm.leads.index')" icon="fa-solid fa-chevron-left">Back</x-ui.button>
+    <x-ui.button variant="gray" :href="$lead->exists ? route('crm.leads.show', $lead->id) : route('crm.leads.index')" icon="ci ci-chevron-left" class="crm-desk">Back</x-ui.button>
 @endsection
 
 @section('crm_content')
@@ -67,7 +67,7 @@
 
     <div class="crm-form-foot flex justify-end gap-2 pb-5">
         <x-ui.button variant="gray" :href="$lead->exists ? route('crm.leads.show', $lead->id) : route('crm.leads.index')">Cancel</x-ui.button>
-        <x-ui.button type="submit" icon="fa-solid fa-check">{{ $lead->exists ? 'Save changes' : 'Add lead' }}</x-ui.button>
+        <x-ui.button type="submit" icon="ci ci-check">{{ $lead->exists ? 'Save changes' : 'Add lead' }}</x-ui.button>
     </div>
 </form>
 @endsection

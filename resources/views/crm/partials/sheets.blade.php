@@ -20,6 +20,14 @@
 @endphp
 <script type="application/json" id="crmConfig">@json($crmConfig)</script>
 
+{{-- phones: the filters of a list as a bottom sheet (admin-crm-app.js moves the form in and out) --}}
+<div class="modal fade crm-sheet" id="crmFilterSheet" tabindex="-1" aria-labelledby="crmFilterT" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="crmFilterT">Filters</h5><button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body" data-crm-filter-body></div>
+    </div></div>
+</div>
+
 {{-- Log call --}}
 <div class="modal fade crm-sheet" id="crmCallSheet" tabindex="-1" aria-labelledby="crmCallTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -30,14 +38,14 @@
                     <h5 class="modal-title" id="crmCallTitle">Log call</h5>
                     <div class="crm-sheet-lead truncate"><span data-crm-fill="name"></span> · <a data-crm-fill="tel" class="crm-mono"></a></div>
                 </div>
-                <span class="crm-timer ms-auto" data-crm-timer hidden><i class="fa-solid fa-circle"></i><span></span></span>
+                <span class="crm-timer ms-auto" data-crm-timer hidden><i class="ci ci-circle-dot"></i><span></span></span>
                 <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 {{-- earlier calls and notes, so the caller knows what was said before (admin-crm.js) --}}
                 <section class="crm-history" data-crm-history aria-live="polite">
                     <div class="crm-history-head">
-                        <span class="crm-history-title"><i class="fa-solid fa-clock-rotate-left"></i>Previous conversation</span>
+                        <span class="crm-history-title"><i class="ci ci-history"></i>Previous conversation</span>
                         <span class="crm-history-sum" data-crm-history-sum></span>
                     </div>
                     <div class="crm-history-body" data-crm-history-body>
@@ -94,7 +102,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="ui-btn ui-btn--gray" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="ui-btn crm-submit"><i class="fa-solid fa-check"></i> Save call</button>
+                <button type="submit" class="ui-btn crm-submit"><i class="ci ci-check"></i> Save call</button>
             </div>
         </form>
     </div>
@@ -113,8 +121,8 @@
             </div>
             <div class="modal-body">
                 <div class="ui-seg ui-seg--block" role="radiogroup" aria-label="Channel">
-                    <label><input type="radio" name="crm_channel" value="whatsapp" checked><span class="ui-seg__item"><i class="fa-brands fa-whatsapp"></i> WhatsApp</span></label>
-                    <label><input type="radio" name="crm_channel" value="sms"><span class="ui-seg__item"><i class="fa-regular fa-comment-dots"></i> Text message</span></label>
+                    <label><input type="radio" name="crm_channel" value="whatsapp" checked><span class="ui-seg__item"><i class="ci ci-whatsapp"></i> WhatsApp</span></label>
+                    <label><input type="radio" name="crm_channel" value="sms"><span class="ui-seg__item"><i class="ci ci-message-square"></i> Text message</span></label>
                 </div>
                 <div>
                     <label class="ui-label" for="crmTemplate">Template</label>
@@ -125,11 +133,11 @@
                     <textarea class="ui-textarea" id="crmMsgText" rows="12" maxlength="2000" data-crm-text></textarea>
                     <div class="ui-hint text-right" data-crm-count></div>
                 </div>
-                <p class="crm-hint m-0 flex gap-2"><i class="fa-solid fa-circle-info mt-0.5 text-label-4"></i><span>Opens WhatsApp / your messages app with this text filled in. It is saved on the lead's timeline.</span></p>
+                <p class="crm-hint m-0 flex gap-2"><i class="ci ci-info mt-0.5 text-label-4"></i><span>Opens WhatsApp / your messages app with this text filled in. It is saved on the lead's timeline.</span></p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="ui-btn ui-btn--gray" data-bs-dismiss="modal">Cancel</button>
-                <a href="#" target="_blank" rel="noopener" class="ui-btn ui-btn--success crm-send" data-crm-send><i class="fa-brands fa-whatsapp"></i> <span>Open WhatsApp</span></a>
+                <a href="#" target="_blank" rel="noopener" class="ui-btn ui-btn--success crm-send" data-crm-send><i class="ci ci-whatsapp"></i> <span>Open WhatsApp</span></a>
             </div>
         </div>
     </div>
@@ -160,7 +168,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="ui-btn ui-btn--gray" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="ui-btn crm-submit"><i class="fa-regular fa-bell"></i> Set reminder</button>
+                <button type="submit" class="ui-btn crm-submit"><i class="ci ci-bell"></i> Set reminder</button>
             </div>
         </form>
     </div>
@@ -202,7 +210,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="ui-btn ui-btn--gray" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="ui-btn crm-submit"><i class="fa-solid fa-check"></i> Update</button>
+                <button type="submit" class="ui-btn crm-submit"><i class="ci ci-check"></i> Update</button>
             </div>
         </form>
     </div>

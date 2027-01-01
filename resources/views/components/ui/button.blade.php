@@ -1,7 +1,7 @@
 {{--
   <x-ui.button>Save</x-ui.button>
-  <x-ui.button variant="tinted|gray|plain|outline|destructive|danger|success" size="sm|lg" icon="fa-solid fa-plus" href="..." block pill>Text</x-ui.button>
-  Icon-only: <x-ui.button icon="fa-solid fa-pen" variant="gray" label="Edit" />
+  <x-ui.button variant="tinted|gray|plain|outline|destructive|danger|success" size="sm|lg" icon="ci ci-plus" href="..." block pill>Text</x-ui.button>
+  Icon-only: <x-ui.button icon="ci ci-pencil" variant="gray" label="Edit" />
 --}}
 @props(['variant' => 'filled', 'size' => null, 'icon' => null, 'href' => null, 'type' => 'button', 'block' => false, 'pill' => false, 'label' => null])
 @php

@@ -315,13 +315,24 @@
     @endif
 
     <div class="ax-support">
-        <div class="ax-support__card" id="supportCard">
-            <p class="ax-h3" style="font-size:14px">Contact Libraro</p>
-            <p>Phone: <a href="tel:+91-8114479678">+91-8114479678</a></p>
-            <p>Email: <a href="mailto:info@libraro.com">info@libraro.com</a></p>
+        <div class="ax-support__card" id="supportCard" role="dialog" aria-label="Libraro support">
+            <div class="ax-support__head">
+                <span class="ax-support__ico"><x-admin.icon name="headset" /></span>
+                <span><b>Need help?</b><small>Talk to the Libraro support team</small></span>
+            </div>
+            <a class="ax-support__row" href="tel:+918114479678">
+                <span class="ax-tile ax-tone-navy"><x-admin.icon name="phone" /></span>
+                <span class="ax-support__txt"><small>Call us</small><b>+91 81144 79678</b></span>
+                <x-admin.icon name="chevron-right" size="sm" />
+            </a>
+            <a class="ax-support__row" href="mailto:info@libraro.com">
+                <span class="ax-tile ax-tone-teal"><x-admin.icon name="mail" /></span>
+                <span class="ax-support__txt"><small>Email us</small><b>info@libraro.com</b></span>
+                <x-admin.icon name="chevron-right" size="sm" />
+            </a>
         </div>
-        <button type="button" class="ax-support__btn" onclick="toggleSupportCard()" aria-label="Contact Libraro support" title="Contact support">
-            <x-admin.icon name="headset" />
+        <button type="button" class="ax-support__btn" onclick="toggleSupportCard()" aria-label="Contact Libraro support" title="Contact support" aria-controls="supportCard" aria-expanded="false">
+            <x-admin.icon name="headset" /><x-admin.icon name="x" />
         </button>
     </div>
 
@@ -427,9 +438,12 @@
     </script>
 
     <script>
-        function toggleSupportCard() {
-            document.getElementById('supportCard').classList.toggle('is-open');
+        function toggleSupportCard(open) {
+            var card = document.getElementById('supportCard'), on = card.classList.toggle('is-open', open);
+            card.parentNode.querySelector('.ax-support__btn').setAttribute('aria-expanded', on);
         }
+        document.addEventListener('click', function (e) { if (!e.target.closest('.ax-support')) toggleSupportCard(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggleSupportCard(false); });
     </script>
 
     @if(Auth::guard('web')->check() && Route::has('crm.reminders.due') && Gate::allows('has-permission', ['crm-view-leads']))

@@ -4,7 +4,7 @@
 
 @section('page_actions')
     <form method="POST" action="{{ route('crm.leads.sync') }}">@csrf
-        <x-ui.button type="submit" variant="gray" icon="fa-solid fa-rotate" title="Add libraries that registered but did not pay, and close leads whose library paid">Sync registrations</x-ui.button>
+        <x-ui.button type="submit" variant="gray" icon="ci ci-refresh-cw" title="Add libraries that registered but did not pay, and close leads whose library paid">Sync registrations</x-ui.button>
     </form>
 @endsection
 
@@ -17,17 +17,17 @@
         @csrf
         <x-ui.section label="1 · Add the leads">
             <x-ui.card>
-                @php $importMethods = ['csv' => '<i class="fa-solid fa-file-csv"></i> CSV file', 'paste' => '<i class="fa-regular fa-paste"></i> Paste a list']; @endphp
+                @php $importMethods = ['csv' => '<i class="ci ci-file-spreadsheet"></i> CSV file', 'paste' => '<i class="ci ci-copy"></i> Paste a list']; @endphp
                 <x-ui.segmented name="method" :options="$importMethods" value="csv" block class="mb-4" />
 
                 <div data-crm-method="csv">
                     <label class="crm-drop" for="crmFile">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <i class="ci ci-cloud-upload"></i>
                         <strong data-crm-file-name>Choose a .csv file</strong>
                         <span>Columns: library_name, contact_name, <b>mobile</b>, email, city, district, state, priority, notes.<br class="hidden sm:inline"> From Excel: File → Save as → CSV.</span>
                         <input type="file" id="crmFile" name="file" accept=".csv,text/csv">
                     </label>
-                    <x-ui.button variant="plain" size="sm" :href="route('crm.import.template')" icon="fa-solid fa-download" class="!px-1">Download the sample file</x-ui.button>
+                    <x-ui.button variant="plain" size="sm" :href="route('crm.import.template')" icon="ci ci-download" class="!px-1">Download the sample file</x-ui.button>
                 </div>
 
                 <div data-crm-method="paste" hidden>
@@ -44,13 +44,13 @@
         </x-ui.section>
 
         <div class="crm-form-foot mt-4 flex justify-end pb-2">
-            <x-ui.button type="submit" icon="fa-solid fa-file-arrow-up">Import leads</x-ui.button>
+            <x-ui.button type="submit" icon="ci ci-upload">Import leads</x-ui.button>
         </div>
     </form>
 
     <x-ui.section label="Recent imports" class="mt-4">
         @if($imports->isEmpty())
-            <x-ui.card><x-ui.empty icon="fa-solid fa-file-import" title="Nothing imported yet" class="!py-8" /></x-ui.card>
+            <x-ui.card><x-ui.empty icon="ci ci-upload" title="Nothing imported yet" class="!py-8" /></x-ui.card>
         @else
             <x-ui.card flush>
                 <x-ui.table>

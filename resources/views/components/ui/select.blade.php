@@ -19,5 +19,5 @@
         @endif
         {{ $slot }}
     </select>
-    @if($error)<div class="ui-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
+    @if($error)<div class="ui-error"><i class="ci ci-triangle-alert"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
 </div>

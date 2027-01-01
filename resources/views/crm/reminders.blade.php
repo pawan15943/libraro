@@ -3,7 +3,7 @@
 @section('body_class', 'ax-custom-page crm-page')
 
 @section('page_actions')
-    <x-ui.button variant="gray" icon="fa-regular fa-bell" data-crm-enable-alerts>Turn on alerts</x-ui.button>
+    <x-ui.button variant="gray" icon="ci ci-bell" class="crm-act" data-crm-enable-alerts aria-label="Turn on alerts">Turn on alerts</x-ui.button>
 @endsection
 
 @section('crm_content')
@@ -20,7 +20,7 @@
 @endphp
 
 <div data-crm-live="list" data-crm-live-main>
-<div class="crm-toolbar mb-4 flex flex-wrap items-center gap-2.5">
+<div class="crm-toolbar crm-toolbar--row mb-4 flex flex-wrap items-center gap-2.5">
     <x-ui.segmented :links="$remTabs" />
     @if($crm['seesAll'])
         <form method="GET" action="{{ route('crm.reminders.index') }}" data-crm-live-form="filters" class="sm:ms-auto">
@@ -35,10 +35,11 @@
 
 @if($reminders->isEmpty())
     <x-ui.card>
-        <x-ui.empty icon="fa-regular fa-calendar-check" :title="$tab === 'overdue' ? 'Nothing overdue' : 'No follow-ups here'" text="Follow-ups appear here when you set a next call after a call." />
+        <x-ui.empty icon="ci ci-calendar-clock" :title="$tab === 'overdue' ? 'Nothing overdue' : 'No follow-ups here'" text="Follow-ups appear here when you set a next call after a call." />
     </x-ui.card>
 @else
-    <x-ui.card flush>
+    <x-ui.card flush class="crm-rems">
+        <div data-crm-feed>
         @foreach($reminders as $r)
             @php $lead = $r->lead; @endphp
             <div class="crm-rem {{ $r->status === 'pending' && $r->remind_at->isPast() ? 'is-overdue' : '' }} {{ $r->status !== 'pending' ? 'is-done' : '' }}" data-lead='@json($lead->sheetData())'>
@@ -54,18 +55,19 @@
                 </div>
                 <div class="crm-rem__actions crm-actions">
                     @if($r->status === 'pending')
-                        @if($crm['can']['call'])<a href="tel:+91{{ $lead->mobile }}" class="ui-btn crm-call" data-crm-call><i class="fa-solid fa-phone"></i><span>Call</span></a>@endif
-                        @if($crm['can']['message'])<button type="button" class="ui-btn ui-btn--icon crm-wa" data-crm-open="message" data-channel="whatsapp" title="WhatsApp" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>@endif
+                        @if($crm['can']['call'])<a href="tel:+91{{ $lead->mobile }}" class="ui-btn crm-call" data-crm-call><i class="ci ci-phone"></i><span>Call</span></a>@endif
+                        @if($crm['can']['message'])<button type="button" class="ui-btn ui-btn--icon crm-wa" data-crm-open="message" data-channel="whatsapp" title="WhatsApp" aria-label="WhatsApp"><i class="ci ci-whatsapp"></i><span class="crm-rem__l">WhatsApp</span></button>@endif
                         @if($crm['can']['remind'])
-                            <button type="button" class="ui-btn ui-btn--gray ui-btn--icon" data-crm-open="reminder" title="Reschedule" aria-label="Reschedule"><i class="fa-regular fa-clock"></i></button>
-                            <form method="POST" action="{{ route('crm.reminders.update', [$r->id, 'done']) }}">@csrf<button class="ui-btn ui-btn--gray ui-btn--icon" title="Mark done" aria-label="Mark done"><i class="fa-solid fa-check"></i></button></form>
+                            <button type="button" class="ui-btn ui-btn--gray ui-btn--icon" data-crm-open="reminder" title="Reschedule" aria-label="Reschedule"><i class="ci ci-clock"></i><span class="crm-rem__l">Move</span></button>
+                            <form method="POST" action="{{ route('crm.reminders.update', [$r->id, 'done']) }}" data-crm-form="done">@csrf<button class="ui-btn ui-btn--gray ui-btn--icon" title="Mark done" aria-label="Mark done"><i class="ci ci-check"></i><span class="crm-rem__l">Done</span></button></form>
                         @endif
                     @else
-                        <x-ui.badge tone="green" pill><i class="fa-solid fa-check"></i> Done {{ optional($r->done_at)->diffForHumans() }}</x-ui.badge>
+                        <x-ui.badge tone="green" pill><i class="ci ci-check"></i> Done {{ optional($r->done_at)->diffForHumans() }}</x-ui.badge>
                     @endif
                 </div>
             </div>
         @endforeach
+        </div>
     </x-ui.card>
     {{ $reminders->links('pagination::ui') }}
 @endif

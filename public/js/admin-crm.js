@@ -162,7 +162,7 @@
 
     /* ---------- earlier conversation in the Log call sheet ---------- */
     var HISTORY_SHOWN = 3;
-    var KIND_ICON = { call: 'fa-solid fa-phone', note: 'fa-regular fa-note-sticky', whatsapp: 'fa-brands fa-whatsapp', sms: 'fa-regular fa-comment-dots', stage: 'fa-solid fa-flag' };
+    var KIND_ICON = { call: 'ci ci-phone', note: 'ci ci-file-text', whatsapp: 'ci ci-whatsapp', sms: 'ci ci-message-square', stage: 'ci ci-flag' };
 
     function loadHistory(sheet, lead) {
         var box = $('[data-crm-history]', sheet), body = $('[data-crm-history-body]', sheet), sum = $('[data-crm-history-sum]', sheet), more = $('[data-crm-history-more]', sheet);
@@ -183,14 +183,14 @@
                 sum.textContent = s.calls ? s.calls + (s.calls === 1 ? ' call' : ' calls') + ' · ' + s.connected + ' connected' + (s.last ? ' · last ' + s.last : '') : 'First call';
 
                 var html = '';
-                if (s.lead_notes) html += '<div class="crm-history-pinned"><i class="fa-solid fa-thumbtack"></i>' + esc(s.lead_notes) + '</div>';
+                if (s.lead_notes) html += '<div class="crm-history-pinned"><i class="ci ci-pin"></i>' + esc(s.lead_notes) + '</div>';
                 if (!items.length) {
                     html += '<div class="crm-history-empty">No earlier calls — this is the first conversation.</div>';
                 }
                 html += items.map(function (it, i) {
                     var isCall = it.kind === 'call';
                     return '<div class="crm-history-item' + (i >= HISTORY_SHOWN ? ' is-extra' : '') + (isCall && !it.connected ? ' is-missed' : '') + '">' +
-                        '<span class="crm-history-ico is-' + esc(it.kind) + '"><i class="' + (KIND_ICON[it.kind] || 'fa-solid fa-circle') + '"></i></span>' +
+                        '<span class="crm-history-ico is-' + esc(it.kind) + '"><i class="' + (KIND_ICON[it.kind] || 'ci ci-circle-dot') + '"></i></span>' +
                         '<div class="crm-history-main">' +
                             '<div class="crm-history-top">' +
                                 (isCall ? '<span class="crm-result' + (it.connected ? ' is-on' : '') + '" style="--c:' + esc(it.color) + '">' + esc(it.result) + '</span>'
@@ -294,7 +294,7 @@
             ? 'sms:+91' + lead.mobile + '?body=' + encodeURIComponent(text)
             : 'https://wa.me/91' + lead.mobile + '?text=' + encodeURIComponent(text);
         a.className = 'ui-btn crm-send' + (ch === 'sms' ? '' : ' ui-btn--success');
-        a.querySelector('i').className = ch === 'sms' ? 'fa-regular fa-comment-dots' : 'fa-brands fa-whatsapp';
+        a.querySelector('i').className = ch === 'sms' ? 'ci ci-message-square' : 'ci ci-whatsapp';
         a.querySelector('span').textContent = ch === 'sms' ? 'Open messages' : 'Open WhatsApp';
         a.target = ch === 'sms' ? '_self' : '_blank';
         var c = $('[data-crm-count]', sheet);

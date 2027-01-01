@@ -1,6 +1,6 @@
 {{--
   One row of an inset list (wrap rows in <ul class="ui-list"> or use them directly inside <x-ui.card flush>):
-  <x-ui.row title="Gyan Deep Library" subtitle="Pro plan · 2 days ago" href="..." icon="fa-solid fa-building" chevron>
+  <x-ui.row title="Gyan Deep Library" subtitle="Pro plan · 2 days ago" href="..." icon="ci ci-building-2" chevron>
       <x-slot:leading><span class="ui-avatar">G</span></x-slot:leading>
       <x-slot:trailing><x-ui.badge tone="green">Active</x-ui.badge></x-slot:trailing>
   </x-ui.row>
@@ -15,6 +15,6 @@
         {{ $slot }}
     </span>
     @if(isset($trailing) || $chevron)
-        <span class="ui-row__trail">@isset($trailing){{ $trailing }}@endisset @if($chevron)<i class="fa-solid fa-chevron-right ui-row__chev" aria-hidden="true"></i>@endif</span>
+        <span class="ui-row__trail">@isset($trailing){{ $trailing }}@endisset @if($chevron)<i class="ci ci-chevron-right ui-row__chev" aria-hidden="true"></i>@endif</span>
     @endif
 </{{ $href ? 'a' : 'div' }}>

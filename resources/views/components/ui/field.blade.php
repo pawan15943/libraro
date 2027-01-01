@@ -10,5 +10,5 @@
 <div {{ $attributes->merge(['class' => 'ui-field']) }}>
     @if($label)<label class="ui-label" @if($for) for="{{ $for }}" @endif>{{ $label }}@if($required)<span class="req">*</span>@endif</label>@endif
     {{ $slot }}
-    @if($error)<div class="ui-error"><i class="fa-solid fa-circle-exclamation"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
+    @if($error)<div class="ui-error"><i class="ci ci-triangle-alert"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
 </div>

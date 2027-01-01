@@ -4,10 +4,10 @@
 
 @section('page_actions')
     @if($crm['can']['export'])
-        <span class="crm-live-inline" data-crm-live="export"><x-ui.button variant="gray" :href="route('crm.leads.export', request()->query())" icon="fa-solid fa-download"><span class="hidden sm:inline">Export</span></x-ui.button></span>
+        <span class="crm-live-inline" data-crm-live="export"><x-ui.button variant="gray" :href="route('crm.leads.export', request()->query())" icon="ci ci-download"><span class="hidden sm:inline">Export</span></x-ui.button></span>
     @endif
     @if($crm['can']['create'])
-        <x-ui.button :href="route('crm.leads.create')" icon="fa-solid fa-plus">Add lead</x-ui.button>
+        <x-ui.button :href="route('crm.leads.create')" icon="ci ci-plus" class="crm-desk">Add lead</x-ui.button>
     @endif
 @endsection
 
@@ -25,7 +25,7 @@
     ])->values()->all();
 @endphp
 
-<div class="crm-toolbar mb-4 flex flex-wrap items-center gap-2.5">
+<div class="crm-toolbar crm-toolbar--leads mb-4 flex flex-wrap items-center gap-2.5">
     <span class="crm-live-inline" data-crm-live="tabs"><x-ui.segmented :links="$statusLinks" /></span>
     <form class="crm-search order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1" method="GET" action="{{ route('crm.leads.index') }}" role="search" data-crm-live-form="search">
         <span data-crm-live="search-filters" hidden>
@@ -34,12 +34,12 @@
             @endforeach
         </span>
         <div class="ui-input-wrap">
-            <i class="ui-input-icon fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <i class="ui-input-icon ci ci-search" aria-hidden="true"></i>
             <input type="search" name="q" value="{{ request('q') }}" class="ui-input" placeholder="Name, library, mobile, city, district, e-mail" aria-label="Search leads">
         </div>
     </form>
-    <button class="ui-btn {{ $activeFilters ? 'ui-btn--tinted' : 'ui-btn--gray' }} ms-auto sm:ms-0" type="button" data-bs-toggle="collapse" data-bs-target="#crmFilters" aria-controls="crmFilters" aria-expanded="{{ $activeFilters ? 'true' : 'false' }}">
-        <i class="fa-solid fa-sliders"></i> Filters <span class="crm-live-inline" data-crm-live="filter-count">@if($activeFilters)<span class="ui-count bg-tint">{{ $activeFilters }}</span>@endif</span>
+    <button class="ui-btn {{ $activeFilters ? 'ui-btn--tinted' : 'ui-btn--gray' }} crm-filter-btn ms-auto sm:ms-0" type="button" data-bs-toggle="collapse" data-bs-target="#crmFilters" aria-controls="crmFilters" aria-expanded="{{ $activeFilters ? 'true' : 'false' }}">
+        <i class="ci ci-sliders"></i> <span class="crm-filter-btn__t">Filters</span> <span class="crm-live-inline" data-crm-live="filter-count">@if($activeFilters)<span class="ui-count bg-tint">{{ $activeFilters }}</span>@endif</span>
     </button>
 </div>
 
@@ -70,7 +70,7 @@
             </div>
             <x-slot:footer>
                 <x-ui.button variant="gray" :href="route('crm.leads.index', array_filter(['status' => request('status'), 'q' => request('q')]))" data-crm-live-link>Clear</x-ui.button>
-                <x-ui.button type="submit" icon="fa-solid fa-filter">Apply</x-ui.button>
+                <x-ui.button type="submit" icon="ci ci-filter">Apply</x-ui.button>
             </x-slot:footer>
         </x-ui.card>
     </form>
@@ -85,13 +85,13 @@
 
 @if($leads->isEmpty())
     <x-ui.card>
-        <x-ui.empty icon="fa-regular fa-folder-open" title="No leads found" text="Change the filters, or add / import leads." />
+        <x-ui.empty icon="ci ci-inbox" title="No leads found" text="Change the filters, or add / import leads." />
     </x-ui.card>
 @else
     <form method="POST" action="{{ route('crm.leads.assign') }}" id="crmBulk">
         @csrf
         {{-- desktop table --}}
-        <x-ui.card flush class="hidden lg:block">
+        <x-ui.card flush class="crm-leads-table hidden lg:block">
             <x-ui.table>
                 <x-slot:head>
                     @if($crm['can']['assign'])<th class="w-10 !pr-0"><label class="ui-check"><input type="checkbox" data-crm-check-all aria-label="Select all"></label></th>@endif
@@ -114,7 +114,7 @@
                             <div class="ui-table__sub">
                                 @if($lead->library_name && $lead->contact_name){{ $lead->contact_name }} · @endif
                                 <span class="crm-mono">+91 {{ $lead->mobile }}</span>@if($lead->city && ! ($lead->relationLoaded('libraryInfo') && optional($lead->getRelation('libraryInfo'))->place)) · {{ $lead->city }}@endif
-                                @if($lead->source === 'signup')<x-ui.badge tone="orange" pill class="ms-1 !h-5 !text-[11px]">Not paid</x-ui.badge>@endif
+                                @if($lead->source === 'signup' && ! \Illuminate\Support\Str::contains(mb_strtolower($lead->subStage->name ?? ''), 'not paid'))<x-ui.badge tone="orange" pill class="ms-1 !h-5 !text-[11px]">Not paid</x-ui.badge>@endif
                             </div>
                             @include('crm.partials.library-info')
                         </div></div></td>
@@ -127,7 +127,7 @@
                                 <div>{{ $lead->lastDisposition->name ?? 'Called' }}</div>
                                 <div class="ui-table__sub">{{ $lead->last_called_at->diffForHumans() }} · {{ $lead->calls_count }} {{ \Illuminate\Support\Str::plural('call', $lead->calls_count) }}</div>
                             @else
-                                <span class="crm-fresh"><i class="fa-regular fa-circle-dot"></i> Never called</span>
+                                <span class="crm-fresh"><i class="ci ci-circle-dot"></i> Never called</span>
                             @endif
                             @if($lead->next_follow_up_at)<div class="mt-1">@include('crm.partials.follow-chip')</div>@endif
                         </td>
@@ -139,7 +139,7 @@
         </x-ui.card>
 
         {{-- phone cards --}}
-        <div class="grid gap-3 md:grid-cols-2 lg:hidden">
+        <div class="crm-leads-cards grid gap-3 md:grid-cols-2 lg:hidden" data-crm-feed>
             @php $group = null; @endphp
             @foreach($leads as $lead)
                 @if($grouped && $group !== $lead->callGroup())
@@ -157,7 +157,7 @@
                     <option value="">Unassign (open pool)</option>
                     @foreach($crm['agents'] as $a)<option value="{{ $a->id }}">{{ $a->name }}</option>@endforeach
                 </select>
-                <button class="ui-btn ui-btn--sm ui-btn--pill bg-white !text-tint-text"><i class="fa-solid fa-user-check"></i> Assign</button>
+                <button class="ui-btn ui-btn--sm ui-btn--pill bg-white !text-tint-text"><i class="ci ci-user-check"></i> Assign</button>
             </div>
         @endif
     </form>

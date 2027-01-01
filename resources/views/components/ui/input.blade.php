@@ -1,5 +1,5 @@
 {{--
-  <x-ui.input name="mobile" label="Mobile" type="tel" required prefix="+91" icon="fa-solid fa-phone" hint="10 digits" :value="$lead->mobile" />
+  <x-ui.input name="mobile" label="Mobile" type="tel" required prefix="+91" icon="ci ci-phone" hint="10 digits" :value="$lead->mobile" />
   Errors for "name" are read from the validation bag automatically. old() wins over :value.
   fieldClass="sm:col-span-2" → class on the wrapping .ui-field (grid spans). Hint with markup: <x-slot:hint>…</x-slot:hint>.
 --}}
@@ -18,5 +18,5 @@
             {{ $attributes->merge(['class' => 'ui-input'.($size ? ' ui-input--'.$size : '').($error ? ' is-invalid' : '')]) }}
             @if($error) aria-invalid="true" aria-describedby="{{ $id }}_err" @endif>
     </div>
-    @if($error)<div class="ui-error" id="{{ $id }}_err"><i class="fa-solid fa-circle-exclamation"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
+    @if($error)<div class="ui-error" id="{{ $id }}_err"><i class="ci ci-triangle-alert"></i>{{ $error }}</div>@elseif($hint)<div class="ui-hint">{{ $hint }}</div>@endif
 </div>

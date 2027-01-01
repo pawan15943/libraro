@@ -9,8 +9,8 @@
 @endphp
 @if($info && ($info->owner || $info->place || $info->seats))
     <div class="{{ $class ?? 'ui-table__sub' }} crm-libinfo">
-        @if($info->owner)<span title="Library owner"><i class="fa-solid fa-user-tie"></i> {{ $info->owner }}</span>@endif
-        @if($info->place)<span title="City, State"><i class="fa-solid fa-location-dot"></i> {{ $info->place }}</span>@endif
-        @if($info->seats)<span title="Total seats"><i class="fa-solid fa-chair"></i> {{ $info->seats }} {{ \Illuminate\Support\Str::plural('seat', $info->seats) }}</span>@endif
+        @if($info->owner)<span title="Library owner"><i class="ci ci-user"></i> {{ $info->owner }}</span>@endif
+        @if($info->place)<span title="City, State"><i class="ci ci-map-pin"></i> {{ $info->place }}</span>@endif
+        @if($info->seats)<span title="Total seats"><i class="ci ci-armchair"></i> {{ $info->seats }} {{ \Illuminate\Support\Str::plural('seat', $info->seats) }}</span>@endif
     </div>
 @endif

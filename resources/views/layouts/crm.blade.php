@@ -26,17 +26,31 @@
         'crm.settings.index' => 'Stages, dispositions and message templates',
     ];
     $crmSubtitle = $crmSubtitles[Route::currentRouteName()] ?? null;
+    // screens opened from a list: on phones a back arrow in the app bar, and no bottom navigation
+    $crmBack = match (true) {
+        request()->routeIs('crm.leads.edit') => route('crm.leads.show', request()->route('id')),
+        request()->routeIs('crm.leads.show', 'crm.leads.create') => route('crm.leads.index'),
+        default => null,
+    };
 @endphp
 
+{{-- title, breadcrumb and buttons are one row here (.crm-head); on phones that row is the app bar --}}
+@section('ax_hide_head', '1')
+
 @push('styles')
-    {{-- Font Awesome 6 from this server: the CRM uses v6 icon names --}}
-    <link rel="stylesheet" href="{{ asset('public/vendor/fontawesome-6/css/all.min.css') }}">
+    {{-- phones: the CRM has its own app bar and bottom navigation (crm-app.css, admin-crm-app.js) --}}
+    <script>document.documentElement.classList.add('crm-app'@if($crmBack), 'crm-app--inner'@endif)</script>
+    <link rel="manifest" href="{{ asset('public/crm-app/manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ asset('public/crm-app/icon-192.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Libraro CRM">
+    {{-- icons: <i class="ci ci-phone">, the admin's Lucide set (scripts/build-crm-icons.py) --}}
+    <link rel="stylesheet" href="{{ asset('public/css/crm-icons.css') }}?v={{ @filemtime(public_path('css/crm-icons.css')) }}">
     <link rel="stylesheet" href="{{ asset('public/css/crm-scoped.min.css') }}?v={{ @filemtime(public_path('css/crm-scoped.min.css')) }}">
     <style>
         /* the design system's page background stays out: the CRM sits on the old admin's page */
         .crm-scope { color: var(--ax-label); font-family: var(--ax-font); min-height: 0; }
         .crm-scope .crm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-        .crm-scope .crm-head p { margin: 0; color: var(--ax-secondary); font-size: 14px; }
         .crm-scope .crm-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
         .crm-scope .crm-head-actions:empty { display: none; }
         /* old admin CSS that reaches into the CRM: same specificity, loaded later, so CRM class rules still win */
@@ -59,16 +73,31 @@
     </style>
     {{-- the look of the CRM (colours, cards, tables); after everything above so it wins --}}
     <link rel="stylesheet" href="{{ asset('public/css/crm-ui.css') }}?v={{ @filemtime(public_path('css/crm-ui.css')) }}">
+    <link rel="stylesheet" href="{{ asset('public/css/crm-desk.css') }}?v={{ @filemtime(public_path('css/crm-desk.css')) }}">
+    <link rel="stylesheet" href="{{ asset('public/css/crm-app.css') }}?v={{ @filemtime(public_path('css/crm-app.css')) }}">
 @endpush
 
 @push('scripts')
     <script src="{{ asset('public/js/admin-crm-live.js') }}?v={{ @filemtime(public_path('js/admin-crm-live.js')) }}"></script>
+    <script src="{{ asset('public/js/admin-crm-app.js') }}?v={{ @filemtime(public_path('js/admin-crm-app.js')) }}"></script>
 @endpush
 
 @section('content')
     <div class="crm-scope ax @yield('body_class')">
         <div class="crm-head">
-            <p>{{ $crmSubtitle }}</p>
+            @if($crmBack)<a href="{{ $crmBack }}" class="crm-head__back" data-crm-back aria-label="Back"><i class="ci ci-chevron-left"></i></a>@endif
+            <div class="crm-head__text">
+                @if(!empty($breadcrumb) && count($breadcrumb) > 1)
+                    <ol class="ax-crumbs" aria-label="Breadcrumb">
+                        @foreach($breadcrumb as $name => $link)
+                            <li><a href="{{ $link }}">{{ $name }}</a></li>
+                            @if(! $loop->last)<li aria-hidden="true"><x-admin.icon name="chevron-right" /></li>@endif
+                        @endforeach
+                    </ol>
+                @endif
+                <h1 class="ax-h1">{{ $pageTitle ?? 'Calling CRM' }}</h1>
+                <p>{{ $crmSubtitle }}</p>
+            </div>
             <div class="crm-head-actions">@yield('page_actions')</div>
         </div>
         @yield('crm_content')

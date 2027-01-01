@@ -1,4 +1,4 @@
-{{-- <x-ui.tabs :items="[['label' => 'Dashboard', 'href' => route(...), 'active' => true, 'icon' => 'fa-solid fa-chart-line', 'count' => 3]]" /> --}}
+{{-- <x-ui.tabs :items="[['label' => 'Dashboard', 'href' => route(...), 'active' => true, 'icon' => 'ci ci-chart-line', 'count' => 3]]" /> --}}
 @props(['items' => []])
 <nav {{ $attributes->merge(['class' => 'ui-tabs']) }}>
     @foreach($items as $t)
