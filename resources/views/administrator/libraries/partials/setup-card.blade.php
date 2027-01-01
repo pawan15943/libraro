@@ -19,27 +19,27 @@
                 <span class="ax-setup__n">@if($setupSteps[$key])<x-admin.icon name="check" size="sm" />@else{{ $i + 1 }}@endif</span>
                 <div class="ax-setup__txt"><p class="ax-ttl">{{ $label }}</p><p class="ax-small">{{ $text }}</p></div>
                 @if($key === 'floor' && $b && ! $setupSteps['floor'])
-                    <div class="ax-setup__act"><x-admin.button variant="secondary" size="sm" icon="layers" :href="route('library.branch.seatHour', $b) . '#floors'">Add floors</x-admin.button></div>
+                    <div class="ax-setup__act">@can('has-permission', 'edit-branches')<x-admin.button variant="secondary" size="sm" icon="layers" :href="route('library.branch.seatHour', $b) . '#floors'">Add floors</x-admin.button>@endcan</div>
                 @endif
                 @if($key === $now)
                     <div class="ax-setup__act">
                         @if($key === 'verified')
-                            <form method="POST" action="{{ route('library.verify.otp') }}" class="ax-setup__otp">
+                            @can('has-permission', 'edit-libraries')<form method="POST" action="{{ route('library.verify.otp') }}" class="ax-setup__otp">
                                 @csrf
-                                <input type="hidden" name="email" value="{{ $library->email }}">
+                                <input type="hidden" name="library_id" value="{{ $library->id }}">
                                 <input type="text" name="email_otp" maxlength="6" inputmode="numeric" autocomplete="off" required class="ax-input @error('email_otp') is-invalid @enderror" placeholder="6-digit code" aria-label="Verification code">
                                 <x-admin.button type="submit" size="sm" icon="check">Verify</x-admin.button>
-                            </form>
-                            <form method="POST" action="{{ route('library.manage.sendVerification', $library->id) }}">@csrf<x-admin.button type="submit" variant="secondary" size="sm" icon="send">Send a new code</x-admin.button></form>
+                            </form>@endcan
+                            @can('has-permission', 'edit-libraries')<form method="POST" action="{{ route('library.manage.sendVerification', $library->id) }}">@csrf<x-admin.button type="submit" variant="secondary" size="sm" icon="send">Send a new code</x-admin.button></form>@endcan
                             @error('email_otp')<span class="ax-help ax-help--error" style="flex-basis:100%">{{ $message }}</span>@enderror
                         @elseif($key === 'paid')
-                            @if($isSuper)<x-admin.button size="sm" icon="credit-card" :href="route('library.payment', $library->id)">Record payment</x-admin.button>
-                            @else<span class="ax-small">A super admin records the payment.</span>@endif
+                            @if(Gate::allows('has-permission', ['manage-library-payments']))<x-admin.button size="sm" icon="credit-card" :href="route('library.payment', $library->id)">Record payment</x-admin.button>
+                            @else<span class="ax-small">Someone with payment access records it.</span>@endif
                         @elseif($key === 'branch')
-                            <x-admin.button size="sm" icon="plus" :href="route('library.branch.create', $library->id)">Add branch</x-admin.button>
+                            @can('has-permission', 'add-branches')<x-admin.button size="sm" icon="plus" :href="route('library.branch.create', $library->id)">Add branch</x-admin.button>@endcan
                         @elseif($key === 'shifts')
-                            <x-admin.button size="sm" icon="clock" :href="route('library.branch.plantypes', $b)">Add shifts</x-admin.button>
-                        @elseif($isSuper)
+                            @can('has-permission', 'manage-branch-plans')<x-admin.button size="sm" icon="clock" :href="route('library.branch.plantypes', $b)">Add shifts</x-admin.button>@endcan
+                        @elseif(Gate::allows('has-permission', ['change-library-status']))
                             <form method="POST" action="{{ route('library.manage.status', $library->id) }}">
                                 @csrf @method('PUT')
                                 <input type="hidden" name="status" value="1"><input type="hidden" name="library_type" value="{{ $library->library_type }}">

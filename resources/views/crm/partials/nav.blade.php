@@ -3,9 +3,9 @@
     $crmTabs = collect([
         ['crm.dashboard', 'Dashboard', 'ci ci-chart-line', $crm['can']['dashboard'], null],
         ['crm.queue', 'Call queue', 'ci ci-phone-call', true, null],
-        ['crm.reminders.index', 'Follow-ups', 'ci ci-bell', true, $crm['dueCount'] ?: null],
-        ['crm.leads.index', 'All leads', 'ci ci-users', true, null],
-        ['crm.calls.index', 'Call log', 'ci ci-history', true, null],
+        ['crm.reminders.index', 'Follow-ups', 'ci ci-bell', $crm['can']['followups'], $crm['dueCount'] ?: null],
+        ['crm.leads.index', 'All leads', 'ci ci-users', $crm['can']['leads'], null],
+        ['crm.calls.index', 'Call log', 'ci ci-history', $crm['can']['calls'], null],
         ['crm.import', 'Import', 'ci ci-upload', $crm['can']['import'], null],
         ['crm.settings.index', 'Settings', 'ci ci-sliders', $crm['can']['settings'], null],
     ])->filter(fn ($t) => $t[3])->map(fn ($t) => [
@@ -24,8 +24,8 @@
 @php
     $crmMain = array_values(array_filter([
         ['crm.queue', 'Calls', 'ci ci-phone-call', request()->routeIs('crm.queue')],
-        ['crm.reminders.index', 'Follow-ups', 'ci ci-bell', request()->routeIs('crm.reminders.*')],
-        ['crm.leads.index', 'Leads', 'ci ci-users', request()->routeIs('crm.leads.*')],
+        ! $crm['can']['followups'] ? null : ['crm.reminders.index', 'Follow-ups', 'ci ci-bell', request()->routeIs('crm.reminders.*')],
+        ! $crm['can']['leads'] ? null : ['crm.leads.index', 'Leads', 'ci ci-users', request()->routeIs('crm.leads.*')],
     ]));
     $crmMore = array_values(array_filter($crmTabs, fn ($t) => ! in_array($t['label'], ['Call queue', 'Follow-ups', 'All leads'], true)));
     $crmMoreOn = (bool) collect($crmMore)->firstWhere('active', true);
@@ -76,7 +76,7 @@
             @if($crm['can']['remind'])<button type="button" class="crm-menu__i" data-crm-menu="reminder"><i class="ci ci-bell"></i><span>Set follow-up</span></button>@endif
             @if($crm['can']['edit'])<button type="button" class="crm-menu__i" data-crm-menu="stage"><i class="ci ci-flag"></i><span>Update status</span></button>@endif
             @if($crm['can']['message'])<button type="button" class="crm-menu__i" data-crm-menu="sms"><i class="ci ci-message-square"></i><span>Text message</span></button>@endif
-            <button type="button" class="crm-menu__i" data-crm-menu="copy"><i class="ci ci-copy"></i><span>Copy number</span></button>
+            @if(\App\Support\LibraryContact::seesMobile())<button type="button" class="crm-menu__i" data-crm-menu="copy"><i class="ci ci-copy"></i><span>Copy number</span></button>@endif
         </div></div>
     </div></div>
 </div>

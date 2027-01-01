@@ -6,7 +6,7 @@
 @section('ax_flash', '1')
 
 @section('content')
-<x-admin.page-head :title="$editing ? 'Edit ' . $role->name : 'Add role'" subtitle="Changing a role later does not change users who already have it."
+<x-admin.page-head :title="$editing ? 'Edit ' . $role->name : 'Add role'" subtitle="Everyone with this role gets exactly what is ticked here. Changes apply to them at once."
     :crumbs="['Dashboard' => route('home'), 'Roles' => route('admin.roles'), ($editing ? 'Edit role' : 'Add role') => url()->current()]">
     <x-slot:actions><x-admin.button variant="secondary" icon="chevron-left" :href="route('admin.roles')">All roles</x-admin.button></x-slot:actions>
 </x-admin.page-head>
@@ -19,7 +19,7 @@
                 <input type="text" id="name" name="name" maxlength="191" class="ax-input @error('name') is-invalid @enderror" value="{{ old('name', $role->name ?? '') }}" placeholder="e.g. Content Manager">
             </x-admin.field>
         </x-admin.form-section>
-        <x-admin.form-section title="Menus in this role" description="These are ticked for a user when you pick this role.">
+        <x-admin.form-section title="Menus in this role" description="Bold is the menu; under it, what the person may do there.">
             @include('administrator.users._permission_tree', ['checked' => (array) old('permissions', $errors->any() ? [] : ($rolePermissions ?? []))])
         </x-admin.form-section>
     </div>

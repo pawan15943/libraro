@@ -15,7 +15,7 @@
     :crumbs="['Dashboard' => route('home'), 'Permissions' => route('permissions'), 'Categories' => route('permission-categories.index')]">
     <x-slot:actions>
         <x-admin.button variant="secondary" icon="chevron-left" :href="route('permissions')">Permissions</x-admin.button>
-        <x-admin.button icon="plus" data-ax-drawer="#drwCat">Add category</x-admin.button>
+        @can('has-permission', 'add-plan-permissions')<x-admin.button icon="plus" data-ax-drawer="#drwCat">Add category</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -27,15 +27,15 @@
                     <span class="ax-tile ax-tone-navy"><x-admin.icon name="folder" /></span>
                     <div class="ax-min0"><p class="ax-name ax-icard__title" style="text-transform:none">{{ $cat->name }}</p><p class="ax-small"><b>{{ $cat->permissions_count }}</b> {{ (int) $cat->permissions_count === 1 ? 'permission' : 'permissions' }}</p></div>
                     <div class="ax-actions">
-                    <x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $cat->name }}"
+                    @can('has-permission', 'edit-plan-permissions')<x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $cat->name }}"
                         data-ax-drawer="#drwCat" data-ax-title="Edit category" data-ax-action="{{ route('permission-categories.store', $cat->id) }}" data-ax-method="POST"
-                        :data-ax-fill="json_encode(['name' => $cat->name, '_ax_edit' => '1'])" />
-                    <form method="POST" action="{{ route('permission-categories.delete', $cat->id) }}"
+                        :data-ax-fill="json_encode(['name' => $cat->name, '_ax_edit' => '1'])" />@endcan
+                    @can('has-permission', 'delete-plan-permissions')<form method="POST" action="{{ route('permission-categories.delete', $cat->id) }}"
                           data-ax-confirm="{{ $cat->permissions_count ? 'Its ' . $cat->permissions_count . ' permissions stay, without a category.' : 'It has no permissions.' }}"
                           data-ax-confirm-text="Delete" data-ax-confirm-title="Delete “{{ $cat->name }}”?">
                         @csrf @method('DELETE')
                         <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $cat->name }}" />
-                    </form>
+                    </form>@endcan
                 </div>
                 </div>
             </div>

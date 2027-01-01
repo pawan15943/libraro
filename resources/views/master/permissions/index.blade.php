@@ -17,7 +17,7 @@
     :crumbs="['Dashboard' => route('home'), 'Subscription plans' => route('admin.subscriptions'), 'Permissions' => route('permissions')]">
     <x-slot:actions>
         <x-admin.button variant="secondary" icon="folder" :href="route('permission-categories.index')">Categories</x-admin.button>
-        <x-admin.button icon="plus" data-ax-drawer="#drwPerm">Add permission</x-admin.button>
+        @can('has-permission', 'add-plan-permissions')<x-admin.button icon="plus" data-ax-drawer="#drwPerm">Add permission</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -50,15 +50,15 @@
                 <div class="ax-icard__foot">
                     <span class="ax-small ax-min0"><span class="{{ $p->category ? '' : 'ax-warn' }}">{{ $p->category->name ?? 'No category' }}</span> · @if($uses)in <b>{{ $uses }}</b> {{ $uses === 1 ? 'plan' : 'plans' }}@else in no plan @endif</span>
                     <div class="ax-actions">
-                    <x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $p->name }}"
+                    @can('has-permission', 'edit-plan-permissions')<x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $p->name }}"
                         data-ax-drawer="#drwPerm" data-ax-title="Edit permission" data-ax-action="{{ route('permissions.store', $p->id) }}" data-ax-method="POST"
-                        :data-ax-fill="json_encode(['name' => $p->name, 'slug' => $p->slug ?? \Illuminate\Support\Str::slug($p->name), 'permission_category_id' => (string) $p->permission_category_id, 'guard_name' => $p->guard_name, 'description' => $p->description, '_ax_edit' => '1'])" />
-                    <form method="POST" action="{{ route('permissions.delete', $p->id) }}"
+                        :data-ax-fill="json_encode(['name' => $p->name, 'slug' => $p->slug ?? \Illuminate\Support\Str::slug($p->name), 'permission_category_id' => (string) $p->permission_category_id, 'guard_name' => $p->guard_name, 'description' => $p->description, '_ax_edit' => '1'])" />@endcan
+                    @can('has-permission', 'delete-plan-permissions')<form method="POST" action="{{ route('permissions.delete', $p->id) }}"
                           data-ax-confirm="{{ $uses ? 'It is part of ' . $uses . ' ' . ($uses === 1 ? 'plan' : 'plans') . '. Libraries on those plans lose this feature.' : 'It is not part of any plan.' }}"
                           data-ax-confirm-text="Delete" data-ax-confirm-title="Delete “{{ $p->name }}”?">
                         @csrf @method('DELETE')
                         <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $p->name }}" />
-                    </form>
+                    </form>@endcan
                 </div>
                 </div>
             </article>

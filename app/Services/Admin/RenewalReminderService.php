@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Support\LibraryContact;
 use App\Models\Library;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -49,8 +50,8 @@ class RenewalReminderService
             'end' => $end?->format('d M Y'),
             'days' => $days,
             'due' => self::isDue($days),
-            'mobile' => $this->mobile($library),
-            'email' => filter_var($library->email, FILTER_VALIDATE_EMAIL) ? $library->email : null,
+            'mobile' => LibraryContact::mobile($this->mobile($library)),
+            'email' => filter_var($library->email, FILTER_VALIDATE_EMAIL) ? LibraryContact::email($library->email) : null,
             'message' => $end ? $this->message($library, $plan, $end, $days) : '',
             'history' => $this->history($library->id),
         ];

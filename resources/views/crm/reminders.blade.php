@@ -49,13 +49,13 @@
                 </div>
                 <div class="min-w-0">
                     <a href="{{ route('crm.leads.show', $lead->id) }}" class="ui-table__title flex items-center gap-2 text-[15px]"><span class="crm-prio prio-{{ $lead->priority }}"></span><span class="truncate ax-lib">{{ $lead->display_name }}</span></a>
-                    <div class="ui-table__sub"><span class="crm-mono">+91 {{ $lead->mobile }}</span>@if($crm['seesAll'] && $r->agent) · {{ $r->agent->name }}@endif</div>
-                    @if($r->note)<div class="crm-rem__note">{{ $r->note }}</div>@endif
+                    <div class="ui-table__sub"><span class="crm-mono">+91 {{ $lead->shown_mobile }}</span>@if($crm['seesAll'] && $r->agent) · {{ $r->agent->name }}@endif</div>
+                    @if($r->note)<div class="crm-rem__note">{{ $lead->hideContactIn($r->note) }}</div>@endif
                     <div class="mt-1.5">@include('crm.partials.stage-chip')</div>
                 </div>
                 <div class="crm-rem__actions crm-actions">
                     @if($r->status === 'pending')
-                        @if($crm['can']['call'])<a href="tel:+91{{ $lead->mobile }}" class="ui-btn crm-call" data-crm-call><i class="ci ci-phone"></i><span>Call</span></a>@endif
+                        @if($crm['can']['dial'])<a href="tel:+91{{ $lead->mobile }}" class="ui-btn crm-call" data-crm-call><i class="ci ci-phone"></i><span>Call</span></a>@elseif($crm['can']['call'])<button type="button" class="ui-btn ui-btn--gray" data-crm-open="call"><i class="ci ci-clipboard-check"></i><span>Log call</span></button>@endif
                         @if($crm['can']['message'])<button type="button" class="ui-btn ui-btn--icon crm-wa" data-crm-open="message" data-channel="whatsapp" title="WhatsApp" aria-label="WhatsApp"><i class="ci ci-whatsapp"></i><span class="crm-rem__l">WhatsApp</span></button>@endif
                         @if($crm['can']['remind'])
                             <button type="button" class="ui-btn ui-btn--gray ui-btn--icon" data-crm-open="reminder" title="Reschedule" aria-label="Reschedule"><i class="ci ci-clock"></i><span class="crm-rem__l">Move</span></button>

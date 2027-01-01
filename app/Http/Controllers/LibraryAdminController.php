@@ -15,6 +15,7 @@ use App\Models\PlanType;
 use App\Models\State;
 use App\Services\Admin\LibrarySetupService;
 use App\Services\LibraryConfigurationService;
+use App\Support\LibraryContact;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,7 @@ class LibraryAdminController extends Controller
             return response()->json(['status' => false, 'message' => $reason], 400);
         }
 
+        LibraryContact::keepSaved($request, ['email' => $library->email, 'mobile' => $library->library_mobile]);
         // the owner's form limits these in the browser only; here they are checked before its code runs
         $request->validate([
             'name' => 'required|string|max:255',
@@ -104,7 +106,8 @@ class LibraryAdminController extends Controller
         $this->setup->finishIfReady($library->id, $wasComplete);
         session()->flash('success', 'Branch added. Now add its shifts and their 1-month prices.');
 
-        return response()->json(['status' => true, 'message' => $data['message'], 'redirect' => route('library.branch.plantypes', $branch->id)]);
+        return response()->json(['status' => true, 'message' => $data['message'], 'redirect' => \Illuminate\Support\Facades\Gate::allows('has-permission', ['manage-branch-plans'])
+            ? route('library.branch.plantypes', $branch->id) : route('library.branches', $branch->library_id)]);
     }
 
     /** branches.status on / off. */
@@ -766,6 +769,7 @@ class LibraryAdminController extends Controller
     {
         $branch = $this->resolveBranchForAdmin($branchId);
 
+        LibraryContact::keepSaved($request, ['email' => $branch->email, 'mobile' => $branch->mobile]);
         // "02" / "0000" from older forms are plain numbers
         foreach (['token_money', 'locker_amount'] as $k) {
             if (is_string($request->input($k)) && ctype_digit($request->input($k))) {

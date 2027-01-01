@@ -1307,10 +1307,14 @@ class DashboardController extends Controller
                 ->whereMonth('start_date', $month)
                 ->whereYear('start_date', $year);
         })
-        ->groupBy('libraries.id')
-        ->get();
-     
-    
+        ->get()
+        ->map(function ($l) { // never send login secrets; number and e-mail are masked for non super admins
+            $l->email = \App\Support\LibraryContact::email($l->email);
+            $l->library_mobile = \App\Support\LibraryContact::mobile($l->library_mobile);
+
+            return collect((array) $l)->reject(fn ($v, $k) => preg_match('/password|otp|token|code/', $k));
+        });
+
         $plan_wise_booking =Library::leftJoin('library_transactions','libraries.id','=','library_transactions.library_id')->groupBy('library_type')
         ->selectRaw('COUNT(DISTINCT library_id) as booking, library_type')
         ->whereNotNull('library_type')

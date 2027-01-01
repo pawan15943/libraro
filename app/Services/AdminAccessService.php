@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Menu;
 use App\Models\User;
+use App\Support\AdminPermissions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -12,8 +13,8 @@ use Spatie\Permission\Models\Permission;
 
 /**
  * Admin panel (web guard) access, built from the admin sidebar menus:
- * - the permission tree shown on the Add/Edit User and Role forms,
- * - the set of permissions an admin user may be given,
+ * - the permission tree shown on the Role form,
+ * - the set of permissions a role may be given,
  * - the first page an admin user is allowed to open (used after login).
  * Library owners, staff, learners and the API never go through this class.
  */
@@ -21,32 +22,8 @@ class AdminAccessService
 {
     public const SUPERADMIN_ROLE = 'superadmin';
 
-    /**
-     * Action permissions that have no menu of their own, shown inside their module's card.
-     * Each one needs the module's "view" permission, so ticking it also ticks that one.
-     */
-    private const MODULE_ACTIONS = [
-        'view-subscriptions' => [
-            'requires' => 'view-subscriptions',
-            'actions' => [
-                'manage-subscriptions' => 'Add, edit, switch off and delete plans',
-            ],
-        ],
-        'crm-' => [
-            'requires' => 'crm-view-leads',
-            'actions' => [
-                'crm-view-all-leads' => 'See all leads (not only assigned ones)',
-                'crm-create-leads' => 'Add leads',
-                'crm-edit-leads' => 'Edit leads and change stage',
-                'crm-delete-leads' => 'Delete leads',
-                'crm-assign-leads' => 'Assign leads to agents',
-                'crm-export-leads' => 'Export leads',
-                'crm-log-calls' => 'Log calls',
-                'crm-send-messages' => 'Send WhatsApp / SMS',
-                'crm-manage-reminders' => 'Add and close follow-ups',
-            ],
-        ],
-    ];
+    /** @var \WeakMap<User, array<string, int>>|null names each user holds, read once per request */
+    private static ?\WeakMap $held = null;
 
     public function isSuperadmin(?User $user): bool
     {
@@ -64,12 +41,20 @@ class AdminAccessService
             ->get();
     }
 
+    /** Does this admin user hold the permission (from their role)? Super admins are not handled here. */
+    public function has(User $user, string $name): bool
+    {
+        self::$held ??= new \WeakMap();
+        self::$held[$user] ??= array_flip($this->userPermissions($user));
+
+        return isset(self::$held[$user][$name]);
+    }
+
     /**
-     * Permission tree for the user / role forms: one card per top-level menu.
-     * Each card holds one checkbox per distinct permission (menus sharing a
-     * permission are listed together), plus the module's extra actions.
+     * Permission tree for the role form: one card per top-level menu, one item per menu in it
+     * (menus sharing a permission are listed together) with the actions of its page (AdminPermissions).
      *
-     * @return array<int, array{title:string, icon:?string, items:array<int, array{permission:string, label:string, requires:?string}>}>
+     * @return array<int, array{title:string, icon:?string, items:array<int, array{permission:string, label:string, requires:?string, actions:array<string, string>}>}>
      */
     public function permissionTree(): array
     {
@@ -90,20 +75,12 @@ class AdminAccessService
                     continue;
                 }
                 $seen[$perm] = true;
-                $items[$perm] = ['permission' => $perm, 'label' => $node->name, 'requires' => null];
-            }
-
-            foreach (self::MODULE_ACTIONS as $prefix => $module) {
-                $belongs = collect(array_keys($items))->contains(fn ($p) => str_starts_with($p, $prefix));
-                if (! $belongs) {
-                    continue;
-                }
-                foreach ($module['actions'] as $perm => $label) {
-                    if (isset($existing[$perm]) && ! isset($seen[$perm])) {
-                        $seen[$perm] = true;
-                        $items[$perm] = ['permission' => $perm, 'label' => $label, 'requires' => $module['requires']];
-                    }
-                }
+                $items[$perm] = [
+                    'permission' => $perm,
+                    'label' => $node->name,
+                    'requires' => AdminPermissions::needs($perm),
+                    'actions' => array_intersect_key(AdminPermissions::ACTIONS[$perm] ?? [], $existing->all()),
+                ];
             }
 
             if ($items) {
@@ -111,41 +88,78 @@ class AdminAccessService
             }
         }
 
+        if ($contact = array_intersect_key(AdminPermissions::CONTACT, $existing->all())) {
+            $tree[] = ['title' => AdminPermissions::CONTACT_TITLE, 'icon' => null, 'items' => array_map(
+                fn ($name) => ['permission' => $name, 'label' => $contact[$name], 'requires' => null, 'actions' => []],
+                array_keys($contact)
+            )];
+        }
+
         return $tree;
     }
 
-    /** Every permission that can be given to an admin user. */
+    /** permission name => ['module' => 'Masters', 'menu' => 'Festivals', 'action' => 'Edit' or null], in menu order. */
+    public function permissionLabels(): array
+    {
+        $out = [];
+        foreach ($this->permissionTree() as $card) {
+            foreach ($card['items'] as $item) {
+                if (isset(AdminPermissions::CONTACT[$item['permission']])) {
+                    $out[$item['permission']] = ['module' => $card['title'], 'menu' => $card['title'], 'action' => $item['label']];
+                    continue;
+                }
+                $at = ['module' => $card['title'], 'menu' => $item['label']];
+                $out[$item['permission']] = $at + ['action' => null];
+                foreach ($item['actions'] as $name => $label) {
+                    $out[$name] = $at + ['action' => $label];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Every permission that can be given to a role. */
     public function assignablePermissions(): array
     {
-        return collect($this->permissionTree())->pluck('items')->flatten(1)->pluck('permission')->all();
+        return array_keys($this->permissionLabels());
     }
 
-    /** Permissions given directly to an admin user. */
+    /**
+     * What $actor may save when the role form is sent with $asked for a role that has $current now:
+     * an action always brings the menu it needs, and a person who is not a super admin can only
+     * give or take permissions they hold themselves (the others stay as they were).
+     */
+    public function allowedSet(?User $actor, array $asked, array $current = []): array
+    {
+        $all = $this->assignablePermissions();
+        foreach ($asked as $name) {
+            while ($name = is_string($name) ? AdminPermissions::needs($name) : null) {
+                $asked[] = $name;
+            }
+        }
+        $own = $this->isSuperadmin($actor) ? $all : array_intersect($all, $this->userPermissions($actor));
+
+        return array_values(array_unique([
+            ...array_intersect($asked, $own),
+            ...array_diff(array_intersect($current, $all), $own),
+        ]));
+    }
+
+    /** Permissions of the user's role: the only place an admin user's access comes from. */
     public function userPermissions(User $user): array
     {
-        return DB::table('admin_user_permissions')
-            ->join('permissions', 'permissions.id', '=', 'admin_user_permissions.permission_id')
-            ->where('admin_user_permissions.user_id', $user->id)
+        return DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->join('role_has_permissions', 'role_has_permissions.role_id', '=', 'roles.id')
+            ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
+            ->where('model_has_roles.model_type', $user->getMorphClass())
+            ->where('model_has_roles.model_id', $user->id)
+            ->where('roles.guard_name', 'web')
+            ->where('permissions.guard_name', 'web')
+            ->distinct()
             ->pluck('permissions.name')
             ->all();
-    }
-
-    /** Replace an admin user's permissions with the given names (unknown names are ignored). */
-    public function syncUserPermissions(User $user, array $names): void
-    {
-        $names = array_values(array_intersect($names, $this->assignablePermissions()));
-        $ids = Permission::where('guard_name', 'web')->whereIn('name', $names)->pluck('id');
-
-        DB::transaction(function () use ($user, $ids) {
-            DB::table('admin_user_permissions')->where('user_id', $user->id)->delete();
-            $now = now();
-            DB::table('admin_user_permissions')->insert($ids->map(fn ($id) => [
-                'user_id' => $user->id,
-                'permission_id' => $id,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ])->all());
-        });
     }
 
     /**

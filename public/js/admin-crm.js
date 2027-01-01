@@ -251,7 +251,7 @@
     /* ---------- WhatsApp / SMS ---------- */
     function openMessage(lead, channel) {
         var sheet = document.getElementById('crmMessageSheet');
-        if (!sheet) return;
+        if (!sheet || !/^\d+$/.test(lead.mobile)) return; // hidden number (9xxx5xxx10): nothing to open WhatsApp with
         current = lead;
         fill(sheet, lead);
         $$('[name="crm_channel"]', sheet).forEach(function (r) { r.checked = r.value === (channel || 'whatsapp'); });

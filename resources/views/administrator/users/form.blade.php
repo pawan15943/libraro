@@ -7,13 +7,13 @@
 @section('content')
 @php
     $currentRole = old('role', $userRole ?? '');
-    $roleCards = collect([['', 'No role', 'Choose the menus yourself', 'user']])
-        ->concat($roles->map(fn ($r) => in_array($r->name, ['superadmin', 'Super Admin'], true)
-            ? [$r->name, 'Super Admin', 'Full access to every page', 'crown']
-            : [$r->name, $r->name, count($roleTemplates[$r->name] ?? []) . ' permissions ticked for you', 'shield']));
+    $menuCount = fn ($name) => $roleAccess[$name]->except(\App\Support\AdminPermissions::CONTACT_TITLE)->count();
+    $roleCards = $roles->map(fn ($r) => in_array($r->name, ['superadmin', 'Super Admin'], true)
+        ? [$r->name, 'Super Admin', 'Full access to every page', 'crown']
+        : [$r->name, $r->name, $menuCount($r->name) . ' ' . \Illuminate\Support\Str::plural('menu', $menuCount($r->name)), 'shield']);
 @endphp
 
-<x-admin.page-head :title="$user ? 'Edit ' . $user->name : 'Add user'" subtitle="{{ $user ? 'Update the login, role and menu access of this user.' : 'Create a login for a team member and choose what they can open.' }}"
+<x-admin.page-head :title="$user ? 'Edit ' . $user->name : 'Add user'" subtitle="{{ $user ? 'Update the login and role of this user.' : 'Create a login for a team member and choose their role.' }}"
     :crumbs="['Dashboard' => route('home'), 'Users' => route('admin.users'), ($user ? 'Edit user' : 'Add user') => url()->current()]">
     <x-slot:actions><x-admin.button variant="secondary" icon="chevron-left" :href="route('admin.users')">All users</x-admin.button></x-slot:actions>
 </x-admin.page-head>
@@ -45,7 +45,7 @@
             </div>
         </x-admin.form-section>
 
-        <x-admin.form-section title="Role" :description="$isSelf ? 'You cannot change your own role.' : 'A role ticks its menus below. You can still tick or untick any menu.'">
+        <x-admin.form-section title="Role" :description="$isSelf ? 'You cannot change your own role.' : 'The user can open only what the role allows. To change that, edit the role.'">
             <div class="ax-rolecards" id="roleCards">
                 @foreach($roleCards as [$value, $label, $hint, $icon])
                     <label class="ax-rolecard">
@@ -59,21 +59,27 @@
                 @endforeach
             </div>
             @error('role')<span class="ax-help ax-help--error">{{ $message }}</span>@enderror
+            @foreach($roles as $r)
+                <div class="ax-roleaccess" data-role-access="{{ $r->name }}" hidden>
+                    @if(in_array($r->name, ['superadmin', 'Super Admin'], true))
+                        <p class="ax-small">A super admin can open every page and do everything.</p>
+                    @else
+                        <p class="ax-caption">{{ $r->name }} can open</p>
+                        @forelse($roleAccess[$r->name] as $menu => $actions)
+                            <p class="ax-roleaccess__row"><b>{{ $menu }}</b><span>{{ $actions->implode(' · ') ?: 'Open' }}</span></p>
+                        @empty
+                            <p class="ax-small ax-warn">Nothing yet. Tick its menus on the Roles page.</p>
+                        @endforelse
+                        @can('has-permission', 'edit-roles')<a class="ax-link ax-small" href="{{ route('admin.roles.edit', $r->id) }}">Edit this role</a>@endcan
+                    @endif
+                </div>
+            @endforeach
         </x-admin.form-section>
 
-        <x-admin.form-section title="Menu access" description="The user sees only the ticked menus and can open only those pages.">
-            <div id="superadminNote" hidden>
-                <x-admin.alert tone="brand" icon="crown" title="Full access">A super admin can open every page. No menu selection is needed.</x-admin.alert>
-            </div>
-            <div id="permSection">
-                @error('permissions')<x-admin.alert tone="danger" title="Menu access is empty" style="margin-bottom:16px">{{ $message }}</x-admin.alert>@enderror
-                @include('administrator.users._permission_tree', ['checked' => (array) old('permissions', $errors->any() ? [] : ($userPermissions ?? []))])
-            </div>
-        </x-admin.form-section>
     </div>
 
     <div class="ax-actionbar">
-        <span class="ax-actionbar__note">{{ $user ? 'Access changes apply on the user’s next page load.' : 'The user can log in as soon as you save.' }}</span>
+        <span class="ax-actionbar__note">{{ $user ? 'A new role applies on the user’s next page load.' : 'The user can log in as soon as you save.' }}</span>
         <x-admin.button variant="secondary" :href="route('admin.users')">Cancel</x-admin.button>
         <x-admin.button type="submit" icon="check" id="userSave">{{ $user ? 'Save changes' : 'Add user' }}</x-admin.button>
     </div>
@@ -81,6 +87,11 @@
 
 @push('styles')
 <style>
+    .ax-roleaccess{margin-top:16px;padding:12px 16px;border:1px solid var(--ax-line);border-radius:12px;background:var(--ax-surface-2)}
+    .ax-roleaccess__row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;margin:0;padding:8px 0;border-bottom:1px solid var(--ax-line-2);font:500 13px/20px var(--f-body);color:var(--ax-muted)}
+    .ax-roleaccess__row b{font-weight:600;color:var(--ax-ink)}
+    .ax-roleaccess .ax-link{display:inline-block;margin-top:8px}
+    @media (max-width:575.98px){.ax-roleaccess__row{grid-template-columns:minmax(0,1fr);gap:0}}
     .ax-rolecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:12px}
     .ax-rolecard{position:relative;margin:0;cursor:pointer}
     .ax-rolecard input{position:absolute;opacity:0;pointer-events:none}
@@ -99,17 +110,13 @@
 @push('scripts')
 <script>
 (function () {
-    var templates = @json($roleTemplates);
-    var cards = document.getElementById('roleCards'), note = document.getElementById('superadminNote'), section = document.getElementById('permSection');
-    function showForRole() {
-        var r = cards.querySelector('input:checked'), isSuper = !!r && (r.value === 'superadmin' || r.value === 'Super Admin');
-        note.hidden = !isSuper; section.hidden = isSuper;
+    var cards = document.getElementById('roleCards');
+    function showRole() {
+        var r = cards.querySelector('input:checked');
+        document.querySelectorAll('[data-role-access]').forEach(function (b) { b.hidden = !r || b.dataset.roleAccess !== r.value; });
     }
-    cards.addEventListener('change', function (e) {
-        if (templates[e.target.value] && window.libraroSetPermissions) window.libraroSetPermissions(templates[e.target.value]);
-        showForRole();
-    });
-    showForRole();
+    cards.addEventListener('change', showRole);
+    showRole();
 
     var pw = document.getElementById('password'), eye = document.getElementById('pwEye');
     eye.addEventListener('click', function () {

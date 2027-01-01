@@ -25,11 +25,11 @@
                 <x-admin.field label="Founder day" name="founder_day" required>
                     <input type="date" id="founder_day" name="founder_day" class="ax-input">
                 </x-admin.field>
-                <x-admin.field label="E-mail" name="email" required>
-                    <input type="email" id="email" name="email" maxlength="255" class="ax-input" value="{{ $library->email }}">
+                <x-admin.field label="E-mail" name="email" :required="\App\Support\LibraryContact::seesEmail()" :help="\App\Support\LibraryContact::seesEmail() ? null : 'Leave empty to keep the one shown.'">
+                    <input type="email" id="email" name="email" maxlength="255" class="ax-input" value="{{ \App\Support\LibraryContact::input('email', $library->email) }}" @unless(\App\Support\LibraryContact::seesEmail()) placeholder="{{ \App\Support\LibraryContact::email($library->email) }}" @endunless>
                 </x-admin.field>
-                <x-admin.field label="Contact no. (WhatsApp)" name="mobile" required help="10 digits, without +91.">
-                    <input type="tel" id="mobile" name="mobile" maxlength="10" inputmode="numeric" class="ax-input" value="{{ $library->library_mobile }}">
+                <x-admin.field label="Contact no. (WhatsApp)" name="mobile" :required="\App\Support\LibraryContact::seesMobile()" :help="\App\Support\LibraryContact::seesMobile() ? '10 digits, without +91.' : 'Leave empty to keep the one shown.'">
+                    <input type="tel" id="mobile" name="mobile" maxlength="10" inputmode="numeric" class="ax-input" value="{{ \App\Support\LibraryContact::input('mobile', $library->library_mobile) }}" @unless(\App\Support\LibraryContact::seesMobile()) placeholder="{{ \App\Support\LibraryContact::mobile($library->library_mobile) }}" @endunless>
                 </x-admin.field>
                 <x-admin.field label="UPI ID" name="upi_id" class="is-full" help="Needed for online and QR-code bookings from the listing page.">
                     <input type="text" id="upi_id" name="upi_id" maxlength="250" class="ax-input" placeholder="name@bank">

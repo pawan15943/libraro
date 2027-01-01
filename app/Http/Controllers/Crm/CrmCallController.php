@@ -77,7 +77,7 @@ class CrmCallController extends CrmBaseController
                 'color' => $c->disposition->color ?? '#64748b',
                 'connected' => $c->is_connected,
                 'duration' => $c->duration_label,
-                'notes' => $c->notes,
+                'notes' => $lead->hideContactIn($c->notes),
                 'agent' => $c->agent->name ?? null,
                 'stage' => $c->stageTo->name ?? null,
                 'next' => $c->follow_up_at?->format('j M, g:i A'),
@@ -91,7 +91,7 @@ class CrmCallController extends CrmBaseController
                 'when' => $a->created_at->format('j M, g:i A'),
                 'ago' => $a->created_at->diffForHumans(),
                 'result' => $a->title,
-                'notes' => $a->body,
+                'notes' => $lead->hideContactIn($a->body),
                 'agent' => $a->user->name ?? null,
             ]);
 
@@ -101,7 +101,7 @@ class CrmCallController extends CrmBaseController
                 'connected' => $lead->connected_count,
                 'last' => $lead->last_called_at?->diffForHumans(),
                 'stage' => trim(($lead->stage->name ?? '').($lead->subStage ? ' › '.$lead->subStage->name : '')),
-                'lead_notes' => $lead->notes,
+                'lead_notes' => $lead->hideContactIn($lead->notes),
             ],
             'items' => $calls->concat($other)->sortByDesc('at')->values(),
         ]);

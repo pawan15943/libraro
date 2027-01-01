@@ -11,7 +11,7 @@
     $val = $type === 'password' ? null : old($key, $value);
 @endphp
 <div class="ui-field{{ $fieldClass ? ' '.$fieldClass : '' }}">
-    @if($label)<label class="ui-label" for="{{ $id }}">{{ $label }}@if($attributes->has('required'))<span class="req">*</span>@endif</label>@endif
+    @if($label)<label class="ui-label" for="{{ $id }}">{{ $label }}@if($attributes->get('required'))<span class="req">*</span>@endif</label>@endif
     <div class="ui-input-wrap">
         @if($icon)<i class="ui-input-icon {{ $icon }}" aria-hidden="true"></i>@elseif($prefix)<span class="ui-input-prefix">{{ $prefix }}</span>@endif
         <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" @if(!is_null($val)) value="{{ $val }}" @endif

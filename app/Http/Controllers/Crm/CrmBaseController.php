@@ -10,6 +10,7 @@ use App\Models\Crm\CrmTemplate;
 use App\Models\User;
 use App\Services\Crm\CrmLeadService;
 use App\Services\Crm\CrmSyncService;
+use App\Support\LibraryContact;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 
@@ -48,6 +49,9 @@ abstract class CrmBaseController extends Controller
                 ->whereHas('lead', fn ($q) => $q->open())->count(),
             'can' => [
                 'dashboard' => $can('crm-view-dashboard'),
+                'leads' => $can('crm-view-lead-list'),
+                'followups' => $can('crm-view-follow-ups'),
+                'calls' => $can('crm-view-call-log'),
                 'create' => $can('crm-create-leads'),
                 'edit' => $can('crm-edit-leads'),
                 'delete' => $can('crm-delete-leads'),
@@ -55,7 +59,9 @@ abstract class CrmBaseController extends Controller
                 'import' => $can('crm-import-leads'),
                 'export' => $can('crm-export-leads'),
                 'call' => $can('crm-log-calls'),
-                'message' => $can('crm-send-messages'),
+                // calling and messaging open the phone / WhatsApp with the number, so they need the full number
+                'dial' => $can('crm-log-calls') && LibraryContact::seesMobile(),
+                'message' => $can('crm-send-messages') && LibraryContact::seesMobile(),
                 'remind' => $can('crm-manage-reminders'),
                 'settings' => $can('crm-manage-settings'),
             ],

@@ -4,8 +4,8 @@
     $axTabs = [
         ['states', 'States', 'map-pin', route('admin.masters', ['tab' => 'states']), 'manage-masters'],
         ['cities', 'Cities', 'building-2', route('admin.masters', ['tab' => 'cities']), 'manage-masters'],
-        ['howto', 'How to use', 'book-open', route('admin.masters.howto'), 'manage-masters'],
-        ['festivals', 'Festivals', 'party-popper', route('admin.app.festivals'), 'manage-app'],
+        ['howto', 'How to use', 'book-open', route('admin.masters.howto'), 'manage-how-to-use'],
+        ['festivals', 'Festivals', 'party-popper', route('admin.app.festivals'), 'manage-festivals'],
         ['videos', 'Video tutorials', 'video', route('videos.index'), 'manage-videos'],
         ['features', 'Features', 'sparkles', route('feature.create'), 'manage-features'],
     ];

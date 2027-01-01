@@ -16,7 +16,7 @@
 
 <x-admin.page-head title="How to use" subtitle="Step-by-step help shown in the library panel and the library app, in English and Hindi."
     :crumbs="['Dashboard' => route('home'), 'Masters' => route('admin.masters'), 'How to use' => route('admin.masters.howto')]">
-    <x-slot:actions><x-admin.button icon="plus" data-ax-drawer="#drwHow">Add topic</x-admin.button></x-slot:actions>
+    <x-slot:actions>@can('has-permission', 'add-help-topics')<x-admin.button icon="plus" data-ax-drawer="#drwHow">Add topic</x-admin.button>@endcan</x-slot:actions>
 </x-admin.page-head>
 
 @include('administrator.masters._tabs', ['mtab' => 'howto'])
@@ -38,7 +38,7 @@
     </div>
 
     @if($topics->isEmpty())
-        <div class="ax-card"><x-admin.empty icon="book-open" title="No help topics yet" text="Add the first topic to guide library owners."><x-admin.button size="sm" icon="plus" data-ax-drawer="#drwHow">Add topic</x-admin.button></x-admin.empty></div>
+        <div class="ax-card"><x-admin.empty icon="book-open" title="No help topics yet" text="Add the first topic to guide library owners.">@can('has-permission', 'add-help-topics')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwHow">Add topic</x-admin.button>@endcan</x-admin.empty></div>
     @else
     {{-- one list, two languages: the tab only switches which text is shown (data-lang) --}}
     <section class="ax-howto" id="howto" data-lang="en">
@@ -78,14 +78,14 @@
                                 @if($hi)<ul class="ax-acc__steps is-hi" lang="hi">@foreach($hi as $l)<li>{{ $l }}</li>@endforeach</ul>
                                 @else<p class="ax-small is-hi">The Hindi steps are not written yet. Use Edit to add them.</p>@endif
                                 <div class="ax-acc__foot" data-nosearch>
-                                    <x-admin.button variant="secondary" size="sm" icon="pencil" aria-label="Edit {{ $t->operation_name }}"
+                                    @can('has-permission', 'edit-help-topics')<x-admin.button variant="secondary" size="sm" icon="pencil" aria-label="Edit {{ $t->operation_name }}"
                                         data-ax-drawer="#drwHow" data-ax-title="Edit topic"
                                         data-ax-action="{{ route('admin.masters.howto.update', $t->id) }}" data-ax-method="PUT"
-                                        :data-ax-fill="json_encode(['category' => $t->category, 'operation_name' => $t->operation_name, 'hindi_question' => $t->hindi_question, 'usage_english' => $t->usage_english, 'usage_hindi' => $t->usage_hindi])">Edit</x-admin.button>
-                                    <form method="POST" action="{{ route('admin.masters.howto.destroy', $t->id) }}" data-ax-confirm="“{{ $t->operation_name }}” is removed from the library panel and the app." data-ax-confirm-title="Delete this topic?">
+                                        :data-ax-fill="json_encode(['category' => $t->category, 'operation_name' => $t->operation_name, 'hindi_question' => $t->hindi_question, 'usage_english' => $t->usage_english, 'usage_hindi' => $t->usage_hindi])">Edit</x-admin.button>@endcan
+                                    @can('has-permission', 'delete-help-topics')<form method="POST" action="{{ route('admin.masters.howto.destroy', $t->id) }}" data-ax-confirm="“{{ $t->operation_name }}” is removed from the library panel and the app." data-ax-confirm-title="Delete this topic?">
                                         @csrf @method('DELETE')
                                         <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" aria-label="Delete {{ $t->operation_name }}">Delete</x-admin.button>
-                                    </form>
+                                    </form>@endcan
                                 </div>
                             </div>
                         </details>

@@ -8,17 +8,21 @@
 @php
     $axUser = auth()->user();
     $isSuper = $axUser && ($axUser->hasRole('superadmin') || $axUser->hasRole('Super Admin'));
+    $seesMobile = \App\Support\LibraryContact::seesMobile(); // others see 9xxx5xxx10
+    $may = fn ($perm) => Gate::allows('has-permission', [$perm]);
+    [$mayEdit, $mayStatus, $mayPay, $mayDelete] = [$may('edit-libraries'), $may('change-library-status'), $may('manage-library-payments'), $may('delete-libraries')];
+    $hasMenu = $isSuper || $mayEdit || $mayStatus || $mayPay || $mayDelete || $may('manage-branch-plans');
     $deleted = ! is_null($library->deleted_at);
     $today = \Carbon\Carbon::today();
     $end = ($current && $current->end_date) ? \Carbon\Carbon::parse($current->end_date) : null;
     $days = $end ? $today->diffInDays($end, false) : null;
     $plansById = $subscriptionPlans->keyBy('id');
     // a renewal paid in advance ($queued) means there is nothing to remind about
-    $canRemind = ! $deleted && $current && $queued->isEmpty() && \App\Services\Admin\RenewalReminderService::isDue($days);
+    $canRemind = $may('send-library-reminders') && ! $deleted && $current && $queued->isEmpty() && \App\Services\Admin\RenewalReminderService::isDue($days);
 
     // which drawer opens on load: failed save (old _ax_form) wins over ?edit= from the list menu
     $open = old('_ax_form') ?: request('edit');
-    $allowed = ['basic' => true, 'email' => $isSuper, 'password' => $isSuper, 'status' => $isSuper, 'delete' => $isSuper];
+    $allowed = ['basic' => $mayEdit, 'email' => $isSuper, 'password' => $isSuper, 'status' => $mayStatus, 'delete' => $mayDelete];
     $open = ($open && ($allowed[$open] ?? false) && ! $deleted) ? $open : null;
     $reopen = fn ($k) => $open === $k ? 'data-ax-reopen' : '';
     $fmtDate = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('d M Y') : '—';
@@ -30,7 +34,7 @@
         <x-admin.button variant="secondary" icon="chevron-left" :href="route('library')">All libraries</x-admin.button>
         @unless($deleted)
             <x-admin.button variant="secondary" icon="building-2" :href="route('library.branches', $library->id)">Branches</x-admin.button>
-            @include('administrator.libraries.partials.actions-menu', ['lib' => $library, 'isSuper' => $isSuper, 'context' => 'hub', 'branchCount' => $branches->count(), 'firstBranchId' => $branches->first()->id ?? null])
+            @includeWhen($hasMenu, 'administrator.libraries.partials.actions-menu', ['lib' => $library, 'isSuper' => $isSuper, 'context' => 'hub', 'branchCount' => $branches->count(), 'firstBranchId' => $branches->first()->id ?? null])
         @endunless
     </x-slot:actions>
 </x-admin.page-head>
@@ -97,7 +101,7 @@
     @if($deleted)
         <x-admin.alert tone="danger" title="This library is deleted">
             The owner cannot log in. Branches, learners and payments are kept as they were.
-            @if($isSuper)
+            @if($mayDelete)
                 <x-slot:actions>
                     <form method="POST" action="{{ route('library.manage.restore', $library->id) }}"
                           data-ax-confirm-title="Restore {{ mb_strtoupper($library->library_name) }}?" data-ax-confirm="The owner will be able to log in again." data-ax-confirm-text="Restore">
@@ -128,11 +132,11 @@
         {{-- basic info --}}
         <x-admin.card title="Basic info" subtitle="Name, contact number and owner." icon="user-pen" icon-tone="navy">
             @unless($deleted)
-                <x-slot:actions><x-admin.button variant="secondary" size="sm" icon="pencil" data-ax-drawer="#drwBasic">Edit</x-admin.button></x-slot:actions>
+                <x-slot:actions>@can('has-permission', 'edit-libraries')<x-admin.button variant="secondary" size="sm" icon="pencil" data-ax-drawer="#drwBasic">Edit</x-admin.button>@endcan</x-slot:actions>
             @endunless
             <dl class="ax-kv">
                 <div><dt>Library name</dt><dd class="ax-name ax-lib">{{ $library->library_name }}</dd></div>
-                <div><dt>Mobile</dt><dd><a class="ax-link" href="tel:{{ $library->library_mobile }}">+91 {{ $library->library_mobile }}</a></dd></div>
+                <div><dt>Mobile</dt><dd>@if($seesMobile)<a class="ax-link" href="tel:{{ $library->library_mobile }}">+91 {{ $library->library_mobile }}</a>@else<span>+91 {{ \App\Support\LibraryContact::mobile($library->library_mobile) }}</span>@endif</dd></div>
                 <div><dt>Owner</dt><dd class="ax-name">{{ $library->library_owner ?: '—' }}</dd></div>
                 <div><dt>Last updated</dt><dd>{{ $library->updated_at ? $library->updated_at->format('d M Y, h:i A') : '—' }}</dd></div>
             </dl>
@@ -141,7 +145,7 @@
         {{-- login & security --}}
         <x-admin.card title="Login & security" subtitle="The owner logs in with this e-mail." icon="shield-check" icon-tone="teal">
             <dl class="ax-kv">
-                <div class="is-full"><dt>Login e-mail</dt><dd class="ax-line"><a class="ax-link" href="mailto:{{ $library->email }}">{{ $library->email }}</a>
+                <div class="is-full"><dt>Login e-mail</dt><dd class="ax-line">@if(\App\Support\LibraryContact::seesEmail())<a class="ax-link" href="mailto:{{ $library->email }}">{{ $library->email }}</a>@else<span>{{ \App\Support\LibraryContact::email($library->email) }}</span>@endif
                     @if($library->email_verified_at)<x-admin.badge tone="green" icon="circle-check">Verified</x-admin.badge>@else<x-admin.badge tone="amber">Not verified</x-admin.badge>@endif
                     @if($isSuper && ! $deleted)<button type="button" class="ax-link ax-inline-btn" data-ax-drawer="#drwEmail"><x-admin.icon name="pencil" size="sm" />Change</button>@endif</dd></div>
                 <div><dt>Password</dt><dd><span class="ax-mono">••••••••</span>
@@ -152,9 +156,9 @@
 
         {{-- plan & status --}}
         <x-admin.card title="Plan & status" subtitle="Current subscription of this library." icon="crown" icon-tone="amber">
-            @if($isSuper && ! $deleted)
-                <x-slot:actions><x-admin.button variant="secondary" size="sm" icon="pencil" data-ax-drawer="#drwStatus">Edit</x-admin.button></x-slot:actions>
-                @if(Route::has('library.payment'))
+            @if(! $deleted)
+                @if($mayStatus)<x-slot:actions><x-admin.button variant="secondary" size="sm" icon="pencil" data-ax-drawer="#drwStatus">Edit</x-admin.button></x-slot:actions> @endif
+                @if($mayPay && Route::has('library.payment'))
                     <x-slot:footer>
                         <span class="ax-small">{{ $current ? 'Plan paid — renew it here.' : 'No paid plan yet.' }}</span>
                         <x-admin.button size="sm" icon="{{ $current ? 'refresh-cw' : 'credit-card' }}" :href="route('library.payment', $library->id)">{{ $current ? 'Renew plan' : 'Record payment' }}</x-admin.button>
@@ -192,11 +196,11 @@
                         <p class="ax-sub">Current OTP: <span class="ax-mono ax-otp">{{ $library->email_otp ?: '—' }}</span></p>
                     </div>
                     @if(! $library->email_verified_at && ! $deleted)
-                        <form method="POST" action="{{ route('library.manage.sendVerification', $library->id) }}"
-                              data-ax-confirm-title="Send verification mail?" data-ax-confirm="A new OTP will be generated and mailed to {{ $library->email }}." data-ax-confirm-text="Send mail">
+                        @can('has-permission', 'edit-libraries')<form method="POST" action="{{ route('library.manage.sendVerification', $library->id) }}"
+                              data-ax-confirm-title="Send verification mail?" data-ax-confirm="A new OTP will be generated and mailed to {{ \App\Support\LibraryContact::email($library->email) }}." data-ax-confirm-text="Send mail">
                             @csrf
                             <x-admin.button type="submit" size="sm" icon="send">Send mail</x-admin.button>
-                        </form>
+                        </form>@endcan
                     @endif
                 </div>
                 <div class="ax-verify__row">
@@ -208,16 +212,16 @@
                     </div>
                     @unless($deleted)
                         <div class="ax-row" style="gap:8px;flex:none">
-                            <form method="POST" action="{{ route('library.generateAppVerificationCode', $library->id) }}"
+                            @can('has-permission', 'edit-libraries')<form method="POST" action="{{ route('library.generateAppVerificationCode', $library->id) }}"
                                   data-ax-confirm-title="Generate a new app code?" data-ax-confirm="The new 6-digit code replaces the current one." data-ax-confirm-text="Generate">
                                 @csrf
                                 <x-admin.button type="submit" variant="secondary" size="sm" icon="qr-code">New code</x-admin.button>
-                            </form>
-                            <form method="POST" action="{{ route('library.toggleAppVerification', $library->id) }}"
+                            </form>@endcan
+                            @can('has-permission', 'edit-libraries')<form method="POST" action="{{ route('library.toggleAppVerification', $library->id) }}"
                                   data-ax-confirm="{{ $library->is_app_verified ? 'The library will need a new app code.' : 'The current app code will be cleared.' }}" data-ax-confirm-text="{{ $library->is_app_verified ? 'Mark unverified' : 'Mark verified' }}" data-ax-confirm-title="{{ $library->is_app_verified ? 'Mark the app as unverified?' : 'Mark the app as verified?' }}">
                                 @csrf
                                 <x-admin.button type="submit" variant="secondary" size="sm" icon="{{ $library->is_app_verified ? 'circle-x' : 'circle-check' }}">{{ $library->is_app_verified ? 'Unverify' : 'Verify' }}</x-admin.button>
-                            </form>
+                            </form>@endcan
                         </div>
                     @endunless
                 </div>
@@ -228,7 +232,7 @@
     {{-- branches --}}
     <x-admin.card title="Branches" subtitle="Each branch has its own address, seats, plans and prices." icon="building-2" icon-tone="teal" :flush="true">
         <x-slot:actions>
-            @if(! $deleted && $setupSteps['verified'] && $setupSteps['paid'])<x-admin.button size="sm" icon="plus" :href="route('library.branch.create', $library->id)">Add branch</x-admin.button>@endif
+            @if(! $deleted && $setupSteps['verified'] && $setupSteps['paid'])@can('has-permission', 'add-branches')<x-admin.button size="sm" icon="plus" :href="route('library.branch.create', $library->id)">Add branch</x-admin.button>@endcan @endif
             <x-admin.button variant="secondary" size="sm" icon="arrow-right" :href="route('library.branches', $library->id)">Branch cards &amp; QR</x-admin.button>
         </x-slot:actions>
         @if($branches->isEmpty())
@@ -248,15 +252,15 @@
                                 </td>
                                 <td><p class="ax-line ax-clamp" style="max-width:280px">{{ $b->library_address ?: 'Not added yet' }}</p>
                                     <p class="ax-sub">{{ collect([$b->city_name, $b->state_name, $b->library_zip])->filter()->implode(', ') ?: '—' }}</p></td>
-                                <td><p class="ax-line">{{ $b->mobile ? '+91 ' . $b->mobile : '—' }}</p><p class="ax-sub">{{ $b->email ?: '' }}</p></td>
+                                <td><p class="ax-line">{{ $b->mobile ? '+91 ' . \App\Support\LibraryContact::mobile($b->mobile) : '—' }}</p><p class="ax-sub">{{ \App\Support\LibraryContact::email($b->email) }}</p></td>
                                 <td>@if($b->status)<x-admin.badge tone="green" dot>Active</x-admin.badge>@else<x-admin.badge tone="neutral" dot>Inactive</x-admin.badge>@endif</td>
                                 <td class="is-right">
                                     <div class="ax-actions">
-                                        <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('library.branch.edit', $b->id)" title="Edit branch" aria-label="Edit branch" />
-                                        <x-admin.button variant="ghost" size="sm" icon="armchair" :href="route('library.branch.seatHour', $b->id)" title="Seats, hours & floors" aria-label="Seats, hours and floors" />
-                                        <x-admin.button variant="ghost" size="sm" icon="layers" :href="route('library.branch.plans', $b->id)" title="Plans" aria-label="Plans" />
-                                        <x-admin.button variant="ghost" size="sm" icon="clock" :href="route('library.branch.plantypes', $b->id)" title="Plan types / shifts" aria-label="Plan types" />
-                                        <x-admin.button variant="ghost" size="sm" icon="indian-rupee" :href="route('library.branch.prices', $b->id)" title="Prices" aria-label="Prices" />
+                                        @can('has-permission', 'edit-branches')<x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('library.branch.edit', $b->id)" title="Edit branch" aria-label="Edit branch" />@endcan
+                                        @can('has-permission', 'edit-branches')<x-admin.button variant="ghost" size="sm" icon="armchair" :href="route('library.branch.seatHour', $b->id)" title="Seats, hours & floors" aria-label="Seats, hours and floors" />@endcan
+                                        @can('has-permission', 'manage-branch-plans')<x-admin.button variant="ghost" size="sm" icon="layers" :href="route('library.branch.plans', $b->id)" title="Plans" aria-label="Plans" />@endcan
+                                        @can('has-permission', 'manage-branch-plans')<x-admin.button variant="ghost" size="sm" icon="clock" :href="route('library.branch.plantypes', $b->id)" title="Plan types / shifts" aria-label="Plan types" />@endcan
+                                        @can('has-permission', 'manage-branch-plans')<x-admin.button variant="ghost" size="sm" icon="indian-rupee" :href="route('library.branch.prices', $b->id)" title="Prices" aria-label="Prices" />@endcan
                                     </div>
                                 </td>
                             </tr>
@@ -275,10 +279,10 @@
 
     {{-- payments --}}
     <x-admin.card title="Payments & renewals" subtitle="Every plan purchase or renewal, newest first." icon="receipt" icon-tone="navy" :flush="true">
-        @if($isSuper && ! $deleted)
+        @if($mayPay && ! $deleted)
             <x-slot:actions><x-admin.button variant="secondary" size="sm" icon="{{ $current ? 'refresh-cw' : 'credit-card' }}" :href="route('library.payment', $library->id)">{{ $current ? 'Renew' : 'Record payment' }}</x-admin.button></x-slot:actions>
         @endif
-        @include('administrator.libraries.partials.payments-table', ['planNames' => $subscriptionPlans->pluck('name', 'id'), 'canEdit' => $isSuper && ! $deleted])
+        @include('administrator.libraries.partials.payments-table', ['planNames' => $subscriptionPlans->pluck('name', 'id'), 'canEdit' => $mayPay && ! $deleted])
     </x-admin.card>
 </div>
 
@@ -298,8 +302,8 @@
             <x-admin.field label="Library name" name="library_name" required>
                 <input type="text" id="library_name" name="library_name" maxlength="191" class="ax-input @error('library_name') is-invalid @enderror" value="{{ old('library_name', $library->library_name) }}">
             </x-admin.field>
-            <x-admin.field label="Mobile number" name="library_mobile" required help="10 digits, without +91.">
-                <input type="tel" id="library_mobile" name="library_mobile" maxlength="10" inputmode="numeric" class="ax-input @error('library_mobile') is-invalid @enderror" value="{{ old('library_mobile', $library->library_mobile) }}">
+            <x-admin.field label="Mobile number" name="library_mobile" :required="$seesMobile" :help="$seesMobile ? '10 digits, without +91.' : 'Leave empty to keep the saved number.'">
+                <input type="tel" id="library_mobile" name="library_mobile" maxlength="10" inputmode="numeric" class="ax-input @error('library_mobile') is-invalid @enderror" value="{{ \App\Support\LibraryContact::input('library_mobile', $library->library_mobile) }}" @unless($seesMobile) placeholder="{{ \App\Support\LibraryContact::mobile($library->library_mobile) }}" @endunless>
             </x-admin.field>
             <x-admin.field label="Owner name" name="library_owner">
                 <input type="text" id="library_owner" name="library_owner" maxlength="50" class="ax-input @error('library_owner') is-invalid @enderror" value="{{ old('library_owner', $library->library_owner) }}">
@@ -362,6 +366,8 @@
     </form>
 </aside>
 
+@endif
+@if($mayStatus)
 <aside class="ax-drawer" id="drwStatus" role="dialog" aria-labelledby="drwStatusT" {{ $reopen('status') }}>
     <form method="POST" action="{{ route('library.manage.status', $library->id) }}" class="ax-stack" style="height:100%;gap:0" data-ax-static>
         @csrf @method('PUT')
@@ -394,6 +400,8 @@
     </form>
 </aside>
 
+@endif
+@if($mayDelete)
 <aside class="ax-drawer" id="drwDelete" role="dialog" aria-labelledby="drwDeleteT" {{ $reopen('delete') }}>
     <form method="POST" action="{{ route('library.manage.destroy', $library->id) }}" class="ax-stack" style="height:100%;gap:0" data-ax-static>
         @csrf @method('DELETE')
@@ -417,7 +425,7 @@
 @endif
 @endunless
 
-@if($isSuper && ! $deleted)
+@if($mayPay && ! $deleted)
     @include('administrator.libraries.partials.payment-edit-drawer')
 @endif
 @include('administrator.libraries.partials.actions-script')

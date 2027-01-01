@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Permission;
 class UserManagementController extends Controller
 {
     // ==========================================
-    // USERS MANAGEMENT (web guard; access = admin_user_permissions)
+    // USERS MANAGEMENT (web guard; access = the permissions of the user's role)
     // ==========================================
 
     public function __construct(private AdminAccessService $access)
@@ -27,7 +27,7 @@ class UserManagementController extends Controller
     {
         // all users: search, filters and paging run in the browser (see data-ax-table)
         $users = User::with('roles')->orderBy('id', 'desc')->get();
-        $accessCounts = DB::table('admin_user_permissions')->select('user_id', DB::raw('COUNT(*) AS n'))->groupBy('user_id')->pluck('n', 'user_id');
+        $accessCounts = DB::table('role_has_permissions')->select('role_id', DB::raw('COUNT(*) AS n'))->groupBy('role_id')->pluck('n', 'role_id'); // by role
         $actorIsSuperadmin = $this->access->isSuperadmin(Auth::guard('web')->user());
 
         return view('administrator.users.index', compact('users', 'actorIsSuperadmin', 'accessCounts'));
@@ -57,33 +57,25 @@ class UserManagementController extends Controller
         }
         $isSelf = $user && $user->id === $actor->id;
 
-        $roleNames = $this->assignableRoles()->pluck('name')->all();
+        $roleNames = $this->assignableRoles($user)->pluck('name')->all();
 
         $request->validate([
             'name'          => 'required|string|max:255',
             'email'         => 'required|email|max:191|unique:users,email,' . ($user->id ?? 'NULL'),
-            'role'          => ['nullable', 'string', Rule::in($roleNames)],
+            'role'          => [$isSelf ? 'nullable' : 'required', 'string', Rule::in($roleNames)],
             'password'      => [$user ? 'nullable' : 'required', ...\App\Services\Admin\AdminLoginService::passwordRule()],
             'status'        => 'nullable|in:0,1',
-            'permissions'   => 'nullable|array',
-            'permissions.*' => 'string',
         ], [
             'name.required'     => 'Please enter the user\'s full name.',
             'email.required'    => 'Please enter an email address.',
             'email.email'       => 'Please enter a valid email address.',
             'email.unique'      => 'This email is already used by another admin user.',
+            'role.required'     => 'Please choose a role. The user can open only what the role allows.',
             'role.in'           => 'Please choose a valid role.',
             'password.required' => 'Please set a password for the new user.',
         ]);
 
         $role = $isSelf ? optional($user->roles->first())->name : $request->input('role');
-        $makesSuperadmin = $role === AdminAccessService::SUPERADMIN_ROLE;
-
-        if (! $makesSuperadmin && empty($request->input('permissions'))) {
-            return back()->withInput($request->except('password'))
-                ->withErrors(['permissions' => 'Please tick at least one menu this user can open.']);
-        }
-
         DB::transaction(function () use ($request, &$user, $role, $isSelf) {
             $user = $user ?? new User();
             $user->name = $request->name;
@@ -102,11 +94,6 @@ class UserManagementController extends Controller
             if (! $isSelf) {
                 $user->syncRoles($role ? [$role] : []);
             }
-
-            $this->access->syncUserPermissions(
-                $user,
-                $role === AdminAccessService::SUPERADMIN_ROLE ? [] : (array) $request->input('permissions', [])
-            );
         });
 
         if ($isSelf) { // own new password: stay signed in here, other devices are logged out
@@ -151,26 +138,44 @@ class UserManagementController extends Controller
     /** Data for the add / edit user form. */
     private function userFormData(?User $user = null): array
     {
-        $roles = $this->assignableRoles();
-        $assignable = $this->access->assignablePermissions();
+        $roles = $this->assignableRoles($user);
+        $labels = $this->access->permissionLabels();
 
         return [
             'user'            => $user,
             'roles'           => $roles,
-            'roleTemplates'   => $roles->mapWithKeys(fn ($r) => [$r->name => array_values(array_intersect($r->permissions->pluck('name')->all(), $assignable))]),
+            // role => [menu => [actions]], shown under the role cards
+            'roleAccess'      => $roles->mapWithKeys(function ($r) use ($labels) {
+                $has = $r->permissions->pluck('name')->flip();
+
+                return [$r->name => collect($labels)->intersectByKeys($has)->groupBy('menu')
+                    ->map(fn ($rows) => $rows->pluck('action')->filter()->values())];
+            }),
             'userRole'        => $user ? optional($user->roles->first())->name : '',
-            'permissionTree'  => $this->access->permissionTree(),
-            'userPermissions' => $user ? $this->access->userPermissions($user) : [],
             'isSelf'          => $user && $user->id === Auth::guard('web')->id(),
         ];
     }
 
-    /** Roles the signed-in admin may give: the superadmin role only by a superadmin. */
-    private function assignableRoles()
+    /** Names the signed-in admin may tick or untick on a role; null = all of them (super admin). */
+    private function grantable(): ?array
+    {
+        $actor = Auth::guard('web')->user();
+
+        return $this->access->isSuperadmin($actor) ? null : $this->access->userPermissions($actor);
+    }
+
+    /**
+     * Roles the signed-in admin may give. Only a super admin gives the super admin role; others can give
+     * a role only when they hold everything in it. The role $target has now always stays in the list.
+     */
+    private function assignableRoles(?User $target = null)
     {
         $roles = Role::where('guard_name', 'web')->with('permissions')->orderBy('name')->get();
-        if (! $this->access->isSuperadmin(Auth::guard('web')->user())) {
-            $roles = $roles->reject(fn ($r) => in_array($r->name, [AdminAccessService::SUPERADMIN_ROLE, 'Super Admin'], true))->values();
+        if (is_array($own = $this->grantable())) {
+            $now = $target ? $target->roles->pluck('id')->all() : [];
+            $usable = $this->access->assignablePermissions();
+            $roles = $roles->filter(fn ($r) => in_array($r->id, $now)
+                || (! $this->isProtectedRole($r) && ! array_diff(array_intersect($r->permissions->pluck('name')->all(), $usable), $own)))->values();
         }
 
         return $roles;
@@ -212,8 +217,9 @@ class UserManagementController extends Controller
     public function rolesCreate()
     {
         $permissionTree = $this->access->permissionTree();
+        $grantable = $this->grantable();
 
-        return view('administrator.roles.form', compact('permissionTree'));
+        return view('administrator.roles.form', compact('permissionTree', 'grantable'));
     }
 
     public function rolesEdit($id)
@@ -224,8 +230,9 @@ class UserManagementController extends Controller
         }
         $permissionTree = $this->access->permissionTree();
         $rolePermissions = $role->permissions->pluck('name')->toArray();
+        $grantable = $this->grantable();
 
-        return view('administrator.roles.form', compact('role', 'permissionTree', 'rolePermissions'));
+        return view('administrator.roles.form', compact('role', 'permissionTree', 'rolePermissions', 'grantable'));
     }
 
     public function rolesStore(Request $request, $id = null)
@@ -258,10 +265,7 @@ class UserManagementController extends Controller
             $msg = 'Role created successfully.';
         }
 
-        $role->syncPermissions(array_values(array_intersect(
-            (array) $request->input('permissions', []),
-            $this->access->assignablePermissions()
-        )));
+        $this->syncRole($role, (array) $request->input('permissions', []));
 
         return redirect()->route('admin.roles')->with('success', $msg);
     }
@@ -272,9 +276,21 @@ class UserManagementController extends Controller
         if ($this->isProtectedRole($role)) {
             return redirect()->route('admin.roles')->withErrors(['error' => 'The super admin role cannot be deleted.']);
         }
+        $n = User::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))->count();
+        if ($n) { // their access comes from this role
+            return redirect()->route('admin.roles')->withErrors(['error' => "{$n} " . \Illuminate\Support\Str::plural('user', $n) . " still " . ($n === 1 ? 'has' : 'have') . " the role “{$role->name}”. Give them another role first."]);
+        }
         $role->delete();
 
         return redirect()->route('admin.roles')->with('success', 'Role deleted successfully.');
+    }
+
+    private function syncRole(Role $role, array $names): void
+    {
+        $names = $this->access->allowedSet(Auth::guard('web')->user(), $names, $role->permissions->pluck('name')->all());
+        // permissions added with SQL are not in the package's cache yet
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        $role->syncPermissions(Permission::where('guard_name', 'web')->whereIn('name', $names)->get());
     }
 
     private function isProtectedRole(Role $role): bool
@@ -294,11 +310,16 @@ class UserManagementController extends Controller
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
-        $permissions = $query->orderBy('id', 'asc')->get();
-        $userCounts = DB::table('admin_user_permissions')->select('permission_id', DB::raw('COUNT(*) AS n'))->groupBy('permission_id')->pluck('n', 'permission_id');
+        $labels = $this->access->permissionLabels();
+        $order = array_flip(array_keys($labels));
+        $permissions = $query->orderBy('id', 'asc')->get()->sortBy(fn ($p) => $order[$p->name] ?? 9999)->values(); // menu order, unused keys last
+        $userCounts = DB::table('role_has_permissions')
+            ->join('model_has_roles', 'model_has_roles.role_id', '=', 'role_has_permissions.role_id')->where('model_type', User::class)
+            ->join('users', 'users.id', '=', 'model_has_roles.model_id')->whereNull('users.deleted_at')
+            ->select('permission_id', DB::raw('COUNT(DISTINCT users.id) AS n'))->groupBy('permission_id')->pluck('n', 'permission_id');
         $roles = Role::where('guard_name', 'web')->with('permissions')->get();
 
-        return view('administrator.permissions.index', compact('permissions', 'roles', 'userCounts'));
+        return view('administrator.permissions.index', compact('permissions', 'roles', 'userCounts', 'labels'));
     }
 
     public function permissionsCreate()
@@ -346,7 +367,10 @@ class UserManagementController extends Controller
     {
         $roleId = $request->role_id;
         $role = Role::where('guard_name', 'web')->findOrFail($roleId);
-        $role->syncPermissions(Permission::where('guard_name', 'web')->whereIn('name', (array) $request->input('permissions', []))->get());
+        if ($this->isProtectedRole($role)) {
+            return redirect()->route('admin.roles')->withErrors(['error' => 'The super admin role always has full access and cannot be changed.']);
+        }
+        $this->syncRole($role, (array) $request->input('permissions', []));
 
         return redirect()->back()->with('success', 'Role permissions updated successfully.');
     }

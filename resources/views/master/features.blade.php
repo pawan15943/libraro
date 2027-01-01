@@ -17,7 +17,7 @@
 <x-admin.page-head title="Library features" subtitle="Facilities a library can show on its public profile — AC, Wi-Fi, lockers and more."
     :crumbs="['Dashboard' => route('home'), 'Masters' => route('admin.masters'), 'Features' => route('feature.create')]">
     <x-slot:actions>
-        <x-admin.button icon="plus" data-ax-drawer="#drwFeature">Add feature</x-admin.button>
+        @can('has-permission', 'add-features')<x-admin.button icon="plus" data-ax-drawer="#drwFeature">Add feature</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -43,10 +43,10 @@
                         @if($item->image)<p class="ax-small">Added {{ optional($item->created_at)->format('d M Y') ?: '—' }}</p>@else<x-admin.badge tone="amber" dot>No icon</x-admin.badge>@endif
                     </div>
                     <div class="ax-actions">
-                    <x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $item->name }}"
+                    @can('has-permission', 'edit-features')<x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $item->name }}"
                         data-ax-drawer="#drwFeature" data-ax-title="Edit feature"
                         data-ax-action="{{ route('feature.storeFeature', $item->id) }}"
-                        :data-ax-fill="json_encode(['name' => $item->name, '_ax_edit' => '1'])" />
+                        :data-ax-fill="json_encode(['name' => $item->name, '_ax_edit' => '1'])" />@endcan
                 </div>
                 </div>
             </div>
@@ -54,7 +54,7 @@
     @endforeach
     <x-slot:empty>
         <x-admin.empty icon="sparkles" title="No features yet" text="Add facilities libraries can pick for their profile.">
-            <x-admin.button size="sm" icon="plus" data-ax-drawer="#drwFeature">Add feature</x-admin.button>
+            @can('has-permission', 'add-features')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwFeature">Add feature</x-admin.button>@endcan
         </x-admin.empty>
     </x-slot:empty>
 </x-admin.card-list>

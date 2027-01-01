@@ -113,7 +113,7 @@
                             <a href="{{ route('crm.leads.show', $lead->id) }}" class="ui-table__title flex items-center gap-2"><span class="crm-prio prio-{{ $lead->priority }}"></span><span class="truncate ax-lib" title="{{ $lead->display_name }}">{{ $lead->display_name }}</span></a>
                             <div class="ui-table__sub">
                                 @if($lead->library_name && $lead->contact_name){{ $lead->contact_name }} · @endif
-                                <span class="crm-mono">+91 {{ $lead->mobile }}</span>@if($lead->city && ! ($lead->relationLoaded('libraryInfo') && optional($lead->getRelation('libraryInfo'))->place)) · {{ $lead->city }}@endif
+                                <span class="crm-mono">+91 {{ $lead->shown_mobile }}</span>@if($lead->city && ! ($lead->relationLoaded('libraryInfo') && optional($lead->getRelation('libraryInfo'))->place)) · {{ $lead->city }}@endif
                                 @if($lead->source === 'signup' && ! \Illuminate\Support\Str::contains(mb_strtolower($lead->subStage->name ?? ''), 'not paid'))<x-ui.badge tone="orange" pill class="ms-1 !h-5 !text-[11px]">Not paid</x-ui.badge>@endif
                             </div>
                             @include('crm.partials.library-info')

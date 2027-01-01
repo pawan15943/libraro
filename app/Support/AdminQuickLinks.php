@@ -28,20 +28,20 @@ class AdminQuickLinks
 
         $groups = [
             ['Library', 'building-2', [
-                ['Add library', 'plus', 'library.create', 'manage-libraries', 'new create register owner'],
+                ['Add library', 'plus', 'library.create', 'add-libraries', 'new create register owner'],
                 ['All libraries', 'building-2', 'library', 'manage-libraries', 'list tenants'],
                 ['Renewals due', 'calendar-clock', $dash ? $dash . '#dash-renewals' : null, '@dashboard', 'expiring ending plan'],
                 ['Win back', 'repeat', $dash ? $dash . '#dash-winback' : null, '@dashboard', 'expired not renewed lapsed'],
             ]],
             ['Calling CRM', 'headset', [
-                ['Leads', 'list-checks', 'crm.leads.index', 'crm-view-leads', 'crm calls'],
+                ['Leads', 'list-checks', 'crm.leads.index', 'crm-view-lead-list', 'crm calls'],
                 ['Add lead', 'user-plus', 'crm.leads.create', 'crm-create-leads', 'new crm'],
-                ['Follow-ups', 'bell-ring', 'crm.reminders.index', 'crm-view-leads', 'reminders crm'],
+                ['Follow-ups', 'bell-ring', 'crm.reminders.index', 'crm-view-follow-ups', 'reminders crm'],
                 ['Import leads', 'upload', 'crm.import', 'crm-import-leads', 'csv excel crm'],
             ]],
             ['App & content', 'smartphone', [
-                ['Send notification', 'send', 'create.notification', 'manage-notifications', 'push announce message'],
-                ['App banners', 'image', 'admin.app.banners', 'manage-app', 'slider'],
+                ['Send notification', 'send', 'create.notification', 'send-notifications', 'push announce message'],
+                ['App banners', 'image', 'admin.app.banners', 'manage-app-banners', 'slider'],
                 ['App settings', 'settings', 'admin.app.settings', 'manage-app', 'version force update maintenance'],
                 ['Blogs', 'newspaper', 'blogs', 'manage-blogs', 'posts articles'],
                 ['Website pages', 'globe', 'page', 'manage-website-pages', 'cms'],

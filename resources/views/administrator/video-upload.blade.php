@@ -6,7 +6,7 @@
 @section('content')
 <x-admin.page-head title="Video tutorials" subtitle="Tutorial videos shown to library owners in their panel (Video Recording)."
     :crumbs="['Dashboard' => route('home'), 'Masters' => route('admin.masters'), 'Video tutorials' => route('videos.index')]">
-    <x-slot:actions><x-admin.button icon="plus" data-ax-drawer="#drwVideo">Add video</x-admin.button></x-slot:actions>
+    <x-slot:actions>@can('has-permission', 'add-videos')<x-admin.button icon="plus" data-ax-drawer="#drwVideo">Add video</x-admin.button>@endcan</x-slot:actions>
 </x-admin.page-head>
 
 @include('administrator.masters._tabs', ['mtab' => 'videos'])
@@ -42,17 +42,17 @@
             <div class="ax-icard__foot" data-nosearch>
                 <span class="ax-small">@if($video->youtube_link)<a href="{{ $video->youtube_link }}" target="_blank" rel="noopener">YouTube</a>@endif{{ $video->youtube_link && $video->video ? ' + ' : '' }}{{ $video->video ? 'File' : '' }} · {{ optional($video->created_at)->format('d M Y') ?: '—' }}</span>
                 <div class="ax-actions">
-                    <form method="POST" action="{{ route('videos.destroy', $video->id) }}"
+                    @can('has-permission', 'delete-videos')<form method="POST" action="{{ route('videos.destroy', $video->id) }}"
                           data-ax-confirm-title="Delete this video?" data-ax-confirm="“{{ $video->video_titel ?: 'Untitled video' }}” is deleted for good{{ $video->video ? ', with its file' : '' }}. Library owners will no longer see it." data-ax-confirm-text="Yes, delete">
                         @csrf @method('DELETE')
                         <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $video->video_titel ?: 'video' }}" />
-                    </form>
+                    </form>@endcan
                 </div>
             </div>
         </article>
     @endforeach
     <x-slot:empty>
-        <x-admin.empty icon="video" title="No videos yet" text="Add the first help video."><x-admin.button size="sm" icon="plus" data-ax-drawer="#drwVideo">Add video</x-admin.button></x-admin.empty>
+        <x-admin.empty icon="video" title="No videos yet" text="Add the first help video.">@can('has-permission', 'add-videos')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwVideo">Add video</x-admin.button>@endcan</x-admin.empty>
     </x-slot:empty>
 </x-admin.card-list>
 

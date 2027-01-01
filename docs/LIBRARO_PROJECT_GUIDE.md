@@ -215,7 +215,7 @@ Any change to a route, validation rule or response shape **must update `docs/API
 - Forms post via **jQuery `$.ajax` + `FormData`** with CSRF. Controllers return JSON (`{success, message, redirect}` or `{error, message}` or `{errors:{field: msg}}`); the JS shows `toastr` and marks `.is-invalid` fields. Some older pages use classic form posts with `redirect()->back()->with(...)`.
 - Generic master CRUD: forms send hidden `databasemodel` (e.g. `Plan`) + `redirect`; `MasterController@storemaster` resolves `App\Models\{databasemodel}`.
 - Listings: Yajra `DataTables::of(...)` server-side or client-side DataTables on `#datatable`.
-- Permission checks in Blade: `@can('has-permission', 'Renew Seat')` (Gate in `AuthServiceProvider`: admin → admin_user_permissions/Spatie; library → subscription permissions; staff → library_user_permissions).
+- Permission checks in Blade: `@can('has-permission', 'Renew Seat')` (Gate in `AuthServiceProvider`: admin → permissions of the user's role; library → subscription permissions; staff → library_user_permissions).
 
 ### 8.3 UI / CSS rules (from README.md, GEMINI.md, .agents/rules/ui_design.md)
 - **Primary colour Navy `#18225f`.** Never Bootstrap blue (`#007bff`/`#0d6efd`). Teal accent `#34939F`, success `#22c55e`/`#16a34a`, danger `#dc3545`/`#ef4444`, dark text `#1e293b`.

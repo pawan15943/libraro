@@ -7,7 +7,7 @@
 <x-admin.page-head title="Website pages" subtitle="Static pages of the public website with their SEO settings."
     :crumbs="['Dashboard' => route('home'), 'Website pages' => route('page')]">
     <x-slot:actions>
-        <x-admin.button icon="plus" :href="route('add-page')">Create page</x-admin.button>
+        @can('has-permission', 'add-pages')<x-admin.button icon="plus" :href="route('add-page')">Create page</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -44,19 +44,19 @@
                     </td>
                     <td class="is-right">
                         <div class="ax-actions">
-                            <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('page.edit', $page)" title="Edit page" aria-label="Edit {{ $page->page_title }}" />
-                            <form method="POST" action="{{ route('page.destroy', $page->id) }}" style="margin:0"
+                            @can('has-permission', 'edit-pages')<x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('page.edit', $page)" title="Edit page" aria-label="Edit {{ $page->page_title }}" />@endcan
+                            @can('has-permission', 'delete-pages')<form method="POST" action="{{ route('page.destroy', $page->id) }}" style="margin:0"
                                   data-ax-confirm-title="Delete this page?" data-ax-confirm="“{{ $page->page_title }}” is deleted for good.{{ $page->route ? ' The website page itself stays open, but Google will see the default title and description instead of the ones saved here.' : '' }}" data-ax-confirm-text="Yes, delete">
                                 @csrf @method('DELETE')
                                 <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $page->page_title }}" />
-                            </form>
+                            </form>@endcan
                         </div>
                     </td>
                 </tr>
             @empty
                 <tr class="ax-empty-row"><td colspan="5">
                     <x-admin.empty icon="file-text" title="No pages yet" text="Create the first website page and its SEO settings.">
-                        <x-admin.button size="sm" icon="plus" :href="route('add-page')">Create page</x-admin.button>
+                        @can('has-permission', 'add-pages')<x-admin.button size="sm" icon="plus" :href="route('add-page')">Create page</x-admin.button>@endcan
                     </x-admin.empty>
                 </td></tr>
             @endforelse

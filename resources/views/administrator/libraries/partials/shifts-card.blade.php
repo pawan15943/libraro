@@ -10,7 +10,7 @@
 @endphp
 <x-admin.card id="shifts" title="Shifts & plans" subtitle="Plans the library sells and the shifts of each branch, with the 1-month price." icon="clock" icon-tone="teal" :flush="true">
     @if($axFirstBranch && ! $deleted)
-        <x-slot:actions><x-admin.button variant="secondary" size="sm" icon="layers" :href="route('library.branch.plans', $axFirstBranch->id)">Edit plans</x-admin.button></x-slot:actions>
+        <x-slot:actions>@can('has-permission', 'manage-branch-plans')<x-admin.button variant="secondary" size="sm" icon="layers" :href="route('library.branch.plans', $axFirstBranch->id)">Edit plans</x-admin.button>@endcan</x-slot:actions>
     @endif
 
     <div class="ax-shifts__plans">
@@ -36,7 +36,7 @@
                         <p class="ax-sub">{{ $axShifts->count() }} {{ $axShifts->count() === 1 ? 'shift' : 'shifts' }} · Branch {{ $i + 1 }}</p>
                     </div>
                     @unless($deleted)
-                        <x-admin.button variant="secondary" size="sm" icon="pencil" :href="route('library.branch.plantypes', $b->id)">Edit shifts</x-admin.button>
+                        @can('has-permission', 'manage-branch-plans')<x-admin.button variant="secondary" size="sm" icon="pencil" :href="route('library.branch.plantypes', $b->id)">Edit shifts</x-admin.button>@endcan
                     @endunless
                 </div>
                 @if($axShifts->isEmpty())

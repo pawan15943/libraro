@@ -16,6 +16,7 @@
     $openStages = $crm['stages']->where('is_closed', false)->values();
     $currentIndex = $openStages->search(fn ($s) => $s->id === $lead->stage_id);
     $nextReminder = $reminders->firstWhere('status', 'pending');
+    $seesMobile = \App\Support\LibraryContact::seesMobile(); // others see 9xxx5xxx10
     $prioTone = ['hot' => 'red', 'warm' => 'orange'][$lead->priority] ?? 'gray';
 @endphp
 
@@ -28,8 +29,8 @@
                 <h2 class="ui-title-2 break-words ax-lib">{{ $lead->display_name }}</h2>
                 <div class="crm-hero__sub mt-1.5">
                     @if($lead->library_name && $lead->contact_name)<span><i class="ci ci-user"></i>{{ $lead->contact_name }}</span>@endif
-                    <a href="tel:+91{{ $lead->mobile }}" class="crm-mono"><i class="ci ci-phone"></i>+91 {{ $lead->mobile }}</a>
-                    @if($lead->alt_mobile)<a href="tel:+91{{ $lead->alt_mobile }}" class="crm-mono"><i class="ci ci-phone"></i>+91 {{ $lead->alt_mobile }}</a>@endif
+                    @if($seesMobile)<a href="tel:+91{{ $lead->mobile }}" class="crm-mono"><i class="ci ci-phone"></i>+91 {{ $lead->mobile }}</a>@else<span class="crm-mono"><i class="ci ci-phone"></i>+91 {{ $lead->shown_mobile }}</span>@endif
+                    @if($lead->alt_mobile)@if($seesMobile)<a href="tel:+91{{ $lead->alt_mobile }}" class="crm-mono"><i class="ci ci-phone"></i>+91 {{ $lead->alt_mobile }}</a>@else<span class="crm-mono"><i class="ci ci-phone"></i>+91 {{ \App\Support\LibraryContact::mobile($lead->alt_mobile) }}</span>@endif @endif
                     @if($lead->city)<span><i class="ci ci-map-pin"></i>{{ $lead->city }}@if($lead->state), {{ $lead->state }}@endif</span>@endif
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-1.5">
@@ -67,7 +68,7 @@
                     <div class="crm-next {{ $nextReminder->remind_at->isPast() ? 'is-overdue' : '' }}">
                         <div class="crm-next__when">{{ $nextReminder->remind_at->format('D, j M · g:i A') }}</div>
                         <div class="ui-subhead mt-0.5">{{ $nextReminder->remind_at->diffForHumans() }}@if($nextReminder->agent) · {{ $nextReminder->agent->name }}@endif</div>
-                        @if($nextReminder->note)<div class="mt-2 text-sm text-label-2">{{ $nextReminder->note }}</div>@endif
+                        @if($nextReminder->note)<div class="mt-2 text-sm text-label-2">{{ $lead->hideContactIn($nextReminder->note) }}</div>@endif
                     </div>
                     @if($crm['can']['remind'])
                         <div class="mt-4 flex gap-2">
@@ -121,7 +122,7 @@
                                     @if($a->type === 'call' && !empty($a->meta['duration']))<span class="font-normal text-label-3">· {{ gmdate($a->meta['duration'] >= 3600 ? 'G:i:s' : 'i:s', $a->meta['duration']) }}</span>@endif
                                     @if($a->type === 'stage' && !empty($a->meta['from']))<span class="font-normal text-label-3">· from {{ $a->meta['from'] }}</span>@endif
                                 </div>
-                                @if($a->body)<div class="crm-tl-text">{!! nl2br(e($a->body)) !!}</div>@endif
+                                @if($a->body)<div class="crm-tl-text">{!! nl2br(e($lead->hideContactIn($a->body))) !!}</div>@endif
                                 <div class="crm-tl-meta">{{ $a->user->name ?? 'System' }} · <time datetime="{{ $a->created_at->toIso8601String() }}" title="{{ $a->created_at->format('j M Y, g:i A') }}">{{ $a->created_at->diffForHumans() }}</time></div>
                             </div>
                         </li>
@@ -152,7 +153,7 @@
 
     {{-- phone action dock --}}
     <div class="crm-dock md:hidden">
-        @if($crm['can']['call'])<a href="tel:+91{{ $lead->mobile }}" class="crm-dock-btn is-call" data-crm-call><i class="ci ci-phone"></i><span>Call</span></a>@endif
+        @if($crm['can']['dial'])<a href="tel:+91{{ $lead->mobile }}" class="crm-dock-btn is-call" data-crm-call><i class="ci ci-phone"></i><span>Call</span></a>@endif
         @if($crm['can']['message'])<button type="button" class="crm-dock-btn is-wa" data-crm-open="message" data-channel="whatsapp"><i class="ci ci-whatsapp"></i><span>WhatsApp</span></button>
         @endif
         @if($crm['can']['call'])<button type="button" class="crm-dock-btn" data-crm-open="call"><i class="ci ci-clipboard-check"></i><span>Log</span></button>@endif

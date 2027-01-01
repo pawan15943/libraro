@@ -7,6 +7,13 @@
 @php
     $axUser = auth()->user();
     $isSuper = $axUser && ($axUser->hasRole('superadmin') || $axUser->hasRole('Super Admin'));
+    $seesMobile = \App\Support\LibraryContact::seesMobile(); // others see 9xxx5xxx10
+    $seesEmail = \App\Support\LibraryContact::seesEmail();
+    // the ⋮ menu is shown when at least one of its items may be used
+    $hasMenu = $isSuper || collect(['edit-libraries', 'change-library-status', 'manage-branch-plans', 'manage-library-payments', 'delete-libraries'])
+        ->contains(fn ($p) => Gate::allows('has-permission', [$p]));
+    $mayRemind = Gate::allows('has-permission', ['send-library-reminders']);
+    $mayRestore = Gate::allows('has-permission', ['delete-libraries']);
     $plansById = $planslibrary->keyBy('id');
     $today = \Carbon\Carbon::today();
 
@@ -29,7 +36,7 @@
     $activeN = $live->filter(fn ($r) => (int) $r->lib->status === 1)->count();
     $pendingN = $live->filter(fn ($r) => ! $r->lib->email_verified_at)->count();
     $expiringN = $live->filter(fn ($r) => $r->days !== null && $r->days >= 0 && $r->days <= 7)->count();
-    $canRemind = fn ($r) => ! $r->deleted && $r->paid && \App\Services\Admin\RenewalReminderService::isDue($r->days);
+    $canRemind = fn ($r) => $mayRemind && ! $r->deleted && $r->paid && \App\Services\Admin\RenewalReminderService::isDue($r->days);
     $reminded = app(\App\Services\Admin\RenewalReminderService::class)->lastSent($live->filter($canRemind)->map(fn ($r) => $r->lib->id));
     $deletedN = $rowsData->count() - $live->count();
 @endphp
@@ -37,7 +44,7 @@
 <x-admin.page-head title="Libraries" subtitle="Every library on Libraro — plan, validity, verification and quick actions."
     :crumbs="['Dashboard' => route('home'), 'Libraries' => route('library')]">
     <x-slot:actions>
-        <x-admin.button icon="plus" :href="route('library.create')">Add library</x-admin.button>
+        @can('has-permission', 'add-libraries')<x-admin.button icon="plus" :href="route('library.create')">Add library</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -49,7 +56,7 @@
         <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-red"><x-admin.icon name="hourglass" /></span><div><p class="ax-caption">Expiring in 7 days</p><p class="ax-strip__val" data-ax-count="{{ $expiringN }}">{{ $expiringN }}</p></div></div>
     </div>
 
-    <x-admin.table-card class="ax-card--filters" id="tblLibraries" search="Search name, owner, mobile, e-mail or code…" :total="$live->count()">
+    <x-admin.table-card class="ax-card--filters" id="tblLibraries" :search="'Search name, owner' . ($seesMobile ? ', mobile' : '') . ($seesEmail ? ', e-mail' : '') . ' or code…'" :total="$live->count()">
         <x-slot:filters>
             <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#tblLibraries" data-col="plan" aria-label="Plan">
                 <option value="">All plans</option>
@@ -121,9 +128,9 @@
                                 @else
                                     <span class="ax-warn" title="E-mail not verified"><x-admin.icon name="circle-x" size="sm" /></span>
                                 @endif
-                                <span class="ax-ellipsis" style="max-width:200px" title="{{ $lib->email }}">{{ $lib->email }}</span>
+                                <span class="ax-ellipsis" style="max-width:200px" title="{{ \App\Support\LibraryContact::email($lib->email) }}">{{ \App\Support\LibraryContact::email($lib->email) }}</span>
                             </p>
-                            <p class="ax-sub"><a class="ax-link" href="tel:{{ $lib->library_mobile }}">+91 {{ $lib->library_mobile }}</a></p>
+                            <p class="ax-sub">@if($seesMobile)<a class="ax-link" href="tel:{{ $lib->library_mobile }}">+91 {{ $lib->library_mobile }}</a>@else<span>+91 {{ \App\Support\LibraryContact::mobile($lib->library_mobile) }}</span>@endif</p>
                         </td>
                         <td data-v="{{ $r->plan ?? 'zzz' }}">
                             <p class="ax-line" style="white-space:nowrap"><b>{{ $r->plan ?? 'No plan' }}</b></p>
@@ -170,7 +177,7 @@
                             <div class="ax-actions">
                                 <x-admin.button variant="ghost" size="sm" icon="eye" :href="$hub" title="Open library" aria-label="Open {{ $lib->library_name }}" />
                                 @if($r->deleted)
-                                    @if($isSuper)
+                                    @if($mayRestore)
                                         <form method="POST" action="{{ route('library.manage.restore', $lib->id) }}"
                                               data-ax-confirm-title="Restore {{ mb_strtoupper($lib->library_name) }}?" data-ax-confirm="The owner will be able to log in again." data-ax-confirm-text="Restore">
                                             @csrf @method('PATCH')
@@ -184,10 +191,10 @@
                                         $menuKey = ($lib->email_verified_at ? 1 : 0) . '-' . ($lib->is_app_verified ? 1 : 0) . '-' . $r->branches;
                                         $menuKinds[$menuKey] = $r;
                                     @endphp
-                                    <div class="dropdown" data-lib-menu="{{ $menuKey }}" data-id="{{ $lib->id }}" data-name="{{ mb_strtoupper($lib->library_name) }}" data-mail="{{ $lib->email }}" data-branch="{{ $firstBranchIds[$lib->id] ?? '' }}">
+                                    @if($hasMenu)<div class="dropdown" data-lib-menu="{{ $menuKey }}" data-id="{{ $lib->id }}" data-name="{{ mb_strtoupper($lib->library_name) }}" data-mail="{{ \App\Support\LibraryContact::email($lib->email) }}" data-branch="{{ $firstBranchIds[$lib->id] ?? '' }}">
                                         <button type="button" class="ax-btn ax-btn--ghost ax-btn--sm ax-btn--icon" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
                                                 title="More actions" aria-label="More actions for {{ $lib->library_name }}"><x-admin.icon name="ellipsis-vertical" /></button>
-                                    </div>
+                                    </div>@endif
                                 @endif
                             </div>
                         </td>
@@ -195,7 +202,7 @@
                 @empty
                     <tr class="ax-empty-row"><td colspan="6">
                         <x-admin.empty icon="library" title="No libraries yet" text="Libraries that sign up, or that you add, show up here.">
-                            <x-admin.button size="sm" icon="plus" :href="route('library.create')">Add library</x-admin.button>
+                            @can('has-permission', 'add-libraries')<x-admin.button size="sm" icon="plus" :href="route('library.create')">Add library</x-admin.button>@endcan
                         </x-admin.empty>
                     </td></tr>
                 @endforelse
@@ -205,7 +212,7 @@
 </div>
 
 {{-- one ⋮ menu per kind (e-mail verified, app verified, number of branches); LIBID / LIBNAME / LIBMAIL / LIBBRANCH are filled on click --}}
-@foreach($menuKinds ?? [] as $menuKey => $r)
+@foreach($hasMenu ? ($menuKinds ?? []) : [] as $menuKey => $r)
     @php
         $menuLib = (new \App\Models\Library)->forceFill([
             'id' => 'LIBID', 'library_name' => 'LIBNAME', 'email' => 'LIBMAIL', 'deleted_at' => null,
@@ -234,6 +241,6 @@
     window.addEventListener('keydown', fill, true);
 })();
 </script>
-@include('administrator.libraries.partials.remind-drawer')
+@includeWhen($mayRemind, 'administrator.libraries.partials.remind-drawer')
 @include('administrator.libraries.partials.actions-script')
 @endsection

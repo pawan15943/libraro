@@ -19,7 +19,7 @@
     :crumbs="['Dashboard' => route('home'), 'Libraries' => route('library'), $libName => route('library.show', $library->id), 'Seats, hours & floors' => route('library.branch.seatHour', $branch->id)]">
     <x-slot:actions>
         <x-admin.button variant="secondary" icon="chevron-left" :href="route('library.show', $library->id)">Back to library</x-admin.button>
-        <x-admin.button variant="secondary" icon="clock" :href="route('library.branch.plantypes', $branch->id)">Shifts</x-admin.button>
+        @can('has-permission', 'manage-branch-plans')<x-admin.button variant="secondary" icon="clock" :href="route('library.branch.plantypes', $branch->id)">Shifts</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 

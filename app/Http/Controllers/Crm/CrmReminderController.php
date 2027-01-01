@@ -89,8 +89,8 @@ class CrmReminderController extends CrmBaseController
             'items' => $fresh->map(fn ($r) => [
                 'id' => $r->id,
                 'name' => $r->lead->display_name,
-                'mobile' => $r->lead->mobile,
-                'note' => $r->note,
+                'mobile' => $r->lead->shown_mobile,
+                'note' => $r->lead->hideContactIn($r->note),
                 'at' => $r->remind_at->format('g:i A'),
                 'url' => route('crm.leads.show', $r->lead_id),
             ]),

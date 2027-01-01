@@ -92,6 +92,7 @@ class Kernel extends HttpKernel
         'library.owner' => \App\Http\Middleware\LibraryOwnerOnly::class,
         'library_user.active' => \App\Http\Middleware\EnsureLibraryUserActive::class,
         'admin.login.headers' => \App\Http\Middleware\AdminLoginHeaders::class,
+        'admin.save' => \App\Http\Middleware\AdminSavePermission::class,
         'admin.active' => \App\Http\Middleware\EnsureAdminUserActive::class,
     ];
 

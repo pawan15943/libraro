@@ -30,6 +30,9 @@ class RenewalReminderController extends Controller
         $library = Library::findOrFail($id);
         $info = $this->reminders->payload($library);
 
+        if ($data['channel'] === 'whatsapp' && ! \App\Support\LibraryContact::seesMobile()) {
+            return response()->json(['message' => 'Only a super admin can send on WhatsApp. Use e-mail.'], 403);
+        }
         if (! $info['due']) {
             return response()->json(['message' => 'This plan is not ending soon, so no reminder is needed.'], 422);
         }
@@ -38,7 +41,7 @@ class RenewalReminderController extends Controller
                 return response()->json(['message' => 'This library has no valid e-mail address.'], 422);
             }
             if (! $this->reminders->sendMail($library, $data['message'])) {
-                return response()->json(['message' => 'The e-mail could not be sent. Try WhatsApp, or try again later.'], 502);
+                return response()->json(['message' => 'The e-mail could not be sent. Please try again later.'], 502);
             }
         }
         $this->reminders->log($library, (int) auth('web')->id(), $data['channel'], $data['message']);

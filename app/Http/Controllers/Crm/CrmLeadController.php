@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Crm;
 use App\Models\Crm\CrmLead;
 use App\Models\Crm\CrmStage;
 use App\Services\Crm\CrmLeadService;
+use App\Support\LibraryContact;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -175,9 +176,14 @@ class CrmLeadController extends CrmBaseController
             $w->where('library_name', 'like', "%{$term}%")
                 ->orWhere('contact_name', 'like', "%{$term}%")
                 ->orWhere('city', 'like', "%{$term}%")
-                ->orWhere('district', 'like', "%{$term}%")
-                ->orWhere('email', 'like', "%{$term}%");
-            if (strlen($digits) >= 4) {
+                ->orWhere('district', 'like', "%{$term}%");
+            // a hidden number or e-mail is found only when typed in full, so it cannot be guessed piece by piece
+            LibraryContact::seesEmail() ? $w->orWhere('email', 'like', "%{$term}%") : $w->orWhere('email', $term);
+            if (! LibraryContact::seesMobile()) {
+                if ($full = CrmLead::normaliseMobile($term)) {
+                    $w->orWhere('mobile', $full)->orWhere('alt_mobile', $full);
+                }
+            } elseif (strlen($digits) >= 4) {
                 $w->orWhere('mobile', 'like', "%{$digits}%")->orWhere('alt_mobile', 'like', "%{$digits}%");
             }
         });
@@ -264,7 +270,7 @@ class CrmLeadController extends CrmBaseController
         $lead->reminders()->pending()->update(['status' => 'cancelled']);
         $lead->delete();
 
-        return redirect()->route('crm.leads.index')->with('success', 'Lead deleted.');
+        return redirect()->route(CrmLeadService::can($this->user(), 'crm-view-lead-list') ? 'crm.leads.index' : 'crm.queue')->with('success', 'Lead deleted.');
     }
 
     public function assign(Request $request)
@@ -296,7 +302,7 @@ class CrmLeadController extends CrmBaseController
             $q->chunk(500, function ($rows) use ($out) {
                 foreach ($rows as $l) {
                     fputcsv($out, [
-                        $l->library_name, $l->contact_name, $l->mobile, $l->email, $l->city, $l->district,
+                        $l->library_name, $l->contact_name, LibraryContact::mobile($l->mobile), LibraryContact::email($l->email), $l->city, $l->district,
                         CrmLead::SOURCES[$l->source] ?? $l->source, $l->stage?->name, $l->subStage?->name, $l->priority,
                         $l->agent?->name, $l->calls_count, $l->connected_count, $l->lastDisposition?->name,
                         $l->last_called_at?->format('Y-m-d H:i'), $l->next_follow_up_at?->format('Y-m-d H:i'), $l->created_at?->format('Y-m-d H:i'),
@@ -309,10 +315,10 @@ class CrmLeadController extends CrmBaseController
 
     private function validated(Request $request, ?CrmLead $lead = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'library_name' => ['nullable', 'string', 'max:255', 'required_without:contact_name'],
             'contact_name' => ['nullable', 'string', 'max:255'],
-            'mobile' => ['required', 'string', 'max:20'],
+            'mobile' => [$lead && ! LibraryContact::seesMobile() ? 'nullable' : 'required', 'string', 'max:20'],
             'alt_mobile' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:255'],
             'city' => ['nullable', 'string', 'max:100'],
@@ -327,5 +333,13 @@ class CrmLeadController extends CrmBaseController
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
             'follow_up_at' => ['nullable', 'date'],
         ], [], ['library_name' => 'library name', 'contact_name' => 'contact name']);
+
+        if ($lead && isset($data['notes'])) {
+            $data['notes'] = $lead->restoreContactIn($data['notes']);
+        }
+        // someone who sees a masked value leaves the box empty to keep the saved one
+        $hidden = ! $lead ? [] : [...(LibraryContact::seesMobile() ? [] : ['mobile', 'alt_mobile']), ...(LibraryContact::seesEmail() ? [] : ['email'])];
+
+        return array_filter($data, fn ($v, $k) => filled($v) || ! in_array($k, $hidden, true), ARRAY_FILTER_USE_BOTH);
     }
 }

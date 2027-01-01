@@ -2,7 +2,7 @@
 $current_route = Route::currentRouteName();
 
 // Admin panel (web guard) only: a menu with no permission set is shown to the super admin
-// alone, so admin users see exactly the menus ticked for them. Library / learner sidebars
+// alone, so admin users see exactly the menus ticked on their role. Library / learner sidebars
 // keep the old rule (no permission = shown).
 $sidebarAdmin = Auth::guard('web')->user();
 $sidebarIsSuperadmin = $sidebarAdmin && ($sidebarAdmin->hasRole('superadmin') || $sidebarAdmin->hasRole('Super Admin'));

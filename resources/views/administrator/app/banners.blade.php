@@ -31,7 +31,7 @@
 <x-admin.page-head title="Banners" subtitle="Slides and image banners shown inside the Libraro mobile apps."
     :crumbs="['Dashboard' => route('home'), 'App Management' => route('admin.app.settings'), 'Banners' => route('admin.app.banners', ['app' => $app])]">
     <x-slot:actions>
-        <x-admin.button icon="plus" data-ax-drawer="#drwBanner">Add banner</x-admin.button>
+        @can('has-permission', 'add-banners')<x-admin.button icon="plus" data-ax-drawer="#drwBanner">Add banner</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -67,11 +67,11 @@
         @php $list = $bySlot->get($slot, collect()); @endphp
         <x-admin.card :title="$slotLabel" :subtitle="($slotHelp[$slot] ?? '') . ' Shown in order, lowest number first.'" icon="image" iconTone="teal">
             <x-slot:actions>
-                <x-admin.button variant="secondary" size="sm" icon="plus" data-ax-drawer="#drwBanner" data-add-slot="{{ $slot }}">Add</x-admin.button>
+                @can('has-permission', 'add-banners')<x-admin.button variant="secondary" size="sm" icon="plus" data-ax-drawer="#drwBanner" data-add-slot="{{ $slot }}">Add</x-admin.button>@endcan
             </x-slot:actions>
             @if($list->isEmpty())
                 <x-admin.empty icon="image" title="No banners here" text="The app shows nothing in this place until you add one.">
-                    <x-admin.button size="sm" icon="plus" data-ax-drawer="#drwBanner" data-add-slot="{{ $slot }}">Add banner</x-admin.button>
+                    @can('has-permission', 'add-banners')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwBanner" data-add-slot="{{ $slot }}">Add banner</x-admin.button>@endcan
                 </x-admin.empty>
             @else
                 <div class="ax-bannergrid">
@@ -97,21 +97,21 @@
                                 </div>
                             </div>
                             <div class="ax-banner__foot">
-                                <x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit banner"
+                                @can('has-permission', 'edit-banners')<x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit banner"
                                     data-ax-drawer="#drwBanner" data-ax-title="Edit banner" data-banner-img="{{ $imgUrl($b->image) }}"
                                     data-ax-action="{{ route('admin.app.banners.update', $b->id) }}" data-ax-method="PUT"
-                                    :data-ax-fill="json_encode(['app' => $b->app, 'slot' => $b->slot, 'title' => $b->title, 'description' => $b->description, 'link' => $b->link, 'sort_order' => $b->sort_order, 'start_date' => $b->start_date, 'end_date' => $b->end_date, 'is_active' => $b->is_active])">Edit</x-admin.button>
-                                <form method="POST" action="{{ route('admin.app.banners.toggle', $b->id) }}"
+                                    :data-ax-fill="json_encode(['app' => $b->app, 'slot' => $b->slot, 'title' => $b->title, 'description' => $b->description, 'link' => $b->link, 'sort_order' => $b->sort_order, 'start_date' => $b->start_date, 'end_date' => $b->end_date, 'is_active' => $b->is_active])">Edit</x-admin.button>@endcan
+                                @can('has-permission', 'edit-banners')<form method="POST" action="{{ route('admin.app.banners.toggle', $b->id) }}"
                                       data-ax-confirm="{{ $b->is_active ? 'The banner stays in the list but the app will not show it.' : 'The app will show it again (within its dates).' }}"
                                       data-ax-confirm-title="{{ $b->is_active ? 'Hide this banner?' : 'Show this banner?' }}"
                                       data-ax-confirm-text="{{ $b->is_active ? 'Hide' : 'Show' }}">
                                     @csrf @method('PATCH')
                                     <x-admin.button type="submit" variant="ghost" size="sm" :icon="$b->is_active ? 'eye-off' : 'eye'">{{ $b->is_active ? 'Hide' : 'Show' }}</x-admin.button>
-                                </form>
-                                <form method="POST" action="{{ route('admin.app.banners.destroy', $b->id) }}" data-ax-confirm="The banner is removed from the list. This cannot be undone." data-ax-confirm-title="Delete this banner?">
+                                </form>@endcan
+                                @can('has-permission', 'delete-banners')<form method="POST" action="{{ route('admin.app.banners.destroy', $b->id) }}" data-ax-confirm="The banner is removed from the list. This cannot be undone." data-ax-confirm-title="Delete this banner?">
                                     @csrf @method('DELETE')
                                     <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete banner" />
-                                </form>
+                                </form>@endcan
                             </div>
                         </article>
                     @endforeach

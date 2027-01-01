@@ -48,7 +48,7 @@
         </div>
         <div class="ax-hello__actions">
             @if($canLibraries && Route::has('library.create'))
-                <x-admin.button variant="primary" icon="plus" :href="route('library.create')">Add library</x-admin.button>
+                @can('has-permission', 'add-libraries')<x-admin.button variant="primary" icon="plus" :href="route('library.create')">Add library</x-admin.button>@endcan
             @endif
         </div>
         <div class="ax-hello__period"><nav class="ax-period" aria-label="Period">
@@ -72,7 +72,7 @@
     @php
         $attn = array_filter([
             $kpi['due'] ? ['teal', 'calendar-clock', $kpi['due'], Str::plural('renewal', $kpi['due']) . ' due soon', 'Call before the plan ends', '#dash-renewals'] : null,
-            ($ck && $ck['overdue'] && $canLeads) ? ['red', 'bell-ring', $ck['overdue'], 'overdue ' . Str::plural('follow-up', $ck['overdue']), 'Promised calls not made yet', $link('crm.reminders.index', ['tab' => 'overdue'])] : null,
+            ($ck && $ck['overdue'] && $canLeads && $can('crm-view-follow-ups')) ? ['red', 'bell-ring', $ck['overdue'], 'overdue ' . Str::plural('follow-up', $ck['overdue']), 'Promised calls not made yet', $link('crm.reminders.index', ['tab' => 'overdue'])] : null,
             $kpi['expired'] ? ['amber', 'repeat', $kpi['expired'], 'did not renew', 'Easiest to win back', '#dash-winback'] : null,
         ]);
     @endphp
@@ -180,10 +180,10 @@
                     <p class="ax-caption ax-crm__h">Today’s work</p>
                     @php
                         $todo = [
-                            ['Due today', 'bell', $ck['due_today'], $link('crm.reminders.index', ['tab' => 'today']), 'amber'],
-                            ['Overdue', 'clock', $ck['overdue'], $link('crm.reminders.index', ['tab' => 'overdue']), 'red'],
+                            ['Due today', 'bell', $ck['due_today'], $can('crm-view-follow-ups') ? $link('crm.reminders.index', ['tab' => 'today']) : null, 'amber'],
+                            ['Overdue', 'clock', $ck['overdue'], $can('crm-view-follow-ups') ? $link('crm.reminders.index', ['tab' => 'overdue']) : null, 'red'],
                             ['Not called', 'circle-dot', $ck['never_called'], $link('crm.queue', ['tab' => 'new']), 'navy'],
-                            ['Silent 7+ days', 'hourglass', $ck['stale'], $link('crm.leads.index', ['follow' => 'stale']), 'navy'],
+                            ['Silent 7+ days', 'hourglass', $ck['stale'], $can('crm-view-lead-list') ? $link('crm.leads.index', ['follow' => 'stale']) : null, 'navy'],
                         ];
                     @endphp
                     <ul class="ax-todo">
@@ -281,11 +281,11 @@
                             <x-admin.avatar :name="$lib->library_name" class="{{ $avTone($lib->id) }}" />
                             <div class="ax-list__main">
                                 <p class="ax-list__title ax-lib" title="{{ $lib->library_name }}">{{ $lib->library_name }}</p>
-                                <div class="ax-list__meta">@if($lib->library_mobile)<a href="tel:+91{{ $lib->library_mobile }}">{{ $lib->library_mobile }}</a><span aria-hidden="true">·</span>@endif<span>{{ $planShort($lib->plan) }}</span></div>
+                                <div class="ax-list__meta">@if($lib->library_mobile)@if(\App\Support\LibraryContact::seesMobile())<a href="tel:+91{{ $lib->library_mobile }}">{{ $lib->library_mobile }}</a>@else<span>{{ \App\Support\LibraryContact::mobile($lib->library_mobile) }}</span>@endif<span aria-hidden="true">·</span>@endif<span>{{ $planShort($lib->plan) }}</span></div>
                             </div>
                             <div class="ax-list__end">
                                 <x-admin.badge :tone="$left <= 3 ? 'red' : ($left <= Dash::RENEWAL_DAYS ? 'amber' : 'green')">{{ $left <= 0 ? 'Today' : $left . 'd left' }}</x-admin.badge>
-                                @if($canLibraries && $left <= Dash::RENEWAL_DAYS)<x-admin.button variant="ghost" size="sm" icon="bell-ring" data-ax-remind="{{ $lib->id }}" title="Send renewal reminder" aria-label="Send renewal reminder to {{ $lib->library_name }}" />@endif
+                                @if($canLibraries && $left <= Dash::RENEWAL_DAYS)@can('has-permission', 'send-library-reminders')<x-admin.button variant="ghost" size="sm" icon="bell-ring" data-ax-remind="{{ $lib->id }}" title="Send renewal reminder" aria-label="Send renewal reminder to {{ $lib->library_name }}" />@endcan @endif
                                 @if($canLibraries)<x-admin.button variant="ghost" size="sm" icon="eye" :href="route('library.show', $lib->id)" aria-label="View {{ $lib->library_name }}" />
 @endif
                             </div>
@@ -307,11 +307,11 @@
                             <x-admin.avatar :name="$lib->library_name" class="{{ $avTone($lib->id) }}" />
                             <div class="ax-list__main">
                                 <p class="ax-list__title ax-lib" title="{{ $lib->library_name }}">{{ $lib->library_name }}</p>
-                                <div class="ax-list__meta">@if($lib->library_mobile)<a href="tel:+91{{ $lib->library_mobile }}">{{ $lib->library_mobile }}</a><span aria-hidden="true">·</span>@endif<span>{{ $planShort($lib->plan) }}</span></div>
+                                <div class="ax-list__meta">@if($lib->library_mobile)@if(\App\Support\LibraryContact::seesMobile())<a href="tel:+91{{ $lib->library_mobile }}">{{ $lib->library_mobile }}</a>@else<span>{{ \App\Support\LibraryContact::mobile($lib->library_mobile) }}</span>@endif<span aria-hidden="true">·</span>@endif<span>{{ $planShort($lib->plan) }}</span></div>
                             </div>
                             <div class="ax-list__end">
                                 <x-admin.badge tone="neutral">{{ $ago }}d ago</x-admin.badge>
-                                @if($canLibraries)<x-admin.button variant="ghost" size="sm" icon="bell-ring" data-ax-remind="{{ $lib->id }}" title="Send renewal reminder" aria-label="Send renewal reminder to {{ $lib->library_name }}" />@endif
+                                @if($canLibraries)@can('has-permission', 'send-library-reminders')<x-admin.button variant="ghost" size="sm" icon="bell-ring" data-ax-remind="{{ $lib->id }}" title="Send renewal reminder" aria-label="Send renewal reminder to {{ $lib->library_name }}" />@endcan @endif
                                 @if($canLibraries)<x-admin.button variant="ghost" size="sm" icon="eye" :href="route('library.show', $lib->id)" aria-label="View {{ $lib->library_name }}" />
 @endif
                             </div>
@@ -352,7 +352,7 @@
     </div>
 </div>
 
-@includeWhen($canLibraries, 'administrator.libraries.partials.remind-drawer')
+@includeWhen($can('send-library-reminders'), 'administrator.libraries.partials.remind-drawer')
 @push('scripts')
 <script>
 (function () {

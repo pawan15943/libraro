@@ -12,6 +12,7 @@ class CrmMessageController extends CrmBaseController
 {
     public function store(Request $request, int $id)
     {
+        abort_unless(\App\Support\LibraryContact::seesMobile(), 403); // the message opens with the full number
         $data = $request->validate([
             'channel' => ['required', 'in:whatsapp,sms'],
             'text' => ['required', 'string', 'max:2000'],

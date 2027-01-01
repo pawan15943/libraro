@@ -14,7 +14,8 @@
     </div>
     <div class="ax-drawer__foot">
         <x-admin.button variant="secondary" icon="mail" data-ax-remind-send="email" disabled>E-mail</x-admin.button>
-        <x-admin.button icon="message-square" data-ax-remind-send="whatsapp" disabled>WhatsApp</x-admin.button>
+        {{-- WhatsApp would show the owner's number, so only those who may see it get the button --}}
+        @if(\App\Support\LibraryContact::seesMobile())<x-admin.button icon="message-square" data-ax-remind-send="whatsapp" disabled>WhatsApp</x-admin.button>@endif
     </div>
 </aside>
 @push('scripts')

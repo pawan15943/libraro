@@ -359,7 +359,7 @@ class AppNotificationController extends Controller
             ->map(fn ($l) => (object) [
                 'id' => $l->id,
                 'name' => $l->library_name ?: 'Library #' . $l->id,
-                'meta' => trim(($l->email ?? '') . ($l->library_mobile ? ' · ' . $l->library_mobile : ''), ' ·'),
+                'meta' => implode(' · ', array_filter([\App\Support\LibraryContact::email($l->email), \App\Support\LibraryContact::mobile($l->library_mobile)])),
                 'learners' => (int) ($learners[$l->id] ?? 0),
                 'paid' => (bool) $l->is_paid,
             ]);

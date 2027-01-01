@@ -65,14 +65,14 @@
                     <td class="crm-col-name">
                         @if($c->lead)
                             <a href="{{ route('crm.leads.show', $c->lead_id) }}" class="ui-table__title ax-lib">{{ $c->lead->display_name }}</a>
-                            <div class="ui-table__sub crm-mono">+91 {{ $c->lead->mobile }}</div>
+                            <div class="ui-table__sub crm-mono">+91 {{ $c->lead->shown_mobile }}</div>
                         @else
                             <span class="text-label-4">Deleted lead</span>
                         @endif
                     </td>
                     <td class="is-nowrap"><span class="crm-result" style="--c: {{ $c->disposition->color ?? '#8e8e93' }}">{{ $c->disposition->name ?? '—' }}</span></td>
                     <td class="is-num">{{ $c->duration_label ?? '—' }}</td>
-                    <td class="crm-col-note" title="{{ $c->notes }}"><div>{{ $c->notes ?: '—' }}</div></td>
+                    <td class="crm-col-note" title="{{ $note = $c->lead ? $c->lead->hideContactIn($c->notes) : $c->notes }}"><div>{{ $note ?: '—' }}</div></td>
                     <td class="is-nowrap text-label-3">@if($c->follow_up_at)@include('crm.partials.when', ['at' => $c->follow_up_at])@else—@endif</td>
                     @if($crm['seesAll'])<td class="is-nowrap">{{ $c->agent->name ?? '—' }}</td>@endif
                 </tr>
@@ -94,7 +94,7 @@
                                 @if($c->duration_label)<span><i class="ci ci-clock"></i> {{ $c->duration_label }}</span>@endif
                                 @if($crm['seesAll'] && $c->agent)<span>· {{ $c->agent->name }}</span>@endif
                             </span>
-                            @if($c->notes)<span class="mt-1.5 block text-[13.5px] text-label-2">{{ $c->notes }}</span>@endif
+                            @if($c->notes)<span class="mt-1.5 block text-[13.5px] text-label-2">{{ $c->lead ? $c->lead->hideContactIn($c->notes) : $c->notes }}</span>@endif
                         </span>
                     </a>
                 </li>

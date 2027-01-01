@@ -8,7 +8,7 @@
     :crumbs="['Dashboard' => route('home'), 'Libraries' => route('library'), $library->library_name => route('library.show', $library->id), 'Branches' => route('library.branches', $library->id)]">
     <x-slot:actions>
         <x-admin.button variant="secondary" icon="chevron-left" :href="route('library.show', $library->id)">Back to library</x-admin.button>
-        @unless($blocked)<x-admin.button icon="plus" :href="route('library.branch.create', $library->id)">Add branch</x-admin.button>@endunless
+        @unless($blocked)@can('has-permission', 'add-branches')<x-admin.button icon="plus" :href="route('library.branch.create', $library->id)">Add branch</x-admin.button>@endcan @endunless
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -38,8 +38,8 @@
                 <div class="ax-branch__body">
                     <dl class="ax-kv">
                         <div class="is-full"><dt>Address</dt><dd>{{ $branch->library_address ?? 'Not added yet' }}</dd></div>
-                        <div><dt>Contact</dt><dd>@if($branch->mobile)<a class="ax-link" href="tel:{{ $branch->mobile }}">+91 {{ $branch->mobile }}</a>@else — @endif</dd></div>
-                        <div><dt>E-mail</dt><dd>{{ $branch->email ?? '—' }}</dd></div>
+                        <div><dt>Contact</dt><dd>@if($branch->mobile)@if(\App\Support\LibraryContact::seesMobile())<a class="ax-link" href="tel:{{ $branch->mobile }}">+91 {{ $branch->mobile }}</a>@else<span>+91 {{ \App\Support\LibraryContact::mobile($branch->mobile) }}</span>@endif@else — @endif</dd></div>
+                        <div><dt>E-mail</dt><dd>{{ \App\Support\LibraryContact::email($branch->email) ?? '—' }}</dd></div>
                     </dl>
                     @if($branch->uuid)
                         <div class="ax-branch__qr" title="Booking QR for this branch">
@@ -50,20 +50,20 @@
                 </div>
 
                 <div class="ax-branch__foot">
-                    <a class="ax-branch__link" href="{{ route('library.branch.edit', $branch->id) }}"><x-admin.icon name="pencil" />Edit</a>
-                    <a class="ax-branch__link" href="{{ route('library.branch.seatHour', $branch->id) }}"><x-admin.icon name="armchair" />Seats, hours &amp; floors</a>
-                    <a class="ax-branch__link" href="{{ route('library.branch.plans', $branch->id) }}"><x-admin.icon name="layers" />Plans</a>
-                    <a class="ax-branch__link" href="{{ route('library.branch.plantypes', $branch->id) }}"><x-admin.icon name="clock" />Shifts</a>
-                    <a class="ax-branch__link" href="{{ route('library.branch.prices', $branch->id) }}"><x-admin.icon name="indian-rupee" />Prices</a>
+                    @can('has-permission', 'edit-branches')<a class="ax-branch__link" href="{{ route('library.branch.edit', $branch->id) }}"><x-admin.icon name="pencil" />Edit</a>@endcan
+                    @can('has-permission', 'edit-branches')<a class="ax-branch__link" href="{{ route('library.branch.seatHour', $branch->id) }}"><x-admin.icon name="armchair" />Seats, hours &amp; floors</a>@endcan
+                    @can('has-permission', 'manage-branch-plans')<a class="ax-branch__link" href="{{ route('library.branch.plans', $branch->id) }}"><x-admin.icon name="layers" />Plans</a>@endcan
+                    @can('has-permission', 'manage-branch-plans')<a class="ax-branch__link" href="{{ route('library.branch.plantypes', $branch->id) }}"><x-admin.icon name="clock" />Shifts</a>@endcan
+                    @can('has-permission', 'manage-branch-plans')<a class="ax-branch__link" href="{{ route('library.branch.prices', $branch->id) }}"><x-admin.icon name="indian-rupee" />Prices</a>@endcan
                 </div>
                 <div class="ax-branch__more">
-                    <form method="POST" action="{{ route('library.branch.status', $branch->id) }}"
+                    @can('has-permission', 'edit-branches')<form method="POST" action="{{ route('library.branch.status', $branch->id) }}"
                           data-ax-confirm-title="{{ $branch->status ? 'Switch this branch off?' : 'Switch this branch on?' }}"
                           data-ax-confirm="{{ $branch->display_name ?? $branch->name }}" data-ax-confirm-text="{{ $branch->status ? 'Switch off' : 'Switch on' }}">
                         @csrf @method('PATCH')
                         <x-admin.button type="submit" variant="ghost" size="sm" icon="toggle-right">{{ $branch->status ? 'Switch off' : 'Switch on' }}</x-admin.button>
-                    </form>
-                    @if(auth()->user()->hasRole('superadmin'))
+                    </form>@endcan
+                    @if(Gate::allows('has-permission', ['delete-branches']))
                         <form method="POST" action="{{ route('library.branch.destroy', $branch->id) }}" data-ax-confirm-title="Delete this branch?"
                               data-ax-confirm="{{ $branch->display_name ?? $branch->name }} will be removed. A branch with learners cannot be deleted." data-ax-confirm-text="Delete branch">
                             @csrf @method('DELETE')

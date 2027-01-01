@@ -19,9 +19,9 @@
     :crumbs="['Dashboard' => route('home'), 'Masters' => route('admin.masters')]">
     <x-slot:actions>
         @if($tab === 'states')
-            <x-admin.button icon="plus" data-ax-drawer="#drwState">Add state</x-admin.button>
+            @can('has-permission', 'add-states-cities')<x-admin.button icon="plus" data-ax-drawer="#drwState">Add state</x-admin.button>@endcan
         @else
-            <x-admin.button icon="plus" data-ax-drawer="#drwCity">Add city</x-admin.button>
+            @can('has-permission', 'add-states-cities')<x-admin.button icon="plus" data-ax-drawer="#drwCity">Add city</x-admin.button>@endcan
         @endif
     </x-slot:actions>
 </x-admin.page-head>
@@ -80,30 +80,30 @@
                             </td>
                             <td class="is-right">
                                 <div class="ax-actions">
-                                    <x-admin.button variant="ghost" size="sm" icon="pencil" aria-label="Edit {{ $state->state_name }}" title="Edit"
+                                    @can('has-permission', 'edit-states-cities')<x-admin.button variant="ghost" size="sm" icon="pencil" aria-label="Edit {{ $state->state_name }}" title="Edit"
                                         data-ax-drawer="#drwState" data-ax-title="Edit state"
                                         data-ax-action="{{ route('admin.masters.states.update', $state) }}" data-ax-method="PUT"
-                                        :data-ax-fill="json_encode(['state_name' => $state->state_name])" />
-                                    <form method="POST" action="{{ route('admin.masters.states.toggle', $state) }}"
+                                        :data-ax-fill="json_encode(['state_name' => $state->state_name])" />@endcan
+                                    @can('has-permission', 'edit-states-cities')<form method="POST" action="{{ route('admin.masters.states.toggle', $state) }}"
                                           data-ax-confirm="{{ $state->is_active ? 'It will be hidden from library and branch forms.' : 'It will show again in library and branch forms.' }}"
                                           data-ax-confirm-title="{{ $state->is_active ? 'Mark ' . $state->state_name . ' inactive?' : 'Make ' . $state->state_name . ' active?' }}"
                                           data-ax-confirm-text="{{ $state->is_active ? 'Mark inactive' : 'Make active' }}">
                                         @csrf @method('PATCH')
                                         <x-admin.button type="submit" variant="ghost" size="sm" :icon="$state->is_active ? 'toggle-right' : 'circle-dot'" :title="$state->is_active ? 'Mark inactive' : 'Make active'" aria-label="Change status" />
-                                    </form>
+                                    </form>@endcan
                                     @if($state->branches_count || $state->cities_count)
                                         <x-admin.button variant="ghost" size="sm" icon="lock" disabled title="In use — mark inactive instead" aria-label="Cannot delete, in use" />
                                     @else
-                                        <form method="POST" action="{{ route('admin.masters.states.destroy', $state) }}" data-ax-confirm="{{ $state->state_name }} will be removed." data-ax-confirm-title="Delete this state?">
+                                        @can('has-permission', 'delete-states-cities')<form method="POST" action="{{ route('admin.masters.states.destroy', $state) }}" data-ax-confirm="{{ $state->state_name }} will be removed." data-ax-confirm-title="Delete this state?">
                                             @csrf @method('DELETE')
                                             <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $state->state_name }}" />
-                                        </form>
+                                        </form>@endcan
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
-                        <tr class="ax-empty-row"><td colspan="5"><x-admin.empty icon="map-pin" title="No states yet" text="Add the first state to use it in library addresses."><x-admin.button size="sm" icon="plus" data-ax-drawer="#drwState">Add state</x-admin.button></x-admin.empty></td></tr>
+                        <tr class="ax-empty-row"><td colspan="5"><x-admin.empty icon="map-pin" title="No states yet" text="Add the first state to use it in library addresses.">@can('has-permission', 'add-states-cities')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwState">Add state</x-admin.button>@endcan</x-admin.empty></td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -148,30 +148,30 @@
                             </td>
                             <td class="is-right">
                                 <div class="ax-actions">
-                                    <x-admin.button variant="ghost" size="sm" icon="pencil" aria-label="Edit {{ $city->city_name }}" title="Edit"
+                                    @can('has-permission', 'edit-states-cities')<x-admin.button variant="ghost" size="sm" icon="pencil" aria-label="Edit {{ $city->city_name }}" title="Edit"
                                         data-ax-drawer="#drwCity" data-ax-title="Edit city"
                                         data-ax-action="{{ route('admin.masters.cities.update', $city) }}" data-ax-method="PUT"
-                                        :data-ax-fill="json_encode(['city_name' => $city->city_name, 'state_id' => $city->state_id])" />
-                                    <form method="POST" action="{{ route('admin.masters.cities.toggle', $city) }}"
+                                        :data-ax-fill="json_encode(['city_name' => $city->city_name, 'state_id' => $city->state_id])" />@endcan
+                                    @can('has-permission', 'edit-states-cities')<form method="POST" action="{{ route('admin.masters.cities.toggle', $city) }}"
                                           data-ax-confirm="{{ $city->is_active ? 'It will be hidden from library and branch forms.' : 'It will show again in library and branch forms.' }}"
                                           data-ax-confirm-title="{{ $city->is_active ? 'Mark ' . $city->city_name . ' inactive?' : 'Make ' . $city->city_name . ' active?' }}"
                                           data-ax-confirm-text="{{ $city->is_active ? 'Mark inactive' : 'Make active' }}">
                                         @csrf @method('PATCH')
                                         <x-admin.button type="submit" variant="ghost" size="sm" :icon="$city->is_active ? 'toggle-right' : 'circle-dot'" :title="$city->is_active ? 'Mark inactive' : 'Make active'" aria-label="Change status" />
-                                    </form>
+                                    </form>@endcan
                                     @if($city->branches_count)
                                         <x-admin.button variant="ghost" size="sm" icon="lock" disabled title="In use — mark inactive instead" aria-label="Cannot delete, in use" />
                                     @else
-                                        <form method="POST" action="{{ route('admin.masters.cities.destroy', $city) }}" data-ax-confirm="{{ $city->city_name }} will be removed." data-ax-confirm-title="Delete this city?">
+                                        @can('has-permission', 'delete-states-cities')<form method="POST" action="{{ route('admin.masters.cities.destroy', $city) }}" data-ax-confirm="{{ $city->city_name }} will be removed." data-ax-confirm-title="Delete this city?">
                                             @csrf @method('DELETE')
                                             <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $city->city_name }}" />
-                                        </form>
+                                        </form>@endcan
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
-                        <tr class="ax-empty-row"><td colspan="5"><x-admin.empty icon="building-2" title="No cities yet" text="Add a city under a state."><x-admin.button size="sm" icon="plus" data-ax-drawer="#drwCity">Add city</x-admin.button></x-admin.empty></td></tr>
+                        <tr class="ax-empty-row"><td colspan="5"><x-admin.empty icon="building-2" title="No cities yet" text="Add a city under a state.">@can('has-permission', 'add-states-cities')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwCity">Add city</x-admin.button>@endcan</x-admin.empty></td></tr>
                     @endforelse
                 </tbody>
             </table>

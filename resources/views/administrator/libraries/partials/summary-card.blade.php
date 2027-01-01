@@ -19,7 +19,7 @@
                     <p class="ax-sub">{{ $axBranchFloors->count() }} {{ $axBranchFloors->count() === 1 ? 'floor' : 'floors' }} · Branch {{ $i + 1 }}</p>
                 </div>
                 @unless($deleted)
-                    <x-admin.button variant="secondary" size="sm" icon="pencil" :href="route('library.branch.seatHour', $b->id)" title="Edit seats, hours and floors" style="flex:none">Edit</x-admin.button>
+                    @can('has-permission', 'edit-branches')<x-admin.button variant="secondary" size="sm" icon="pencil" :href="route('library.branch.seatHour', $b->id)" title="Edit seats, hours and floors" style="flex:none">Edit</x-admin.button>@endcan
                 @endunless
             </div>
             <dl class="ax-kv ax-kv--sum">

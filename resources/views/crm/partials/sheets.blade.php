@@ -36,7 +36,7 @@
             <div class="modal-header">
                 <div class="min-w-0">
                     <h5 class="modal-title" id="crmCallTitle">Log call</h5>
-                    <div class="crm-sheet-lead truncate"><span data-crm-fill="name"></span> · <a data-crm-fill="tel" class="crm-mono"></a></div>
+                    <div class="crm-sheet-lead truncate"><span data-crm-fill="name"></span> · @if(\App\Support\LibraryContact::seesMobile())<a data-crm-fill="tel" class="crm-mono"></a>@else<span data-crm-fill="mobile" class="crm-mono"></span>@endif</div>
                 </div>
                 <span class="crm-timer ms-auto" data-crm-timer hidden><i class="ci ci-circle-dot"></i><span></span></span>
                 <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>

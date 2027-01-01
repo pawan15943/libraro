@@ -46,7 +46,11 @@ Lead calling module of the platform admin portal (`/administrator/crm/*`, guard 
 
 `crm-view-dashboard`, `crm-view-leads`, `crm-view-all-leads`, `crm-create-leads`, `crm-edit-leads`, `crm-delete-leads`, `crm-assign-leads`, `crm-import-leads`, `crm-export-leads`, `crm-log-calls`, `crm-send-messages`, `crm-manage-reminders`, `crm-manage-settings`.
 
-Roles made by the migration: **CRM Manager** (all 13), **Calling Agent** (dashboard, leads, create, edit, log calls, messages, reminders). `superadmin` gets all 13 as well. Routes use `can:has-permission,'crm-…'`. The permission must be quoted, otherwise Laravel reads it as a route parameter and the gate receives `null`.
+Menus with their own permission (each also needs `crm-view-leads`): `crm-view-lead-list` (All Leads), `crm-view-follow-ups`, `crm-view-call-log`. The list of all admin menus and actions is `app/Support/AdminPermissions.php`.
+
+**Numbers and e-mails** are masked (`9xxx5xxx10`, `rxxxh@gmail.com`) unless the role has `view-full-mobile` / `view-full-email` (Role form → Contact details; the same two cover library pages, `app/Support/LibraryContact.php`). Without `view-full-mobile` there is no Call / WhatsApp / SMS button, only "Log call", and search finds a number only when typed in full. In views use `$lead->shown_mobile`, never `$lead->mobile`.
+
+Roles made by the migration: **CRM Manager** (all), **Calling Agent** (dashboard, leads, create, edit, log calls, messages, reminders). `superadmin` gets all as well. Routes use `can:has-permission,'crm-…'`. The permission must be quoted, otherwise Laravel reads it as a route parameter and the gate receives `null`.
 
 ## Code
 

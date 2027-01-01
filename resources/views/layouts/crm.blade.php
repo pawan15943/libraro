@@ -29,7 +29,7 @@
     // screens opened from a list: on phones a back arrow in the app bar, and no bottom navigation
     $crmBack = match (true) {
         request()->routeIs('crm.leads.edit') => route('crm.leads.show', request()->route('id')),
-        request()->routeIs('crm.leads.show', 'crm.leads.create') => route('crm.leads.index'),
+        request()->routeIs('crm.leads.show', 'crm.leads.create') => route(Gate::allows('has-permission', ['crm-view-lead-list']) ? 'crm.leads.index' : 'crm.queue'),
         default => null,
     };
 @endphp

@@ -43,26 +43,26 @@
 
 {{-- KPIs --}}
 <div class="ui-stats ui-stats--6">
-    <x-ui.stat label="Open leads" :value="number_format($k['open'])" :note="number_format($k['new']).' new · '.$periodLabel" icon="ci ci-users" :href="route('crm.leads.index')" />
+    <x-ui.stat label="Open leads" :value="number_format($k['open'])" :note="number_format($k['new']).' new · '.$periodLabel" icon="ci ci-users" :href="$crm['can']['leads'] ? route('crm.leads.index') : null" />
     <x-ui.stat label="Calls" :value="number_format($k['calls'])" :note="number_format($k['leads_called']).' leads reached'" icon="ci ci-phone"
-        :href="route('crm.calls.index', ['range' => $range === 'custom' ? 'custom' : $range, 'from' => $from->toDateString(), 'to' => $to->toDateString()])" />
+        :href="$crm['can']['calls'] ? route('crm.calls.index', ['range' => $range === 'custom' ? 'custom' : $range, 'from' => $from->toDateString(), 'to' => $to->toDateString()]) : null" />
     <x-ui.stat label="Connected" :value="number_format($k['connected'])" icon="ci ci-circle-check">
         <span>{{ $k['connect_rate'] }}% connect rate</span><span class="ui-meter mt-1 !h-1 basis-full"><i style="width: {{ $k['connect_rate'] }}%"></i></span>
     </x-ui.stat>
     <x-ui.stat label="Enrolled" :value="number_format($k['enrolled'])" :note="$k['conversion_rate'].'% of leads reached'" icon="ci ci-trophy" tone="green" />
     <x-ui.stat label="Talk time" :value="$fmtTalk($k['talk_minutes'])" :note="($k['calls'] ? round($k['talk_minutes'] * 60 / max(1, $k['connected'])) : 0).'s average call'" icon="ci ci-clock" />
     <x-ui.stat label="Due today" :value="number_format($k['due_today'])" icon="ci ci-bell" :tone="$k['overdue'] ? 'red' : null" :alert="(bool) $k['overdue']"
-        :href="route('crm.reminders.index', ['tab' => $k['overdue'] ? 'overdue' : 'today'])">
+        :href="$crm['can']['followups'] ? route('crm.reminders.index', ['tab' => $k['overdue'] ? 'overdue' : 'today']) : null">
         <span class="{{ $k['overdue'] ? 'font-semibold text-bad' : '' }}">{{ $k['overdue'] }} overdue</span>
     </x-ui.stat>
 </div>
 
 {{-- needs attention --}}
 <div class="crm-attention">
-    <a href="{{ route('crm.reminders.index', ['tab' => 'overdue']) }}" class="{{ $k['overdue'] ? 'is-red' : '' }}"><i class="ci ci-clock"></i><b>{{ $k['overdue'] }}</b> overdue follow-ups</a>
+    <a @if($crm['can']['followups']) href="{{ route('crm.reminders.index', ['tab' => 'overdue']) }}" @endif class="{{ $k['overdue'] ? 'is-red' : '' }}"><i class="ci ci-clock"></i><b>{{ $k['overdue'] }}</b> overdue follow-ups</a>
     <a href="{{ route('crm.queue', ['tab' => 'new']) }}"><i class="ci ci-circle-dot"></i><b>{{ $k['never_called'] }}</b> never called</a>
     <a href="{{ route('crm.queue', ['tab' => 'notpaid']) }}" class="is-amber"><i class="ci ci-indian-rupee"></i><b>{{ $k['not_paid'] }}</b> registered, not paid</a>
-    <a href="{{ route('crm.leads.index', ['follow' => 'stale']) }}"><i class="ci ci-hourglass"></i><b>{{ $k['stale'] }}</b> not called for 7+ days</a>
+    <a @if($crm['can']['leads']) href="{{ route('crm.leads.index', ['follow' => 'stale']) }}" @endif><i class="ci ci-hourglass"></i><b>{{ $k['stale'] }}</b> not called for 7+ days</a>
 </div>
 
 <div class="crm-dash">
@@ -113,11 +113,11 @@
 
     {{-- funnel --}}
     <x-ui.card title="Leads by stage" icon="ci ci-layers">
-        <x-slot:actions><x-ui.button variant="plain" size="sm" :href="route('crm.leads.index', ['status' => 'all'])">All leads</x-ui.button></x-slot:actions>
+        <x-slot:actions>@if($crm['can']['leads'])<x-ui.button variant="plain" size="sm" :href="route('crm.leads.index', ['status' => 'all'])">All leads</x-ui.button>@endif</x-slot:actions>
         <ul class="crm-funnel">
             @foreach($d['funnel'] as $f)
                 <li style="--c: {{ $f['stage']->color }}">
-                    <a href="{{ route('crm.leads.index', ['status' => 'all', 'stage' => $f['stage']->id] + ($agentId ? ['agent' => $agentId] : [])) }}" class="crm-funnel-row">
+                    <a @if($crm['can']['leads']) href="{{ route('crm.leads.index', ['status' => 'all', 'stage' => $f['stage']->id] + ($agentId ? ['agent' => $agentId] : [])) }}" @endif class="crm-funnel-row">
                         <span class="crm-funnel-name"><span class="crm-dot"></span>{{ $f['stage']->name }}@if($f['stage']->is_closed)<small>{{ $f['stage']->is_won ? 'won' : 'closed' }}</small>@endif</span>
                         <span class="crm-track"><i style="width: {{ max($f['percent'], $f['count'] ? 2 : 0) }}%"></i></span>
                         <b>{{ number_format($f['count']) }}</b>
@@ -177,7 +177,7 @@
     {{-- team: deep tracking --}}
     @if($crm['seesAll'])
         <x-ui.card :title="'Team · '.$periodLabel" icon="ci ci-users" flush class="crm-dash__wide">
-            <x-slot:actions><x-ui.button variant="plain" size="sm" :href="route('crm.calls.index', ['range' => $range])">Call log</x-ui.button></x-slot:actions>
+            <x-slot:actions>@if($crm['can']['calls'])<x-ui.button variant="plain" size="sm" :href="route('crm.calls.index', ['range' => $range])">Call log</x-ui.button>@endif</x-slot:actions>
             <ul class="crm-team">
                 @foreach($d['agents'] as $a)
                     <li><a href="{{ route('crm.dashboard', ['range' => $range, 'agent' => $a['user']->id]) }}">
@@ -194,7 +194,7 @@
                 @forelse($d['agents'] as $a)
                     <tr>
                         <td class="is-nowrap"><a href="{{ route('crm.dashboard', ['range' => $range, 'agent' => $a['user']->id]) }}" class="ui-table__title">{{ $a['user']->name }}</a></td>
-                        <td class="is-num"><a href="{{ route('crm.leads.index', ['agent' => $a['user']->id]) }}">{{ $a['open'] }}</a></td>
+                        <td class="is-num"><a @if($crm['can']['leads']) href="{{ route('crm.leads.index', ['agent' => $a['user']->id]) }}" @endif>{{ $a['open'] }}</a></td>
                         <td class="is-num is-nowrap">{{ $a['calls'] }}<div class="ui-table__sub">{{ $a['leads'] }} leads</div></td>
                         <td class="is-num">{{ $a['connected'] }}<div class="ui-table__sub">{{ $a['rate'] }}%</div></td>
                         <td class="is-num">{{ $a['avg'] ? gmdate('i:s', $a['avg']) : '—' }}</td>

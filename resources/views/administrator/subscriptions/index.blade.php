@@ -8,16 +8,16 @@
     $durations = ['monthly_fees' => ['1 month', 1], 'three_monthly_fees' => ['3 months', 3], 'six_monthly_fees' => ['6 months', 6], 'yearly_fees' => ['1 year', 12], 'two_yearly_fees' => ['2 years', 24]];
     $money = fn ($v) => '₹' . number_format((float) $v, fmod((float) $v, 1) ? 2 : 0);
     $active = $subscriptions->getCollection()->whereNull('deleted_at');
-    $canManage = Gate::allows('has-permission', ['manage-subscriptions']);
+    $canManage = collect(['edit-subscriptions', 'delete-subscriptions'])->contains(fn ($p) => Gate::allows('has-permission', [$p]));
 @endphp
 
 <x-admin.page-head title="Subscription plans" subtitle="Plans libraries buy from Libraro — prices for each duration, limits and the features they unlock."
     :crumbs="['Dashboard' => route('home'), 'Subscription plans' => route('admin.subscriptions')]">
     <x-slot:actions>
         @if(Route::has('permissions'))
-            <x-admin.button variant="secondary" icon="shield-check" :href="route('permissions')">Permissions</x-admin.button>
+            @can('has-permission', 'manage-permissions')<x-admin.button variant="secondary" icon="shield-check" :href="route('permissions')">Permissions</x-admin.button>@endcan
         @endif
-        @if($canManage)<x-admin.button icon="plus" :href="route('admin.subscriptions.create')">Add plan</x-admin.button>@endif
+        @can('has-permission', 'add-subscriptions')<x-admin.button icon="plus" :href="route('admin.subscriptions.create')">Add plan</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -39,7 +39,7 @@
 
     @if($subscriptions->isEmpty())
         <div class="ax-card"><x-admin.empty icon="crown" title="No plans found" text="Add the first subscription plan.">
-            @if($canManage)<x-admin.button size="sm" icon="plus" :href="route('admin.subscriptions.create')">Add plan</x-admin.button>@endif
+            @can('has-permission', 'add-subscriptions')<x-admin.button size="sm" icon="plus" :href="route('admin.subscriptions.create')">Add plan</x-admin.button>@endcan
         </x-admin.empty></div>
     @else
         <div class="ax-plangrid">
@@ -82,21 +82,21 @@
 
                     @if($canManage)
                     <div class="ax-plan__foot">
-                        <x-admin.button variant="secondary" size="sm" icon="pencil" :href="route('subscriptions.edit', $sub->id)">Edit</x-admin.button>
-                        <form method="POST" action="{{ route('subscriptions.toggle-status', $sub->id) }}"
+                        @can('has-permission', 'edit-subscriptions')<x-admin.button variant="secondary" size="sm" icon="pencil" :href="route('subscriptions.edit', $sub->id)">Edit</x-admin.button>@endcan
+                        @can('has-permission', 'edit-subscriptions')<form method="POST" action="{{ route('subscriptions.toggle-status', $sub->id) }}"
                               data-ax-confirm-title="{{ $inactive ? 'Activate ' . $sub->name . '?' : 'Deactivate ' . $sub->name . '?' }}"
                               data-ax-confirm="{{ $inactive ? 'Libraries can buy this plan again.' : 'Libraries can no longer buy it.' . ($libs ? ' The ' . $libs . ' libraries already on it keep their current plan.' : '') }}" data-ax-confirm-text="{{ $inactive ? 'Activate' : 'Deactivate' }}">
                             @csrf @method('PATCH')
                             <x-admin.button type="submit" variant="ghost" size="sm" icon="{{ $inactive ? 'circle-check' : 'circle-x' }}">{{ $inactive ? 'Activate' : 'Deactivate' }}</x-admin.button>
-                        </form>
+                        </form>@endcan
                         @if($used)
                             <span class="ax-plan__lock" title="In use by libraries or payments — deactivate it instead"><x-admin.icon name="lock" size="sm" />In use</span>
                         @else
-                            <form method="POST" action="{{ route('subscriptions.destroy', $sub->id) }}"
+                            @can('has-permission', 'delete-subscriptions')<form method="POST" action="{{ route('subscriptions.destroy', $sub->id) }}"
                                   data-ax-confirm-title="Delete {{ $sub->name }} permanently?" data-ax-confirm="No library or payment uses it. This cannot be undone." data-ax-confirm-text="Delete">
                             @csrf @method('DELETE')
                                 <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost">Delete</x-admin.button>
-                            </form>
+                            </form>@endcan
                         @endif
                     </div>
                     @endif

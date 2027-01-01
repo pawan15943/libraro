@@ -59,7 +59,7 @@
                         <tr>
                             <td class="is-nowrap tabular-nums">{{ $i->created_at->format('j M, g:i A') }}</td>
                             <td class="max-w-[200px] truncate">{{ $i->file_name ?: ($i->method === 'paste' ? 'Pasted list' : '—') }}</td>
-                            <td class="is-num"><a href="{{ route('crm.leads.index', ['status' => 'all', 'source' => 'import']) }}" class="font-semibold">{{ $i->created }}</a></td>
+                            <td class="is-num"><a @if($crm['can']['leads']) href="{{ route('crm.leads.index', ['status' => 'all', 'source' => 'import']) }}" @endif class="font-semibold">{{ $i->created }}</a></td>
                             <td class="is-num">{{ $i->duplicates }}</td>
                             <td class="is-num">{{ $i->invalid }}</td>
                             <td class="is-nowrap">{{ $i->agent->name ?? 'Open pool' }}</td>

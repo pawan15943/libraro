@@ -15,7 +15,7 @@
 
 <x-admin.page-head title="Users" subtitle="People who can log in to this admin panel, and what each of them can open."
     :crumbs="['Dashboard' => route('home'), 'Users' => route('admin.users')]">
-    <x-slot:actions><x-admin.button icon="user-plus" :href="route('admin.users.create')">Add user</x-admin.button></x-slot:actions>
+    <x-slot:actions>@can('has-permission', 'add-users')<x-admin.button icon="user-plus" :href="route('admin.users.create')">Add user</x-admin.button>@endcan</x-slot:actions>
 </x-admin.page-head>
 
 @include('administrator.users._tabs', ['utab' => 'users'])
@@ -48,7 +48,7 @@
                 $on = $isOn($user);
                 $self = Auth::guard('web')->id() == $user->id;
                 $canManage = $actorIsSuperadmin || ! $super;
-                $n = (int) ($accessCounts[$user->id] ?? 0);
+                $n = (int) $user->roles->sum(fn ($r) => $accessCounts[$r->id] ?? 0);
             @endphp
             <article class="ax-card ax-icard ax-ucard {{ $on ? '' : 'is-off' }}" data-status="{{ $on ? 'active' : 'inactive' }}" data-role="{{ $user->roles->first()->name ?? 'none' }}"
                 data-order="{{ $loop->index }}" data-name="{{ $user->name }}" data-access="{{ $super ? 9999 : $n }}" data-added="{{ optional($user->created_at)->toDateString() }}">
@@ -79,16 +79,16 @@
                         @if(! $canManage)
                             <x-admin.button variant="ghost" size="sm" icon="lock" disabled title="Only a super admin can change this account" aria-label="Locked" />
                         @else
-                            <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('admin.users.edit', $user->id)" title="Edit" aria-label="Edit {{ $user->name }}" />
+                            @can('has-permission', 'edit-users')<x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('admin.users.edit', $user->id)" title="Edit" aria-label="Edit {{ $user->name }}" />@endcan
                             @unless($self)
-                                <form method="GET" action="{{ route('admin.users.toggle-status', $user->id) }}"
+                                @can('has-permission', 'edit-users')<form method="GET" action="{{ route('admin.users.toggle-status', $user->id) }}"
                                       data-ax-confirm="{{ $on ? 'They will be logged out and cannot log in until you activate them again.' : 'They will be able to log in again.' }}"
                                       data-ax-confirm-title="{{ $on ? 'Deactivate' : 'Activate' }} {{ $user->name }}?" data-ax-confirm-text="{{ $on ? 'Deactivate' : 'Activate' }}">
                                     <x-admin.button type="submit" variant="ghost" size="sm" :icon="$on ? 'toggle-right' : 'circle-dot'" :title="$on ? 'Deactivate' : 'Activate'" aria-label="Change status of {{ $user->name }}" />
-                                </form>
-                                <form method="GET" action="{{ route('admin.users.destroy', $user->id) }}" data-ax-confirm="{{ $user->name }} loses access to the admin panel." data-ax-confirm-title="Delete this user?">
+                                </form>@endcan
+                                @can('has-permission', 'delete-users')<form method="GET" action="{{ route('admin.users.destroy', $user->id) }}" data-ax-confirm="{{ $user->name }} loses access to the admin panel." data-ax-confirm-title="Delete this user?">
                                     <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $user->name }}" />
-                                </form>
+                                </form>@endcan
                             @endunless
                         @endif
                     </div>

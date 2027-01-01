@@ -85,9 +85,14 @@ class AdminController extends Controller
         if (is_string($request->search) && $request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('libraries.library_name', 'LIKE', "%{$search}%")
-                  ->orWhere('libraries.library_mobile', 'LIKE', "%{$search}%")
-                  ->orWhere('libraries.email', 'LIKE', "%{$search}%");
+                $q->where('libraries.library_name', 'LIKE', "%{$search}%");
+                // no guessing of a hidden number or e-mail by searching for parts of it
+                if (\App\Support\LibraryContact::seesMobile()) {
+                    $q->orWhere('libraries.library_mobile', 'LIKE', "%{$search}%");
+                }
+                if (\App\Support\LibraryContact::seesEmail()) {
+                    $q->orWhere('libraries.email', 'LIKE', "%{$search}%");
+                }
             });
         }
         
@@ -339,6 +344,10 @@ class AdminController extends Controller
     public function libraryVerify(Request $request)
     {
        
+        // the set-up card sends the id (the e-mail may be masked on the page)
+        if ($request->filled('library_id')) {
+            $request->merge(['email' => Library::whereKey($request->library_id)->value('email')]);
+        }
         // Validate the input
         $request->validate([
             'email' => 'required|email',

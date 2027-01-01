@@ -4,6 +4,7 @@ namespace App\Models\Crm;
 
 use App\Models\Library;
 use App\Models\User;
+use App\Support\LibraryContact;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -119,7 +120,37 @@ class CrmLead extends Model
 
     public function getDisplayNameAttribute(): string
     {
-        return $this->library_name ?: ($this->contact_name ?: '+91 '.$this->mobile);
+        return $this->library_name ?: ($this->contact_name ?: '+91 '.$this->shown_mobile);
+    }
+
+    /** Number for the screen: 9xxx5xxx10 unless the signed-in admin may see it (never write this back). */
+    public function getShownMobileAttribute(): string
+    {
+        return (string) LibraryContact::mobile($this->mobile);
+    }
+
+    /** Free text about this lead (notes, sent messages) with its own hidden number / e-mail masked too. */
+    public function hideContactIn(?string $text): ?string
+    {
+        if ($text === null || $text === '') {
+            return $text;
+        }
+        foreach (array_filter([$this->mobile, $this->alt_mobile]) as $number) {
+            $text = str_replace($number, LibraryContact::mobile($number), $text);
+        }
+
+        return $this->email ? str_ireplace($this->email, LibraryContact::email($this->email), $text) : $text;
+    }
+
+    /** Opposite of hideContactIn(), for a text that was shown masked in a form and is saved again. */
+    public function restoreContactIn(?string $text): ?string
+    {
+        foreach (array_filter([$this->mobile, $this->alt_mobile, $this->email]) as $value) {
+            $mask = str_contains($value, '@') ? LibraryContact::email($value) : LibraryContact::mobile($value);
+            $text = $text === null ? null : str_replace($mask, $value, $text);
+        }
+
+        return $text;
     }
 
     public function getIsClosedAttribute(): bool
@@ -145,7 +176,7 @@ class CrmLead extends Model
             'name' => $this->display_name,
             'contact' => $this->contact_name,
             'library' => $this->library_name,
-            'mobile' => $this->mobile,
+            'mobile' => $this->shown_mobile,
             'stage' => $this->stage_id,
             'sub' => $this->sub_stage_id,
             'priority' => $this->priority,

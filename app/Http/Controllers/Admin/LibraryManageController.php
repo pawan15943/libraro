@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\PlanPrice;
 use App\Models\PlanType;
 use App\Models\Subscription;
+use App\Support\LibraryContact;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Http\Request;
@@ -24,8 +25,8 @@ use Illuminate\Validation\Rules\Password;
  *
  * Every action changes only the `libraries` row named in its docblock — no API, library-owner
  * or learner code path is touched. Who may do what (decided with the product owner):
- *   manage-libraries : basic info, send verification mail
- *   superadmin only  : login email, password, status/plan, delete, restore   (enforced on the routes)
+ *   own permission  : basic info + verification, status/plan, delete + restore (App\Support\AdminPermissions)
+ *   superadmin only : login email, password   (both enforced on the routes)
  */
 class LibraryManageController extends Controller
 {
@@ -113,6 +114,7 @@ class LibraryManageController extends Controller
     public function updateBasic(Request $request, $id)
     {
         $library = Library::findOrFail($id);
+        LibraryContact::keepSaved($request, ['library_mobile' => $library->library_mobile]);
         $data = $this->validateFor($request, 'basic', [
             'library_name' => 'required|string|max:191',
             'library_mobile' => 'required|digits:10',
@@ -215,7 +217,7 @@ class LibraryManageController extends Controller
         $library->save();
 
         return $this->mailOtp($library)
-            ? $this->back($library, "Verification mail sent to {$library->email}.")
+            ? $this->back($library, 'Verification mail sent to ' . LibraryContact::email($library->email) . '.')
             : $this->back($library, "The mail could not be sent. New OTP: {$library->email_otp}", 'warning');
     }
 

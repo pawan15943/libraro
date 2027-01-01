@@ -18,7 +18,7 @@
 <x-admin.page-head title="Notifications" subtitle="Notices for library owners, learners and website visitors. They show in the apps and on the web between their dates."
     :crumbs="['Dashboard' => route('home'), 'App Management' => route('admin.app.settings'), 'Notifications' => route('admin.notifications.index')]">
     <x-slot:actions>
-        <x-admin.button icon="plus" :href="route('create.notification')">New notification</x-admin.button>
+        @can('has-permission', 'send-notifications')<x-admin.button icon="plus" :href="route('create.notification')">New notification</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -95,19 +95,19 @@
                         <td><x-admin.badge :tone="$sTone" dot>{{ $sLabel }}</x-admin.badge></td>
                         <td class="is-right">
                             <div class="ax-actions">
-                                <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('notifications.edit', $b->batch_id)" title="Edit" aria-label="Edit notification" />
-                                <form method="POST" action="{{ route('notifications.destroy', $b->batch_id) }}"
+                                @can('has-permission', 'edit-notifications')<x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('notifications.edit', $b->batch_id)" title="Edit" aria-label="Edit notification" />@endcan
+                                @can('has-permission', 'delete-notifications')<form method="POST" action="{{ route('notifications.destroy', $b->batch_id) }}"
                                       data-ax-confirm="It is removed from the app for all {{ number_format($b->total_recipients) }} recipients. This cannot be undone." data-ax-confirm-title="Delete this notification?">
                                     @csrf @method('DELETE')
                                     <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete notification" />
-                                </form>
+                                </form>@endcan
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr class="ax-empty-row"><td colspan="6">
                         <x-admin.empty icon="bell" title="No notifications sent yet" text="Send an update, offer or maintenance notice to library owners, learners or the website.">
-                            <x-admin.button size="sm" icon="plus" :href="route('create.notification')">New notification</x-admin.button>
+                            @can('has-permission', 'send-notifications')<x-admin.button size="sm" icon="plus" :href="route('create.notification')">New notification</x-admin.button>@endcan
                         </x-admin.empty>
                     </td></tr>
                 @endforelse

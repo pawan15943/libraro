@@ -13,7 +13,7 @@
 <x-admin.page-head title="Blog posts" subtitle="Write, schedule and track articles on the Libraro blog."
     :crumbs="['Dashboard' => route('home'), 'Blog posts' => route('blogs')]">
     <x-slot:actions>
-        <x-admin.button icon="plus" :href="route('add-blog')">New post</x-admin.button>
+        @can('has-permission', 'add-blogs')<x-admin.button icon="plus" :href="route('add-blog')">New post</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -70,19 +70,19 @@
                         <td class="is-right">
                             <div class="ax-actions">
                                 <x-admin.button variant="ghost" size="sm" icon="external-link" :href="route('blog-detail', ['slug' => $value->page_slug])" target="_blank" rel="noopener" title="Open public post" aria-label="Open {{ $value->page_title }} on the website" />
-                                <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('blog.edit', $value->id)" title="Edit post & SEO" aria-label="Edit {{ $value->page_title }}" />
-                                <form method="POST" action="{{ route('blog.destroy', $value->id) }}" style="margin:0"
+                                @can('has-permission', 'edit-blogs')<x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('blog.edit', $value->id)" title="Edit post & SEO" aria-label="Edit {{ $value->page_title }}" />@endcan
+                                @can('has-permission', 'delete-blogs')<form method="POST" action="{{ route('blog.destroy', $value->id) }}" style="margin:0"
                                       data-ax-confirm-title="Delete this post?" data-ax-confirm="“{{ $value->page_title }}” is removed from the website for good and its link stops working. To only hide it, move it to draft instead." data-ax-confirm-text="Yes, delete">
                                     @csrf @method('DELETE')
                                     <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $value->page_title }}" />
-                                </form>
+                                </form>@endcan
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr class="ax-empty-row"><td colspan="5">
                         <x-admin.empty icon="newspaper" title="No blog posts yet" text="Write the first article to start bringing visitors from Google.">
-                            <x-admin.button size="sm" icon="plus" :href="route('add-blog')">New post</x-admin.button>
+                            @can('has-permission', 'add-blogs')<x-admin.button size="sm" icon="plus" :href="route('add-blog')">New post</x-admin.button>@endcan
                         </x-admin.empty>
                     </td></tr>
                 @endforelse

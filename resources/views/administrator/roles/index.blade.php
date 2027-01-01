@@ -5,9 +5,9 @@
 @section('ax_flash', '1')
 
 @section('content')
-<x-admin.page-head title="Roles" subtitle="A role is a ready-made set of menus. Pick it while adding a user and its menus are ticked for you."
+<x-admin.page-head title="Roles" subtitle="A role decides what its users can open and do. Change the role and all its users change with it."
     :crumbs="['Dashboard' => route('home'), 'Users' => route('admin.users'), 'Roles' => route('admin.roles')]">
-    <x-slot:actions><x-admin.button icon="plus" :href="route('admin.roles.create')">Add role</x-admin.button></x-slot:actions>
+    <x-slot:actions>@can('has-permission', 'add-roles')<x-admin.button icon="plus" :href="route('admin.roles.create')">Add role</x-admin.button>@endcan</x-slot:actions>
 </x-admin.page-head>
 
 @include('administrator.users._tabs', ['utab' => 'roles'])
@@ -27,10 +27,10 @@
                     <div class="ax-min0"><p class="ax-name ax-icard__title">{{ $label }}</p><p class="ax-small"><b>{{ $locked ? 'All' : $p }}</b> {{ $p === 1 && ! $locked ? 'permission' : 'permissions' }} · <b>{{ $n }}</b> {{ \Illuminate\Support\Str::plural('user', $n) }}</p></div>
                     @if($locked)<x-admin.badge tone="navy" icon="lock">Fixed</x-admin.badge>@else
                 <div class="ax-actions">
-                        <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('admin.roles.edit', $role->id)" title="Edit" aria-label="Edit {{ $label }}" />
-                        <form method="GET" action="{{ route('admin.roles.destroy', $role->id) }}" data-ax-confirm="{{ $n ? $n . ' ' . \Illuminate\Support\Str::plural('user', $n) . ' will have no role, but keep the menus already ticked for them.' : 'No user has this role.' }}" data-ax-confirm-title="Delete {{ $label }}?">
+                        @can('has-permission', 'edit-roles')<x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('admin.roles.edit', $role->id)" title="Edit" aria-label="Edit {{ $label }}" />@endcan
+                        @can('has-permission', 'delete-roles')<form method="GET" action="{{ route('admin.roles.destroy', $role->id) }}" data-ax-confirm="{{ $n ? $n . ' ' . \Illuminate\Support\Str::plural('user', $n) . ' still ' . ($n === 1 ? 'has' : 'have') . ' this role. Give them another role first, then delete it.' : 'No user has this role.' }}" data-ax-confirm-title="Delete {{ $label }}?">
                             <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $label }}" />
-                        </form>
+                        </form>@endcan
                 </div>
                     @endif
                 </div>
@@ -51,6 +51,6 @@
             </div>
         </article>
     @endforeach
-    <x-slot:empty><x-admin.empty icon="shield" title="No roles yet" text="Add a role to give the same menus to many users quickly." /></x-slot:empty>
+    <x-slot:empty><x-admin.empty icon="shield" title="No roles yet" text="Add a role and tick what its users can open." /></x-slot:empty>
 </x-admin.card-list>
 @endsection

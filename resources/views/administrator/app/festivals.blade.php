@@ -20,15 +20,15 @@
     :crumbs="['Dashboard' => route('home'), 'Masters' => route('admin.masters'), 'Festivals' => route('admin.app.festivals')]">
     <x-slot:actions>
         @if($festivals->count())
-            <form method="POST" action="{{ route('admin.app.festivals.copy') }}"
+            @can('has-permission', 'add-festivals')<form method="POST" action="{{ route('admin.app.festivals.copy') }}"
                   data-ax-confirm="{{ $festivals->count() }} festivals of {{ $year }} are added to {{ $year + 1 }} on the same day and month{{ $nextYearCount ? ' (ones already in ' . ($year + 1) . ' are skipped)' : '' }}. Festivals that move every year then need their new date."
                   data-ax-confirm-title="Copy {{ $year }} to {{ $year + 1 }}?" data-ax-confirm-text="Copy festivals">
                 @csrf
                 <input type="hidden" name="from_year" value="{{ $year }}">
                 <x-admin.button type="submit" variant="secondary" icon="copy">Copy to {{ $year + 1 }}</x-admin.button>
-            </form>
+            </form>@endcan
         @endif
-        <x-admin.button icon="plus" data-ax-drawer="#drwFest">Add festival</x-admin.button>
+        @can('has-permission', 'add-festivals')<x-admin.button icon="plus" data-ax-drawer="#drwFest">Add festival</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -91,21 +91,21 @@
                 <div class="ax-icard__foot" data-nosearch>
                     @if($when === 'today')<x-admin.badge tone="green" dot>Today</x-admin.badge>@elseif($when === 'past')<span class="ax-small">Past</span>@else<span class="ax-small">@php $left = (int) now()->startOfDay()->diffInDays($d); @endphp in <b>{{ $left }}</b> {{ $left === 1 ? 'day' : 'days' }}</span>@endif
                     <div class="ax-actions">
-                    <x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $f->festival_name }}"
+                    @can('has-permission', 'edit-festivals')<x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $f->festival_name }}"
                         data-ax-drawer="#drwFest" data-ax-title="Edit festival"
                         data-ax-action="{{ route('admin.app.festivals.update', $f->festival_id) }}" data-ax-method="PUT"
-                        :data-ax-fill="json_encode(['festival_name' => $f->festival_name, 'festival_date' => $f->festival_date, 'description' => $f->description])" />
-                    <form method="POST" action="{{ route('admin.app.festivals.destroy', $f->festival_id) }}" data-ax-confirm="{{ $f->festival_name }} ({{ $d->format('d M Y') }}) is removed. No wish is shown on that day." data-ax-confirm-title="Delete this festival?">
+                        :data-ax-fill="json_encode(['festival_name' => $f->festival_name, 'festival_date' => $f->festival_date, 'description' => $f->description])" />@endcan
+                    @can('has-permission', 'delete-festivals')<form method="POST" action="{{ route('admin.app.festivals.destroy', $f->festival_id) }}" data-ax-confirm="{{ $f->festival_name }} ({{ $d->format('d M Y') }}) is removed. No wish is shown on that day." data-ax-confirm-title="Delete this festival?">
                         @csrf @method('DELETE')
                         <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $f->festival_name }}" />
-                    </form>
+                    </form>@endcan
                 </div>
                 </div>
             </article>
         @endforeach
         <x-slot:empty>
             <x-admin.empty icon="party-popper" title="No festivals in {{ $year }}" text="{{ $years->contains($year - 1) ? 'Copy last year\'s list from the ' . ($year - 1) . ' tab, or add festivals one by one.' : 'Add the festivals to wish libraries and learners on.' }}">
-                <x-admin.button size="sm" icon="plus" data-ax-drawer="#drwFest">Add festival</x-admin.button>
+                @can('has-permission', 'add-festivals')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwFest">Add festival</x-admin.button>@endcan
             </x-admin.empty>
         </x-slot:empty>
     </x-admin.card-list>

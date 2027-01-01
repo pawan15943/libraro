@@ -3,10 +3,16 @@
 @section('body_class', 'ax-custom-page crm-page')
 
 @section('page_actions')
-    <x-ui.button variant="gray" :href="$lead->exists ? route('crm.leads.show', $lead->id) : route('crm.leads.index')" icon="ci ci-chevron-left" class="crm-desk">Back</x-ui.button>
+    <x-ui.button variant="gray" :href="$lead->exists ? route('crm.leads.show', $lead->id) : route($crm['can']['leads'] ? 'crm.leads.index' : 'crm.queue')" icon="ci ci-chevron-left" class="crm-desk">Back</x-ui.button>
 @endsection
 
 @section('crm_content')
+@php
+    // 9xxx5xxx10 stays out of the boxes: an empty box keeps the saved value
+    $hideMobile = $lead->exists && ! \App\Support\LibraryContact::seesMobile();
+    $hideEmail = $lead->exists && ! \App\Support\LibraryContact::seesEmail();
+    $keep = 'Leave empty to keep the saved one.';
+@endphp
 @include('crm.partials.nav')
 @include('crm.partials.flash')
 
@@ -19,9 +25,9 @@
             <div class="grid gap-x-4 gap-y-4 *:mb-0 md:grid-cols-2">
                 <x-ui.input name="library_name" id="f_library" label="Library name" :value="$lead->library_name" maxlength="255" placeholder="e.g. Gyan Deep Library" />
                 <x-ui.input name="contact_name" id="f_contact" label="Contact person" :value="$lead->contact_name" maxlength="255" placeholder="Owner / manager name" />
-                <x-ui.input name="mobile" id="f_mobile" label="Mobile" type="tel" prefix="+91" inputmode="numeric" :value="$lead->mobile" required maxlength="20" placeholder="10 digit mobile" />
-                <x-ui.input name="alt_mobile" id="f_alt" label="Other number" type="tel" prefix="+91" inputmode="numeric" :value="$lead->alt_mobile" maxlength="20" />
-                <x-ui.input name="email" id="f_email" label="E-mail" type="email" :value="$lead->email" maxlength="255" />
+                <x-ui.input name="mobile" id="f_mobile" label="Mobile" type="tel" prefix="+91" inputmode="numeric" :value="$hideMobile ? null : $lead->mobile" :required="! $hideMobile" maxlength="20" :placeholder="$hideMobile ? $lead->shown_mobile : '10 digit mobile'" :hint="$hideMobile ? $keep : null" />
+                <x-ui.input name="alt_mobile" id="f_alt" label="Other number" type="tel" prefix="+91" inputmode="numeric" :value="$hideMobile ? null : $lead->alt_mobile" maxlength="20" :placeholder="$hideMobile ? \App\Support\LibraryContact::mobile($lead->alt_mobile) : null" :hint="$hideMobile && $lead->alt_mobile ? $keep : null" />
+                <x-ui.input name="email" id="f_email" label="E-mail" type="email" :value="$hideEmail ? null : $lead->email" maxlength="255" :placeholder="$hideEmail ? \App\Support\LibraryContact::email($lead->email) : null" :hint="$hideEmail && $lead->email ? $keep : null" />
                 <div class="grid grid-cols-3 gap-3 *:mb-0 md:col-span-2">
                     <x-ui.input name="city" id="f_city" label="City" :value="$lead->city" maxlength="100" />
                     <x-ui.input name="district" id="f_district" label="District" :value="$lead->district" maxlength="100" />
@@ -59,14 +65,14 @@
                 @endunless
 
                 <div class="md:col-span-2">
-                    <x-ui.textarea name="notes" id="f_notes" label="Notes" rows="3" :value="$lead->notes" maxlength="2000" placeholder="Anything the caller should know" />
+                    <x-ui.textarea name="notes" id="f_notes" label="Notes" rows="3" :value="$lead->hideContactIn($lead->notes)" maxlength="2000" placeholder="Anything the caller should know" />
                 </div>
             </div>
         </x-ui.card>
     </x-ui.section>
 
     <div class="crm-form-foot flex justify-end gap-2 pb-5">
-        <x-ui.button variant="gray" :href="$lead->exists ? route('crm.leads.show', $lead->id) : route('crm.leads.index')">Cancel</x-ui.button>
+        <x-ui.button variant="gray" :href="$lead->exists ? route('crm.leads.show', $lead->id) : route($crm['can']['leads'] ? 'crm.leads.index' : 'crm.queue')">Cancel</x-ui.button>
         <x-ui.button type="submit" icon="ci ci-check">{{ $lead->exists ? 'Save changes' : 'Add lead' }}</x-ui.button>
     </div>
 </form>

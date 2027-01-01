@@ -37,17 +37,8 @@ class AuthServiceProvider extends ServiceProvider
                 return true;
             }
 
-            // Direct check in admin_user_permissions table for admin users
-            $hasAdminPerm = DB::table('admin_user_permissions')
-                ->join('permissions', 'permissions.id', '=', 'admin_user_permissions.permission_id')
-                ->where('admin_user_permissions.user_id', $user->id)
-                ->where('permissions.name', $permissionName)
-                ->exists();
-
-            // Admin access comes only from the permissions ticked on the user's form
-            // (admin_user_permissions). A role is just a template that pre-ticks them,
-            // so role permissions are not checked here.
-            return $hasAdminPerm;
+            // Admin access comes only from the permissions ticked on the user's role (Roles page).
+            return app(\App\Services\AdminAccessService::class)->has($user, $permissionName);
         }
 
         if (Auth::guard('library')->check()) {

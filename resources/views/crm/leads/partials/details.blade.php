@@ -1,6 +1,6 @@
 {{-- lead details list (lead page sidebar on desktop, below the timeline on phones) --}}
 <dl class="crm-dl">
-    @if($lead->email)<dt>E-mail</dt><dd><a href="mailto:{{ $lead->email }}">{{ $lead->email }}</a></dd>@endif
+    @if($lead->email)<dt>E-mail</dt><dd>@if(\App\Support\LibraryContact::seesEmail())<a href="mailto:{{ $lead->email }}">{{ $lead->email }}</a>@else{{ \App\Support\LibraryContact::email($lead->email) }}@endif</dd>@endif
     @if($lead->city || $lead->district || $lead->state)<dt>Location</dt><dd>{{ collect([$lead->city, $lead->district, $lead->state])->filter()->unique()->implode(', ') }}</dd>@endif
     @if($lead->address)<dt>Address</dt><dd>{{ $lead->address }}</dd>@endif
     <dt>Agent</dt><dd>{{ $lead->agent->name ?? 'Not assigned' }}</dd>
@@ -15,5 +15,5 @@
             @if(Route::has('library.show'))<div class="mt-1"><a href="{{ route('library.show', $lead->library_id) }}">Open library <i class="ci ci-external-link text-[11px]"></i></a></div>@endif
         </dd>
     @endif
-    @if($lead->notes)<dt>Notes</dt><dd>{!! nl2br(e($lead->notes)) !!}</dd>@endif
+    @if($lead->notes)<dt>Notes</dt><dd>{!! nl2br(e($lead->hideContactIn($lead->notes))) !!}</dd>@endif
 </dl>

@@ -1,6 +1,8 @@
 {{-- ⋮ menu for one library. $context = 'list' (edit items link to the hub and open the drawer there)
-     or 'hub' (edit items open the drawer on the same page). Destructive items are superadmin-only, like their routes. --}}
+     or 'hub' (edit items open the drawer on the same page). Each item needs the same permission as its route;
+     e-mail, password and the two "delete all" items are superadmin-only. --}}
 @php
+    $may = fn ($perm) => Gate::allows('has-permission', [$perm]);
     $inHub = ($context ?? 'list') === 'hub';
     $hubUrl = fn ($section) => route('library.show', $lib->id) . '?edit=' . $section;
     $editAttr = fn ($section, $drawer) => $inHub ? 'href="#" data-ax-drawer="' . $drawer . '"' : 'href="' . e($hubUrl($section)) . '"';
@@ -12,13 +14,13 @@
         <x-admin.icon name="{{ $inHub ? 'settings' : 'ellipsis-vertical' }}" />@if($inHub)<span>Manage</span><x-admin.icon name="chevron-down" size="sm" />@endif
     </button>
     <div class="dropdown-menu dropdown-menu-end ax-menu ax-menu--grouped">
-        <p class="ax-menu__label">Edit</p>
-        <a class="ax-menu__item" {!! $editAttr('basic', '#drwBasic') !!}><x-admin.icon name="user-pen" />Basic info</a>
+        @if($may('edit-libraries') || $may('change-library-status') || $may('manage-branch-plans'))<p class="ax-menu__label">Edit</p>@endif
+        @if($may('edit-libraries'))<a class="ax-menu__item" {!! $editAttr('basic', '#drwBasic') !!}><x-admin.icon name="user-pen" />Basic info</a>@endif
         @if($isSuper)
             <a class="ax-menu__item" {!! $editAttr('email', '#drwEmail') !!}><x-admin.icon name="at-sign" />Login e-mail</a>
             <a class="ax-menu__item" {!! $editAttr('password', '#drwPassword') !!}><x-admin.icon name="key-round" />Reset password</a>
-            <a class="ax-menu__item" {!! $editAttr('status', '#drwStatus') !!}><x-admin.icon name="toggle-right" />Status &amp; plan</a>
         @endif
+        @if($may('change-library-status'))<a class="ax-menu__item" {!! $editAttr('status', '#drwStatus') !!}><x-admin.icon name="toggle-right" />Status &amp; plan</a>@endif
 
         @php
             // one branch: straight to its page; several: the hub's Shifts & plans card lists them all
@@ -26,15 +28,16 @@
             $axShiftsUrl = $axBc === 1 && $axFb ? route('library.branch.plantypes', $axFb) : ($axBc ? route('library.show', $lib->id) . '#shifts' : null);
             $axPlansUrl = $axFb ? route('library.branch.plans', $axFb) : null;
         @endphp
-        @if($axShiftsUrl && ! $lib->deleted_at)
+        @if($axShiftsUrl && ! $lib->deleted_at && $may('manage-branch-plans'))
             <a class="ax-menu__item" href="{{ $axShiftsUrl }}"><x-admin.icon name="clock" />Shifts{{ $axBc > 1 ? ' (' . $axBc . ' branches)' : '' }}</a>
             <a class="ax-menu__item" href="{{ $axPlansUrl }}"><x-admin.icon name="layers" />Plans</a>
         @endif
 
+        @if($may('edit-libraries'))
         <p class="ax-menu__label">Verification</p>
         @if(! $lib->email_verified_at)
             <form method="POST" action="{{ route('library.manage.sendVerification', $lib->id) }}"
-                  data-ax-confirm-title="Send verification mail?" data-ax-confirm="A new OTP will be generated and mailed to {{ $lib->email }}." data-ax-confirm-text="Send mail">
+                  data-ax-confirm-title="Send verification mail?" data-ax-confirm="A new OTP will be generated and mailed to {{ $lib->email === 'LIBMAIL' ? 'LIBMAIL' : \App\Support\LibraryContact::email($lib->email) }}." data-ax-confirm-text="Send mail">
                 @csrf
                 <button type="submit" class="ax-menu__item"><x-admin.icon name="send" />Send verification mail</button>
             </form>
@@ -53,13 +56,15 @@
             <button type="submit" class="ax-menu__item"><x-admin.icon name="smartphone" />{{ $lib->is_app_verified ? 'Mark app unverified' : 'Mark app verified' }}</button>
         </form>
 
-        @if($isSuper && Route::has('library.payment'))
+        @endif
+
+        @if($may('manage-library-payments') && Route::has('library.payment'))
             <p class="ax-menu__label">Billing</p>
             <a class="ax-menu__item" href="{{ route('library.payment', $lib->id) }}"><x-admin.icon name="credit-card" />Payment / renew</a>
         @endif
 
+        @if($isSuper || $may('delete-libraries'))<p class="ax-menu__label">Danger zone</p>@endif
         @if($isSuper)
-            <p class="ax-menu__label">Danger zone</p>
             <button type="button" class="ax-menu__item ax-menu__item--danger ax-js-wipe"
                     data-url="{{ route('library.learners.destroy', $lib->id) }}"
                     data-title="Delete ALL learners of {{ mb_strtoupper($lib->library_name) }}?"
@@ -70,7 +75,7 @@
                     data-title="Delete all masters of {{ mb_strtoupper($lib->library_name) }}?"
                     data-text="Plans, plan types, prices and hours set up by this library will be removed permanently.">
                 <x-admin.icon name="layers" />Delete library masters</button>
-            <a class="ax-menu__item ax-menu__item--danger" {!! $editAttr('delete', '#drwDelete') !!}><x-admin.icon name="trash-2" />Delete library</a>
         @endif
+        @if($may('delete-libraries'))<a class="ax-menu__item ax-menu__item--danger" {!! $editAttr('delete', '#drwDelete') !!}><x-admin.icon name="trash-2" />Delete library</a>@endif
     </div>
 </div>

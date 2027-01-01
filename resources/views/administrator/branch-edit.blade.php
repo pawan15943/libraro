@@ -37,11 +37,11 @@
                 <x-admin.field label="Display name" name="display_name" required help="Shown on receipts, QR pages and the app.">
                     <input type="text" id="display_name" name="display_name" maxlength="255" class="ax-input @error('display_name') is-invalid @enderror" value="{{ old('display_name', $branch->display_name) }}">
                 </x-admin.field>
-                <x-admin.field label="E-mail" name="email" required>
-                    <input type="email" id="email" name="email" class="ax-input @error('email') is-invalid @enderror" value="{{ old('email', $branch->email) }}">
+                <x-admin.field label="E-mail" name="email" :required="\App\Support\LibraryContact::seesEmail()" :help="\App\Support\LibraryContact::seesEmail() ? null : 'Leave empty to keep the one shown.'">
+                    <input type="email" id="email" name="email" class="ax-input @error('email') is-invalid @enderror" value="{{ \App\Support\LibraryContact::input('email', $branch->email) }}" @unless(\App\Support\LibraryContact::seesEmail()) placeholder="{{ \App\Support\LibraryContact::email($branch->email) }}" @endunless>
                 </x-admin.field>
-                <x-admin.field label="Mobile" name="mobile" required help="10 digits, without +91.">
-                    <input type="tel" id="mobile" name="mobile" maxlength="10" inputmode="numeric" class="ax-input @error('mobile') is-invalid @enderror" value="{{ old('mobile', $branch->mobile) }}">
+                <x-admin.field label="Mobile" name="mobile" :required="\App\Support\LibraryContact::seesMobile()" :help="\App\Support\LibraryContact::seesMobile() ? '10 digits, without +91.' : 'Leave empty to keep the one shown.'">
+                    <input type="tel" id="mobile" name="mobile" maxlength="10" inputmode="numeric" class="ax-input @error('mobile') is-invalid @enderror" value="{{ \App\Support\LibraryContact::input('mobile', $branch->mobile) }}" @unless(\App\Support\LibraryContact::seesMobile()) placeholder="{{ \App\Support\LibraryContact::mobile($branch->mobile) }}" @endunless>
                 </x-admin.field>
                 <x-admin.field label="UPI ID" name="upi_id" help="Learners pay to this UPI ID.">
                     <input type="text" id="upi_id" name="upi_id" maxlength="250" class="ax-input @error('upi_id') is-invalid @enderror" value="{{ old('upi_id', $branch->upi_id) }}" placeholder="name@bank">

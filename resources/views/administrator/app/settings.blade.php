@@ -16,8 +16,8 @@
 <x-admin.page-head title="App settings" subtitle="Version, maintenance, support contact and links for the Libraro mobile apps."
     :crumbs="['Dashboard' => route('home'), 'App Management' => route('admin.app.settings'), 'App settings' => route('admin.app.settings', ['app' => $app])]">
     <x-slot:actions>
-        <x-admin.button variant="secondary" icon="image" :href="route('admin.app.banners', ['app' => $app])">Banners</x-admin.button>
-        <x-admin.button variant="secondary" icon="party-popper" :href="route('admin.app.festivals')">Festivals</x-admin.button>
+        @can('has-permission', 'manage-app-banners')<x-admin.button variant="secondary" icon="image" :href="route('admin.app.banners', ['app' => $app])">Banners</x-admin.button>@endcan
+        @can('has-permission', 'manage-festivals')<x-admin.button variant="secondary" icon="party-popper" :href="route('admin.app.festivals')">Festivals</x-admin.button>@endcan
     </x-slot:actions>
 </x-admin.page-head>
 
@@ -90,7 +90,7 @@
                 @if($savedAt) Last saved {{ \Carbon\Carbon::parse($savedAt)->format('d M Y, h:i A') }}@else Not saved yet. The form shows what the {{ strtolower($appLabel) }} gets today.@endif
                 @if($differs) · {{ $differs }} {{ $differs === 1 ? 'value differs' : 'values differ' }} from the app @endif
             </span>
-            <x-admin.button type="submit" icon="check" id="appSettingsSave">Save {{ strtolower($appLabel) }} settings</x-admin.button>
+            @can('has-permission', 'edit-app-settings')<x-admin.button type="submit" icon="check" id="appSettingsSave">Save {{ strtolower($appLabel) }} settings</x-admin.button>@endcan
         </div>
     </form>
 
@@ -113,7 +113,7 @@
                             @if($s['exists'])
                                 <x-admin.button variant="ghost" size="sm" icon="download" :href="$s['url']" download>Download</x-admin.button>
                             @endif
-                            <form method="POST" action="{{ route('admin.app.settings.sample', $s['name']) }}" enctype="multipart/form-data" class="ax-sample__up"
+                            @can('has-permission', 'edit-app-settings')<form method="POST" action="{{ route('admin.app.settings.sample', $s['name']) }}" enctype="multipart/form-data" class="ax-sample__up"
                                   data-ax-confirm="{{ $s['exists'] ? 'The library app will download the new file from now on. The current file is kept as a backup on the server.' : 'The library app will download this file from now on.' }}"
                                   data-ax-confirm-title="{{ $s['exists'] ? 'Replace ' . $s['name'] . '?' : 'Upload ' . $s['name'] . '?' }}"
                                   data-ax-confirm-text="{{ $s['exists'] ? 'Replace file' : 'Upload file' }}">
@@ -122,7 +122,7 @@
                                     <x-admin.icon name="upload" size="sm" /> <span>{{ $s['exists'] ? 'Replace' : 'Upload' }}</span>
                                     <input type="file" name="sample" accept=".csv,text/csv" hidden data-sample-input>
                                 </label>
-                            </form>
+                            </form>@endcan
                         </div>
                     </div>
                 @endforeach
