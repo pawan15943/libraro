@@ -139,7 +139,7 @@
         </aside>
     </form>
 
-    <x-admin.card title="Payment history" subtitle="Newest first. Edit fixes a payment's amount, reference or date." icon="receipt" icon-tone="navy" :flush="true">
+    <x-admin.card title="Payment history" :subtitle="Gate::allows('has-permission', ['view-financials']) ? 'Newest first. Edit fixes a payment\'s amount, reference or date.' : 'Newest first.'" icon="receipt" icon-tone="navy" :flush="true">
         @include('administrator.libraries.partials.payments-table', ['canEdit' => true])
     </x-admin.card>
 </div>

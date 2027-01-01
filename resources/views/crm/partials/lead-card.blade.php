@@ -16,7 +16,7 @@
         </div>
         <div class="crm-lead__quick">
             @if($crm['can']['message'])<button type="button" class="crm-round is-wa" data-crm-open="message" data-channel="whatsapp" aria-label="WhatsApp {{ $lead->display_name }}"><i class="ci ci-whatsapp"></i></button>@endif
-            @if($crm['can']['dial'])<a href="tel:+91{{ $lead->mobile }}" class="crm-round is-call" data-crm-call aria-label="Call {{ $lead->display_name }}"><i class="ci ci-phone"></i></a>@elseif($crm['can']['call'])<button type="button" class="crm-round" data-crm-open="call" aria-label="Log a call with {{ $lead->display_name }}"><i class="ci ci-clipboard-check"></i></button>@endif
+            @include('crm.partials.call-button', ['class' => 'crm-round is-call'])
         </div>
     </div>
     @include('crm.partials.library-info', ['class' => 'crm-lead__sub'])

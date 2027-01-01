@@ -36,6 +36,13 @@ class CrmCallController extends CrmBaseController
         return back()->with('success', $msg);
     }
 
+    /** The Call icon of someone who sees a masked number: the number of one lead, for the phone's dialer only. */
+    public function dial(int $id)
+    {
+        return response()->json(['tel' => '+91'.$this->leads->findVisible($this->user(), $id)->mobile])
+            ->header('Cache-Control', 'no-store');
+    }
+
     /** Call log with filters. Agents see their own calls. */
     public function index(Request $request)
     {

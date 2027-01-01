@@ -88,11 +88,13 @@ class AdminAccessService
             }
         }
 
-        if ($contact = array_intersect_key(AdminPermissions::CONTACT, $existing->all())) {
-            $tree[] = ['title' => AdminPermissions::CONTACT_TITLE, 'icon' => null, 'items' => array_map(
-                fn ($name) => ['permission' => $name, 'label' => $contact[$name], 'requires' => null, 'actions' => []],
-                array_keys($contact)
-            )];
+        foreach (AdminPermissions::SHOWN as $title => $names) {
+            if ($names = array_intersect_key($names, $existing->all())) {
+                $tree[] = ['title' => $title, 'icon' => null, 'items' => array_map(
+                    fn ($name) => ['permission' => $name, 'label' => $names[$name], 'requires' => null, 'actions' => []],
+                    array_keys($names)
+                )];
+            }
         }
 
         return $tree;
@@ -104,7 +106,7 @@ class AdminAccessService
         $out = [];
         foreach ($this->permissionTree() as $card) {
             foreach ($card['items'] as $item) {
-                if (isset(AdminPermissions::CONTACT[$item['permission']])) {
+                if (isset(AdminPermissions::SHOWN[$card['title']][$item['permission']])) {
                     $out[$item['permission']] = ['module' => $card['title'], 'menu' => $card['title'], 'action' => $item['label']];
                     continue;
                 }

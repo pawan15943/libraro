@@ -153,7 +153,7 @@
 
     {{-- phone action dock --}}
     <div class="crm-dock md:hidden">
-        @if($crm['can']['dial'])<a href="tel:+91{{ $lead->mobile }}" class="crm-dock-btn is-call" data-crm-call><i class="ci ci-phone"></i><span>Call</span></a>@endif
+        @include('crm.partials.call-button', ['class' => 'crm-dock-btn is-call', 'text' => 'Call'])
         @if($crm['can']['message'])<button type="button" class="crm-dock-btn is-wa" data-crm-open="message" data-channel="whatsapp"><i class="ci ci-whatsapp"></i><span>WhatsApp</span></button>
         @endif
         @if($crm['can']['call'])<button type="button" class="crm-dock-btn" data-crm-open="call"><i class="ci ci-clipboard-check"></i><span>Log</span></button>@endif

@@ -59,8 +59,7 @@ abstract class CrmBaseController extends Controller
                 'import' => $can('crm-import-leads'),
                 'export' => $can('crm-export-leads'),
                 'call' => $can('crm-log-calls'),
-                // calling and messaging open the phone / WhatsApp with the number, so they need the full number
-                'dial' => $can('crm-log-calls') && LibraryContact::seesMobile(),
+                // WhatsApp / SMS open with the number in the page, so they need the full number (Call does not: crm.calls.dial)
                 'message' => $can('crm-send-messages') && LibraryContact::seesMobile(),
                 'remind' => $can('crm-manage-reminders'),
                 'settings' => $can('crm-manage-settings'),

@@ -76,6 +76,7 @@ Route::middleware(['auth:web', 'admin.active'])->prefix('administrator/crm')->na
     Route::post('leads/{id}/calls', [\App\Http\Controllers\Crm\CrmCallController::class, 'store'])->whereNumber('id')->middleware($can('crm-log-calls'))->name('calls.store');
     Route::get('calls', [\App\Http\Controllers\Crm\CrmCallController::class, 'index'])->middleware($can('crm-view-call-log'))->name('calls.index');
     Route::get('leads/{id}/history', [\App\Http\Controllers\Crm\CrmCallController::class, 'history'])->whereNumber('id')->name('calls.history');
+    Route::post('leads/{id}/dial', [\App\Http\Controllers\Crm\CrmCallController::class, 'dial'])->whereNumber('id')->name('calls.dial');
 
     Route::post('leads/{id}/messages', [\App\Http\Controllers\Crm\CrmMessageController::class, 'store'])->whereNumber('id')->middleware($can('crm-send-messages'))->name('messages.store');
 
@@ -579,7 +580,7 @@ Route::middleware(['auth:web', 'admin.active'])->group(function () {
   Route::get('library/payment/{id}', [\App\Http\Controllers\Admin\LibraryBillingController::class, 'show'])->name('library.payment')->middleware($can('manage-library-payments')); // offline payment (was AdminController@libraryPayment)
   Route::get('get/subscription/fees', [AdminController::class, 'getSubscriptionFees'])->middleware($can('manage-libraries'))->name('get.subscription.fees');
   Route::post('admin/library/payment/store', [\App\Http\Controllers\Admin\LibraryBillingController::class, 'store'])->name('admin.library.payment.store')->middleware($can('manage-library-payments')); // (was AdminController@libraryPaymentStore)
-  Route::put('library/{id}/manage/payments/{tx}', [\App\Http\Controllers\Admin\LibraryBillingController::class, 'update'])->name('library.manage.payment.update')->middleware($can('manage-library-payments')); // edit payment details only
+  Route::put('library/{id}/manage/payments/{tx}', [\App\Http\Controllers\Admin\LibraryBillingController::class, 'update'])->name('library.manage.payment.update')->middleware([$can('manage-library-payments'), $can('view-financials')]); // edit payment details only
   // Each admin page needs its menu permission (superadmin always passes); risky pages stay superadmin-only.
   Route::group([], function () use ($can) {
     Route::post('library/dashboard/data', [DashboardController::class, 'libraryGetData'])->middleware($can('view-dashboard'))->name('library.dashboard.data.get');

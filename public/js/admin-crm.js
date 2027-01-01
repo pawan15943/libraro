@@ -385,11 +385,27 @@
         if (call) {
             var l = leadFrom(call);
             if (!l) return;
-            var started = Date.now();
-            store.set({ lead: l, started: started });
-            setTimeout(function () { openCall(l, started); }, 500);
+            var ask = call.getAttribute('data-crm-dial');
+            if (ask) { // masked number: it goes from the server to the dialer, never on the page
+                e.preventDefault();
+                if (call.dataset.busy) return;
+                call.dataset.busy = '1';
+                fetch(ask, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': CFG.csrf, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+                    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+                    .then(function (d) { location.href = 'tel:' + d.tel; startLog(call, l); })
+                    .catch(function () { if (window.toastr) toastr.error('The call could not be started. Please try again.'); })
+                    .then(function () { delete call.dataset.busy; });
+                return;
+            }
+            startLog(call, l);
         }
     });
+    function startLog(call, l) {
+        if (call.getAttribute('data-crm-call') === 'only') return; // may not log calls
+        var started = Date.now();
+        store.set({ lead: l, started: started });
+        setTimeout(function () { openCall(l, started); }, 500);
+    }
 
     // duration "m:ss" → seconds; a saved call clears the pending one
     document.addEventListener('submit', function (e) {

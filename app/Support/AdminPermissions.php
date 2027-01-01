@@ -61,13 +61,16 @@ class AdminPermissions
         'manage-features' => ['add-features' => 'Add', 'edit-features' => 'Edit', 'delete-features' => 'Delete'],
     ];
 
-    /** Not tied to one menu: what is shown in full on every library and CRM page (App\Support\LibraryContact). */
-    public const CONTACT = [
-        'view-full-mobile' => 'Show full mobile number',
-        'view-full-email' => 'Show full e-mail',
+    /** Not tied to one menu: what is shown on every page. Card on the role form => [permission => label] */
+    public const SHOWN = [
+        'Contact details' => [ // App\Support\LibraryContact
+            'view-full-mobile' => 'Show full mobile number',
+            'view-full-email' => 'Show full e-mail',
+        ],
+        'Financial summary' => [ // what libraries paid to Libraro; plan price lists are not hidden
+            'view-financials' => 'Show revenue and payment amounts',
+        ],
     ];
-
-    public const CONTACT_TITLE = 'Contact details';
 
     /** Menus whose page sits behind another menu's permission: menu permission => the one it needs. */
     public const MENU_NEEDS = [

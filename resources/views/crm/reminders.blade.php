@@ -55,7 +55,7 @@
                 </div>
                 <div class="crm-rem__actions crm-actions">
                     @if($r->status === 'pending')
-                        @if($crm['can']['dial'])<a href="tel:+91{{ $lead->mobile }}" class="ui-btn crm-call" data-crm-call><i class="ci ci-phone"></i><span>Call</span></a>@elseif($crm['can']['call'])<button type="button" class="ui-btn ui-btn--gray" data-crm-open="call"><i class="ci ci-clipboard-check"></i><span>Log call</span></button>@endif
+                        @include('crm.partials.call-button', ['class' => 'ui-btn crm-call', 'text' => 'Call'])
                         @if($crm['can']['message'])<button type="button" class="ui-btn ui-btn--icon crm-wa" data-crm-open="message" data-channel="whatsapp" title="WhatsApp" aria-label="WhatsApp"><i class="ci ci-whatsapp"></i><span class="crm-rem__l">WhatsApp</span></button>@endif
                         @if($crm['can']['remind'])
                             <button type="button" class="ui-btn ui-btn--gray ui-btn--icon" data-crm-open="reminder" title="Reschedule" aria-label="Reschedule"><i class="ci ci-clock"></i><span class="crm-rem__l">Move</span></button>

@@ -176,7 +176,7 @@
                         @elseif($days == 0)<x-admin.badge tone="amber">Expires today</x-admin.badge>
                         @else<x-admin.badge tone="red">Expired {{ abs($days) }}d ago</x-admin.badge>@endif
                     @endif</dd></div>
-                <div><dt>Amount paid</dt><dd>@if($current)₹{{ number_format((float) ($current->paid_amount ?? $current->amount)) }}@else — @endif</dd></div>
+                @can('has-permission', 'view-financials')<div><dt>Amount paid</dt><dd>@if($current)₹{{ number_format((float) ($current->paid_amount ?? $current->amount)) }}@else — @endif</dd></div>@endcan
                 <div><dt>Limits</dt><dd>@if($plan){{ $plan->max_seats ?: '∞' }} seats · {{ $plan->max_branches ?: '∞' }} branches @else — @endif</dd></div>
                 @if($queued->isNotEmpty())
                     <div class="is-full"><dt>Renewal paid in advance</dt><dd><x-admin.badge tone="blue" dot>Upcoming</x-admin.badge>

@@ -19,6 +19,7 @@
 
     $canLibraries = $can('manage-libraries');
     $canLeads = $can('crm-view-leads');
+    $canMoney = $can('view-financials'); // without it no amount is written into the page
 
     $dSignups = Dash::delta($kpi['signups'], $kpi['signups_prev']);
     $dRevenue = Dash::delta($kpi['revenue'], $kpi['revenue_prev']);
@@ -97,8 +98,11 @@
             ['navy', '#93a1ea', 'New paying libraries', 'badge-check', $kpi['new_paying'], '', $dPaying, $dPaying ? $prevHint : 'first payment', $trend['paying']],
             ['teal', '#7fcbd3', 'Renewals collected', 'repeat', $kpi['renewals'], '', null, 'from returning libraries', $trend['renewals']],
         ];
+        if (! $canMoney) {
+            unset($kpis[1]);
+        }
     @endphp
-    <div class="ax-kpis">
+    <div class="ax-kpis {{ $canMoney ? '' : 'ax-kpis--3' }}">
         @foreach($kpis as [$tone, $color, $label, $icon, $value, $prefix, $delta, $hint, $points])
             <div class="ax-card ax-kpi ax-kpi--{{ $tone }}">
                 <div class="ax-kpi__top">
@@ -117,7 +121,7 @@
 
     {{-- Right now (not tied to the period) --}}
     <x-admin.card :flush="true">
-        <div class="ax-strip ax-strip--now" style="--cols:5">
+        <div class="ax-strip ax-strip--now" style="--cols:{{ $canMoney ? 5 : 4 }}">
             <div class="ax-strip__item">
                 <span class="ax-tile ax-tile--sm ax-tone-green"><x-admin.icon name="circle-check" /></span>
                 <div><p class="ax-caption">Active now</p><p class="ax-strip__val ax-num">{{ number_format($kpi['active']) }}</p></div>
@@ -137,10 +141,12 @@
                     <div class="ax-row" style="flex-wrap:nowrap;gap:12px"><p class="ax-strip__val ax-num">{{ $paidConv }}%</p><x-admin.progress :value="$paidConv" thin style="width:56px" /></div>
                 </div>
             </div>
-            <div class="ax-strip__item">
-                <span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="wallet" /></span>
-                <div><p class="ax-caption">All-time revenue</p><p class="ax-strip__val ax-num">{{ $inr($kpi['lifetime_revenue']) }}</p></div>
-            </div>
+            @if($canMoney)
+                <div class="ax-strip__item">
+                    <span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="wallet" /></span>
+                    <div><p class="ax-caption">All-time revenue</p><p class="ax-strip__val ax-num">{{ $inr($kpi['lifetime_revenue']) }}</p></div>
+                </div>
+            @endif
         </div>
     </x-admin.card>
 
@@ -223,12 +229,13 @@
 
     {{-- 5 · Trend + plans --}}
     <div class="ax-split">
-        <x-admin.card title="Sign-ups & revenue" subtitle="Last 12 months" icon="chart-line" icon-tone="navy">
-            <div class="ax-trend">
-                <section>
+        <x-admin.card :title="$canMoney ? 'Sign-ups & revenue' : 'Sign-ups'" subtitle="Last 12 months" icon="chart-line" icon-tone="navy">
+            <div class="ax-trend" @unless($canMoney) style="grid-template-rows:1fr" @endunless>
+                @if($canMoney)<section>
                     <p class="ax-trend__head"><i style="background:var(--bar-teal)"></i>Revenue <b class="ax-num">{{ $inr(array_sum($trend['revenue'])) }}</b></p>
                     <div class="ax-trend__plot"><canvas id="axRevChart" role="img" aria-label="Revenue per month, last 12 months: {{ collect($trend['labels'])->map(fn ($l, $i) => $l . ' ' . $inr($trend['revenue'][$i]))->implode(', ') }}"></canvas></div>
                 </section>
+                @endif
                 <section>
                     <p class="ax-trend__head"><i style="background:var(--bar-navy)"></i>Sign-ups <b class="ax-num">{{ number_format(array_sum($trend['signups'])) }}</b></p>
                     <div class="ax-trend__plot"><canvas id="axSignChart" role="img" aria-label="Sign-ups per month, last 12 months: {{ collect($trend['labels'])->map(fn ($l, $i) => $l . ' ' . $trend['signups'][$i])->implode(', ') }}"></canvas></div>
@@ -236,7 +243,7 @@
             </div>
         </x-admin.card>
 
-        <x-admin.card title="Plans" subtitle="Libraries and revenue per plan" icon="layers" icon-tone="teal">
+        <x-admin.card title="Plans" :subtitle="$canMoney ? 'Libraries and revenue per plan' : 'Libraries per plan'" icon="layers" icon-tone="teal">
             @if(Route::has('admin.subscriptions') && $can('view-subscriptions'))
                 <x-slot:actions><x-admin.button variant="link" size="sm" icon-right="arrow-right" :href="route('admin.subscriptions')">Manage</x-admin.button></x-slot:actions>
             @endif
@@ -252,7 +259,7 @@
                                 <i class="ax-legend__dot" style="background:var(--pc)"></i>
                                 <b>{{ $pl['name'] }}</b>
                                 <span class="ax-plist__share">{{ round($pl['total'] / $planTotal * 100) }}%</span>
-                                <span class="ax-plist__rev ax-num">{{ $inr($pl['revenue']) }}</span>
+                                @if($canMoney)<span class="ax-plist__rev ax-num">{{ $inr($pl['revenue']) }}</span>@endif
                             </div>
                             <div class="ax-plist__facts">
                                 <span><b>{{ $pl['total'] }}</b> on plan</span>
@@ -392,8 +399,10 @@
             }
         }));
     }
+    @if($canMoney)
     month('axRevChart', 'line', @json($trend['revenue']), { borderColor: rev, backgroundColor: fade('rgba(95,184,194,.28)', 'rgba(95,184,194,.02)'), fill: true, cubicInterpolationMode: 'monotone', borderWidth: 2.5, pointRadius: 4, pointHoverRadius: 7, pointBackgroundColor: rev, pointBorderColor: card, pointBorderWidth: 2 },
         inr, function (v) { return v >= 1000 ? '₹' + (v / 1000) + 'k' : '₹' + v; });
+    @endif
     month('axSignChart', 'bar', @json($trend['signups']), { backgroundColor: dark ? '#7487ea' : '#93a1ea', hoverBackgroundColor: dark ? '#cdd6ff' : '#4457c4', borderRadius: { topLeft: 6, topRight: 6 }, maxBarThickness: 26 },
         function (v) { return v + (v === 1 ? ' sign-up' : ' sign-ups'); }, function (v) { return v; });
 

@@ -1,11 +1,13 @@
-{{-- Payments of one library. Needs: $transactions, $planNames (id => name), $library, $canEdit --}}
+{{-- Payments of one library. Needs: $transactions, $planNames (id => name), $library, $canEdit.
+     Amounts, and Edit (it changes them), only with "view-financials". --}}
+@php $seesMoney = Gate::allows('has-permission', ['view-financials']); $canEdit = $canEdit && $seesMoney; @endphp
 @php $axToday = \Carbon\Carbon::today(); $axFmt = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('d M Y') : '—'; @endphp
 @if($transactions->isEmpty())
     <x-admin.empty icon="receipt" title="No payments yet" text="Plan purchases and renewals will show up here." />
 @else
     <div class="ax-table-wrap">
-        <table class="ax-table ax-table--dense" data-stack-sm data-hide-sm="3 6">
-            <thead><tr><th>Plan</th><th>Validity</th><th>Transaction</th><th class="is-right">Amount</th><th>Status</th><th>Paid on</th>@if($canEdit)<th class="is-right">Edit</th>@endif</tr></thead>
+        <table class="ax-table ax-table--dense" data-stack-sm data-hide-sm="3 {{ $seesMoney ? 6 : 5 }}">
+            <thead><tr><th>Plan</th><th>Validity</th><th>Transaction</th>@if($seesMoney)<th class="is-right">Amount</th>@endif<th>Status</th><th>Paid on</th>@if($canEdit)<th class="is-right">Edit</th>@endif</tr></thead>
             <tbody>
                 @foreach($transactions as $t)
                     @php
@@ -19,8 +21,8 @@
                         <td><p class="ax-line" style="white-space:nowrap">{{ $axFmt($t->start_date) }} → {{ $axFmt($t->end_date) }}</p></td>
                         <td><p class="ax-line ax-mono ax-ellipsis" style="max-width:200px" title="{{ $t->transaction_id }}">{{ $t->transaction_id ?: '—' }}</p>
                             <p class="ax-sub">{{ (int) $t->payment_mode === 1 ? 'Online' : ((int) $t->payment_mode === 2 ? 'Offline' : '—') }} · #{{ $t->id }}</p></td>
-                        <td class="is-right" style="white-space:nowrap"><b>₹{{ number_format((float) ($t->paid_amount ?? $t->amount), 2) }}</b>
-                            @if((float) $t->amount && (float) $t->paid_amount != (float) $t->amount)<p class="ax-sub">Plan ₹{{ number_format((float) $t->amount, 2) }}</p>@endif</td>
+                        @if($seesMoney)<td class="is-right" style="white-space:nowrap"><b>₹{{ number_format((float) ($t->paid_amount ?? $t->amount), 2) }}</b>
+                            @if((float) $t->amount && (float) $t->paid_amount != (float) $t->amount)<p class="ax-sub">Plan ₹{{ number_format((float) $t->amount, 2) }}</p>@endif</td>@endif
                         <td>
                             @switch($phase)
                                 @case('running') <x-admin.badge tone="green" dot>Running</x-admin.badge> @break

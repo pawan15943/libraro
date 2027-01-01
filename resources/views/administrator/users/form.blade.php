@@ -7,7 +7,7 @@
 @section('content')
 @php
     $currentRole = old('role', $userRole ?? '');
-    $menuCount = fn ($name) => $roleAccess[$name]->except(\App\Support\AdminPermissions::CONTACT_TITLE)->count();
+    $menuCount = fn ($name) => $roleAccess[$name]->except(array_keys(\App\Support\AdminPermissions::SHOWN))->count();
     $roleCards = $roles->map(fn ($r) => in_array($r->name, ['superadmin', 'Super Admin'], true)
         ? [$r->name, 'Super Admin', 'Full access to every page', 'crown']
         : [$r->name, $r->name, $menuCount($r->name) . ' ' . \Illuminate\Support\Str::plural('menu', $menuCount($r->name)), 'shield']);

@@ -1335,7 +1335,7 @@ class DashboardController extends Controller
 
         return response()->json([
             'highlights' => [
-                'total_revenue' => $total_revenue,
+                'total_revenue' => \Illuminate\Support\Facades\Gate::allows('has-permission', ['view-financials']) ? $total_revenue : null,
                 'new_registration' => $new_registration, 
              
             ],
