@@ -7,7 +7,9 @@
             $axBranchFloors = $floorsByBranch->get($b->id, collect());
             $axSeatCount = (int) ($axHour->seats ?? 0);
             $axHrs = (int) ($axHour->hour ?? 0);
-            $axOpen = $axHrs && $axHour->open_time ? \Carbon\Carbon::parse($axHour->open_time) : null;
+            // hour.open_time exists only in some databases (no migration adds it, nothing writes it): read it safely
+            $axOpenRaw = $axHour->open_time ?? null;
+            try { $axOpen = $axHrs && $axOpenRaw ? \Carbon\Carbon::parse($axOpenRaw) : null; } catch (\Throwable $e) { $axOpen = null; }
             $axOnFloors = (int) $axBranchFloors->sum('total_seats');
             try { $axFounded = $b->founder_day ? \Carbon\Carbon::parse($b->founder_day)->format('d M Y') : null; } catch (\Throwable $e) { $axFounded = $b->founder_day; }
             $axDays = collect(explode(',', (string) $b->working_days))->map(fn ($d) => trim($d))->filter()->unique();
