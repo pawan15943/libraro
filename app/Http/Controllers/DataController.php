@@ -32,15 +32,25 @@ class DataController extends Controller
         $menusParent=Menu::pluck('name','id');
         $menus=Menu::withTrashed()->get();
        
-        $permissions=Permission::where('permission_category_id',2)->select('name')->get();
+        $permissions=$this->menuPermissions();
        
         return view('master.menu',compact('menus','menusParent','permissions'));
     }
+    /** permissions a menu can be tied to; the menu's own one is always in the list so saving never drops it */
+    private function menuPermissions(?string $current = null)
+    {
+        return Permission::where(fn ($q) => $q->where('permission_category_id', 2)->orWhere('guard_name', 'web')
+            ->when($current, fn ($w) => $w->orWhere('name', $current)))
+            ->select('name')->distinct()->orderBy('name')->get();
+    }
+
     public function edit($id)
     {
         $menus=Menu::withTrashed()->get();
-        $menu=Menu::find($id);
-        return view('master.menu', compact('menu','menus'));
+        $menu=Menu::findOrFail($id);
+        $menusParent=Menu::pluck('name','id');
+        $permissions=$this->menuPermissions($menu->has_permissions);
+        return view('master.menu', compact('menu','menus','menusParent','permissions'));
     }
     public function store(Request $request)
     {

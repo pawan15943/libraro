@@ -22,7 +22,7 @@ class CrmCallController extends CrmBaseController
             'follow_up_at' => ['nullable', 'date', 'after:now'],
             'follow_up_note' => ['nullable', 'string', 'max:255'],
             'priority' => ['nullable', Rule::in(array_keys(CrmLead::PRIORITIES))],
-        ], ['follow_up_at.after' => 'Pick a follow-up time in the future.']);
+        ], ['follow_up_at.after' => 'Pick a follow-up time in the future.', 'disposition_id.required' => 'Choose the call result.']);
 
         $lead = $this->leads->findVisible($this->user(), $id);
         $call = $this->leads->logCall($lead, $this->user(), $data);
@@ -114,8 +114,18 @@ class CrmCallController extends CrmBaseController
             'week' => [now()->startOfWeek(), now()->endOfWeek()],
             'month' => [now()->startOfMonth(), now()->endOfMonth()],
             '30' => [now()->subDays(29)->startOfDay(), now()->endOfDay()],
-            'custom' => [\Carbon\Carbon::parse($from ?: now())->startOfDay(), \Carbon\Carbon::parse($to ?: now())->endOfDay()],
+            'custom' => [self::day($from)->startOfDay(), self::day($to)->endOfDay()],
             default => [now()->startOfDay(), now()->endOfDay()],
         };
+    }
+
+    /** a date typed wrongly in the address bar falls back to today instead of an error page */
+    private static function day(?string $value): \Carbon\Carbon
+    {
+        try {
+            return \Carbon\Carbon::parse($value ?: now());
+        } catch (\Throwable) {
+            return now();
+        }
     }
 }

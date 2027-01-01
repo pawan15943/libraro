@@ -25,7 +25,7 @@
         <div class="flex min-w-0 flex-[1_1_320px] gap-3.5">
             <x-ui.avatar :name="$lead->display_name" size="lg" soft />
             <div class="min-w-0">
-                <h2 class="ui-title-2 break-words">{{ $lead->display_name }}</h2>
+                <h2 class="ui-title-2 break-words ax-lib">{{ $lead->display_name }}</h2>
                 <div class="crm-hero__sub mt-1.5">
                     @if($lead->library_name && $lead->contact_name)<span><i class="fa-regular fa-user"></i>{{ $lead->contact_name }}</span>@endif
                     <a href="tel:+91{{ $lead->mobile }}" class="crm-mono"><i class="fa-solid fa-phone"></i>+91 {{ $lead->mobile }}</a>
@@ -98,7 +98,7 @@
 
         <div class="min-w-0 lg:col-start-1 lg:row-span-3 lg:row-start-1">
             {{-- note composer --}}
-            <form method="POST" action="{{ route('crm.leads.note', $lead->id) }}" class="mb-5 flex items-end gap-2">
+            <form method="POST" action="{{ route('crm.leads.note', $lead->id) }}" class="crm-toolbar flex items-end gap-2">
                 @csrf
                 <textarea name="note" rows="1" class="ui-textarea !min-h-[44px] bg-surface shadow-1" placeholder="Add a note…" required maxlength="2000" aria-label="Note"></textarea>
                 <x-ui.button type="submit" icon="fa-solid fa-paper-plane" label="Save note" class="!h-11 !w-11 shrink-0" />

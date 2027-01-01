@@ -26,6 +26,12 @@ class AdminAccessService
      * Each one needs the module's "view" permission, so ticking it also ticks that one.
      */
     private const MODULE_ACTIONS = [
+        'view-subscriptions' => [
+            'requires' => 'view-subscriptions',
+            'actions' => [
+                'manage-subscriptions' => 'Add, edit, switch off and delete plans',
+            ],
+        ],
         'crm-' => [
             'requires' => 'crm-view-leads',
             'actions' => [

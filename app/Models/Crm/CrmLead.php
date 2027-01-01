@@ -86,6 +86,37 @@ class CrmLead extends Model
         return $q->whereIn('stage_id', CrmStage::closedIds() ?: [0]);
     }
 
+    /**
+     * Order for calling: due follow-ups (today / overdue) → never called → follow-ups on a later
+     * day → already called with nothing planned → closed. Same groups as callGroup().
+     */
+    public function scopeToCallFirst(Builder $q): Builder
+    {
+        $due = now()->endOfDay()->toDateTimeString();
+        $closed = implode(',', array_map('intval', CrmStage::closedIds())) ?: '0';
+
+        return $q->orderByRaw("CASE WHEN stage_id IN ({$closed}) THEN 4 WHEN next_follow_up_at <= ? THEN 0 WHEN calls_count = 0 THEN 1 WHEN next_follow_up_at IS NOT NULL THEN 2 ELSE 3 END", [$due])
+            // follow-ups: the earliest first
+            ->orderByRaw('CASE WHEN calls_count = 0 AND next_follow_up_at > ? THEN NULL ELSE next_follow_up_at END', [$due])
+            // already called: the longest waiting first
+            ->orderBy('last_called_at')
+            // never called: hot, warm, cold, then the newest
+            ->orderByRaw("FIELD(priority,'hot','warm','cold')")
+            ->orderByDesc('id');
+    }
+
+    /** Heading of the part of the list this lead is in (see scopeToCallFirst). */
+    public function callGroup(): string
+    {
+        return match (true) {
+            $this->is_closed => 'Closed',
+            $this->next_follow_up_at && $this->next_follow_up_at->lte(now()->endOfDay()) => 'Follow-up due',
+            ! $this->calls_count => 'Not called yet',
+            (bool) $this->next_follow_up_at => 'Follow-up on a later day',
+            default => 'Already called',
+        };
+    }
+
     public function getDisplayNameAttribute(): string
     {
         return $this->library_name ?: ($this->contact_name ?: '+91 '.$this->mobile);

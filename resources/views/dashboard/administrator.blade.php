@@ -1,566 +1,416 @@
 @extends('layouts.admin')
 
 @section('title', 'Admin Executive Dashboard')
+@section('ax_hide_head', '1')
 
 @section('content')
+@php
+    use App\Services\AdminDashboardService as Dash;
+    use Illuminate\Support\Str;
 
-<style>
-    :root {
-        --navy-primary: #18225f;
-        --navy-dark: #0f1743;
-        --teal-accent: #34939F;
-        --teal-light: #e6f5f7;
-        --card-border: #e2e8f0;
-    }
+    $axAdmin = Auth::guard('web')->user();
+    $hour = (int) now()->format('G');
+    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+    $firstName = Str::of($axAdmin->name ?? 'Admin')->explode(' ')->first();
 
-    /* Executive Hero Welcome Banner - High Density */
-    .hero-banner {
-        background: linear-gradient(135deg, #18225f 0%, #1e2b7a 50%, #2a3c9e 100%) !important;
-        border-radius: 16px !important;
-        padding: 1.15rem 1.5rem !important;
-        color: #ffffff !important;
-        box-shadow: 0 8px 24px rgba(24, 34, 95, 0.12) !important;
-        position: relative !important;
-        overflow: hidden !important;
-        margin-bottom: 1.25rem !important;
-    }
+    $can = fn (string $perm) => Gate::allows('has-permission', [$perm]);
+    $link = fn (string $route, array $params = []) => Route::has($route) ? route($route, $params) : null;
+    $inr = fn ($v) => '₹' . number_format((float) $v, fmod((float) $v, 1) ? 2 : 0);
 
-    .hero-banner::before {
-        content: '';
-        position: absolute;
-        top: -50%;
-        right: -10%;
-        width: 300px;
-        height: 300px;
-        background: radial-gradient(circle, rgba(52, 147, 159, 0.3) 0%, rgba(24, 34, 95, 0) 70%);
-        border-radius: 50%;
-        pointer-events: none;
-    }
+    $canLibraries = $can('manage-libraries');
+    $canLeads = $can('crm-view-leads');
 
-    .hero-banner h2, .hero-banner .hero-title, .hero-title {
-        color: #ffffff !important;
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 800 !important;
-        font-size: 1.35rem !important;
-        letter-spacing: -0.4px !important;
-        margin-bottom: 0.2rem !important;
-        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
-    }
+    $dSignups = Dash::delta($kpi['signups'], $kpi['signups_prev']);
+    $dRevenue = Dash::delta($kpi['revenue'], $kpi['revenue_prev']);
+    $dPaying = Dash::delta($kpi['new_paying'], $kpi['new_paying_prev']);
+    $prevHint = 'vs previous ' . ($period['days'] == 1 ? 'day' : $period['days'] . ' days');
+    $paidConv = $kpi['total'] ? round($kpi['ever_paid'] / $kpi['total'] * 100) : 0;
 
-    .hero-banner p, .hero-banner .hero-subtitle, .hero-subtitle {
-        color: #f8fafc !important;
-        font-family: 'Mulish', sans-serif !important;
-        font-size: 0.85rem !important;
-        opacity: 1 !important;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
-    }
+    // fixed order, checked for colour-blind readers; a plan keeps its colour
+    // light and dark sets, each checked for colour-blind safety on its own card colour
+    $planDark = ['#6478ee', '#2aa3b2', '#d9780f', '#9468ec', '#1fa653', '#3b8cf0', '#e0558a', '#bd8400'];
+    $planColors = ['#7183e2', '#45bfc9', '#e8963f', '#a67fe6', '#55ba76', '#5a9fea', '#e5799f', '#c49f2e'];
+    $planTotal = max(1, collect($subPlans)->sum('total'));
+    $ck = $crm['kpis'] ?? null;
+    $planShort = fn ($name) => $name ? trim(preg_replace('/\s+plan$/i', '', $name)) : 'No plan';
+    $avTones = ['navy', 'teal'];
+    $avTone = fn ($id) => 'is-' . $avTones[(int) $id % count($avTones)];
+@endphp
 
-    /* Compact Metric Cards */
-    .metric-card {
-        background: #ffffff !important;
-        border-radius: 14px !important;
-        border: 1px solid var(--card-border) !important;
-        padding: 0.9rem 1.1rem !important;
-        box-shadow: 0 3px 15px rgba(24, 34, 95, 0.03) !important;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-        position: relative !important;
-        overflow: hidden !important;
-        height: 100% !important;
-    }
+<div class="ax-dash" data-ax-reveal>
 
-    .metric-card:hover {
-        transform: translateY(-3px) !important;
-        box-shadow: 0 8px 22px rgba(24, 34, 95, 0.08) !important;
-        border-color: #cbd5e1 !important;
-    }
-
-    .metric-icon-box {
-        width: 42px !important;
-        height: 42px !important;
-        border-radius: 12px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        font-size: 1.15rem !important;
-        transition: transform 0.2s ease !important;
-    }
-
-    .metric-card:hover .metric-icon-box {
-        transform: scale(1.06) !important;
-    }
-
-    .metric-label {
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 700 !important;
-        font-size: 0.72rem !important;
-        color: #64748b !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.5px !important;
-        margin-bottom: 0.25rem !important;
-    }
-
-    .metric-value {
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 800 !important;
-        font-size: 1.45rem !important;
-        color: var(--navy-primary) !important;
-        line-height: 1.15 !important;
-    }
-
-    /* Section Cards */
-    .dashboard-card {
-        background: #ffffff !important;
-        border-radius: 16px !important;
-        border: 1px solid var(--card-border) !important;
-        box-shadow: 0 3px 15px rgba(24, 34, 95, 0.03) !important;
-        margin-bottom: 1.25rem !important;
-        overflow: hidden !important;
-    }
-
-    .dashboard-card-header {
-        background: #ffffff !important;
-        border-bottom: 1px solid #f1f5f9 !important;
-        padding: 0.85rem 1.2rem !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-    }
-
-    .dashboard-card-title {
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 700 !important;
-        color: var(--navy-primary) !important;
-        font-size: 0.98rem !important;
-        margin-bottom: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        gap: 0.4rem !important;
-    }
-
-    /* Plan Performance Grid */
-    .plan-perf-card {
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 12px !important;
-        background: #ffffff !important;
-        padding: 0.85rem 1rem !important;
-        transition: all 0.2s ease !important;
-        position: relative !important;
-    }
-
-    .plan-perf-card:hover {
-        border-color: var(--teal-accent) !important;
-        box-shadow: 0 4px 15px rgba(52, 147, 159, 0.08) !important;
-    }
-
-    .plan-title {
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 700 !important;
-        color: var(--navy-primary) !important;
-        font-size: 0.9rem !important;
-    }
-
-    .revenue-pill {
-        background: linear-gradient(135deg, #18225f 0%, #34939F 100%) !important;
-        color: #ffffff !important;
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 700 !important;
-        font-size: 0.78rem !important;
-        padding: 0.25rem 0.75rem !important;
-        border-radius: 20px !important;
-    }
-
-    /* Monthly Progress Bars */
-    .month-card {
-        background: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 12px !important;
-        padding: 0.75rem 0.85rem !important;
-        transition: all 0.2s ease !important;
-    }
-
-    .month-card:hover {
-        background: #ffffff !important;
-        border-color: #cbd5e1 !important;
-        box-shadow: 0 3px 12px rgba(24, 34, 95, 0.04) !important;
-    }
-
-    .progress-bar-bg {
-        height: 6px !important;
-        border-radius: 10px !important;
-        background: #e2e8f0 !important;
-        overflow: hidden !important;
-        margin-top: 0.4rem !important;
-    }
-
-    .progress-bar-fill {
-        height: 100% !important;
-        border-radius: 10px !important;
-        background: linear-gradient(90deg, #18225f 0%, #34939F 100%) !important;
-    }
-
-    /* High-Density Compact Table Styling */
-    .table th, .table thead th {
-        font-size: 11px !important;
-        font-weight: 700 !important;
-        color: #ffffff !important;
-        background-color: #18225f !important;
-        border-bottom: 2px solid #18225f !important;
-        padding: 0.55rem 0.75rem !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.4px !important;
-    }
-
-    .table td {
-        font-size: 0.82rem !important;
-        vertical-align: middle !important;
-        padding: 0.55rem 0.75rem !important;
-        color: #334155 !important;
-    }
-</style>
-
-<div class="container-fluid px-0 py-2">
-
-    <!-- Executive Hero Welcome Banner -->
-    <div class="hero-banner">
-        <div class="row align-items-center">
-            <div class="col-lg-8">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge rounded-pill bg-white text-dark px-3 py-1 fw-bold font-outfit" style="font-size: 11px; letter-spacing: 0.5px;">SYSTEM OVERVIEW</span>
-                    <span class="badge rounded-pill px-3 py-1 font-outfit" style="background: rgba(255,255,255,0.2); font-size: 11px;"><i class="fa-solid fa-clock me-1"></i> Live Metrics</span>
-                </div>
-                <h2 class="hero-title">Welcome back, Administrator 👋</h2>
-                <p class="hero-subtitle mb-0">Here is your live real-time subscription performance, revenue breakdown, and registration progress.</p>
-            </div>
-            <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
-                <div class="d-inline-flex flex-column align-items-lg-end bg-white bg-opacity-10 backdrop-blur rounded-4 p-3 border border-white border-opacity-25">
-                    <small class="text-white-50 font-outfit text-uppercase fw-bold" style="font-size: 11px;">Current Date</small>
-                    <span class="fw-bold font-outfit fs-5 text-white">{{ date('F d, Y') }}</span>
-                </div>
-            </div>
+    {{-- 1 · Greeting + period --}}
+    <section class="ax-hello">
+        <div class="ax-hello__text">
+            <p class="ax-caption" style="color:var(--ax-teal-700)">{{ now()->format('l, d F Y') }}</p>
+            <h1 class="ax-display">{{ $greeting }}, {{ $firstName }} <span class="ax-wave" aria-hidden="true">👋</span></h1>
+            <p class="ax-body ax-muted">Sign-ups, payments and calling for <b class="ax-ink">{{ $period['label'] }}</b>.</p>
         </div>
+        <div class="ax-hello__actions">
+            @if($canLibraries && Route::has('library.create'))
+                <x-admin.button variant="primary" icon="plus" :href="route('library.create')">Add library</x-admin.button>
+            @endif
+        </div>
+        <div class="ax-hello__period"><nav class="ax-period" aria-label="Period">
+            @foreach(Dash::PERIODS as $key => $name)
+                @continue($key === 'custom')
+                <a href="{{ route('home', ['period' => $key]) }}" class="ax-period__opt {{ $period['key'] === $key ? 'is-on' : '' }}" @if($period['key'] === $key) aria-current="true" @endif>{{ $name }}</a>
+            @endforeach
+            <details class="ax-period__custom" @if($period['key'] === 'custom') open @endif>
+                <summary class="ax-period__opt {{ $period['key'] === 'custom' ? 'is-on' : '' }}"><x-admin.icon name="calendar" /> Custom</summary>
+                <form method="GET" action="{{ route('home') }}" class="ax-period__form">
+                    <input type="hidden" name="period" value="custom">
+                    <label><span>From</span><input type="date" name="from" class="ax-input" required max="{{ now()->toDateString() }}" value="{{ $period['key'] === 'custom' ? $period['from']->toDateString() : now()->startOfMonth()->toDateString() }}"></label>
+                    <label><span>To</span><input type="date" name="to" class="ax-input" required max="{{ now()->toDateString() }}" value="{{ $period['key'] === 'custom' ? $period['to']->toDateString() : now()->toDateString() }}"></label>
+                    <x-admin.button type="submit" size="sm" icon="check">Apply</x-admin.button>
+                </form>
+            </details>
+        </nav></div>
+    </section>
+
+    {{-- 2 · Needs attention --}}
+    @php
+        $attn = array_filter([
+            $kpi['due'] ? ['teal', 'calendar-clock', $kpi['due'], Str::plural('renewal', $kpi['due']) . ' due soon', 'Call before the plan ends', '#dash-renewals'] : null,
+            ($ck && $ck['overdue'] && $canLeads) ? ['red', 'bell-ring', $ck['overdue'], 'overdue ' . Str::plural('follow-up', $ck['overdue']), 'Promised calls not made yet', $link('crm.reminders.index', ['tab' => 'overdue'])] : null,
+            $kpi['expired'] ? ['amber', 'repeat', $kpi['expired'], 'did not renew', 'Easiest to win back', '#dash-winback'] : null,
+        ]);
+    @endphp
+    @if(count($attn))
+        <div class="ax-attn">
+            @foreach($attn as [$tone, $icon, $num, $title, $text, $href])
+                <a class="ax-act ax-act--{{ $tone }}" @if($href) href="{{ $href }}" @endif>
+                    <span class="ax-ico"><x-admin.icon :name="$icon" /></span>
+                    <b class="ax-act__num ax-num">{{ number_format($num) }}</b>
+                    <span class="ax-act__text"><b>{{ $title }}</b><small>{{ $text }}</small></span>
+                    <span class="ax-act__go"><x-admin.icon name="arrow-right" /></span>
+                </a>
+            @endforeach
+        </div>
+    @endif
+
+    {{-- 3 · Period KPIs --}}
+    @php
+        $kpis = [
+            ['navy', '#93a1ea', 'New sign-ups', 'user-plus', $kpi['signups'], '', $dSignups, $dSignups ? $prevHint : 'in this period', $trend['signups']],
+            ['teal', '#7fcbd3', 'Revenue collected', 'indian-rupee', $kpi['revenue'], '₹', $dRevenue, $dRevenue ? $prevHint : $kpi['payments'] . ' ' . Str::plural('payment', $kpi['payments']), $trend['revenue']],
+            ['navy', '#93a1ea', 'New paying libraries', 'badge-check', $kpi['new_paying'], '', $dPaying, $dPaying ? $prevHint : 'first payment', $trend['paying']],
+            ['teal', '#7fcbd3', 'Renewals collected', 'repeat', $kpi['renewals'], '', null, 'from returning libraries', $trend['renewals']],
+        ];
+    @endphp
+    <div class="ax-kpis">
+        @foreach($kpis as [$tone, $color, $label, $icon, $value, $prefix, $delta, $hint, $points])
+            <div class="ax-card ax-kpi ax-kpi--{{ $tone }}">
+                <div class="ax-kpi__top">
+                    <span class="ax-ico"><x-admin.icon :name="$icon" /></span>
+                    <span class="ax-kpi__label">{{ $label }}</span>
+                </div>
+                <div class="ax-kpi__row">
+                    <b class="ax-kpi__val" data-ax-count="{{ (float) $value }}" data-decimals="0" data-prefix="{{ $prefix }}">{{ $prefix . number_format($value) }}</b>
+                    @if($delta)<span class="ax-delta ax-delta--{{ $delta['trend'] }}"><x-admin.icon :name="$delta['trend'] === 'down' ? 'arrow-down-right' : ($delta['trend'] === 'flat' ? 'arrow-right' : 'arrow-up-right')" />{{ $delta['text'] }}</span>@endif
+                </div>
+                <p class="ax-kpi__hint">{{ $hint }}</p>
+                <x-admin.sparkline :points="$points" :color="$color" class="ax-kpi__spark" />
+            </div>
+        @endforeach
     </div>
 
-    <!-- Key Metrics Cards (4 Columns Grid) -->
-    <div class="row g-3 mb-4">
-        <!-- Total Registrations -->
-        <div class="col-xl-3 col-md-6">
-            <div class="metric-card d-flex align-items-center justify-content-between">
+    {{-- Right now (not tied to the period) --}}
+    <x-admin.card :flush="true">
+        <div class="ax-strip ax-strip--now" style="--cols:5">
+            <div class="ax-strip__item">
+                <span class="ax-tile ax-tile--sm ax-tone-green"><x-admin.icon name="circle-check" /></span>
+                <div><p class="ax-caption">Active now</p><p class="ax-strip__val ax-num">{{ number_format($kpi['active']) }}</p></div>
+            </div>
+            <div class="ax-strip__item">
+                <span class="ax-tile ax-tile--sm ax-tone-amber"><x-admin.icon name="calendar-clock" /></span>
+                <div><p class="ax-caption">Due in {{ Dash::RENEWAL_DAYS }} days</p><p class="ax-strip__val ax-num">{{ number_format($kpi['due']) }}</p></div>
+            </div>
+            <div class="ax-strip__item">
+                <span class="ax-tile ax-tile--sm ax-tone-red"><x-admin.icon name="hourglass" /></span>
+                <div><p class="ax-caption">Not renewed</p><p class="ax-strip__val ax-num">{{ number_format($kpi['expired']) }}</p></div>
+            </div>
+            <div class="ax-strip__item">
+                <span class="ax-tile ax-tile--sm ax-tone-navy"><x-admin.icon name="gauge" /></span>
                 <div>
-                    <div class="metric-label">Total Libraries</div>
-                    <div class="metric-value">{{ number_format($totalregistration) }}</div>
-                    <div class="small text-muted mt-1"><i class="fa-solid fa-building-columns text-primary me-1"></i> Registered System Libraries</div>
-                </div>
-                <div class="metric-icon-box" style="background: #eef2ff; color: #18225f;">
-                    <i class="fa-solid fa-landmark"></i>
+                    <p class="ax-caption">Sign-up → paid</p>
+                    <div class="ax-row" style="flex-wrap:nowrap;gap:12px"><p class="ax-strip__val ax-num">{{ $paidConv }}%</p><x-admin.progress :value="$paidConv" thin style="width:56px" /></div>
                 </div>
             </div>
-        </div>
-
-        <!-- Total Paid -->
-        <div class="col-xl-3 col-md-6">
-            <div class="metric-card d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="metric-label">Active Paid Accounts</div>
-                    <div class="metric-value" style="color: #16a34a;">{{ number_format($paidregistration) }}</div>
-                    <div class="small text-success mt-1"><i class="fa-solid fa-shield-check me-1"></i> Verified Active Subscriptions</div>
-                </div>
-                <div class="metric-icon-box" style="background: #f0fdf4; color: #16a34a;">
-                    <i class="fa-solid fa-circle-check"></i>
-                </div>
+            <div class="ax-strip__item">
+                <span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="wallet" /></span>
+                <div><p class="ax-caption">All-time revenue</p><p class="ax-strip__val ax-num">{{ $inr($kpi['lifetime_revenue']) }}</p></div>
             </div>
         </div>
+    </x-admin.card>
 
-        <!-- Total Unpaid -->
-        <div class="col-xl-3 col-md-6">
-            <div class="metric-card d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="metric-label">Pending / Unpaid</div>
-                    <div class="metric-value" style="color: #dc3545;">{{ number_format($unpaidregistration) }}</div>
-                    <div class="small text-danger mt-1"><i class="fa-solid fa-triangle-exclamation me-1"></i> Requires Payment Action</div>
-                </div>
-                <div class="metric-icon-box" style="background: #fef2f2; color: #dc3545;">
-                    <i class="fa-solid fa-circle-exmark"></i>
-                </div>
-            </div>
-        </div>
-
-        <!-- Overall Revenue -->
-        <div class="col-xl-3 col-md-6">
-            <div class="metric-card d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="metric-label">Overall Revenue</div>
-                    <div class="metric-value" style="color: #18225f;">₹{{ number_format($overallRevenue, 2) }}</div>
-                    <div class="small text-muted mt-1"><i class="fa-solid fa-vault text-primary me-1"></i> Total Subscription Collections</div>
-                </div>
-                <div class="metric-icon-box" style="background: #f0fdfa; color: #34939F;">
-                    <i class="fa-solid fa-indian-rupee-sign"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SECTION 1: PLAN-WISE OVERALL REVENUE & REGISTRATION SUMMARY -->
-    <div class="dashboard-card">
-        <div class="dashboard-card-header">
-            <h5 class="dashboard-card-title">
-                <i class="fa-solid fa-cubes text-primary"></i> Plan-wise Overall Revenue & Registration Summary
-            </h5>
-            <a href="{{ route('admin.subscriptions') }}" class="btn btn-sm btn-primary button px-3 rounded-pill fw-bold font-outfit">
-                <i class="fa-solid fa-gear me-1"></i> Manage Subscription Plans
-            </a>
-        </div>
-        <div class="p-4">
-            <!-- Cards Grid for Each Subscription Plan -->
-            <div class="row g-3 mb-4">
-                @foreach($planwiseData as $pData)
-                    <div class="col-lg-4 col-md-6">
-                        <div class="plan-perf-card">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <div class="plan-title">
-                                    <i class="fa-solid fa-box-open me-2 text-primary"></i> {{ $pData['plan']->name }}
-                                </div>
-                                <span class="revenue-pill">₹{{ number_format($pData['revenue'], 2) }}</span>
-                            </div>
-
-                            <div class="row g-2 text-center">
-                                <div class="col-4">
-                                    <div class="bg-light p-2 rounded-3 border">
-                                        <div class="text-muted fw-bold" style="font-size: 10px;">TOTAL</div>
-                                        <div class="fw-bold text-dark fs-6">{{ $pData['total_registrations'] }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="bg-light p-2 rounded-3 border">
-                                        <div class="text-success fw-bold" style="font-size: 10px;">ACTIVE</div>
-                                        <div class="fw-bold text-success fs-6">{{ $pData['active_libraries'] }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="bg-light p-2 rounded-3 border">
-                                        <div class="text-primary fw-bold" style="font-size: 10px;">PAID</div>
-                                        <div class="fw-bold text-primary fs-6">{{ $pData['paid_libraries'] }}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    {{-- 4 · Registration funnel + calling summary --}}
+    <div class="{{ $crm ? 'ax-split' : '' }}">
+        <x-admin.card title="Registration funnel" subtitle="Where every library stands today · {{ number_format($kpi['total']) }} sign-ups" icon="target" icon-tone="navy">
+            <ol class="ax-funnel">
+                @foreach($funnel as $i => $step)
+                    <li class="ax-funnel__row is-s{{ $i + 1 }}">
+                        <span class="ax-tile ax-tile--sm ax-funnel__ico"><x-admin.icon :name="$step['icon']" /></span>
+                        <div class="ax-funnel__label"><b>{{ $step['label'] }}</b><small>{{ $step['hint'] }}</small></div>
+                        <div class="ax-funnel__bar" aria-hidden="true"><span style="width:{{ max(2, $step['pct']) }}%"></span></div>
+                        <div class="ax-funnel__num"><b class="ax-num">{{ number_format($step['count']) }}</b><small>{{ $step['pct'] }}%</small></div>
+                        <div class="ax-funnel__drop">@if($step['drop'])<x-admin.badge tone="red" icon="arrow-down-right">{{ number_format($step['drop']) }}</x-admin.badge>
+@endif</div>
+                    </li>
                 @endforeach
-            </div>
+            </ol>
+            <p class="ax-funnel__note"><x-admin.icon name="info" /> % is out of all sign-ups. Red shows how many stopped at the step above. Paid and Active come from payments.</p>
+        </x-admin.card>
 
-            <!-- Full Plan Summary Table -->
-            <div class="table-responsive rounded-3 border">
-                <table class="table text-center table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th style="width: 60px;">#</th>
-                            <th class="text-start">Subscription Plan</th>
-                            <th>Monthly Fee</th>
-                            <th>Yearly Fee</th>
-                            <th>Total Libraries</th>
-                            <th>Active Count</th>
-                            <th>Paid Count</th>
-                            <th class="text-end">Overall Collections</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($planwiseData as $index => $pData)
-                            <tr>
-                                <td class="fw-bold text-muted">{{ $index + 1 }}</td>
-                                <td class="fw-bold text-dark text-start" style="font-family: 'Outfit', sans-serif;">
-                                    <i class="fa-solid fa-cube me-2 text-primary"></i> {{ $pData['plan']->name }}
-                                </td>
-                                <td class="fw-bold text-success">₹{{ number_format($pData['plan']->monthly_fees, 2) }}</td>
-                                <td class="fw-bold text-primary">₹{{ number_format($pData['plan']->yearly_fees, 2) }}</td>
-                                <td>
-                                    <span class="badge bg-light text-dark border px-3 py-1 rounded-pill fw-bold">{{ $pData['total_registrations'] }} Libraries</span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-success text-white rounded-pill px-3 py-1">{{ $pData['active_libraries'] }} Active</span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-primary text-white rounded-pill px-3 py-1">{{ $pData['paid_libraries'] }} Paid</span>
-                                </td>
-                                <td class="fw-bold text-end fs-6" style="color: #18225f;">
-                                    ₹{{ number_format($pData['revenue'], 2) }}
-                                </td>
-                            </tr>
+        @if($crm)
+            <x-admin.card title="Calling summary" :subtitle="$period['label']" icon="headset" icon-tone="teal">
+                <x-slot:actions>
+                    @if(Route::has('crm.dashboard'))<x-admin.button variant="link" size="sm" icon-right="arrow-right" :href="route('crm.dashboard')">Open CRM</x-admin.button>
+@endif
+                </x-slot:actions>
+                <div class="ax-crm">
+                    <div class="ax-crm__kpis">
+                        <div class="is-indigo"><span class="ax-caption">Calls</span><b class="ax-num">{{ number_format($ck['calls']) }}</b></div>
+                        <div class="is-teal"><span class="ax-caption">Connected</span><b class="ax-num">{{ $ck['connect_rate'] }}%</b></div>
+                        <div class="is-indigo"><span class="ax-caption">Talk time</span><b class="ax-num">{{ number_format($ck['talk_minutes']) }}<small>min</small></b></div>
+                        <div class="is-teal"><span class="ax-caption">Enrolled</span><b class="ax-num">{{ number_format($ck['enrolled']) }}</b></div>
+                    </div>
+                    <p class="ax-crm__sub">{{ number_format($ck['new']) }} new {{ Str::plural('lead', $ck['new']) }} · {{ number_format($ck['open']) }} open</p>
+
+                    <p class="ax-caption ax-crm__h">Today’s work</p>
+                    @php
+                        $todo = [
+                            ['Due today', 'bell', $ck['due_today'], $link('crm.reminders.index', ['tab' => 'today']), 'amber'],
+                            ['Overdue', 'clock', $ck['overdue'], $link('crm.reminders.index', ['tab' => 'overdue']), 'red'],
+                            ['Not called', 'circle-dot', $ck['never_called'], $link('crm.queue', ['tab' => 'new']), 'navy'],
+                            ['Silent 7+ days', 'hourglass', $ck['stale'], $link('crm.leads.index', ['follow' => 'stale']), 'navy'],
+                        ];
+                    @endphp
+                    <ul class="ax-todo">
+                        @foreach($todo as [$tName, $tIcon, $tCount, $tHref, $tTone])
+                            <li>
+                                @if($canLeads && $tHref)<a href="{{ $tHref }}">@else<div>@endif
+                                    <x-admin.icon :name="$tIcon" /><span>{{ $tName }}</span>
+                                    <x-admin.badge :tone="$tCount ? $tTone : 'neutral'">{{ number_format($tCount) }}</x-admin.badge>
+                                @if($canLeads && $tHref)</a>@else</div>@endif
+                            </li>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+                    </ul>
 
-    <!-- SECTION 2: MONTHLY REGISTRATION PROGRESS -->
-    <div class="dashboard-card">
-        <div class="dashboard-card-header">
-            <h5 class="dashboard-card-title">
-                <i class="fa-solid fa-chart-line text-primary"></i> Monthly Registration Progress (Year {{ $selectedYear }})
-            </h5>
-
-            <!-- Year Selector Filter Form -->
-            <form action="{{ route('home') }}" method="GET" class="d-flex align-items-center gap-2">
-                <label for="year" class="small fw-bold text-muted mb-0 font-outfit">Filter Year:</label>
-                <select name="year" id="year" class="form-select form-select-sm rounded-pill px-3 fw-bold" onchange="this.form.submit()" style="width: 120px; border-color: #cbd5e1;">
-                    @foreach([2024, 2025, 2026, 2027] as $yr)
-                        <option value="{{ $yr }}" {{ $selectedYear == $yr ? 'selected' : '' }}>Year {{ $yr }}</option>
-                    @endforeach
-                </select>
-            </form>
-        </div>
-        <div class="p-4">
-            <div class="row g-3">
-                @foreach($monthlyProgress as $mProg)
-                    <div class="col-xl-3 col-md-4 col-sm-6">
-                        <div class="month-card">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-bold" style="color: #18225f; font-family: 'Outfit', sans-serif;">{{ $mProg['month_name'] }}</span>
-                                <span class="badge rounded-pill px-3 py-1" style="background-color: #18225f; color: #fff;">{{ $mProg['count'] }} Registrations</span>
-                            </div>
-                            <div class="progress-bar-bg">
-                                <div class="progress-bar-fill" style="width: {{ $mProg['percentage'] }}%;"></div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
-
-    <!-- SECTION 3: RECENT REGISTRATIONS & UPCOMING RENEWALS -->
-    <div class="row g-3 align-items-stretch">
-        <!-- Recent Registrations -->
-        <div class="col-lg-6 d-flex">
-            <div class="dashboard-card h-100 w-100 d-flex flex-column mb-0">
-                <div class="dashboard-card-header">
-                    <h5 class="dashboard-card-title">
-                        <i class="fa-solid fa-user-plus text-primary"></i> Recent Registrations (Last 5)
-                    </h5>
-                    <a href="{{ route('library') }}" class="btn btn-sm btn-primary button px-3 rounded-pill fw-bold">
-                        View All <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </a>
-                </div>
-                <div class="p-3 flex-grow-1 d-flex flex-column">
-                    <div class="table-responsive my-auto">
-                        <table class="table text-center table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th style="width: 50px;">#</th>
-                                    <th class="text-start">Library Name</th>
-                                    <th>Plan</th>
-                                    <th>Status</th>
-                                    <th style="width: 80px;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($recent_registrations as $key => $reg)
-                                    <tr>
-                                        <td class="fw-bold text-muted">{{ $key + 1 }}</td>
-                                        <td class="fw-bold text-dark text-start" style="font-family: 'Outfit', sans-serif;">
-                                            {{ $reg->library_name ?? $reg->name ?? 'Library' }}
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-light text-dark border px-2 py-1 rounded-pill">{{ $reg->subscription->name ?? 'N/A' }}</span>
-                                        </td>
-                                        <td>
-                                            @if(($reg->status ?? 0) == 1)
-                                                <small class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i> Active</small>
-                                            @else
-                                                <small class="text-danger fw-bold"><i class="fa-solid fa-circle-xmark me-1"></i> Deactive</small>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <ul class="actionalbls justify-content-center">
-                                                <li>
-                                                    <a href="{{ route('library.show', $reg->id) }}" title="View Details"><i class="fas fa-eye"></i></a>
-                                                </li>
-                                            </ul>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted">No recent registrations found.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Upcoming Renewals -->
-        <div class="col-lg-6 d-flex">
-            <div class="dashboard-card h-100 w-100 d-flex flex-column mb-0">
-                <div class="dashboard-card-header">
-                    <h5 class="dashboard-card-title">
-                        <i class="fa-solid fa-clock-rotate-left text-primary"></i> Upcoming Renewals
-                    </h5>
-                    <a href="{{ route('library') }}" class="btn btn-sm btn-outline-primary button px-3 rounded-pill fw-bold">
-                        View All <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </a>
-                </div>
-                <div class="p-3 flex-grow-1 d-flex flex-column justify-content-center">
-                    @if(count($upcoming_registration) > 0)
-                        <div class="table-responsive my-auto">
-                            <table class="table text-center table-hover mb-0">
-                                <thead>
-                                    <tr>
-                                        <th style="width: 50px;">#</th>
-                                        <th class="text-start">Library Name</th>
-                                        <th>Plan</th>
-                                        <th>Payment Status</th>
-                                        <th style="width: 80px;">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($upcoming_registration as $key => $up)
-                                        <tr>
-                                            <td class="fw-bold text-muted">{{ $key + 1 }}</td>
-                                            <td class="fw-bold text-dark text-start" style="font-family: 'Outfit', sans-serif;">
-                                                {{ $up->library_name ?? $up->name ?? 'Library' }}
-                                            </td>
-                                            <td>
-                                                <span class="badge bg-light text-dark border px-2 py-1 rounded-pill">{{ $up->subscription->name ?? 'N/A' }}</span>
-                                            </td>
-                                            <td>
-                                                @if(($up->is_paid ?? 0) == 1)
-                                                    <small class="text-success fw-bold">Paid</small>
-                                                @else
-                                                    <small class="text-danger fw-bold">Unpaid</small>
-                                                @endif
-                                            </td>
-                                            <td>
-                                                <ul class="actionalbls justify-content-center">
-                                                    <li>
-                                                        <a href="{{ route('library.show', $up->id) }}" title="View Details"><i class="fas fa-eye"></i></a>
-                                                    </li>
-                                                </ul>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                    <p class="ax-caption ax-crm__h">Top callers this week</p>
+                    @if(count($crm['top']))
+                        <ol class="ax-callers">
+                            @foreach($crm['top'] as $r => $row)
+                                <li>
+                                    <span class="ax-callers__rank {{ $r === 0 ? 'is-first' : '' }}">{{ $r + 1 }}</span>
+                                    <x-admin.avatar :name="$row['user']->name" tone="soft" />
+                                    <span class="ax-callers__name">{{ $row['user']->name }}</span>
+                                    <span class="ax-callers__stats"><b>{{ $row['calls'] }}</b> calls · <b>{{ $row['connect_rate'] }}%</b> conn. · <b>{{ $row['enrolled'] }}</b> won</span>
+                                </li>
+                            @endforeach
+                        </ol>
                     @else
-                        <!-- Centered Placeholder Illustration & Message for Empty State -->
-                        <div class="text-center py-5 my-auto">
-                            <div class="mb-3">
-                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 72px; height: 72px; background-color: #f1f5f9;">
-                                    <i class="fa-solid fa-calendar-check" style="font-size: 2rem; color: #34939F;"></i>
-                                </div>
-                            </div>
-                            <h6 class="fw-bold font-outfit mb-1" style="color: #18225f; font-size: 1.05rem;">No Upcoming Renewals</h6>
-                            <p class="text-muted small mb-0" style="max-width: 280px; margin: 0 auto; line-height: 1.5;">
-                                All active library subscriptions are fully up to date for the next 10 days.
-                            </p>
+                        <div class="ax-crm__empty">
+                            <span class="ax-ico"><x-admin.icon name="phone-call" /></span>
+                            <p><b>No calls yet this week</b>The top 3 callers show up here.</p>
+                            @if($canLeads && $link('crm.queue'))<x-admin.button size="sm" icon="phone" :href="$link('crm.queue')">Start calling</x-admin.button>@endif
                         </div>
                     @endif
                 </div>
-            </div>
-        </div>
+            </x-admin.card>
+        @endif
     </div>
 
+    {{-- 5 · Trend + plans --}}
+    <div class="ax-split">
+        <x-admin.card title="Sign-ups & revenue" subtitle="Last 12 months" icon="chart-line" icon-tone="navy">
+            <div class="ax-trend">
+                <section>
+                    <p class="ax-trend__head"><i style="background:var(--bar-teal)"></i>Revenue <b class="ax-num">{{ $inr(array_sum($trend['revenue'])) }}</b></p>
+                    <div class="ax-trend__plot"><canvas id="axRevChart" role="img" aria-label="Revenue per month, last 12 months: {{ collect($trend['labels'])->map(fn ($l, $i) => $l . ' ' . $inr($trend['revenue'][$i]))->implode(', ') }}"></canvas></div>
+                </section>
+                <section>
+                    <p class="ax-trend__head"><i style="background:var(--bar-navy)"></i>Sign-ups <b class="ax-num">{{ number_format(array_sum($trend['signups'])) }}</b></p>
+                    <div class="ax-trend__plot"><canvas id="axSignChart" role="img" aria-label="Sign-ups per month, last 12 months: {{ collect($trend['labels'])->map(fn ($l, $i) => $l . ' ' . $trend['signups'][$i])->implode(', ') }}"></canvas></div>
+                </section>
+            </div>
+        </x-admin.card>
+
+        <x-admin.card title="Plans" subtitle="Libraries and revenue per plan" icon="layers" icon-tone="teal">
+            @if(Route::has('admin.subscriptions') && $can('view-subscriptions'))
+                <x-slot:actions><x-admin.button variant="link" size="sm" icon-right="arrow-right" :href="route('admin.subscriptions')">Manage</x-admin.button></x-slot:actions>
+            @endif
+            @if(count($subPlans))
+                <div class="ax-donut">
+                    <canvas id="axPlanChart" role="img" aria-label="Libraries per plan: {{ collect($subPlans)->map(fn ($p) => $p['name'] . ' ' . $p['total'])->implode(', ') }}"></canvas>
+                    <p><b class="ax-num">{{ number_format(collect($subPlans)->sum('total')) }}</b>libraries</p>
+                </div>
+                <ul class="ax-plist">
+                    @foreach($subPlans as $i => $pl)
+                        <li style="--pl:{{ $planColors[$i % count($planColors)] }};--pd:{{ $planDark[$i % count($planDark)] }}">
+                            <div class="ax-plist__head">
+                                <i class="ax-legend__dot" style="background:var(--pc)"></i>
+                                <b>{{ $pl['name'] }}</b>
+                                <span class="ax-plist__share">{{ round($pl['total'] / $planTotal * 100) }}%</span>
+                                <span class="ax-plist__rev ax-num">{{ $inr($pl['revenue']) }}</span>
+                            </div>
+                            <div class="ax-plist__facts">
+                                <span><b>{{ $pl['total'] }}</b> on plan</span>
+                                <span><b>{{ $pl['paid'] }}</b> paid</span>
+                                <span><b style="color:var(--ax-green)">{{ $pl['active'] }}</b> active now</span>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <x-admin.empty icon="layers" title="No plans yet" text="Create a subscription plan to see the split here." />
+            @endif
+        </x-admin.card>
+    </div>
+
+    {{-- 6 · Who to act on --}}
+    <div class="ax-grid ax-grid-3 ax-dash__lists">
+        <x-admin.card id="dash-renewals" title="Renewals due" subtitle="Plans ending in the next {{ Dash::RENEWAL_DAYS }} days" icon="calendar-clock" icon-tone="amber" :flush="true">
+            @if(count($renewals) || count($renewalsLater))
+                <ul class="ax-list">
+                    @if(! count($renewals))<li class="ax-list__sub">Nothing ends in the next {{ Dash::RENEWAL_DAYS }} days</li>@endif
+                    @foreach($renewals->concat($renewalsLater) as $n => $lib)
+                        @if($n === count($renewals))<li class="ax-list__sub">Ending later</li>@endif
+                        @php $left = today()->diffInDays(\Carbon\Carbon::parse($lib->last_end), false); @endphp
+                        <li class="ax-list__item">
+                            <x-admin.avatar :name="$lib->library_name" class="{{ $avTone($lib->id) }}" />
+                            <div class="ax-list__main">
+                                <p class="ax-list__title ax-lib" title="{{ $lib->library_name }}">{{ $lib->library_name }}</p>
+                                <div class="ax-list__meta">@if($lib->library_mobile)<a href="tel:+91{{ $lib->library_mobile }}">{{ $lib->library_mobile }}</a><span aria-hidden="true">·</span>@endif<span>{{ $planShort($lib->plan) }}</span></div>
+                            </div>
+                            <div class="ax-list__end">
+                                <x-admin.badge :tone="$left <= 3 ? 'red' : ($left <= Dash::RENEWAL_DAYS ? 'amber' : 'green')">{{ $left <= 0 ? 'Today' : $left . 'd left' }}</x-admin.badge>
+                                @if($canLibraries && $left <= Dash::RENEWAL_DAYS)<x-admin.button variant="ghost" size="sm" icon="bell-ring" data-ax-remind="{{ $lib->id }}" title="Send renewal reminder" aria-label="Send renewal reminder to {{ $lib->library_name }}" />@endif
+                                @if($canLibraries)<x-admin.button variant="ghost" size="sm" icon="eye" :href="route('library.show', $lib->id)" aria-label="View {{ $lib->library_name }}" />
+@endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+                @if($kpi['due'] > count($renewals))<p class="ax-dash__more">+ {{ $kpi['due'] - count($renewals) }} more</p>@endif
+            @else
+                <x-admin.empty icon="calendar-clock" title="No renewals due" text="No plan ends in the next {{ Dash::RENEWAL_DAYS }} days." />
+            @endif
+        </x-admin.card>
+
+        <x-admin.card id="dash-winback" title="Win back" subtitle="Paid before, did not renew" icon="repeat" icon-tone="red" :flush="true">
+            @if(count($winBack))
+                <ul class="ax-list">
+                    @foreach($winBack as $lib)
+                        @php $ago = \Carbon\Carbon::parse($lib->last_end)->diffInDays(today()); @endphp
+                        <li class="ax-list__item">
+                            <x-admin.avatar :name="$lib->library_name" class="{{ $avTone($lib->id) }}" />
+                            <div class="ax-list__main">
+                                <p class="ax-list__title ax-lib" title="{{ $lib->library_name }}">{{ $lib->library_name }}</p>
+                                <div class="ax-list__meta">@if($lib->library_mobile)<a href="tel:+91{{ $lib->library_mobile }}">{{ $lib->library_mobile }}</a><span aria-hidden="true">·</span>@endif<span>{{ $planShort($lib->plan) }}</span></div>
+                            </div>
+                            <div class="ax-list__end">
+                                <x-admin.badge tone="neutral">{{ $ago }}d ago</x-admin.badge>
+                                @if($canLibraries)<x-admin.button variant="ghost" size="sm" icon="bell-ring" data-ax-remind="{{ $lib->id }}" title="Send renewal reminder" aria-label="Send renewal reminder to {{ $lib->library_name }}" />@endif
+                                @if($canLibraries)<x-admin.button variant="ghost" size="sm" icon="eye" :href="route('library.show', $lib->id)" aria-label="View {{ $lib->library_name }}" />
+@endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+                @if($kpi['expired'] > count($winBack))<p class="ax-dash__more">+ {{ number_format($kpi['expired'] - count($winBack)) }} more</p>@endif
+            @else
+                <x-admin.empty icon="repeat" title="Nobody to win back" text="Every library that paid is still on a running plan." />
+            @endif
+        </x-admin.card>
+
+        <x-admin.card title="Recent sign-ups" subtitle="Newest and their stage" icon="user-plus" icon-tone="navy" :flush="true">
+            @if($canLibraries && Route::has('library'))
+                <x-slot:actions><x-admin.button variant="link" size="sm" icon-right="arrow-right" :href="route('library')">All</x-admin.button></x-slot:actions>
+            @endif
+            @if(count($recent))
+                <ul class="ax-list">
+                    @foreach($recent as $lib)
+                        <li class="ax-list__item">
+                            <x-admin.avatar :name="$lib->library_name" class="{{ $avTone($lib->id) }}" />
+                            <div class="ax-list__main">
+                                <p class="ax-list__title ax-lib" title="{{ $lib->library_name }}">{{ $lib->library_name }}</p>
+                                <div class="ax-list__meta"><span>{{ $planShort($lib->plan) }}</span>@if($lib->created_at)<span aria-hidden="true">·</span><span>{{ \Carbon\Carbon::parse($lib->created_at)->diffForHumans(['short' => true]) }}</span>@endif</div>
+                            </div>
+                            <div class="ax-list__end">
+                                <x-admin.badge :tone="$lib->stage[1]" dot>{{ $lib->stage[0] }}</x-admin.badge>
+                                @if($canLibraries)<x-admin.button variant="ghost" size="sm" icon="eye" :href="route('library.show', $lib->id)" aria-label="View {{ $lib->library_name }}" />
+@endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <x-admin.empty icon="building-2" title="No sign-ups yet" text="New libraries show up here as soon as they sign up." />
+            @endif
+        </x-admin.card>
+    </div>
 </div>
 
+@includeWhen($canLibraries, 'administrator.libraries.partials.remind-drawer')
+@push('scripts')
+<script>
+(function () {
+    if (!window.Chart) return;
+    var $ = function (id) { return document.getElementById(id); };
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.font.size = 12;
+    var inr = function (v) { return '₹' + Number(v).toLocaleString('en-IN'); };
+    var fade = function (from, to) { // vertical gradient that follows the plot size
+        return function (c) {
+            var a = c.chart.chartArea; if (!a) return from;
+            var g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, from); g.addColorStop(1, to); return g;
+        };
+    };
+    var anim = reduce ? false : { duration: 800, easing: 'easeOutCubic' };
+    var charts = [];
+    function draw() {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var black = dark && document.documentElement.getAttribute('data-shade') === 'black';
+    Chart.defaults.color = black ? '#a1a1aa' : (dark ? '#9ba7c9' : '#566179');
+    var card = black ? '#111113' : (dark ? '#151c3a' : '#fff'), grid = black ? '#2a2a2f' : (dark ? '#28325f' : '#e7ebf5'), rev = dark ? '#3fa3b0' : '#5fb8c2';
+    var tip = { backgroundColor: black ? '#3a3a42' : (dark ? '#36417a' : '#18225F'), padding: 12, cornerRadius: 12, displayColors: false };
+    var labels = @json($trend['labels']);
+    function month(id, type, data, style, format, axis) {
+        if (!$(id)) return;
+        charts.push(new Chart($(id), {
+            type: type,
+            data: { labels: labels, datasets: [Object.assign({ data: data }, style)] },
+            options: {
+                maintainAspectRatio: false, animation: anim, interaction: { mode: 'index', intersect: false },
+                plugins: { datalabels: { display: false }, legend: { display: false }, tooltip: Object.assign({}, tip, { callbacks: { label: function (c) { return format(c.parsed.y); } } }) },
+                scales: {
+                    x: { offset: true, grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+                    y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 4, callback: axis }, grid: { color: grid }, border: { display: false }, afterFit: function (s) { s.width = 40; } }
+                }
+            }
+        }));
+    }
+    month('axRevChart', 'line', @json($trend['revenue']), { borderColor: rev, backgroundColor: fade('rgba(95,184,194,.28)', 'rgba(95,184,194,.02)'), fill: true, cubicInterpolationMode: 'monotone', borderWidth: 2.5, pointRadius: 4, pointHoverRadius: 7, pointBackgroundColor: rev, pointBorderColor: card, pointBorderWidth: 2 },
+        inr, function (v) { return v >= 1000 ? '₹' + (v / 1000) + 'k' : '₹' + v; });
+    month('axSignChart', 'bar', @json($trend['signups']), { backgroundColor: dark ? '#7487ea' : '#93a1ea', hoverBackgroundColor: dark ? '#cdd6ff' : '#4457c4', borderRadius: { topLeft: 6, topRight: 6 }, maxBarThickness: 26 },
+        function (v) { return v + (v === 1 ? ' sign-up' : ' sign-ups'); }, function (v) { return v; });
+
+    if ($('axPlanChart')) charts.push(new Chart($('axPlanChart'), {
+        type: 'doughnut',
+        data: { labels: @json(collect($subPlans)->pluck('name')), datasets: [{ data: @json(collect($subPlans)->pluck('total')), backgroundColor: dark ? @json(collect($subPlans)->keys()->map(fn ($i) => $planDark[$i % count($planDark)])) : @json(collect($subPlans)->keys()->map(fn ($i) => $planColors[$i % count($planColors)])), borderColor: card, borderWidth: 3, borderRadius: 6, hoverOffset: 4 }] },
+        options: { maintainAspectRatio: false, cutout: '72%', animation: anim, layout: { padding: 4 },
+            plugins: { datalabels: { display: false }, legend: { display: false }, tooltip: Object.assign({}, tip, { callbacks: { label: function (c) { return c.parsed + ' libraries'; } } }) } }
+    }));
+    }
+    draw();
+    document.addEventListener('ax:theme', function () { // dark / light switched: same charts in the other colours
+        charts.forEach(function (c) { c.destroy(); });
+        charts = []; anim = false;
+        draw();
+    });
+})();
+</script>
+@endpush
 @endsection

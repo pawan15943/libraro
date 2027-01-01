@@ -28,6 +28,27 @@ class CrmDashboardService
     {
         $agentId = CrmLeadService::seesAll($user) ? $agentId : $user->id;
 
+        return [
+            'kpis' => $this->kpis($user, $from, $to, $agentId),
+            'top_week' => $this->leaderboard(now()->startOfWeek(), now()->endOfWeek()),
+            'top_month' => $this->leaderboard(now()->startOfMonth(), now()->endOfMonth()),
+            'funnel' => $this->funnel($agentId),
+            'dispositions' => $this->dispositions($from, $to, $agentId),
+            'daily' => $this->daily($agentId),
+            'hours' => $this->hours($from, $to, $agentId),
+            'sources' => $this->sources($agentId),
+            'agents' => CrmLeadService::seesAll($user) ? $this->agentTable($from, $to) : collect(),
+        ];
+    }
+
+    /**
+     * Headline calling numbers only (also used by the admin home dashboard).
+     * Managers see the team (or one agent); agents always see their own work.
+     */
+    public function kpis(User $user, Carbon $from, Carbon $to, ?int $agentId = null): array
+    {
+        $agentId = CrmLeadService::seesAll($user) ? $agentId : $user->id;
+
         $leadQ = fn () => $agentId ? CrmLead::where('assigned_to', $agentId) : CrmLead::query();
         $callQ = fn () => CrmCall::whereBetween('called_at', [$from, $to])->when($agentId, fn ($q) => $q->where('user_id', $agentId));
 
@@ -42,30 +63,20 @@ class CrmDashboardService
             ->whereHas('lead', fn ($q) => $q->open());
 
         return [
-            'kpis' => [
-                'open' => $leadQ()->open()->count(),
-                'new' => $newLeads,
-                'calls' => $calls,
-                'connected' => $connected,
-                'connect_rate' => $calls ? round($connected / $calls * 100) : 0,
-                'leads_called' => $leadsCalled,
-                'talk_minutes' => (int) round($talk / 60),
-                'enrolled' => $enrolled,
-                'conversion_rate' => $leadsCalled ? round($enrolled / $leadsCalled * 100, 1) : 0,
-                'due_today' => $remQ()->whereBetween('remind_at', [now()->startOfDay(), now()->endOfDay()])->count(),
-                'overdue' => $remQ()->where('remind_at', '<', now())->count(),
-                'never_called' => $leadQ()->open()->where('calls_count', 0)->count(),
-                'stale' => $leadQ()->open()->where('calls_count', '>', 0)->where('last_called_at', '<', now()->subDays(7))->count(),
-                'not_paid' => $leadQ()->open()->where('source', 'signup')->count(),
-            ],
-            'top_week' => $this->leaderboard(now()->startOfWeek(), now()->endOfWeek()),
-            'top_month' => $this->leaderboard(now()->startOfMonth(), now()->endOfMonth()),
-            'funnel' => $this->funnel($agentId),
-            'dispositions' => $this->dispositions($from, $to, $agentId),
-            'daily' => $this->daily($agentId),
-            'hours' => $this->hours($from, $to, $agentId),
-            'sources' => $this->sources($agentId),
-            'agents' => CrmLeadService::seesAll($user) ? $this->agentTable($from, $to) : collect(),
+            'open' => $leadQ()->open()->count(),
+            'new' => $newLeads,
+            'calls' => $calls,
+            'connected' => $connected,
+            'connect_rate' => $calls ? round($connected / $calls * 100) : 0,
+            'leads_called' => $leadsCalled,
+            'talk_minutes' => (int) round($talk / 60),
+            'enrolled' => $enrolled,
+            'conversion_rate' => $leadsCalled ? round($enrolled / $leadsCalled * 100, 1) : 0,
+            'due_today' => $remQ()->whereBetween('remind_at', [now()->startOfDay(), now()->endOfDay()])->count(),
+            'overdue' => $remQ()->where('remind_at', '<', now())->count(),
+            'never_called' => $leadQ()->open()->where('calls_count', 0)->count(),
+            'stale' => $leadQ()->open()->where('calls_count', '>', 0)->where('last_called_at', '<', now()->subDays(7))->count(),
+            'not_paid' => $leadQ()->open()->where('source', 'signup')->count(),
         ];
     }
 

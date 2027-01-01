@@ -19,12 +19,13 @@
     ])->values()->all();
 @endphp
 
-<div class="mb-4 flex flex-wrap items-center gap-2.5">
+<div data-crm-live="list" data-crm-live-main>
+<div class="crm-toolbar mb-4 flex flex-wrap items-center gap-2.5">
     <x-ui.segmented :links="$remTabs" />
     @if($crm['seesAll'])
-        <form method="GET" class="sm:ms-auto">
+        <form method="GET" action="{{ route('crm.reminders.index') }}" data-crm-live-form="filters" class="sm:ms-auto">
             <input type="hidden" name="tab" value="{{ $tab }}">
-            <select name="agent" class="ui-select w-auto min-w-[160px]" onchange="this.form.submit()" aria-label="Agent">
+            <select name="agent" class="ui-select w-auto min-w-[160px]" onchange="this.form.requestSubmit()" aria-label="Agent">
                 <option value="">Everyone</option>
                 @foreach($crm['agents'] as $a)<option value="{{ $a->id }}" @selected(request('agent') == $a->id)>{{ $a->name }}</option>@endforeach
             </select>
@@ -46,7 +47,7 @@
                     <span>{{ $r->remind_at->isToday() ? 'Today' : ($r->remind_at->isTomorrow() ? 'Tomorrow' : ($r->remind_at->isYesterday() ? 'Yesterday' : $r->remind_at->format('D, j M'))) }}</span>
                 </div>
                 <div class="min-w-0">
-                    <a href="{{ route('crm.leads.show', $lead->id) }}" class="ui-table__title flex items-center gap-2 text-[15px]"><span class="crm-prio prio-{{ $lead->priority }}"></span><span class="truncate">{{ $lead->display_name }}</span></a>
+                    <a href="{{ route('crm.leads.show', $lead->id) }}" class="ui-table__title flex items-center gap-2 text-[15px]"><span class="crm-prio prio-{{ $lead->priority }}"></span><span class="truncate ax-lib">{{ $lead->display_name }}</span></a>
                     <div class="ui-table__sub"><span class="crm-mono">+91 {{ $lead->mobile }}</span>@if($crm['seesAll'] && $r->agent) · {{ $r->agent->name }}@endif</div>
                     @if($r->note)<div class="crm-rem__note">{{ $r->note }}</div>@endif
                     <div class="mt-1.5">@include('crm.partials.stage-chip')</div>
@@ -68,6 +69,7 @@
     </x-ui.card>
     {{ $reminders->links('pagination::ui') }}
 @endif
+</div>
 
 @include('crm.partials.sheets')
 @endsection

@@ -53,6 +53,11 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {
+        // the platform admin panel has its own, stricter sign-in
+        if ($request->input('user_type') === 'superadmin') {
+            return app(\App\Services\Admin\AdminLoginService::class)->attempt($request);
+        }
+
         $identity = $request->input('user_type') === 'learner'
             ? (string) $request->input('learner_no')
             : (string) $request->input('email');
@@ -99,23 +104,6 @@ class LoginController extends Controller
         $remember = $request->has('remember');
 
         switch ($request->input('user_type')) {
-            case 'superadmin':
-                if (Auth::guard('web')->attempt($credentials, $remember)) {
-                    $adminUser = Auth::guard('web')->user();
-                    if (isset($adminUser->status) && (int) $adminUser->status === 0) {
-                        Auth::guard('web')->logout();
-                        return redirect()->back()->withInput($request->except('password'))
-                            ->withErrors(['error' => \App\Http\Middleware\EnsureAdminUserActive::INACTIVE_MESSAGE]);
-                    }
-                    logoutOtherGuards('web');
-                    $request->session()->regenerate();
-                    return redirect()->intended(route('home'));
-                } else {
-                    return redirect()->back()->withInput($request->except('password'))
-                        ->withErrors(['error' => 'Invalid email or password.']);
-                }
-                break;
-
             case 'admin':
                 if (Auth::guard('library')->attempt($credentials, $remember)) {
                     logoutOtherGuards('library'); // 🔥 CORE FIX
@@ -255,7 +243,7 @@ class LoginController extends Controller
             return redirect()->route('login.library')->with('info', 'You have been logged out.');
         }
 
-        if ($wasAdmin) {
+        if ($wasAdmin || $request->input('from') === 'admin') { // "from": the admin session had already ended
             return redirect()->route('login.administrator')->with('success', 'You have been logged out.');
         }
 

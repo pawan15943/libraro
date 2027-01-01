@@ -1,90 +1,56 @@
 @extends('layouts.admin')
 
+@section('title', 'Roles')
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+
 @section('content')
+<x-admin.page-head title="Roles" subtitle="A role is a ready-made set of menus. Pick it while adding a user and its menus are ticked for you."
+    :crumbs="['Dashboard' => route('home'), 'Users' => route('admin.users'), 'Roles' => route('admin.roles')]">
+    <x-slot:actions><x-admin.button icon="plus" :href="route('admin.roles.create')">Add role</x-admin.button></x-slot:actions>
+</x-admin.page-head>
 
-<div class="row">
-    <div class="col-lg-12">
-        <!-- Heading List matching Library List UI -->
-        <div class="heading-list py-4">
-            <h4 class="">Roles List</h4>
-            <a href="{{ route('admin.roles.create') }}" class="btn btn-primary button w-15"><i class="fa-solid fa-plus"></i> Add Role</a>
-        </div>
+@include('administrator.users._tabs', ['utab' => 'roles'])
 
-        <!-- Alert Messages -->
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-                <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<x-admin.card-list id="gridRoles" search="Search roles or permissions…" :total="$roles->count()">
+    @foreach($roles as $role)
+        @php
+            $locked = in_array($role->name, ['superadmin', 'Super Admin'], true);
+            $label = $locked ? 'Super Admin' : $role->name;
+            $n = (int) ($userCounts[$role->id] ?? 0);
+            $p = $role->permissions->count();
+        @endphp
+        <article class="ax-card ax-icard">
+            <div class="ax-icard__body">
+                <div class="ax-icard__head">
+                    <span class="ax-tile ax-tone-{{ $locked ? 'brand' : 'teal' }}"><x-admin.icon :name="$locked ? 'crown' : 'shield'" /></span>
+                    <div class="ax-min0"><p class="ax-name ax-icard__title">{{ $label }}</p><p class="ax-small"><b>{{ $locked ? 'All' : $p }}</b> {{ $p === 1 && ! $locked ? 'permission' : 'permissions' }} · <b>{{ $n }}</b> {{ \Illuminate\Support\Str::plural('user', $n) }}</p></div>
+                    @if($locked)<x-admin.badge tone="navy" icon="lock">Fixed</x-admin.badge>@else
+                <div class="ax-actions">
+                        <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('admin.roles.edit', $role->id)" title="Edit" aria-label="Edit {{ $label }}" />
+                        <form method="GET" action="{{ route('admin.roles.destroy', $role->id) }}" data-ax-confirm="{{ $n ? $n . ' ' . \Illuminate\Support\Str::plural('user', $n) . ' will have no role, but keep the menus already ticked for them.' : 'No user has this role.' }}" data-ax-confirm-title="Delete {{ $label }}?">
+                            <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $label }}" />
+                        </form>
+                </div>
+                    @endif
+                </div>
+                @if($locked)
+                    <p class="ax-small ax-icard__note">Full access. This cannot be changed.</p>
+                @elseif(! $p)
+                    <p class="ax-small ax-icard__note">No permissions chosen yet.</p>
+                @else
+                    <details class="ax-more-list">
+                        <summary><x-admin.icon name="chevron-right" size="sm" />Show permissions</summary>
+                        <div class="ax-chips">
+                            @foreach($role->permissions->sortBy('name') as $perm)
+                                <span class="ax-chip">{{ preg_replace('/^Crm\b/', 'CRM', ucfirst(str_replace('-', ' ', $perm->name))) }}</span>
+                            @endforeach
+                        </div>
+                    </details>
+                @endif
             </div>
-        @endif
-        @if($errors->has('error'))
-            <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-                <i class="fa-solid fa-circle-exclamation me-2"></i> {{ $errors->first('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
-
-        <!-- Table Responsive matching Library List UI -->
-        <div class="table-responsive mb-4">
-            <table class="table text-center" id="datatable">
-                <thead>
-                    <tr>
-                        <th>S.No.</th>
-                        <th>Role Name</th>
-                        <th>Guard Name</th>
-                        <th>Assigned Permissions</th>
-                        <th style="width:20%">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($roles as $key => $role)
-                    <tr>
-                        <td>{{ $key + 1 }}</td>
-                        <td>
-                            <span class="truncate d-block m-auto fw-bold" data-bs-toggle="tooltip" data-bs-title="{{ $role->name }}" data-bs-placement="bottom">
-                                <i class="fa-solid fa-shield-halved me-1 text-primary"></i> {{ $role->name }}
-                            </span>
-                        </td>
-                        <td>
-                            <code>{{ $role->guard_name }}</code>
-                        </td>
-                        <td>
-                            <span class="badge bg-info text-dark rounded-pill px-3 py-1">
-                                <i class="fa-solid fa-key me-1"></i> {{ $role->permissions->count() }} Perms
-                            </span>
-                        </td>
-                        <td>
-                            @if(in_array($role->name, ['superadmin', 'Super Admin'], true))
-                                <small class="text-muted fw-bold"><i class="fa-solid fa-lock me-1"></i> Full access</small>
-                            @else
-                            <ul class="actionalbls">
-                                <li>
-                                    <a href="{{ route('admin.roles.edit', $role->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Edit Role & Permissions"><i class="fas fa-edit"></i></a>
-                                </li>
-                                <li>
-                                    <a href="{{ route('admin.roles.destroy', $role->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete Role" onclick="return confirm('Are you sure you want to delete this role?');"><i class="fas fa-trash"></i></a>
-                                </li>
-                            </ul>
-                            @endif
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<script>
-    $(document).ready(function() {
-        if ($('#datatable').length && !$.fn.DataTable.isDataTable('#datatable')) {
-            $('#datatable').DataTable({
-                "pageLength": 15,
-                "ordering": true,
-                "responsive": true
-            });
-        }
-    });
-</script>
-
+        </article>
+    @endforeach
+    <x-slot:empty><x-admin.empty icon="shield" title="No roles yet" text="Add a role to give the same menus to many users quickly." /></x-slot:empty>
+</x-admin.card-list>
 @endsection

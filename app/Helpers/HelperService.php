@@ -41,7 +41,7 @@ class HelperService
 
             if (Route::has($routeName)) {
                 try {
-                    $parameters = Request::route()->parameters();
+                    $parameters = Request::route()?->parameters() ?? [];
                     $url = count($parameters) > 0 ? route($routeName, $parameters) : route($routeName);
                 } catch (\Exception $e) {
                     $url = '#';

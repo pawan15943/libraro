@@ -122,7 +122,7 @@
                 </div>
                 <div>
                     <label class="ui-label" for="crmMsgText">Message</label>
-                    <textarea class="ui-textarea" id="crmMsgText" rows="7" maxlength="2000" data-crm-text></textarea>
+                    <textarea class="ui-textarea" id="crmMsgText" rows="12" maxlength="2000" data-crm-text></textarea>
                     <div class="ui-hint text-right" data-crm-count></div>
                 </div>
                 <p class="crm-hint m-0 flex gap-2"><i class="fa-solid fa-circle-info mt-0.5 text-label-4"></i><span>Opens WhatsApp / your messages app with this text filled in. It is saved on the lead's timeline.</span></p>

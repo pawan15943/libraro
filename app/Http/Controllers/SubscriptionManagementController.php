@@ -7,6 +7,7 @@ use App\Models\PermissionCategory;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class SubscriptionManagementController extends Controller
 {
@@ -23,7 +24,15 @@ class SubscriptionManagementController extends Controller
         }
 
         $subscriptions = $query->orderBy('id', 'desc')->paginate(15);
-        return view('administrator.subscriptions.index', compact('subscriptions'));
+
+        // usage per plan: libraries on it and payments made for it (decides whether it may be deleted)
+        $ids = $subscriptions->pluck('id');
+        $libraryCounts = DB::table('libraries')->whereIn('library_type', $ids)->whereNull('deleted_at')
+            ->select('library_type', DB::raw('COUNT(*) AS n'))->groupBy('library_type')->pluck('n', 'library_type');
+        $paymentCounts = DB::table('library_transactions')->whereIn('subscription', $ids)
+            ->select('subscription', DB::raw('COUNT(*) AS n'))->groupBy('subscription')->pluck('n', 'subscription');
+
+        return view('administrator.subscriptions.index', compact('subscriptions', 'libraryCounts', 'paymentCounts'));
     }
 
     // ==========================================
@@ -75,31 +84,52 @@ class SubscriptionManagementController extends Controller
     public function subscriptionsStore(Request $request, $id = null)
     {
         $request->validate([
-            'name'                  => 'required|string|max:255',
-            'monthly_fees'          => 'required|numeric|min:0',
-            'yearly_fees'           => 'nullable|numeric|min:0',
-            'three_monthly_fees'    => 'nullable|numeric|min:0',
-            'six_monthly_fees'      => 'nullable|numeric|min:0',
-            'two_yearly_fees'       => 'nullable|numeric|min:0',
-            'max_seats'             => 'nullable|integer|min:0',
-            'max_branches'          => 'nullable|integer|min:0',
-            'plan_description'      => 'nullable|string',
+            'name'                  => ['required', 'string', 'max:191', Rule::unique('subscriptions', 'name')->ignore($id)],
+            'monthly_fees'          => 'required|numeric|min:0|max:9999999',
+            'yearly_fees'           => 'nullable|numeric|min:0|max:9999999',
+            'three_monthly_fees'    => 'nullable|numeric|min:0|max:9999999',
+            'six_monthly_fees'      => 'nullable|numeric|min:0|max:9999999',
+            'two_yearly_fees'       => 'nullable|numeric|min:0|max:9999999',
+            'slash_price'              => 'nullable|integer|min:0|max:9999999',
+            'three_monthly_slash_price' => 'nullable|integer|min:0|max:9999999',
+            'six_monthly_slash_price'  => 'nullable|integer|min:0|max:9999999',
+            'yearly_slash_price'       => 'nullable|integer|min:0|max:9999999',
+            'two_yearly_slash_price'   => 'nullable|integer|min:0|max:9999999',
+            'max_seats'             => 'nullable|integer|min:0|max:1000000',
+            'max_branches'          => 'nullable|integer|min:0|max:100000',
+            'plan_description'      => 'nullable|string|max:255',
+            'permissions'           => 'nullable|array',
+            'permissions.*'         => ['integer', Rule::exists('permissions', 'id')->where('guard_name', 'library')],
+        ], [
+            'name.unique' => 'Another plan already has this name (it may be inactive).',
         ]);
+
+        $existing = $id ? Subscription::withTrashed()->findOrFail($id) : null;
+        // An empty fee box keeps the plan's current fee (new plans: 0). Earlier the form had no
+        // 3 / 6 / 24-month boxes, so every save reset those fees to 0.
+        $fee = fn ($key) => $request->filled($key) ? $request->input($key) : ($existing->{$key} ?? 0);
 
         $data = [
             'name'               => $request->name,
             'monthly_fees'       => $request->monthly_fees,
-            'yearly_fees'        => $request->yearly_fees ?? 0,
-            'three_monthly_fees' => $request->three_monthly_fees ?? 0,
-            'six_monthly_fees'   => $request->six_monthly_fees ?? 0,
-            'two_yearly_fees'    => $request->two_yearly_fees ?? 0,
+            'yearly_fees'        => $fee('yearly_fees'),
+            'three_monthly_fees' => $fee('three_monthly_fees'),
+            'six_monthly_fees'   => $fee('six_monthly_fees'),
+            'two_yearly_fees'    => $fee('two_yearly_fees'),
             'max_seats'          => $request->max_seats,
             'max_branches'       => $request->max_branches,
-            'plan_description'   => $request->plan_description,
+            'plan_description'   => (string) $request->plan_description, // column is NOT NULL
         ];
 
-        if ($id) {
-            $subscription = Subscription::withTrashed()->findOrFail($id);
+        // struck-through "old" prices: saved only when the form sends them (an empty box clears it)
+        foreach (['slash_price', 'three_monthly_slash_price', 'six_monthly_slash_price', 'yearly_slash_price', 'two_yearly_slash_price'] as $col) {
+            if ($request->has($col)) {
+                $data[$col] = $request->input($col);
+            }
+        }
+
+        if ($existing) {
+            $subscription = $existing;
             $subscription->update($data);
             $msg = 'Subscription plan updated successfully.';
         } else {
@@ -142,6 +172,15 @@ class SubscriptionManagementController extends Controller
     public function subscriptionsDestroy($id)
     {
         $subscription = Subscription::withTrashed()->findOrFail($id);
+
+        // never remove a plan that libraries or payments still point to - deactivate it instead
+        $libraries = DB::table('libraries')->where('library_type', $id)->count();
+        $payments = DB::table('library_transactions')->where('subscription', $id)->count();
+        if ($libraries || $payments) {
+            return redirect()->route('admin.subscriptions')->with('error',
+                '"' . $subscription->name . '" is in use (' . $libraries . ' libraries, ' . $payments . ' payments), so it cannot be deleted. Deactivate it instead.');
+        }
+
         $subscription->permissions()->detach();
         $subscription->forceDelete();
 

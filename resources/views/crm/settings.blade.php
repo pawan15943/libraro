@@ -110,7 +110,7 @@
 @endif
 
 @if($tab === 'templates')
-    <p class="crm-hint mb-4 px-1">Placeholders: @foreach(\App\Models\Crm\CrmTemplate::PLACEHOLDERS as $p)<code>{{ $p }}</code> @endforeach — filled in for each lead when the message opens.</p>
+    <p class="crm-hint mb-4 px-1">Placeholders: @foreach(\App\Models\Crm\CrmTemplate::PLACEHOLDERS as $p)<code>{{ $p }}</code> @endforeach — filled in for each lead when the message opens. <code>{name}</code> is the library name.</p>
     <div class="grid gap-x-5 lg:grid-cols-2">
         @foreach($allTemplates->push(new \App\Models\Crm\CrmTemplate(['channel' => 'whatsapp', 'is_active' => true])) as $t)
             <x-ui.card :title="$t->exists ? null : 'New template'">
@@ -124,7 +124,7 @@
                             <option value="sms" @selected($t->channel === 'sms')>SMS</option>
                         </select>
                     </div>
-                    <textarea name="body" rows="5" class="ui-textarea" required maxlength="2000" placeholder="Hi {name}, …" aria-label="Message">{{ $t->body }}</textarea>
+                    <textarea name="body" rows="9" class="ui-textarea" required maxlength="2000" placeholder="Hi {name}, …" aria-label="Message">{{ $t->body }}</textarea>
                     <div class="mt-3 flex items-center gap-2">
                         @if($t->exists)<label class="ui-switch"><input type="checkbox" name="is_active" value="1" @checked($t->is_active)><span class="ui-switch__track" aria-hidden="true"></span><span>Active</span></label>@endif
                         @if($t->exists)

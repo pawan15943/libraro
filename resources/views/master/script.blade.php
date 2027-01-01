@@ -245,7 +245,7 @@
             var dataId = $(this).data('id');
             var formId = $(this).attr('class');  
            
-            var url = '{{ route("activeDeactive", ":id") }}'.replace(':id', dataId);
+            var url = '{{ route(Auth::guard("web")->check() ? "admin.activeDeactive" : "activeDeactive", ":id") }}'.replace(':id', dataId);
 
             var dataTable=$(this).data('table');
         

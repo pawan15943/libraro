@@ -20,15 +20,30 @@ class Blog extends Model
     ];
 
     /**
-     * Scope for published blogs only
+     * Scope for blogs that are live on the website. A scheduled post counts as live
+     * from its date on, so no cron job is needed. Keep in step with getLiveStatusAttribute().
      */
     public function scopePublished($query)
     {
-        return $query->where('status', 'published')
-                     ->where(function ($q) {
-                         $q->whereNull('published_at')
-                           ->orWhere('published_at', '<=', now());
-                     });
+        return $query->where(function ($q) {
+            $q->where(function ($p) {
+                $p->where('status', 'published')
+                  ->where(fn ($d) => $d->whereNull('published_at')->orWhere('published_at', '<=', now()));
+            })->orWhere(fn ($s) => $s->where('status', 'scheduled')->where('published_at', '<=', now()));
+        });
+    }
+
+    /** What visitors get right now: published, scheduled (waiting for its date) or draft. */
+    public function getLiveStatusAttribute(): string
+    {
+        if ($this->status === 'scheduled') {
+            return $this->published_at && $this->published_at->lte(now()) ? 'published' : 'scheduled';
+        }
+        if ($this->status === 'published') {
+            return $this->published_at && $this->published_at->gt(now()) ? 'scheduled' : 'published';
+        }
+
+        return 'draft';
     }
 
     /**

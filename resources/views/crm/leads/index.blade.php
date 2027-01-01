@@ -4,7 +4,7 @@
 
 @section('page_actions')
     @if($crm['can']['export'])
-        <x-ui.button variant="gray" :href="route('crm.leads.export', request()->query())" icon="fa-solid fa-download"><span class="hidden sm:inline">Export</span></x-ui.button>
+        <span class="crm-live-inline" data-crm-live="export"><x-ui.button variant="gray" :href="route('crm.leads.export', request()->query())" icon="fa-solid fa-download"><span class="hidden sm:inline">Export</span></x-ui.button></span>
     @endif
     @if($crm['can']['create'])
         <x-ui.button :href="route('crm.leads.create')" icon="fa-solid fa-plus">Add lead</x-ui.button>
@@ -25,30 +25,32 @@
     ])->values()->all();
 @endphp
 
-<div class="mb-4 flex flex-wrap items-center gap-2.5">
-    <x-ui.segmented :links="$statusLinks" />
-    <form class="crm-search order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1" method="GET" action="{{ route('crm.leads.index') }}" role="search">
-        @foreach(request()->except(['q', 'page']) as $k => $v)
-            @if(!is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
-        @endforeach
+<div class="crm-toolbar mb-4 flex flex-wrap items-center gap-2.5">
+    <span class="crm-live-inline" data-crm-live="tabs"><x-ui.segmented :links="$statusLinks" /></span>
+    <form class="crm-search order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1" method="GET" action="{{ route('crm.leads.index') }}" role="search" data-crm-live-form="search">
+        <span data-crm-live="search-filters" hidden>
+            @foreach(request()->except(['q', 'page']) as $k => $v)
+                @if(!is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+            @endforeach
+        </span>
         <div class="ui-input-wrap">
             <i class="ui-input-icon fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <input type="search" name="q" value="{{ request('q') }}" class="ui-input" placeholder="Name, library, mobile, city, district, e-mail" aria-label="Search leads">
         </div>
     </form>
     <button class="ui-btn {{ $activeFilters ? 'ui-btn--tinted' : 'ui-btn--gray' }} ms-auto sm:ms-0" type="button" data-bs-toggle="collapse" data-bs-target="#crmFilters" aria-controls="crmFilters" aria-expanded="{{ $activeFilters ? 'true' : 'false' }}">
-        <i class="fa-solid fa-sliders"></i> Filters @if($activeFilters)<span class="ui-count bg-tint">{{ $activeFilters }}</span>@endif
+        <i class="fa-solid fa-sliders"></i> Filters <span class="crm-live-inline" data-crm-live="filter-count">@if($activeFilters)<span class="ui-count bg-tint">{{ $activeFilters }}</span>@endif</span>
     </button>
 </div>
 
 <div class="collapse {{ $activeFilters ? 'show' : '' }}" id="crmFilters">
-    <form method="GET" action="{{ route('crm.leads.index') }}">
+    <form method="GET" action="{{ route('crm.leads.index') }}" data-crm-live-form="filters" data-crm-live="filters">
         <input type="hidden" name="status" value="{{ $status }}">
         @if(request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
         <x-ui.card flat>
             <div class="grid grid-cols-2 gap-x-3 gap-y-4 *:mb-0 lg:grid-cols-4">
                 <x-ui.select name="stage" label="Stage" :value="request('stage')" placeholder="Any stage"
-                    :options="$crm['stages']->pluck('name', 'id')" onchange="this.form.sub && (this.form.sub.value=''); this.form.submit()" />
+                    :options="$crm['stages']->pluck('name', 'id')" onchange="this.form.sub && (this.form.sub.value=''); this.form.requestSubmit()" />
                 <x-ui.select name="sub" label="Sub-stage" :value="request('sub')" :placeholder="$selStage ? 'Any' : 'Pick a stage first'"
                     :options="$selStage?->children->pluck('name', 'id') ?? []" :disabled="!$selStage" />
                 <x-ui.select name="follow" label="Follow-up" :value="request('follow')" placeholder="Any"
@@ -62,21 +64,24 @@
                 <x-ui.input type="date" name="from" label="Added from" :value="request('from')" />
                 <x-ui.input type="date" name="to" label="Added to" :value="request('to')" />
                 <div class="col-span-2 lg:col-span-1">
-                    <x-ui.select name="sort" label="Sort" :value="request('sort', 'latest')"
-                        :options="['latest' => 'Newest first', 'follow' => 'Next follow-up', 'called' => 'Longest not called', 'name' => 'Name']" />
+                    <x-ui.select name="sort" label="Sort" :value="$sort"
+                        :options="['smart' => 'To call first', 'latest' => 'Newest first', 'follow' => 'Next follow-up', 'called' => 'Longest not called', 'name' => 'Name']" />
                 </div>
             </div>
             <x-slot:footer>
-                <x-ui.button variant="gray" :href="route('crm.leads.index')">Clear</x-ui.button>
+                <x-ui.button variant="gray" :href="route('crm.leads.index', array_filter(['status' => request('status'), 'q' => request('q')]))" data-crm-live-link>Clear</x-ui.button>
                 <x-ui.button type="submit" icon="fa-solid fa-filter">Apply</x-ui.button>
             </x-slot:footer>
         </x-ui.card>
     </form>
 </div>
 
-<div class="mb-2.5 px-1 text-[13px] text-label-3">
-    <b class="font-semibold text-label">{{ number_format($leads->total()) }}</b> {{ \Illuminate\Support\Str::plural('lead', $leads->total()) }}
+<div data-crm-live="list" data-crm-live-main>
+<div class="crm-count">
+    <b>{{ number_format($leads->total()) }}</b> {{ \Illuminate\Support\Str::plural('lead', $leads->total()) }}
+    @if($sort === 'smart')<span>· follow-ups due and never-called leads first, already called last</span>@endif
 </div>
+@php $grouped = $sort === 'smart'; $cols = $crm['can']['assign'] ? 6 : 5; @endphp
 
 @if($leads->isEmpty())
     <x-ui.card>
@@ -92,35 +97,41 @@
                     @if($crm['can']['assign'])<th class="w-10 !pr-0"><label class="ui-check"><input type="checkbox" data-crm-check-all aria-label="Select all"></label></th>@endif
                     <th>Lead</th>
                     <th>Stage</th>
-                    <th>Last call</th>
-                    <th>Follow-up</th>
-                    @if($crm['seesAll'])<th class="hidden 2xl:table-cell">Agent</th>@endif
+                    <th>Calls &amp; follow-up</th>
+                    <th>Assigned to</th>
                     <th class="is-end">Actions</th>
                 </x-slot:head>
+                @php $group = null; @endphp
                 @foreach($leads as $lead)
+                    @if($grouped && $group !== $lead->callGroup())
+                        @php $group = $lead->callGroup(); @endphp
+                        <tr class="crm-group-row"><td colspan="{{ $cols }}"><span class="crm-group is-{{ \Illuminate\Support\Str::slug($group) }}">{{ $group }}</span></td></tr>
+                    @endif
                     <tr data-lead='@json($lead->sheetData())'>
                         @if($crm['can']['assign'])<td class="w-10 !pr-0"><label class="ui-check"><input type="checkbox" name="ids[]" value="{{ $lead->id }}" data-crm-check aria-label="Select {{ $lead->display_name }}"></label></td>@endif
-                        <td class="min-w-[200px] max-w-[300px]">
-                            <a href="{{ route('crm.leads.show', $lead->id) }}" class="ui-table__title flex items-center gap-2"><span class="crm-prio prio-{{ $lead->priority }}"></span><span class="truncate">{{ $lead->display_name }}</span></a>
+                        <td class="crm-col-lead"><div class="crm-who"><x-ui.avatar :name="$lead->display_name" soft class="prio-{{ $lead->priority }}" /><div class="min-w-0">
+                            <a href="{{ route('crm.leads.show', $lead->id) }}" class="ui-table__title flex items-center gap-2"><span class="crm-prio prio-{{ $lead->priority }}"></span><span class="truncate ax-lib" title="{{ $lead->display_name }}">{{ $lead->display_name }}</span></a>
                             <div class="ui-table__sub">
                                 @if($lead->library_name && $lead->contact_name){{ $lead->contact_name }} · @endif
-                                <span class="crm-mono">+91 {{ $lead->mobile }}</span>@if($lead->city) · {{ $lead->city }}@endif
+                                <span class="crm-mono">+91 {{ $lead->mobile }}</span>@if($lead->city && ! ($lead->relationLoaded('libraryInfo') && optional($lead->getRelation('libraryInfo'))->place)) · {{ $lead->city }}@endif
                                 @if($lead->source === 'signup')<x-ui.badge tone="orange" pill class="ms-1 !h-5 !text-[11px]">Not paid</x-ui.badge>@endif
                             </div>
+                            @include('crm.partials.library-info')
+                        </div></div></td>
+                        <td class="crm-col-stage">
+                            @if($lead->stage)<x-ui.badge :color="$lead->stage->color" dot pill>{{ $lead->stage->name }}</x-ui.badge>@endif
+                            @if($lead->subStage)<div class="ui-table__sub">{{ $lead->subStage->name }}</div>@endif
                         </td>
-                        <td class="max-w-[200px]">@include('crm.partials.stage-chip')</td>
                         <td class="is-nowrap">
                             @if($lead->last_called_at)
                                 <div>{{ $lead->lastDisposition->name ?? 'Called' }}</div>
                                 <div class="ui-table__sub">{{ $lead->last_called_at->diffForHumans() }} · {{ $lead->calls_count }} {{ \Illuminate\Support\Str::plural('call', $lead->calls_count) }}</div>
                             @else
-                                <span class="text-label-4">Never called</span>
+                                <span class="crm-fresh"><i class="fa-regular fa-circle-dot"></i> Never called</span>
                             @endif
+                            @if($lead->next_follow_up_at)<div class="mt-1">@include('crm.partials.follow-chip')</div>@endif
                         </td>
-                        <td class="is-nowrap">@include('crm.partials.follow-chip')@if(!$lead->next_follow_up_at)<span class="text-label-4">—</span>@endif
-                            @if($crm['seesAll'] && $lead->agent)<div class="ui-table__sub 2xl:hidden"><i class="fa-regular fa-user text-[10px]"></i> {{ $lead->agent->name }}</div>@endif
-                        </td>
-                        @if($crm['seesAll'])<td class="is-nowrap hidden 2xl:table-cell">{{ $lead->agent->name ?? '—' }}</td>@endif
+                        <td class="crm-col-agent">@if($lead->agent)<span class="crm-agent"><x-ui.avatar :name="$lead->agent->name" size="sm" /><span>{{ $lead->agent->name }}</span></span>@else<span class="text-label-4">Unassigned</span>@endif</td>
                         <td class="is-end">@include('crm.partials.lead-actions', ['size' => 'is-compact'])</td>
                     </tr>
                 @endforeach
@@ -129,7 +140,12 @@
 
         {{-- phone cards --}}
         <div class="grid gap-3 md:grid-cols-2 lg:hidden">
+            @php $group = null; @endphp
             @foreach($leads as $lead)
+                @if($grouped && $group !== $lead->callGroup())
+                    @php $group = $lead->callGroup(); @endphp
+                    <div class="crm-group-line"><span class="crm-group is-{{ \Illuminate\Support\Str::slug($group) }}">{{ $group }}</span></div>
+                @endif
                 @include('crm.partials.lead-card')
             @endforeach
         </div>
@@ -147,6 +163,7 @@
     </form>
     {{ $leads->links('pagination::ui') }}
 @endif
+</div>
 
 @include('crm.partials.sheets')
 @endsection
@@ -154,9 +171,10 @@
 @push('scripts')
 <script>
     (function () {
-        var bar = document.querySelector('[data-crm-bulkbar]');
-        if (!bar) return;
+        // the list is replaced by admin-crm-live.js, so look the bar up each time
         function refresh() {
+            var bar = document.querySelector('[data-crm-bulkbar]');
+            if (!bar) return;
             var n = document.querySelectorAll('[data-crm-check]:checked').length;
             bar.hidden = !n;
             bar.querySelector('[data-crm-selected]').textContent = n;

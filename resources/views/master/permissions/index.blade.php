@@ -1,105 +1,97 @@
 @extends('layouts.admin')
 
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+@section('ax_flash_no_errors', '1')
+
 @section('content')
+@php
+    // drawer re-opens after a failed save, in the mode it was used in
+    $failed = $errors->any() && old('_ax_form') === 'permission';
+    $editing = $failed && old('_ax_edit') === '1';
+    $formUrl = $failed ? old('_ax_url', route('permissions.store')) : route('permissions.store');
+    $uncategorized = $permissions->filter(fn ($p) => ! $p->category)->count();
+@endphp
 
-<div class="row">
-    <div class="col-lg-12">
-        <!-- Heading List matching Library List UI -->
-        <div class="heading-list py-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <h4 class="mb-0 fw-bold" style="color: #18225f; font-family: 'Outfit', sans-serif;">Subscription Library Permissions List</h4>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('permission-categories.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-bold font-outfit" style="width: auto !important;">
-                    <i class="fa-solid fa-folder me-1"></i> Manage Categories
-                </a>
-                <a href="{{ route('permissions.create') }}" class="btn btn-primary button rounded-pill px-4 py-2 fw-bold font-outfit" style="width: auto !important; background-color: #18225f !important; border-color: #18225f !important;">
-                    <i class="fa-solid fa-plus me-1"></i> Add Permission
-                </a>
-            </div>
-        </div>
+<x-admin.page-head title="Permissions" subtitle="Library-panel features that subscription plans switch on, grouped by category."
+    :crumbs="['Dashboard' => route('home'), 'Subscription plans' => route('admin.subscriptions'), 'Permissions' => route('permissions')]">
+    <x-slot:actions>
+        <x-admin.button variant="secondary" icon="folder" :href="route('permission-categories.index')">Categories</x-admin.button>
+        <x-admin.button icon="plus" data-ax-drawer="#drwPerm">Add permission</x-admin.button>
+    </x-slot:actions>
+</x-admin.page-head>
 
-        <!-- Alert Messages -->
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-                <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @elseif(session('warning'))
-            <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
-                <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('warning') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
-
-        <!-- Table Responsive matching Library List UI -->
-        <div class="table-responsive mb-4">
-            <table class="table text-center" id="datatable">
-                <thead>
-                    <tr>
-                        <th style="width:60px;">S.No.</th>
-                        <th>Permission Name & Description</th>
-                        <th>Category</th>
-                        <th>Guard</th>
-                        <th>Slug Key</th>
-                        <th style="width:120px;">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($permissions as $key => $p)
-                    <tr>
-                        <td>{{ $key + 1 }}</td>
-                        <td class="text-start">
-                            <span class="d-block" style="color: #18225f;">{{ $p->name }}</span>
-                            @if($p->description)
-                                <code>{{ ucfirst(strtolower($p->description)) }}</code>
-                            @endif
-                        </td>
-                        <td>
-                            @if($p->category)
-                                <span class="badge text-white rounded-pill px-3 py-1" style="background-color: #18225f;">
-                                    <i class="fa-solid fa-folder me-1"></i> {{ $p->category->name }}
-                                </span>
-                            @else
-                                <small class="text-muted">Uncategorized</small>
-                            @endif
-                        </td>
-                        <td>
-                            <span class="badge bg-light text-dark border px-3 py-1 rounded-pill" style="font-family: monospace;">{{ $p->guard_name }}</span>
-                        </td>
-                        <td>
-                            <code class="text-secondary small">{{ $p->slug ?? Str::slug($p->name) }}</code>
-                        </td>
-                        <td>
-                            <ul class="actionalbls justify-content-center">
-                                <li>
-                                    <a href="{{ route('permissions.edit', $p->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Edit Permission"><i class="fas fa-edit"></i></a>
-                                </li>
-                                <li>
-                                    <form action="{{ route('permissions.delete', $p->id) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" style="background:none;border:none;color:red;" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete Permission" onclick="return confirm('Are you sure you want to delete this permission?');"><i class="fas fa-trash"></i></button>
-                                    </form>
-                                </li>
-                            </ul>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+<div class="ax-stack" style="gap:24px">
+    <div class="ax-card ax-strip" style="--cols:3">
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="shield-check" /></span><div><p class="ax-caption">Permissions</p><p class="ax-strip__val">{{ $permissions->count() }}</p></div></div>
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-navy"><x-admin.icon name="folder" /></span><div><p class="ax-caption">Categories</p><p class="ax-strip__val">{{ $categories->count() }}</p></div></div>
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-amber"><x-admin.icon name="circle-dot" /></span><div><p class="ax-caption">Without category</p><p class="ax-strip__val">{{ $uncategorized }}</p></div></div>
     </div>
+
+    <x-admin.card-list id="gridPerm" search="Search name, slug or description" :total="$permissions->count()" :per-page="24"
+        :sorts="['order:num:asc' => 'Newest first', 'name:text:asc' => 'Name A–Z', 'category:text:asc' => 'Category A–Z', 'plans:num:desc' => 'In most plans first']">
+        <x-slot:filters>
+            <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#gridPerm" data-col="cat" aria-label="Category">
+                <option value="">All categories</option>
+                @foreach($categories as $cat)<option value="{{ $cat->id }}">{{ $cat->name }}</option>@endforeach
+                <option value="none">Without category</option>
+            </select>
+        </x-slot:filters>
+        @foreach($permissions as $p)
+            @php $uses = (int) ($planUse[$p->id] ?? 0); @endphp
+            <article class="ax-card ax-icard" data-cat="{{ $p->permission_category_id ?: 'none' }}" data-order="{{ $loop->index }}" data-name="{{ $p->name }}" data-category="{{ $p->category->name ?? 'zzz' }}" data-plans="{{ $uses }}">
+                <div class="ax-icard__body">
+                    <div class="ax-icard__head">
+                        <span class="ax-tile ax-tone-teal"><x-admin.icon name="shield-check" /></span>
+                        <div class="ax-min0"><p class="ax-name ax-icard__title" style="text-transform:none">{{ $p->name }}</p><p class="ax-mono">{{ $p->slug ?? \Illuminate\Support\Str::slug($p->name) }}</p></div>
+                    </div>
+                    <p class="ax-small ax-clamp ax-icard__note">{{ $p->description ? ucfirst($p->description) : 'No description' }}</p>
+                </div>
+                <div class="ax-icard__foot">
+                    <span class="ax-small ax-min0"><span class="{{ $p->category ? '' : 'ax-warn' }}">{{ $p->category->name ?? 'No category' }}</span> · @if($uses)in <b>{{ $uses }}</b> {{ $uses === 1 ? 'plan' : 'plans' }}@else in no plan @endif</span>
+                    <div class="ax-actions">
+                    <x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit {{ $p->name }}"
+                        data-ax-drawer="#drwPerm" data-ax-title="Edit permission" data-ax-action="{{ route('permissions.store', $p->id) }}" data-ax-method="POST"
+                        :data-ax-fill="json_encode(['name' => $p->name, 'slug' => $p->slug ?? \Illuminate\Support\Str::slug($p->name), 'permission_category_id' => (string) $p->permission_category_id, 'guard_name' => $p->guard_name, 'description' => $p->description, '_ax_edit' => '1'])" />
+                    <form method="POST" action="{{ route('permissions.delete', $p->id) }}"
+                          data-ax-confirm="{{ $uses ? 'It is part of ' . $uses . ' ' . ($uses === 1 ? 'plan' : 'plans') . '. Libraries on those plans lose this feature.' : 'It is not part of any plan.' }}"
+                          data-ax-confirm-text="Delete" data-ax-confirm-title="Delete “{{ $p->name }}”?">
+                        @csrf @method('DELETE')
+                        <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $p->name }}" />
+                    </form>
+                </div>
+                </div>
+            </article>
+        @endforeach
+        <x-slot:empty><x-admin.empty icon="shield-check" title="No permissions yet" /></x-slot:empty>
+    </x-admin.card-list>
 </div>
 
+<aside class="ax-drawer" id="drwPerm" role="dialog" aria-labelledby="drwPermT" @if($failed) data-ax-reopen @endif>
+    <form method="POST" action="{{ $formUrl }}" data-ax-create="{{ route('permissions.store') }}" class="ax-stack" style="height:100%;gap:0" @if($failed) data-ax-keep @endif>
+        @csrf
+        <input type="hidden" name="_ax_form" value="permission">
+        <input type="hidden" name="_ax_url" value="{{ $formUrl }}">
+        <input type="hidden" name="_ax_edit" value="{{ $editing ? '1' : '0' }}" data-ax-clear="0">
+        <div class="ax-drawer__head">
+            <span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="shield-check" /></span>
+            <h2 id="drwPermT" data-ax-drawer-title data-create="Add permission">{{ $editing ? 'Edit permission' : 'Add permission' }}</h2>
+            <button type="button" class="ax-iconbtn" data-ax-drawer-close aria-label="Close"><x-admin.icon name="x" /></button>
+        </div>
+        <div class="ax-drawer__body">
+            @include('master.permissions.partials.fields', ['p' => null])
+        </div>
+        <div class="ax-drawer__foot">
+            <x-admin.button variant="secondary" data-ax-drawer-close>Cancel</x-admin.button>
+            <x-admin.button type="submit" icon="check"><span data-ax-submit-label data-create="Add permission">{{ $editing ? 'Save changes' : 'Add permission' }}</span></x-admin.button>
+        </div>
+    </form>
+</aside>
 <script>
-    $(document).ready(function() {
-        if ($('#datatable').length && !$.fn.DataTable.isDataTable('#datatable')) {
-            $('#datatable').DataTable({
-                "pageLength": 20,
-                "ordering": true,
-                "responsive": true
-            });
-        }
-    });
+// create mode: guard back to "library", slug cleared with the name
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ax-drawer="#drwPerm"]'); if (!b || b.hasAttribute('data-ax-fill')) return;
+    setTimeout(function () { var f = document.querySelector('#drwPerm form'); f.elements.guard_name.value = 'library'; f.elements.slug.value = ''; f.elements.permission_category_id.value = ''; f.elements.description.value = ''; }, 0);
+});
 </script>
-
 @endsection

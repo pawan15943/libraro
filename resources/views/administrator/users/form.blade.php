@@ -1,235 +1,124 @@
 @extends('layouts.admin')
 
+@section('title', $user ? 'Edit user' : 'Add user')
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+
 @section('content')
+@php
+    $currentRole = old('role', $userRole ?? '');
+    $roleCards = collect([['', 'No role', 'Choose the menus yourself', 'user']])
+        ->concat($roles->map(fn ($r) => in_array($r->name, ['superadmin', 'Super Admin'], true)
+            ? [$r->name, 'Super Admin', 'Full access to every page', 'crown']
+            : [$r->name, $r->name, count($roleTemplates[$r->name] ?? []) . ' permissions ticked for you', 'shield']));
+@endphp
 
-<style>
-    .form-card {
-        background: #ffffff !important;
-        border-radius: 16px !important;
-        border: 1px solid #e2e8f0 !important;
-        box-shadow: 0 4px 20px rgba(24, 34, 95, 0.05) !important;
-        overflow: hidden !important;
-    }
+<x-admin.page-head :title="$user ? 'Edit ' . $user->name : 'Add user'" subtitle="{{ $user ? 'Update the login, role and menu access of this user.' : 'Create a login for a team member and choose what they can open.' }}"
+    :crumbs="['Dashboard' => route('home'), 'Users' => route('admin.users'), ($user ? 'Edit user' : 'Add user') => url()->current()]">
+    <x-slot:actions><x-admin.button variant="secondary" icon="chevron-left" :href="route('admin.users')">All users</x-admin.button></x-slot:actions>
+</x-admin.page-head>
 
-    .form-card-header {
-        background: #18225f !important;
-        color: #ffffff !important;
-        padding: 1rem 1.5rem !important;
-        font-family: "Outfit", sans-serif !important;
-        font-weight: 700 !important;
-        font-size: 1.05rem !important;
-    }
-
-    .form-label {
-        font-family: "Outfit", sans-serif !important;
-        font-weight: 700 !important;
-        color: #334155 !important;
-        font-size: 0.83rem !important;
-        margin-bottom: 0.35rem !important;
-    }
-
-    .form-control, .form-select {
-        font-family: "Mulish", sans-serif !important;
-        border-radius: 8px !important;
-        border: 1px solid #cbd5e1 !important;
-        padding: 0.6rem 0.9rem !important;
-        font-size: 0.9rem !important;
-    }
-
-    .form-control:focus, .form-select:focus {
-        border-color: #34939F !important;
-        box-shadow: 0 0 0 0.25rem rgba(52, 147, 159, 0.18) !important;
-    }
-
-    .permission-group-card {
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 12px !important;
-        background: #f8fafc !important;
-        margin-bottom: 1rem !important;
-        padding: 1rem !important;
-    }
-
-    .permission-group-title {
-        font-family: "Outfit", sans-serif !important;
-        font-weight: 700 !important;
-        color: #18225f !important;
-        font-size: 0.92rem !important;
-        text-transform: capitalize !important;
-        border-bottom: 1px solid #cbd5e1 !important;
-        padding-bottom: 0.4rem !important;
-        margin-bottom: 0.65rem !important;
-    }
-</style>
-
-<div class="container-fluid px-0 py-2">
-    <!-- Top Bar -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="fw-bold mb-0" style="color: #18225f; font-family: 'Outfit', sans-serif;">
-            {{ $user ? 'Edit Admin User Account' : 'Add New Admin User Account' }}
-        </h4>
-        <a href="{{ route('admin.users') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Users List
-        </a>
-    </div>
-
-    <div class="row">
-        <div class="col-lg-10 mx-auto">
-            <div class="form-card">
-                <div class="form-card-header d-flex align-items-center justify-content-between">
-                    <span><i class="fa-solid fa-user-gear me-2"></i> Admin User Setup & Direct Menu Access</span>
-                </div>
-                <div class="p-4">
-                    @if($errors->has('error'))
-                        <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation me-1"></i> {{ $errors->first('error') }}</div>
-                    @endif
-                    <form action="{{ route('admin.users.store', $user->id ?? null) }}" method="POST" autocomplete="off">
-                        @csrf
-
-                        <div class="row g-3 mb-4">
-                            <!-- Full Name -->
-                            <div class="col-md-6">
-                                <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
-                                <input 
-                                    type="text" 
-                                    id="name" 
-                                    name="name" 
-                                    class="form-control @error('name') is-invalid @enderror" 
-                                    value="{{ old('name', $user->name ?? '') }}" 
-                                    placeholder="Enter full name..." required>
-                                @error('name')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            <!-- Email Address -->
-                            <div class="col-md-6">
-                                <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
-                                <input 
-                                    type="email" 
-                                    id="email" 
-                                    name="email" 
-                                    class="form-control @error('email') is-invalid @enderror" 
-                                    value="{{ old('email', $user->email ?? '') }}" 
-                                    placeholder="name@example.com" required>
-                                @error('email')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row g-3 mb-4">
-                            <!-- Password -->
-                            <div class="col-md-6">
-                                <label for="password" class="form-label">
-                                    Password {!! $user ? '<span class="text-muted fw-normal">(leave blank to keep the current one)</span>' : '<span class="text-danger">*</span>' !!}
-                                </label>
-                                <input
-                                    type="password"
-                                    id="password"
-                                    name="password"
-                                    class="form-control @error('password') is-invalid @enderror"
-                                    placeholder="{{ $user ? '••••••••' : 'At least 6 characters' }}"
-                                    autocomplete="new-password"
-                                    {{ $user ? '' : 'required' }}>
-                                @error('password')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            <!-- Status -->
-                            <div class="col-md-6">
-                                <label for="status" class="form-label">Status</label>
-                                <select name="status" id="status" class="form-select" {{ $isSelf ? 'disabled' : '' }}>
-                                    <option value="1" {{ (string) old('status', $user->status ?? 1) === '1' ? 'selected' : '' }}>Active – can log in</option>
-                                    <option value="0" {{ (string) old('status', $user->status ?? 1) === '0' ? 'selected' : '' }}>Inactive – cannot log in</option>
-                                </select>
-                                @if($isSelf)
-                                    <small class="text-muted">You cannot deactivate your own account.</small>
-                                @endif
-                            </div>
-                        </div>
-
-                        <div class="row g-3 mb-2">
-                            <!-- Role (template) -->
-                            <div class="col-md-6">
-                                <label for="role" class="form-label">Role</label>
-                                <select name="role" id="role" class="form-select @error('role') is-invalid @enderror" {{ $isSelf ? 'disabled' : '' }}>
-                                    <option value="">-- No role --</option>
-                                    @foreach($roles as $r)
-                                        <option value="{{ $r->name }}" {{ (old('role', $userRole ?? '') == $r->name) ? 'selected' : '' }}>
-                                            {{ $r->name === 'superadmin' ? 'Super Admin (full access)' : $r->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                @error('role')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                                <small class="text-muted d-block mt-1">
-                                    @if($isSelf)
-                                        You cannot change your own role.
-                                    @else
-                                        Picking a role ticks its menus below. You can still tick or untick any menu.
-                                    @endif
-                                </small>
-                            </div>
-                        </div>
-
-                        <hr class="my-4">
-
-                        <div id="superadminNote" class="alert alert-info d-none">
-                            <i class="fa-solid fa-shield-halved me-1"></i> Super Admin can open every admin page. No menu selection is needed.
-                        </div>
-
-                        <div id="permSection">
-                            <h5 class="fw-bold mb-1" style="color: #18225f; font-family: 'Outfit', sans-serif;">
-                                <i class="fa-solid fa-key me-2" style="color: #34939F;"></i> Menu Access
-                            </h5>
-                            <p class="text-muted small mb-3">This user will see only the ticked menus in the sidebar and can open only those pages.</p>
-
-                            @error('permissions')
-                                <div class="alert alert-danger py-2"><i class="fa-solid fa-circle-exclamation me-1"></i> {{ $message }}</div>
-                            @enderror
-
-                            @include('administrator.users._permission_tree', ['checked' => old('permissions', $userPermissions ?? [])])
-                        </div>
-
-                        <script>
-                        (function () {
-                            var templates = @json($roleTemplates);
-                            var role = document.getElementById('role');
-                            var note = document.getElementById('superadminNote');
-                            var section = document.getElementById('permSection');
-
-                            function showForRole() {
-                                var isSuper = role.value === 'superadmin';
-                                note.classList.toggle('d-none', !isSuper);
-                                section.classList.toggle('d-none', isSuper);
-                            }
-
-                            role.addEventListener('change', function () {
-                                if (templates[role.value] && window.libraroSetPermissions) {
-                                    window.libraroSetPermissions(templates[role.value]);
-                                }
-                                showForRole();
-                            });
-                            showForRole();
-                        })();
-                        </script>
-
-                        <hr class="my-4">
-
-                        <!-- Submit Buttons -->
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="{{ route('admin.users') }}" class="btn btn-outline-secondary px-4 py-2 rounded-pill fw-bold font-outfit">Cancel</a>
-                            <button type="submit" class="btn btn-primary button px-4 py-2 rounded-pill fw-bold font-outfit">
-                                <i class="fa-solid fa-save me-1"></i> {{ $user ? 'Update Admin Account & Access' : 'Create Admin Account' }}
-                            </button>
-                        </div>
-                    </form>
-                </div>
+<form method="POST" action="{{ route('admin.users.store', $user->id ?? null) }}" class="ax-form" id="userForm" autocomplete="off" novalidate>
+    @csrf
+    <div class="ax-card">
+        <x-admin.form-section title="Login details" description="The user logs in to the admin panel with this email and password.">
+            <div class="ax-fgrid">
+                <x-admin.field label="Full name" name="name" required>
+                    <input type="text" id="name" name="name" maxlength="191" class="ax-input @error('name') is-invalid @enderror" value="{{ old('name', $user->name ?? '') }}" placeholder="e.g. Priya Sharma">
+                </x-admin.field>
+                <x-admin.field label="Email" name="email" required>
+                    <input type="email" id="email" name="email" maxlength="191" class="ax-input @error('email') is-invalid @enderror" value="{{ old('email', $user->email ?? '') }}" placeholder="name@example.com">
+                </x-admin.field>
+                <x-admin.field label="Password" name="password" :required="! $user" :help="$user ? 'Leave empty to keep the current password. A new one needs 10 characters with letters and numbers.' : 'At least 10 characters, with letters and numbers.'">
+                    <div class="ax-input-wrap ax-input-wrap--end">
+                        <x-admin.icon name="lock" size="sm" />
+                        <input type="password" id="password" name="password" class="ax-input @error('password') is-invalid @enderror" autocomplete="new-password">
+                        <button type="button" class="ax-iconbtn" id="pwEye" aria-label="Show password" aria-pressed="false"><x-admin.icon name="eye" /></button>
+                    </div>
+                </x-admin.field>
+                <x-admin.field label="Status" name="status" :help="$isSelf ? 'You cannot deactivate your own account.' : 'Inactive users cannot log in.'">
+                    <select id="status" name="status" class="ax-select" @disabled($isSelf)>
+                        <option value="1" @selected((string) old('status', $user->status ?? 1) === '1')>Active</option>
+                        <option value="0" @selected((string) old('status', $user->status ?? 1) === '0')>Inactive</option>
+                    </select>
+                </x-admin.field>
             </div>
-        </div>
-    </div>
-</div>
+        </x-admin.form-section>
 
+        <x-admin.form-section title="Role" :description="$isSelf ? 'You cannot change your own role.' : 'A role ticks its menus below. You can still tick or untick any menu.'">
+            <div class="ax-rolecards" id="roleCards">
+                @foreach($roleCards as [$value, $label, $hint, $icon])
+                    <label class="ax-rolecard">
+                        <input type="radio" name="role" value="{{ $value }}" @checked((string) $currentRole === (string) $value) @disabled($isSelf)>
+                        <span class="ax-rolecard__box">
+                            <span class="ax-tile ax-tile--sm ax-tone-{{ $icon === 'crown' ? 'brand' : ($icon === 'user' ? 'navy' : 'teal') }}"><x-admin.icon :name="$icon" /></span>
+                            <span style="min-width:0"><b>{{ $label }}</b><small>{{ $hint }}</small></span>
+                            <x-admin.icon name="circle-check" class="ax-rolecard__tick" />
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            @error('role')<span class="ax-help ax-help--error">{{ $message }}</span>@enderror
+        </x-admin.form-section>
+
+        <x-admin.form-section title="Menu access" description="The user sees only the ticked menus and can open only those pages.">
+            <div id="superadminNote" hidden>
+                <x-admin.alert tone="brand" icon="crown" title="Full access">A super admin can open every page. No menu selection is needed.</x-admin.alert>
+            </div>
+            <div id="permSection">
+                @error('permissions')<x-admin.alert tone="danger" title="Menu access is empty" style="margin-bottom:16px">{{ $message }}</x-admin.alert>@enderror
+                @include('administrator.users._permission_tree', ['checked' => (array) old('permissions', $errors->any() ? [] : ($userPermissions ?? []))])
+            </div>
+        </x-admin.form-section>
+    </div>
+
+    <div class="ax-actionbar">
+        <span class="ax-actionbar__note">{{ $user ? 'Access changes apply on the user’s next page load.' : 'The user can log in as soon as you save.' }}</span>
+        <x-admin.button variant="secondary" :href="route('admin.users')">Cancel</x-admin.button>
+        <x-admin.button type="submit" icon="check" id="userSave">{{ $user ? 'Save changes' : 'Add user' }}</x-admin.button>
+    </div>
+</form>
+
+@push('styles')
+<style>
+    .ax-rolecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:12px}
+    .ax-rolecard{position:relative;margin:0;cursor:pointer}
+    .ax-rolecard input{position:absolute;opacity:0;pointer-events:none}
+    .ax-rolecard__box{display:flex;align-items:center;gap:12px;height:100%;padding:12px 40px 12px 12px;border:1px solid var(--ax-line);border-radius:12px;background:var(--ax-surface);transition:border-color var(--t-fast),background var(--t-fast),box-shadow var(--t-fast)}
+    .ax-rolecard b{display:block;font:600 14px/20px var(--f-body);color:var(--ax-ink)}
+    .ax-rolecard small{display:block;font:500 12px/16px var(--f-body);color:var(--ax-muted)}
+    .ax-rolecard__tick{position:absolute;right:12px;top:50%;margin-top:-10px;color:var(--ax-teal);opacity:0;transform:scale(.6);transition:opacity var(--t-fast),transform var(--t-fast)}
+    .ax-rolecard:hover .ax-rolecard__box{border-color:var(--ax-teal-200)}
+    .ax-rolecard input:checked + .ax-rolecard__box{border-color:var(--ax-teal);background:var(--ax-grad-soft)}
+    .ax-rolecard input:checked + .ax-rolecard__box .ax-rolecard__tick{opacity:1;transform:none}
+    .ax-rolecard input:focus-visible + .ax-rolecard__box{box-shadow:var(--ring)}
+    .ax-rolecard input:disabled + .ax-rolecard__box{cursor:not-allowed;opacity:.6}
+</style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    var templates = @json($roleTemplates);
+    var cards = document.getElementById('roleCards'), note = document.getElementById('superadminNote'), section = document.getElementById('permSection');
+    function showForRole() {
+        var r = cards.querySelector('input:checked'), isSuper = !!r && (r.value === 'superadmin' || r.value === 'Super Admin');
+        note.hidden = !isSuper; section.hidden = isSuper;
+    }
+    cards.addEventListener('change', function (e) {
+        if (templates[e.target.value] && window.libraroSetPermissions) window.libraroSetPermissions(templates[e.target.value]);
+        showForRole();
+    });
+    showForRole();
+
+    var pw = document.getElementById('password'), eye = document.getElementById('pwEye');
+    eye.addEventListener('click', function () {
+        var show = pw.type === 'password'; pw.type = show ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', show); eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        var u = eye.querySelector('use'); u.setAttribute('href', u.getAttribute('href').replace(/#.*/, show ? '#i-eye-off' : '#i-eye'));
+    });
+    document.getElementById('userForm').addEventListener('submit', function () { var b = document.getElementById('userSave'); b.disabled = true; b.classList.add('is-loading'); });
+})();
+</script>
+@endpush
 @endsection

@@ -9,7 +9,8 @@
     body_class (classes the design system keys page styles on; they go on the wrapper), and push to
     the global `scripts` stack.
 --}}
-@extends('layouts.admin')
+{{-- admin-crm-live.js asks for the content only (X-CRM-Partial): no sidebar, header or scripts --}}
+@extends(request()->hasHeader('X-CRM-Partial') ? 'layouts.crm-partial' : 'layouts.admin')
 
 @php
     $crmSubtitles = [
@@ -33,7 +34,7 @@
     <link rel="stylesheet" href="{{ asset('public/css/crm-scoped.min.css') }}?v={{ @filemtime(public_path('css/crm-scoped.min.css')) }}">
     <style>
         /* the design system's page background stays out: the CRM sits on the old admin's page */
-        .crm-scope { background: transparent; color: var(--ax-label); font-family: var(--ax-font); min-height: 0; }
+        .crm-scope { color: var(--ax-label); font-family: var(--ax-font); min-height: 0; }
         .crm-scope .crm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
         .crm-scope .crm-head p { margin: 0; color: var(--ax-secondary); font-size: 14px; }
         .crm-scope .crm-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -56,6 +57,12 @@
         :where(.crm-scope) .ui-table .is-num, :where(.crm-scope) .ui-table .is-end { text-align: right !important; }
         :where(.crm-scope) .ui-table .is-nowrap { white-space: nowrap; }
     </style>
+    {{-- the look of the CRM (colours, cards, tables); after everything above so it wins --}}
+    <link rel="stylesheet" href="{{ asset('public/css/crm-ui.css') }}?v={{ @filemtime(public_path('css/crm-ui.css')) }}">
+@endpush
+
+@push('scripts')
+    <script src="{{ asset('public/js/admin-crm-live.js') }}?v={{ @filemtime(public_path('js/admin-crm-live.js')) }}"></script>
 @endpush
 
 @section('content')

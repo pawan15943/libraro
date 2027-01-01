@@ -25,10 +25,12 @@ class UserManagementController extends Controller
 
     public function usersIndex()
     {
-        $users = User::with('roles')->orderBy('id', 'desc')->paginate(15);
+        // all users: search, filters and paging run in the browser (see data-ax-table)
+        $users = User::with('roles')->orderBy('id', 'desc')->get();
+        $accessCounts = DB::table('admin_user_permissions')->select('user_id', DB::raw('COUNT(*) AS n'))->groupBy('user_id')->pluck('n', 'user_id');
         $actorIsSuperadmin = $this->access->isSuperadmin(Auth::guard('web')->user());
 
-        return view('administrator.users.index', compact('users', 'actorIsSuperadmin'));
+        return view('administrator.users.index', compact('users', 'actorIsSuperadmin', 'accessCounts'));
     }
 
     public function usersCreate()
@@ -61,7 +63,7 @@ class UserManagementController extends Controller
             'name'          => 'required|string|max:255',
             'email'         => 'required|email|max:191|unique:users,email,' . ($user->id ?? 'NULL'),
             'role'          => ['nullable', 'string', Rule::in($roleNames)],
-            'password'      => $user ? 'nullable|string|min:6' : 'required|string|min:6',
+            'password'      => [$user ? 'nullable' : 'required', ...\App\Services\Admin\AdminLoginService::passwordRule()],
             'status'        => 'nullable|in:0,1',
             'permissions'   => 'nullable|array',
             'permissions.*' => 'string',
@@ -72,7 +74,6 @@ class UserManagementController extends Controller
             'email.unique'      => 'This email is already used by another admin user.',
             'role.in'           => 'Please choose a valid role.',
             'password.required' => 'Please set a password for the new user.',
-            'password.min'      => 'Password must be at least 6 characters.',
         ]);
 
         $role = $isSelf ? optional($user->roles->first())->name : $request->input('role');
@@ -107,6 +108,10 @@ class UserManagementController extends Controller
                 $role === AdminAccessService::SUPERADMIN_ROLE ? [] : (array) $request->input('permissions', [])
             );
         });
+
+        if ($isSelf) { // own new password: stay signed in here, other devices are logged out
+            \App\Services\Admin\AdminLoginService::stampSession($request, $user);
+        }
 
         return redirect()->route('admin.users')->with('success', $id ? 'User updated successfully.' : 'User created successfully.');
     }
@@ -197,7 +202,11 @@ class UserManagementController extends Controller
     public function rolesIndex()
     {
         $roles = Role::where('guard_name', 'web')->with('permissions')->orderBy('id', 'desc')->get();
-        return view('administrator.roles.index', compact('roles'));
+        $userCounts = DB::table('model_has_roles')->where('model_type', User::class)
+            ->join('users', 'users.id', '=', 'model_has_roles.model_id')->whereNull('users.deleted_at')
+            ->select('role_id', DB::raw('COUNT(*) AS n'))->groupBy('role_id')->pluck('n', 'role_id');
+
+        return view('administrator.roles.index', compact('roles', 'userCounts'));
     }
 
     public function rolesCreate()
@@ -285,10 +294,11 @@ class UserManagementController extends Controller
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
-        $permissions = $query->orderBy('id', 'asc')->paginate(20);
+        $permissions = $query->orderBy('id', 'asc')->get();
+        $userCounts = DB::table('admin_user_permissions')->select('permission_id', DB::raw('COUNT(*) AS n'))->groupBy('permission_id')->pluck('n', 'permission_id');
         $roles = Role::where('guard_name', 'web')->with('permissions')->get();
 
-        return view('administrator.permissions.index', compact('permissions', 'roles'));
+        return view('administrator.permissions.index', compact('permissions', 'roles', 'userCounts'));
     }
 
     public function permissionsCreate()
@@ -304,14 +314,20 @@ class UserManagementController extends Controller
 
     public function permissionsStore(Request $request, $id = null)
     {
+        $permission = $id ? Permission::where('guard_name', 'web')->findOrFail($id) : null;
+        $typed = trim((string) $request->name);
+        // check the name in the form it is saved ("my page" => "my-page"); an unchanged old name stays as it is
+        $formattedName = $permission && $typed === $permission->name ? $typed : strtolower(preg_replace('/\s+/', '-', $typed));
+        $request->merge(['name' => $formattedName]);
+
         $request->validate([
-            'name' => 'required|string|max:255|unique:permissions,name,' . $id,
+            'name' => ['required', 'string', 'max:191', Rule::unique('permissions', 'name')->where('guard_name', 'web')->ignore($id)],
+        ], [
+            'name.required' => 'Please enter a permission name.',
+            'name.unique' => 'A permission with this name already exists.',
         ]);
 
-        $formattedName = strtolower(trim(str_replace(' ', '-', $request->name)));
-
-        if ($id) {
-            $permission = Permission::where('guard_name', 'web')->findOrFail($id);
+        if ($permission) {
             $permission->name = $formattedName;
             $permission->save();
             $msg = 'Permission updated successfully.';
@@ -330,7 +346,7 @@ class UserManagementController extends Controller
     {
         $roleId = $request->role_id;
         $role = Role::where('guard_name', 'web')->findOrFail($roleId);
-        $role->syncPermissions($request->permissions ?? []);
+        $role->syncPermissions(Permission::where('guard_name', 'web')->whereIn('name', (array) $request->input('permissions', []))->get());
 
         return redirect()->back()->with('success', 'Role permissions updated successfully.');
     }

@@ -1,62 +1,78 @@
 @extends('layouts.admin')
 
-@section('content')
-<link rel="stylesheet" href="{{ asset('public/css/library-style.css') }}">
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
 
-<div class="actions mb-4">
-    <div class="upper-box">
-        <div class="d-flex justify-content-between align-items-center">
-            <h4 class="mb-3">{{ $library->library_name }} — Branches</h4>
-            <a href="javascript:void(0);" class="go-back" onclick="window.history.back();">Go Back <i class="fa-solid fa-backward pl-2"></i></a>
-        </div>
-    </div>
-</div>
+@section('content')
+<x-admin.page-head :lib="$library->library_name" title="Branches" :subtitle="$library->library_name . ' · ' . $branches->count() . ' ' . \Illuminate\Support\Str::plural('branch', $branches->count())"
+    :crumbs="['Dashboard' => route('home'), 'Libraries' => route('library'), $library->library_name => route('library.show', $library->id), 'Branches' => route('library.branches', $library->id)]">
+    <x-slot:actions>
+        <x-admin.button variant="secondary" icon="chevron-left" :href="route('library.show', $library->id)">Back to library</x-admin.button>
+        @unless($blocked)<x-admin.button icon="plus" :href="route('library.branch.create', $library->id)">Add branch</x-admin.button>@endunless
+    </x-slot:actions>
+</x-admin.page-head>
+
+@if($blocked && $branches->isNotEmpty())
+    <x-admin.alert tone="info" title="A new branch cannot be added yet" style="margin-bottom:24px">{{ $blocked }}</x-admin.alert>
+@endif
 
 @if($branches->isEmpty())
-<div class="no-data-found">
-    <h4>No branches added for this library yet.</h4>
-</div>
+    <div class="ax-card"><x-admin.empty icon="building-2" title="No branches yet" :text="$blocked ?: 'Add the first branch with its seats, hours, plans and floors.'" /></div>
 @else
-<div class="row g-4">
-    @foreach($branches as $key => $branch)
-    <div class="col-lg-4 col-md-6">
-        <div class="planBox">
-            <div class="heading d-flex justify-content-between align-items-center">
-                <h4 class="m-0">Branch {{ $key + 1 }}</h4>
-                @if($branch->status)
-                <span class="active">Active</span>
-                @else
-                <span class="inactive text-danger">Inactive</span>
-                @endif
-            </div>
+    <div class="ax-branchgrid">
+        @foreach($branches as $key => $branch)
+            <article class="ax-card ax-branch">
+                <header class="ax-branch__head">
+                    <span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="building-2" /></span>
+                    <div class="ax-min0" style="flex:1">
+                        <p class="ax-name">{{ $branch->display_name ?? $branch->name }}</p>
+                        <p class="ax-sub">Branch {{ $key + 1 }} · #{{ $branch->id }}</p>
+                    </div>
+                    @if($branch->status)
+                        <x-admin.badge tone="green" dot>Active</x-admin.badge>
+                    @else
+                        <x-admin.badge tone="neutral" dot>Inactive</x-admin.badge>
+                    @endif
+                </header>
 
-            <div class="plan border-top">
-                <div class="branchInfo">
-                    <h4>{{ $branch->display_name ?? $branch->name }}</h4>
-                    <span>Address : {{ $branch->library_address ?? 'Not updated yet' }}</span>
+                <div class="ax-branch__body">
+                    <dl class="ax-kv">
+                        <div class="is-full"><dt>Address</dt><dd>{{ $branch->library_address ?? 'Not added yet' }}</dd></div>
+                        <div><dt>Contact</dt><dd>@if($branch->mobile)<a class="ax-link" href="tel:{{ $branch->mobile }}">+91 {{ $branch->mobile }}</a>@else — @endif</dd></div>
+                        <div><dt>E-mail</dt><dd>{{ $branch->email ?? '—' }}</dd></div>
+                    </dl>
+                    @if($branch->uuid)
+                        <div class="ax-branch__qr" title="Booking QR for this branch">
+                            {!! QrCode::size(96)->generate(route('qr.branch', $branch->uuid)) !!}
+                            <span class="ax-caption">Booking QR</span>
+                        </div>
+                    @endif
                 </div>
-                <ul>
-                    <li><span>Contact</span><p class="m-0">+91-{{ $branch->mobile ?? 'Not updated yet' }}</p></li>
-                    <li class="w-100"><span>Email ID</span><p class="m-0">{{ $branch->email ?? 'Not updated yet' }}</p></li>
-                </ul>
-            </div>
 
-            @if($branch->uuid)
-            <div class="p-3 border bg-light text-center">
-                {!! QrCode::size(100)->generate(route('qr.branch', $branch->uuid)) !!}
-            </div>
-            @endif
-
-            <ul class="actionalbles">
-                <li><a href="{{ route('library.branch.seatHour', $branch->id) }}" title="Seats & Operating Hours"><i class="fa-solid fa-chair"></i></a></li>
-                <li><a href="{{ route('library.branch.plans', $branch->id) }}" title="Plans"><i class="fa-solid fa-layer-group"></i></a></li>
-                <li><a href="{{ route('library.branch.plantypes', $branch->id) }}" title="Plan Types / Shifts"><i class="fa-solid fa-clock"></i></a></li>
-                <li><a href="{{ route('library.branch.prices', $branch->id) }}" title="Plan Prices"><i class="fa-solid fa-tags"></i></a></li>
-                <li><a href="{{ route('library.branch.edit', $branch->id) }}" title="Edit Branch"><i class="fas fa-edit"></i></a></li>
-            </ul>
-        </div>
+                <div class="ax-branch__foot">
+                    <a class="ax-branch__link" href="{{ route('library.branch.edit', $branch->id) }}"><x-admin.icon name="pencil" />Edit</a>
+                    <a class="ax-branch__link" href="{{ route('library.branch.seatHour', $branch->id) }}"><x-admin.icon name="armchair" />Seats, hours &amp; floors</a>
+                    <a class="ax-branch__link" href="{{ route('library.branch.plans', $branch->id) }}"><x-admin.icon name="layers" />Plans</a>
+                    <a class="ax-branch__link" href="{{ route('library.branch.plantypes', $branch->id) }}"><x-admin.icon name="clock" />Shifts</a>
+                    <a class="ax-branch__link" href="{{ route('library.branch.prices', $branch->id) }}"><x-admin.icon name="indian-rupee" />Prices</a>
+                </div>
+                <div class="ax-branch__more">
+                    <form method="POST" action="{{ route('library.branch.status', $branch->id) }}"
+                          data-ax-confirm-title="{{ $branch->status ? 'Switch this branch off?' : 'Switch this branch on?' }}"
+                          data-ax-confirm="{{ $branch->display_name ?? $branch->name }}" data-ax-confirm-text="{{ $branch->status ? 'Switch off' : 'Switch on' }}">
+                        @csrf @method('PATCH')
+                        <x-admin.button type="submit" variant="ghost" size="sm" icon="toggle-right">{{ $branch->status ? 'Switch off' : 'Switch on' }}</x-admin.button>
+                    </form>
+                    @if(auth()->user()->hasRole('superadmin'))
+                        <form method="POST" action="{{ route('library.branch.destroy', $branch->id) }}" data-ax-confirm-title="Delete this branch?"
+                              data-ax-confirm="{{ $branch->display_name ?? $branch->name }} will be removed. A branch with learners cannot be deleted." data-ax-confirm-text="Delete branch">
+                            @csrf @method('DELETE')
+                            <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost">Delete</x-admin.button>
+                        </form>
+                    @endif
+                </div>
+            </article>
+        @endforeach
     </div>
-    @endforeach
-</div>
 @endif
 @endsection

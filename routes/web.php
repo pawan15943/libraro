@@ -113,7 +113,9 @@ Route::get('refresh-csrf', function () {
     return response()->json(['token' => csrf_token()]);
 })->name('csrf.refresh');
 
-Route::get('administrator/login', [LoginController::class, 'showLoginForm'])->name('login.administrator');
+Route::get('administrator/login', [LoginController::class, 'showLoginForm'])->middleware('admin.login.headers')->name('login.administrator');
+Route::get('administrator/login/code', [\App\Http\Controllers\Auth\AdminCodeController::class, 'show'])->middleware('admin.login.headers')->name('login.administrator.code');
+Route::post('administrator/login/code', [\App\Http\Controllers\Auth\AdminCodeController::class, 'store'])->name('login.administrator.code.store');
 Route::get('library/login', [LoginController::class, 'showAdminLoginForm'])->name('login.library');
 
 Route::get('learner/login', [LoginController::class, 'showLearnerLoginForm'])->name('login.learner');
@@ -514,18 +516,74 @@ Route::middleware(['auth.library_or_user', 'verified.library', 'library.plan', '
 // Routes for superadmin and admin users
 Route::middleware(['auth:web', 'admin.active'])->group(function () {
   $can = fn (string $permission) => "can:has-permission,'{$permission}'"; // quoted: a bare word would be read as a route parameter
-  Route::post('library/storedata', [AdminController::class, 'libraryStore'])->middleware($can('manage-libraries'))->name('library.storedata');
-  Route::get('library/create', [LibraryController::class, 'create'])->middleware($can('manage-libraries'))->name('library.create');
+  Route::post('library/storedata', [\App\Http\Controllers\Admin\LibraryCreateController::class, 'store'])->middleware($can('manage-libraries'))->name('library.storedata');
+  Route::get('library/create', [\App\Http\Controllers\Admin\LibraryCreateController::class, 'create'])->middleware($can('manage-libraries'))->name('library.create'); // admin Add library (was LibraryController@create, which posted to the public sign-up route)
+  Route::post('library/create', [\App\Http\Controllers\Admin\LibraryCreateController::class, 'store'])->middleware($can('manage-libraries'))->name('admin.library.create.store');
 
   Route::post('library/verify/otp', [AdminController::class, 'libraryVerify'])->middleware($can('manage-libraries'))->name('library.verify.otp');
   Route::get('/home', [DashboardController::class, 'index'])->name('home'); // Admin or superadmin home
-  Route::get('library/payment/{id}', [AdminController::class, 'libraryPayment'])->name('library.payment')->middleware('role:superadmin');
+  // how long this login still holds (GET only asks, POST = the admin is working, so it starts again)
+  Route::get('administrator/session', [\App\Http\Controllers\Admin\LoginSecurityController::class, 'session'])->name('admin.session');
+  Route::post('administrator/session', [\App\Http\Controllers\Admin\LoginSecurityController::class, 'session'])->name('admin.session.keep');
+  // every admin: own password, 2-step login and recent logins
+  Route::controller(\App\Http\Controllers\Admin\LoginSecurityController::class)->prefix('administrator/security')->group(function () {
+    Route::get('/', 'index')->name('admin.security');
+    Route::post('2-step/start', 'start')->name('admin.security.start');
+    Route::post('2-step/cancel', 'cancel')->name('admin.security.cancel');
+    Route::post('2-step/enable', 'enable')->name('admin.security.enable');
+    Route::post('2-step/recovery', 'recovery')->name('admin.security.recovery');
+    Route::post('2-step/disable', 'disable')->name('admin.security.disable');
+    Route::post('2-step/disable/{id}', 'disableFor')->whereNumber('id')->middleware('role:superadmin')->name('admin.security.disable-for');
+    Route::put('password', 'password')->name('admin.security.password');
+  });
+  Route::view('administrator/ui-components', 'administrator.ui-components')->middleware('role:superadmin')->name('admin.ui.components'); // admin design system reference (view only)
+
+  // Masters hub: State + City CRUD (admin only)
+  Route::prefix('administrator/masters')->middleware($can('manage-masters'))->controller(\App\Http\Controllers\Admin\MastersController::class)->group(function () {
+    Route::get('/', 'index')->name('admin.masters');
+    Route::post('states', 'storeState')->name('admin.masters.states.store');
+    Route::put('states/{state}', 'updateState')->name('admin.masters.states.update');
+    Route::patch('states/{state}/toggle', 'toggleState')->name('admin.masters.states.toggle');
+    Route::delete('states/{state}', 'destroyState')->name('admin.masters.states.destroy');
+    Route::post('cities', 'storeCity')->name('admin.masters.cities.store');
+    Route::put('cities/{city}', 'updateCity')->name('admin.masters.cities.update');
+    Route::patch('cities/{city}/toggle', 'toggleCity')->name('admin.masters.cities.toggle');
+    Route::delete('cities/{city}', 'destroyCity')->name('admin.masters.cities.destroy');
+  });
+  // Masters > How to use: help topics read by the library panel, the app and Limo AI
+  Route::prefix('administrator/masters/how-to-use')->middleware($can('manage-masters'))->controller(\App\Http\Controllers\Admin\HelpTopicController::class)->group(function () {
+    Route::get('/', 'index')->name('admin.masters.howto');
+    Route::post('/', 'store')->name('admin.masters.howto.store');
+    Route::put('{id}', 'update')->whereNumber('id')->name('admin.masters.howto.update');
+    Route::delete('{id}', 'destroy')->whereNumber('id')->name('admin.masters.howto.destroy');
+  });
+
+  // App Management (admin only): app settings, banners, festivals. The apps' API is not changed by these pages.
+  Route::prefix('administrator/app')->middleware($can('manage-app'))->group(function () {
+    Route::get('settings', [\App\Http\Controllers\Admin\AppSettingsController::class, 'index'])->name('admin.app.settings');
+    Route::put('settings/{app}', [\App\Http\Controllers\Admin\AppSettingsController::class, 'update'])->whereIn('app', ['library', 'learner'])->name('admin.app.settings.update');
+    Route::post('settings/sample/{name}', [\App\Http\Controllers\Admin\AppSettingsController::class, 'replaceSample'])->whereIn('name', ['master.csv', 'learner.csv'])->name('admin.app.settings.sample');
+
+    Route::get('banners', [\App\Http\Controllers\Admin\AppBannerController::class, 'index'])->name('admin.app.banners');
+    Route::post('banners', [\App\Http\Controllers\Admin\AppBannerController::class, 'store'])->name('admin.app.banners.store');
+    Route::put('banners/{id}', [\App\Http\Controllers\Admin\AppBannerController::class, 'update'])->whereNumber('id')->name('admin.app.banners.update');
+    Route::patch('banners/{id}/toggle', [\App\Http\Controllers\Admin\AppBannerController::class, 'toggle'])->whereNumber('id')->name('admin.app.banners.toggle');
+    Route::delete('banners/{id}', [\App\Http\Controllers\Admin\AppBannerController::class, 'destroy'])->whereNumber('id')->name('admin.app.banners.destroy');
+
+    Route::get('festivals', [\App\Http\Controllers\Admin\FestivalController::class, 'index'])->name('admin.app.festivals');
+    Route::post('festivals', [\App\Http\Controllers\Admin\FestivalController::class, 'store'])->name('admin.app.festivals.store');
+    Route::post('festivals/copy-year', [\App\Http\Controllers\Admin\FestivalController::class, 'copyYear'])->name('admin.app.festivals.copy');
+    Route::put('festivals/{id}', [\App\Http\Controllers\Admin\FestivalController::class, 'update'])->whereNumber('id')->name('admin.app.festivals.update');
+    Route::delete('festivals/{id}', [\App\Http\Controllers\Admin\FestivalController::class, 'destroy'])->whereNumber('id')->name('admin.app.festivals.destroy');
+  });
+  Route::get('library/payment/{id}', [\App\Http\Controllers\Admin\LibraryBillingController::class, 'show'])->name('library.payment')->middleware('role:superadmin'); // offline payment (was AdminController@libraryPayment)
   Route::get('get/subscription/fees', [AdminController::class, 'getSubscriptionFees'])->middleware($can('manage-libraries'))->name('get.subscription.fees');
-  Route::post('admin/library/payment/store', [AdminController::class, 'libraryPaymentStore'])->name('admin.library.payment.store')->middleware('role:superadmin');
+  Route::post('admin/library/payment/store', [\App\Http\Controllers\Admin\LibraryBillingController::class, 'store'])->name('admin.library.payment.store')->middleware('role:superadmin'); // (was AdminController@libraryPaymentStore)
+  Route::put('library/{id}/manage/payments/{tx}', [\App\Http\Controllers\Admin\LibraryBillingController::class, 'update'])->name('library.manage.payment.update')->middleware('role:superadmin'); // edit payment details only
   // Each admin page needs its menu permission (superadmin always passes); risky pages stay superadmin-only.
   Route::group([], function () use ($can) {
     Route::post('library/dashboard/data', [DashboardController::class, 'libraryGetData'])->middleware($can('view-dashboard'))->name('library.dashboard.data.get');
-    Route::delete('/activeDeactive/{id}/toggle', [MasterController::class, 'activeDeactive'])->middleware('role:superadmin')->name('activeDeactive');
+    Route::delete('/activeDeactive/{id}/toggle', [MasterController::class, 'activeDeactive'])->middleware('role:superadmin')->name('admin.activeDeactive'); // own name: the library panel has its own "activeDeactive"
     Route::get('/csv/web/upload/{id?}', [Controller::class, 'showUploadForm'])->middleware('role:superadmin')->name('configration.upload');
 
     Route::get('/export-invalid-records/web', [Controller::class, 'exportCsv'])->middleware('role:superadmin')->name('web.export.invalid.records');
@@ -535,12 +593,12 @@ Route::middleware(['auth:web', 'admin.active'])->group(function () {
 
     Route::get('/subscriptions', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsIndex'])->middleware($can('view-subscriptions'))->name('admin.subscriptions');
     Route::get('subscription/master', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsIndex'])->middleware($can('view-subscriptions'))->name('subscription.master');
-    Route::get('/subscriptions/create', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsCreate'])->middleware($can('view-subscriptions'))->name('admin.subscriptions.create');
-    Route::post('/subscriptions/store/{id?}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsStore'])->middleware($can('view-subscriptions'))->name('subscriptions.store');
-    Route::get('/subscriptions/edit/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->middleware($can('view-subscriptions'))->name('subscriptions.edit');
-    Route::get('/subscription/master/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->middleware($can('view-subscriptions'))->name('subscriptions.edit.legacy');
-    Route::get('/subscriptions/delete/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsDestroy'])->middleware($can('view-subscriptions'))->name('subscriptions.destroy');
-    Route::get('/subscriptions/toggle-status/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsToggleStatus'])->middleware($can('view-subscriptions'))->name('subscriptions.toggle-status');
+    Route::get('/subscriptions/create', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsCreate'])->middleware($can('manage-subscriptions'))->name('admin.subscriptions.create');
+    Route::post('/subscriptions/store/{id?}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsStore'])->middleware($can('manage-subscriptions'))->name('subscriptions.store');
+    Route::get('/subscriptions/edit/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->middleware($can('manage-subscriptions'))->name('subscriptions.edit');
+    Route::get('/subscription/master/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsEdit'])->middleware($can('manage-subscriptions'))->name('subscriptions.edit.legacy');
+    Route::delete('/subscriptions/delete/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsDestroy'])->middleware($can('manage-subscriptions'))->name('subscriptions.destroy');
+    Route::patch('/subscriptions/toggle-status/{id}', [\App\Http\Controllers\SubscriptionManagementController::class, 'subscriptionsToggleStatus'])->middleware($can('manage-subscriptions'))->name('subscriptions.toggle-status');
     Route::get('subscriptions-permissions', [MasterController::class, 'index'])->middleware($can('manage-permissions'))->name('subscriptions.permissions');
     Route::get('planwise/permissions/{id}', [MasterController::class, 'showPlanwisePermission'])->middleware($can('manage-permissions'))->name('planwise.permissions');
     // Permission Categories Routes
@@ -557,13 +615,31 @@ Route::middleware(['auth:web', 'admin.active'])->group(function () {
     Route::get('/permissions/edit/{id}', [MasterController::class, 'permissionEdit'])->middleware($can('manage-permissions'))->name('permissions.edit');
     Route::delete('/permissions/delete/{id}', [MasterController::class, 'deletePermission'])->middleware($can('manage-permissions'))->name('permissions.delete');
     Route::delete('subscriptionPermissions/{permissionId}', [MasterController::class, 'deleteSubscriptionPermission'])->middleware($can('manage-permissions'))->name('subscriptionPermissions.delete');
-    Route::get('library/show/{id?}', [LibraryController::class, 'showLibrary'])->middleware($can('manage-libraries'))->name('library.show');
+    Route::get('library/show/{id?}', [\App\Http\Controllers\Admin\LibraryManageController::class, 'show'])->middleware($can('manage-libraries'))->name('library.show'); // admin library hub (was LibraryController@showLibrary)
+    // Library hub: section-wise edits (admin panel only). Email / password / status / delete / restore are superadmin-only.
+    Route::prefix('library/{id}/manage')->controller(\App\Http\Controllers\Admin\LibraryManageController::class)->group(function () use ($can) {
+      Route::put('basic', 'updateBasic')->middleware($can('manage-libraries'))->name('library.manage.basic');
+      Route::post('send-verification', 'sendVerification')->middleware($can('manage-libraries'))->name('library.manage.sendVerification');
+      // renewal reminder drawer: text + history, then send by e-mail / record a WhatsApp
+      Route::get('reminder', [\App\Http\Controllers\Admin\RenewalReminderController::class, 'show'])->whereNumber('id')->middleware($can('manage-libraries'))->name('library.manage.reminder');
+      Route::post('reminder', [\App\Http\Controllers\Admin\RenewalReminderController::class, 'send'])->whereNumber('id')->middleware([$can('manage-libraries'), 'throttle:30,1'])->name('library.manage.reminder.send');
+      Route::put('email', 'updateEmail')->middleware('role:superadmin')->name('library.manage.email');
+      Route::put('password', 'updatePassword')->middleware('role:superadmin')->name('library.manage.password');
+      Route::put('status', 'updateStatus')->middleware('role:superadmin')->name('library.manage.status');
+      Route::delete('/', 'destroy')->middleware('role:superadmin')->name('library.manage.destroy');
+      Route::patch('restore', 'restore')->middleware('role:superadmin')->name('library.manage.restore');
+    });
     Route::post('library/{id}/generate-app-verification-code', [AdminController::class, 'generateAppVerificationCode'])->middleware($can('manage-libraries'))->name('library.generateAppVerificationCode');
     Route::post('library/{id}/toggle-app-verification', [AdminController::class, 'toggleAppVerification'])->middleware($can('manage-libraries'))->name('library.toggleAppVerification');
     Route::delete('library/learners/delete/{id?}', [LibraryController::class, 'destroyLearners'])->middleware('role:superadmin')->name('library.learners.destroy');
     Route::delete('library/masters/delete/{id?}', [LibraryController::class, 'destroyAllMasters'])->middleware('role:superadmin')->name('library.masters.destroy');
 
     Route::get('library/{id}/branches', [LibraryAdminController::class, 'branches'])->middleware($can('manage-libraries'))->name('library.branches');
+    Route::get('library/{id}/branches/add', [LibraryAdminController::class, 'createBranch'])->middleware($can('manage-libraries'))->name('library.branch.create');
+    Route::post('library/{id}/branches/add', [LibraryAdminController::class, 'storeBranch'])->middleware($can('manage-libraries'))->name('library.branch.store');
+    Route::patch('library/branch/{branchId}/status', [LibraryAdminController::class, 'toggleBranch'])->middleware($can('manage-libraries'))->name('library.branch.status');
+    Route::delete('library/branch/{branchId}', [LibraryAdminController::class, 'deleteBranch'])->middleware('role:superadmin')->name('library.branch.destroy');
+    Route::post('library/branch/{branchId}/floors/save', [LibraryAdminController::class, 'saveBranchFloors'])->middleware($can('manage-libraries'))->name('library.branch.floors.save');
 
     Route::get('library/branch/{branchId}/plans', [LibraryAdminController::class, 'branchPlans'])->middleware($can('manage-libraries'))->name('library.branch.plans');
     Route::post('library/branch/{branchId}/plans/save', [LibraryAdminController::class, 'saveBranchPlan'])->middleware($can('manage-libraries'))->name('library.branch.plans.save');
@@ -582,12 +658,13 @@ Route::middleware(['auth:web', 'admin.active'])->group(function () {
 
     Route::get('library/branch/{branchId}/edit', [LibraryAdminController::class, 'editBranch'])->middleware($can('manage-libraries'))->name('library.branch.edit');
     Route::put('library/branch/{branchId}/update', [LibraryAdminController::class, 'updateBranch'])->middleware($can('manage-libraries'))->name('library.branch.update');
-    Route::get('notifications', [NotificationController::class, 'index'])->middleware($can('manage-notifications'))->name('admin.notifications.index');
-    Route::get('create/notification', [NotificationController::class, 'create'])->middleware($can('manage-notifications'))->name('create.notification');
-    Route::get('edit/notification/{id?}', [NotificationController::class, 'edit'])->middleware($can('manage-notifications'))->name('notifications.edit');
-    Route::post('/notifications/send', [NotificationController::class, 'send'])->middleware($can('manage-notifications'))->name('notifications.send');
-    Route::put('/notifications/update', [NotificationController::class, 'update'])->middleware($can('manage-notifications'))->name('notifications.update');
-    Route::delete('/notifications/{batchId}', [NotificationController::class, 'destroy'])->middleware($can('manage-notifications'))->name('notifications.destroy');
+    // admin notifications (App Management): same URLs and names; library-panel notification routes above stay on NotificationController
+    Route::get('notifications', [\App\Http\Controllers\Admin\AppNotificationController::class, 'index'])->middleware($can('manage-notifications'))->name('admin.notifications.index');
+    Route::get('create/notification', [\App\Http\Controllers\Admin\AppNotificationController::class, 'create'])->middleware($can('manage-notifications'))->name('create.notification');
+    Route::get('edit/notification/{id?}', [\App\Http\Controllers\Admin\AppNotificationController::class, 'edit'])->middleware($can('manage-notifications'))->name('notifications.edit');
+    Route::post('/notifications/send', [\App\Http\Controllers\Admin\AppNotificationController::class, 'send'])->middleware($can('manage-notifications'))->name('notifications.send');
+    Route::put('/notifications/update', [\App\Http\Controllers\Admin\AppNotificationController::class, 'update'])->middleware($can('manage-notifications'))->name('notifications.update');
+    Route::delete('/notifications/{batchId}', [\App\Http\Controllers\Admin\AppNotificationController::class, 'destroy'])->middleware($can('manage-notifications'))->name('notifications.destroy');
     Route::get('/library/count/view', [DashboardController::class, 'libraryView'])->middleware($can('view-dashboard'))->name('library.count.view');
     Route::get('/features', [MasterController::class, 'featureCreate'])->middleware($can('manage-features'))->name('feature.create');
     Route::post('/features/store/{id?}', [MasterController::class, 'storeFeature'])->middleware($can('manage-features'))->name('feature.storeFeature');
@@ -597,10 +674,12 @@ Route::middleware(['auth:web', 'admin.active'])->group(function () {
     Route::get('/page', [SiteController::class, 'listPage'])->middleware($can('manage-website-pages'))->name('page');
     Route::post('/page/store/{id?}', [SiteController::class, 'pageStore'])->middleware($can('manage-website-pages'))->name('page.store');
     Route::get('/page/edit/{id}', [SiteController::class, 'editPage'])->middleware($can('manage-website-pages'))->name('page.edit');
+    Route::delete('/page/delete/{id}', [SiteController::class, 'pageDestroy'])->middleware($can('manage-website-pages'))->name('page.destroy');
     Route::get('/add-blog', [SiteController::class, 'createBlog'])->middleware($can('manage-blogs'))->name('add-blog');
     Route::post('/blog/store/{id?}', [SiteController::class, 'blogStore'])->middleware($can('manage-blogs'))->name('blog.store');
     Route::get('/blogs', [SiteController::class, 'listBlog'])->middleware($can('manage-blogs'))->name('blogs');
     Route::get('/blog/edit/{id}', [SiteController::class, 'editBlog'])->middleware($can('manage-blogs'))->name('blog.edit');
+    Route::delete('/blog/delete/{id}', [SiteController::class, 'blogDestroy'])->middleware($can('manage-blogs'))->name('blog.destroy');
     Route::get('/inquery', [SiteController::class, 'inqueryShow'])->middleware($can('manage-inquiries'))->name('inquiry');
     Route::get('/demo', [SiteController::class, 'demoRequest'])->middleware($can('manage-demo-requests'))->name('demo');
   
@@ -615,6 +694,7 @@ Route::middleware(['auth:web', 'admin.active'])->group(function () {
 
     Route::get('php', [SiteController::class, 'videoIndex'])->middleware($can('manage-videos'))->name('videos.index');
     Route::post('videos', [SiteController::class, 'videoStore'])->middleware($can('manage-videos'))->name('videos.store');
+    Route::delete('videos/{id}', [SiteController::class, 'videoDestroy'])->middleware($can('manage-videos'))->name('videos.destroy');
 
     // User Management Module Routes
     Route::get('/users', [\App\Http\Controllers\UserManagementController::class, 'usersIndex'])->middleware($can('view-users'))->name('admin.users');

@@ -1,0 +1,80 @@
+/* Libraro admin login pages only (layouts/admin-auth): small on purpose, so the page opens fast.
+   Same tokens and look as admin-ui.css. Photo: public/img/admin/login-hall*.webp (Unsplash licence). */
+@font-face{font-family:'AX Jakarta';font-weight:400 800;font-display:swap;src:url(../fonts/admin/jakarta-latin.woff2) format('woff2')}
+@font-face{font-family:'AX Outfit';font-weight:500 800;font-display:swap;src:url(../fonts/admin/outfit-latin.woff2) format('woff2')}
+:root{--ink:#0f172a;--ink-2:#334155;--muted:#566179;--subtle:#7a869c;--line:#d9dfee;--card:#fff;--field:#fff;--tint:#eef0fb;--navy:#18225F;--fill:#18225F;--fill-h:#25317a;--teal:#34939F;--teal-ink:#277680;
+  --red:#c62828;--red-bg:#fef2f2;--amber:#b45309;--amber-bg:#fff7e8;--green:#15803d;--green-bg:#ecfdf3;--ring:0 0 0 3px rgba(52,147,159,.26);--body:'AX Jakarta',system-ui,-apple-system,'Segoe UI',sans-serif;--head:'AX Outfit',var(--body)}
+html[data-theme="dark"]{color-scheme:dark;--ink:#eef1fb;--ink-2:#c9d1e9;--muted:#9ba7c9;--subtle:#7f8bb0;--line:#2c3765;--card:#151c3a;--field:#1a2347;--tint:#202a56;--navy:#cdd6ff;--fill:#4457c4;--fill-h:#5266d6;--teal:#45b0bd;--teal-ink:#7ed3dc;
+  --red:#ff9a94;--red-bg:#40202c;--amber:#f7bd62;--amber-bg:#3a2c16;--green:#5fd894;--green-bg:#12352a}
+html[data-shade="black"]{--ink:#f4f4f5;--ink-2:#d2d2d7;--muted:#a1a1aa;--subtle:#8b8b95;--line:#2b2b30;--card:#111113;--field:#19191c;--tint:#232327;--navy:#e9ecff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:100vh;min-height:100dvh;margin:0;
+  padding:calc(76px + env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));background:#3b4878;font:500 14px/20px var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+
+/* background: photo > frosted glass > a soft bubble that wanders and shows the real photo inside it.
+   Its edge fades out and its tint is the background's, so it melts into the glass. It moves on two nested layers (across, down) and the photo inside moves back by the same amount,
+   so it stays in place. Only transforms are animated: no repainting, smooth on phones. */
+.ax-bg{--d:clamp(210px,60vw,260px);--w:100vw;--h:100vh;--photo:url(../img/admin/login-hall-sm.webp);position:fixed;inset:0;z-index:-1;overflow:hidden;container-type:size;pointer-events:none}
+.ax-bg__photo,.ax-bg__glass{position:absolute;inset:0}
+.ax-bg__photo,.ax-ball__photo{background:linear-gradient(180deg,rgba(14,20,58,.56),rgba(20,30,84,.40)),var(--photo) center/cover no-repeat}
+.ax-bg__glass{background:rgba(255,255,255,.05);-webkit-backdrop-filter:blur(7px) saturate(125%);backdrop-filter:blur(7px) saturate(125%)}
+.ax-ball,.ax-ball__y,.ax-ball__back,.ax-ball__photo{position:absolute;top:0;left:0;will-change:transform;animation:13s cubic-bezier(.37,0,.63,1) infinite alternate}
+.ax-ball__y{width:var(--d);height:var(--d);overflow:hidden;animation-duration:9s;animation-name:ball-y;
+  -webkit-mask:radial-gradient(closest-side,#000 46%,rgba(0,0,0,.82) 62%,rgba(0,0,0,.36) 82%,transparent);mask:radial-gradient(closest-side,#000 46%,rgba(0,0,0,.82) 62%,rgba(0,0,0,.36) 82%,transparent)}
+.ax-ball{animation-name:ball-x}.ax-ball__back{animation-duration:9s;animation-name:back-y}
+.ax-ball__photo{width:var(--w);height:var(--h);background-image:linear-gradient(180deg,rgba(14,20,58,.48),rgba(20,30,84,.33)),var(--photo);animation-name:back-x}
+.ax-ball__y::after{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,transparent 58%,rgba(214,226,255,.16) 76%,transparent 96%),radial-gradient(circle at 34% 28%,rgba(255,255,255,.14),transparent 26%)}
+@supports (width:1cqw){.ax-ball{--w:100cqw;--h:100cqh}}
+@keyframes ball-x{from{transform:translateX(0)}to{transform:translateX(calc(var(--w) - var(--d)))}}
+@keyframes back-x{from{transform:translateX(0)}to{transform:translateX(calc(var(--d) - var(--w)))}}
+@keyframes ball-y{from{transform:translateY(0)}to{transform:translateY(calc(var(--h) - var(--d)))}}
+@keyframes back-y{from{transform:translateY(0)}to{transform:translateY(calc(var(--d) - var(--h)))}}
+
+/* dark and black also dim the photo, not only the card */
+.ax-bg::after{content:"";position:absolute;inset:0;background:#060a20;opacity:0;transition:opacity .25s}html[data-theme="dark"] .ax-bg::after{opacity:.5}html[data-shade="black"] .ax-bg::after{background:#050506;opacity:.72}
+/* theme switcher, top right */
+.ax-auth__theme{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:2px;padding:4px;border-radius:99px;background:rgba(14,20,58,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ax-auth__theme button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;transition:background .15s,color .15s}.ax-auth__theme button:hover{background:rgba(255,255,255,.16)}
+.ax-auth__theme button[aria-pressed="true"]{background:#fff;color:#18225F}.ax-auth__theme button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ax-auth__logo img{display:block;width:auto;height:36px;filter:drop-shadow(0 1px 8px rgba(14,20,58,.55))}
+main{display:flex;justify-content:center;width:100%}
+/* glass frame, with a light that runs round its edge */
+.ax-auth__glass{position:relative;width:100%;max-width:388px;padding:8px;border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.12));box-shadow:0 28px 72px rgba(8,12,40,.42);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+.ax-auth__edge{position:absolute;inset:0;padding:2px;border-radius:inherit;background:rgba(255,255,255,.34);overflow:hidden;pointer-events:none;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ax-auth__edge::before{content:"";position:absolute;top:50%;left:50%;width:150vmax;max-width:900px;aspect-ratio:1;background:conic-gradient(transparent 0 8%,rgba(95,211,222,.9) 17%,#fff 21%,transparent 24% 58%,rgba(150,168,255,.9) 67%,#fff 71%,transparent 74%);transform:translate(-50%,-50%);animation:edge 9s linear infinite}
+@keyframes edge{to{transform:translate(-50%,-50%) rotate(1turn)}}
+.ax-auth__card{width:100%;padding:24px 20px;border-radius:22px;background:var(--card);box-shadow:0 2px 10px rgba(8,12,40,.12)}
+html[data-theme="dark"] .ax-auth__glass{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:0 28px 72px rgba(0,0,0,.55)}html[data-theme="dark"] .ax-auth__edge{background:rgba(255,255,255,.16)}
+.ax-auth__tag{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;padding:4px 10px 4px 8px;border-radius:99px;background:var(--tint);color:var(--navy);font:600 12px/18px var(--body)}.ax-auth__tag .ax-i{width:14px;height:14px}
+h1{margin:0;font:600 23px/30px var(--head);color:var(--ink)}
+.ax-auth__sub{margin:2px 0 20px;color:var(--muted);font-size:13px}
+form{display:flex;flex-direction:column;gap:16px}
+.ax-i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ax-field{display:flex;flex-direction:column;gap:6px}.ax-label{font:600 13px/18px var(--body)}
+.ax-input-wrap{position:relative;display:flex;align-items:center}.ax-input-wrap > .ax-i{position:absolute;left:14px;color:var(--subtle);pointer-events:none}
+.ax-input{width:100%;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);font:500 16px/22px var(--body);outline:0;transition:border-color .15s,box-shadow .15s}
+.ax-input-wrap .ax-input{padding-left:42px}.ax-input-wrap--end .ax-input{padding-right:50px}
+.ax-input::placeholder{color:var(--subtle);opacity:1}.ax-input:focus{border-color:var(--teal);box-shadow:var(--ring)}.ax-input.is-invalid{border-color:var(--red)}
+.ax-input:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0 0 40px var(--field) inset}.ax-input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 40px var(--field) inset,var(--ring)}
+.ax-iconbtn{position:absolute;right:4px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:11px;background:none;color:var(--muted);cursor:pointer}.ax-iconbtn:hover{background:var(--tint);color:var(--navy)}
+.ax-check{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:4px 0;color:var(--ink-2);font-size:14px;cursor:pointer}.ax-check input{width:18px;height:18px;margin:0;accent-color:var(--teal);cursor:pointer}
+.ax-btn{position:relative;width:100%;height:50px;border:0;border-radius:14px;background:var(--fill);color:#fff;font:600 16px/22px var(--body);cursor:pointer;transition:background .15s}.ax-btn:hover{background:var(--fill-h)}
+:is(.ax-btn,.ax-iconbtn,.ax-check input,a):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.ax-btn.is-loading{color:transparent;pointer-events:none}.ax-btn.is-loading::after{content:"";position:absolute;inset:0;width:16px;height:16px;margin:auto;border:2px solid #fff;border-bottom-color:transparent;border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.ax-help{font-size:12px;line-height:16px;color:var(--muted)}.ax-help--error{color:var(--red)}.ax-auth__caps{color:var(--amber)}
+.ax-alert{display:flex;gap:10px;margin-bottom:16px;padding:10px 12px;border-radius:12px;font-size:13px;color:var(--ink)}
+.ax-alert--danger{background:var(--red-bg)}.ax-alert--danger .ax-i{color:var(--red)}.ax-alert--warning{background:var(--amber-bg)}.ax-alert--warning .ax-i{color:var(--amber)}.ax-alert--success{background:var(--green-bg)}.ax-alert--success .ax-i{color:var(--green)}
+.ax-auth__code{text-align:center;font:600 18px/24px var(--head);letter-spacing:.16em}
+.ax-auth__note{margin:16px 0 0;font-size:12px;line-height:18px;color:var(--muted);text-align:center}.ax-auth__note a{color:var(--teal-ink);font-weight:600;text-decoration:none}.ax-auth__note a:hover{text-decoration:underline}
+.ax-auth__trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* smooth corners like Figma's corner smoothing, where the browser has them (Chrome 139+); plain round corners elsewhere */
+@supports (corner-shape:superellipse(1.5)){.ax-auth__glass,.ax-auth__edge,.ax-auth__card,.ax-input,.ax-btn,.ax-iconbtn,.ax-alert{corner-shape:superellipse(1.5)}.ax-auth__glass{border-radius:40px}.ax-auth__card{border-radius:32px}.ax-input,.ax-btn{border-radius:18px}}
+/* tablet and up */
+@media (min-width:768px){
+  .ax-bg{--d:clamp(320px,31vw,480px);--photo:url(../img/admin/login-hall.webp)}
+  body{gap:24px;padding-top:24px}.ax-auth__theme{top:20px;right:24px}.ax-auth__theme button{width:34px;height:34px}.ax-auth__logo img{height:40px}.ax-auth__glass{padding:12px}.ax-auth__card{padding:28px}
+  form{gap:14px}.ax-input,.ax-btn{height:44px;font-size:14px}.ax-iconbtn{width:36px;height:36px}.ax-input-wrap--end .ax-input{padding-right:46px}.ax-check{padding:0;font-size:13px}.ax-check input{width:16px;height:16px}
+}
+/* someone who asked the system for less motion gets a still page */
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.ax-ball{display:none}.ax-auth__edge::before{animation:none}}

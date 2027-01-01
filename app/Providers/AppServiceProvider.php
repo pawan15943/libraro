@@ -47,9 +47,16 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('*', function ($view) {
             $routeName = Route::currentRouteName();
-            // Define breadcrumb and page title logic based on the route
-            $breadcrumb = $this->getBreadcrumb($routeName);
-            $pageTitle = $this->getPageTitle($routeName);
+            // Define breadcrumb and page title logic based on the route.
+            // Both depend only on the current request, but this runs for every view, partial and
+            // Blade component (thousands on a long list), so they are built once per request.
+            static $crumbKey = null, $breadcrumb = null, $pageTitle = null;
+            $key = spl_object_id(request()) . '|' . $routeName . '|' . request()->fullUrl();
+            if ($crumbKey !== $key) {
+                $breadcrumb = $this->getBreadcrumb($routeName);
+                $pageTitle = $this->getPageTitle($routeName);
+                $crumbKey = $key;
+            }
 
             $data = compact('breadcrumb', 'pageTitle');
 

@@ -112,6 +112,44 @@ class CrmLeadService
         });
     }
 
+    /**
+     * Adding by hand a number whose lead was deleted: that lead comes back (calls and history kept) with the
+     * new details, as a fresh open lead. Null when no deleted lead has this number. Uploads and the sign-up
+     * sync do not use this, so they never bring a deleted lead back.
+     */
+    public function bringBackDeleted(array $data, User $by, string $source = 'manual'): ?CrmLead
+    {
+        $mobile = CrmLead::normaliseMobile($data['mobile'] ?? null);
+        $lead = $mobile ? CrmLead::onlyTrashed()->where('mobile', $mobile)->first() : null;
+        if (! $lead) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($lead, $data, $by, $source) {
+            [$stageId, $subId] = $this->defaultStage($source, $data['stage_id'] ?? null, $data['sub_stage_id'] ?? null);
+            $lead->restore();
+            $lead->update([
+                'stage_id' => $stageId,
+                'sub_stage_id' => $subId,
+                'source' => $source,
+                'assigned_to' => $data['assigned_to'] ?? null,
+                'next_follow_up_at' => null,
+            ]);
+            $this->log($lead, $by, 'created', 'Deleted lead added again', $data['notes'] ?? null, ['source' => $source]);
+
+            // empty boxes keep what the old lead had
+            $this->update($lead, array_filter($data, fn ($v) => $v !== null && $v !== ''), $by);
+            if (! $lead->assigned_to) {
+                $this->autoAssignByDistrict($lead, $by);
+            }
+            if (! empty($data['follow_up_at'])) {
+                $this->addReminder($lead, $by, Carbon::parse($data['follow_up_at']), 'First call');
+            }
+
+            return $lead;
+        });
+    }
+
     public function update(CrmLead $lead, array $data, User $by): CrmLead
     {
         if (array_key_exists('mobile', $data)) {
@@ -119,8 +157,11 @@ class CrmLeadService
             if (! $mobile) {
                 throw ValidationException::withMessages(['mobile' => 'Enter a valid 10 digit Indian mobile number.']);
             }
-            if (CrmLead::withTrashed()->where('mobile', $mobile)->where('id', '!=', $lead->id)->exists()) {
-                throw ValidationException::withMessages(['mobile' => 'Another lead has this mobile number.']);
+            $other = CrmLead::withTrashed()->where('mobile', $mobile)->where('id', '!=', $lead->id)->first();
+            if ($other) {
+                throw ValidationException::withMessages(['mobile' => $other->trashed()
+                    ? 'A deleted lead has this mobile number. Use "Add lead" with this number to bring it back.'
+                    : 'Another lead has this mobile number.']);
             }
             $data['mobile'] = $mobile;
         }
@@ -444,5 +485,52 @@ class CrmLeadService
         $new = CrmStage::where('slug', 'new')->whereNull('parent_id')->first() ?? CrmStage::main()->firstOrFail();
 
         return [$sub->parent_id ?? $new->id, $sub->id ?? null];
+    }
+
+    /**
+     * For lead lists: owner name, city / state and total seats of each lead's library,
+     * read in three queries for the whole page. Set as the "libraryInfo" relation
+     * (owner, place, seats; null when the lead has no library). Read only.
+     *
+     * @param  iterable<CrmLead>  $leads
+     */
+    public function attachLibraryInfo(iterable $leads): void
+    {
+        $leads = collect($leads);
+        $ids = $leads->pluck('library_id')->filter()->unique()->values();
+
+        $owners = $ids->isEmpty() ? collect() : DB::table('libraries')->whereIn('id', $ids)->pluck('library_owner', 'id');
+
+        // City / state of each library's first active branch
+        $places = $ids->isEmpty() ? collect() : DB::table('branches as b')
+            ->leftJoin('cities as c', 'c.id', '=', 'b.city_id')
+            ->leftJoin('states as s', 's.id', '=', 'b.state_id')
+            ->whereIn('b.library_id', $ids)
+            ->whereNull('b.deleted_at')
+            ->orderBy('b.id')
+            ->get(['b.library_id', 'c.city_name', 's.state_name'])
+            ->unique('library_id')
+            ->keyBy('library_id');
+
+        // Total seats over all branches
+        $seats = $ids->isEmpty() ? collect() : DB::table('hour')
+            ->whereIn('library_id', $ids)
+            ->whereNull('deleted_at')
+            ->groupBy('library_id')
+            ->selectRaw('library_id, SUM(seats) AS seats')
+            ->pluck('seats', 'library_id');
+
+        foreach ($leads as $lead) {
+            $libId = $lead->library_id;
+            $branch = $libId ? $places->get($libId) : null;
+            $city = trim((string) ($lead->city ?: ($branch->city_name ?? '')));
+            $state = trim((string) ($lead->state ?: ($branch->state_name ?? '')));
+
+            $lead->setRelation('libraryInfo', (object) [
+                'owner' => $libId ? (trim((string) $owners->get($libId)) ?: null) : null,
+                'place' => collect([$city, $state])->filter()->unique(fn ($v) => mb_strtolower($v))->implode(', ') ?: null,
+                'seats' => $libId && (int) $seats->get($libId) > 0 ? (int) $seats->get($libId) : null,
+            ]);
+        }
     }
 }

@@ -19,6 +19,8 @@ Lead calling module of the platform admin portal (`/administrator/crm/*`, guard 
 | Rule | Detail |
 |---|---|
 | Queue | Only leads in open stages. Enrolled, Not Interested and Invalid (`crm_stages.is_closed`) never show in the queue. |
+| Order | Lists open with the leads to call: follow-ups due today or overdue, then never called (hot, warm, cold; newest first), then follow-ups on a later day, then leads already called with nothing planned, closed last (`CrmLead::scopeToCallFirst`, headings from `callGroup`). "Sort" in All leads can change it. |
+| No page reload | Page numbers, tabs, search and filters load in the background (`public/js/admin-crm-live.js`): parts marked `data-crm-live` are replaced, the address bar and Back keep working. The server leaves out the admin shell when the request has `X-CRM-Partial`. |
 | Registered, not paid | Libraries with `is_paid = 0` become leads (source `signup`). A lead whose library (same id, or the same mobile) is paid moves to Enrolled. Runs hourly (`crm:sync-libraries`), from "Sync registrations", and at most every 5 minutes when a CRM page opens. |
 | Duplicates | One lead per mobile (last 10 digits, must start with 6–9). Imports skip numbers already in the CRM. |
 | Visibility | `crm-view-all-leads` sees every lead. Others see their own and unassigned (open pool) leads. The first agent to log a call on an unassigned lead owns it. |
@@ -27,7 +29,7 @@ Lead calling module of the platform admin portal (`/administrator/crm/*`, guard 
 | Disposition | Moves the lead to the disposition's stage / sub-stage, unless the agent picks one, and suggests the next call after `follow_up_minutes`. |
 | Follow-ups | One open follow-up per lead; a new one replaces it. A call within 30 minutes of a follow-up marks it done. Closing a lead cancels its follow-ups. |
 | Alerts | `public/js/admin-crm-notify.js` checks `crm.reminders.due` every minute on every admin page (`layouts.admin`): badge, toast, and a browser notification after "Turn on alerts". Each follow-up alerts once (`notified_at`). |
-| WhatsApp / SMS | Opens `wa.me` / `sms:` with the template text filled in (no API); the text is saved on the lead's timeline. Placeholders: `{name}`, `{library}`, `{agent}`, `{mobile}`, `{login_link}`. |
+| WhatsApp / SMS | Opens `wa.me` / `sms:` with the template text filled in (no API); the text is saved on the lead's timeline. Placeholders: `{name}`, `{library}`, `{agent}`, `{mobile}`, `{login_link}`. `{name}` is the library name (contact person if there is none). |
 | Conversions | A move into a won stage writes an `enrolled` activity, credited to whoever made the change, or to the lead's agent when the sync makes it. Leads nobody worked (no calls) that the sync closes are not counted. |
 | Performer score | 1 per call + 2 per connected call + 25 per enrolment. |
 
@@ -41,6 +43,7 @@ Roles made by the migration: **CRM Manager** (all 13), **Calling Agent** (dashbo
 
 | Piece | Role |
 |---|---|
+| `public/css/crm-ui.css` | The look of the CRM (navy + teal, cards, tables, tabs), loaded after the generated `crm-scoped.min.css` |
 | `database/migrations/2026_11_11_000001_create_calling_crm_tables.php` | Tables, default stages / dispositions / templates, permissions, roles; copies the old `lead_contacts` rows |
 | `app/Models/Crm/*` | `CrmLead`, `CrmStage` (stage when `parent_id` is null, else sub-stage), `CrmDisposition`, `CrmCall`, `CrmReminder`, `CrmActivity` (timeline), `CrmTemplate`, `CrmImport` |
 | `app/Services/Crm/CrmLeadService.php` | Every change to a lead (create, edit, stage, call, reminder, message, assign, import) + timeline |

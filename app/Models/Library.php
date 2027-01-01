@@ -192,7 +192,9 @@ class Library extends Authenticatable implements MustVerifyEmail
 
     public function subscription()
     {
-        return $this->belongsTo(Subscription::class, 'library_type', 'id'); // Assuming 'library_type' in libraries matches 'id' in subscriptions
+        // withTrashed: a plan switched off in the admin panel (soft-deleted) can no longer be bought,
+        // but libraries already on it keep its features until their plan ends
+        return $this->belongsTo(Subscription::class, 'library_type', 'id')->withTrashed(); // Assuming 'library_type' in libraries matches 'id' in subscriptions
     }
     
     // public function state()

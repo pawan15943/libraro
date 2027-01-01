@@ -1,79 +1,40 @@
 @extends('layouts.admin')
 
+@section('title', 'Admin permissions')
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+
 @section('content')
+<x-admin.page-head title="Admin permissions" subtitle="Keys that the admin menus and pages check. Add one only when a developer asks for it."
+    :crumbs="['Dashboard' => route('home'), 'Users' => route('admin.users'), 'Permissions' => route('admin-permissions')]">
+    <x-slot:actions><x-admin.button icon="plus" :href="route('admin-permissions.create')">Add permission</x-admin.button></x-slot:actions>
+</x-admin.page-head>
 
-<div class="row">
-    <div class="col-lg-12">
-        <!-- Heading List matching Library List UI -->
-        <div class="heading-list py-4">
-            <h4 class="">Admin Permissions List</h4>
-            <a href="{{ route('admin-permissions.create') }}" class="btn btn-primary button w-15"><i class="fa-solid fa-plus"></i> Add Permission</a>
-        </div>
+@include('administrator.users._tabs', ['utab' => 'permissions'])
 
-        <!-- Alert Messages -->
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-                <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<x-admin.card-list id="gridPerms" search="Search permissions…" :total="$permissions->count()" :per-page="24"
+    :sorts="['order:num:asc' => 'Default order', 'name:text:asc' => 'Name A–Z', 'users:num:desc' => 'Most used first', 'added:date:desc' => 'Newest first']">
+    @foreach($permissions as $perm)
+        @php($n = (int) ($userCounts[$perm->id] ?? 0))
+        <article class="ax-card ax-icard" data-order="{{ $loop->index }}" data-name="{{ $perm->name }}" data-users="{{ $n }}" data-added="{{ optional($perm->created_at)->toDateString() }}">
+            <div class="ax-icard__body">
+                <div class="ax-icard__head">
+                    <span class="ax-tile ax-tone-navy"><x-admin.icon name="key-round" /></span>
+                    <div class="ax-min0"><p class="ax-name ax-icard__title">{{ str_replace('-', ' ', $perm->name) }}</p><p class="ax-mono">{{ $perm->name }}</p></div>
+                </div>
+                <p class="ax-small ax-clamp ax-icard__note">{{ $perm->description ?: 'No description' }}</p>
             </div>
-        @endif
-
-        <!-- Table Responsive matching Library List UI -->
-        <div class="table-responsive mb-4">
-            <table class="table text-center" id="datatable">
-                <thead>
-                    <tr>
-                        <th style="width:60px;">S.No.</th>
-                        <th>Permission Name & Description</th>
-                        <th>Guard</th>
-                        <th>Created Date</th>
-                        <th style="width:20%">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($permissions as $key => $perm)
-                    <tr>
-                        <td>{{ $key + 1 }}</td>
-                        <td class="text-start">
-                            <span class="d-block" style="color: #18225f;">{{ $perm->name }}</span>
-                            @if($perm->description)
-                                <code>{{ ucfirst(strtolower($perm->description)) }}</code>
-                            @endif
-                        </td>
-                        <td>
-                            <code>web</code>
-                        </td>
-                        <td>
-                            <span class="d-block m-auto">{{ $perm->created_at ? $perm->created_at->format('M d, Y') : 'N/A' }}</span>
-                        </td>
-                        <td>
-                            <ul class="actionalbls">
-                                <li>
-                                    <a href="{{ route('admin-permissions.edit', $perm->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Edit Admin Permission"><i class="fas fa-edit"></i></a>
-                                </li>
-                                <li>
-                                    <a href="{{ route('admin-permissions.destroy', $perm->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete Admin Permission" onclick="return confirm('Are you sure you want to delete this permission?');"><i class="fas fa-trash"></i></a>
-                                </li>
-                            </ul>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<script>
-    $(document).ready(function() {
-        if ($('#datatable').length && !$.fn.DataTable.isDataTable('#datatable')) {
-            $('#datatable').DataTable({
-                "pageLength": 20,
-                "ordering": true,
-                "responsive": true
-            });
-        }
-    });
-</script>
-
+            <div class="ax-icard__foot" data-nosearch>
+                <span class="ax-small" title="Added {{ $perm->created_at ? $perm->created_at->format('d M Y') : '—' }}"><b>{{ $n }}</b> {{ \Illuminate\Support\Str::plural('user', $n) }}@if($perm->created_at) · {{ $perm->created_at->format('d M Y') }}@endif</span>
+                <div class="ax-actions">
+                    <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('admin-permissions.edit', $perm->id)" title="Edit" aria-label="Edit {{ $perm->name }}" />
+                    <form method="GET" action="{{ route('admin-permissions.destroy', $perm->id) }}" data-ax-confirm="Pages that check “{{ $perm->name }}” will open only for super admins.{{ $n ? ' ' . $n . ' ' . \Illuminate\Support\Str::plural('user', $n) . ' will lose it.' : '' }}" data-ax-confirm-title="Delete this permission?">
+                        <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $perm->name }}" />
+                    </form>
+                </div>
+            </div>
+        </article>
+    @endforeach
+    <x-slot:empty><x-admin.empty icon="key-round" title="No permissions found" /></x-slot:empty>
+</x-admin.card-list>
 @endsection

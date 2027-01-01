@@ -24,7 +24,8 @@
 @endphp
 
 {{-- period + agent --}}
-<form method="GET" class="mb-5 flex flex-wrap items-center gap-2.5">
+<div data-crm-live="list" data-crm-live-main>
+<form method="GET" action="{{ route('crm.dashboard') }}" data-crm-live-form="filters" class="crm-toolbar mb-5 flex flex-wrap items-center gap-2.5">
     <x-ui.segmented :links="$rangeLinks" />
     <input type="hidden" name="range" value="{{ $range }}">
     @if($range === 'custom')
@@ -33,7 +34,7 @@
         <x-ui.button type="submit">Apply</x-ui.button>
     @endif
     @if($crm['seesAll'])
-        <select name="agent" class="ui-select w-auto min-w-[160px] sm:ms-auto" aria-label="Agent" onchange="this.form.submit()">
+        <select name="agent" class="ui-select w-auto min-w-[160px] sm:ms-auto" aria-label="Agent" onchange="this.form.requestSubmit()">
             <option value="">Whole team</option>
             @foreach($crm['agents'] as $a)<option value="{{ $a->id }}" @selected($agentId === $a->id)>{{ $a->name }}</option>@endforeach
         </select>
@@ -196,6 +197,7 @@
             </x-ui.table>
         </x-ui.card>
     @endif
+</div>
 </div>
 @endsection
 

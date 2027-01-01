@@ -1,48 +1,66 @@
 @extends('layouts.admin')
+
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+
 @section('content')
+<x-admin.page-head title="Website pages" subtitle="Static pages of the public website with their SEO settings."
+    :crumbs="['Dashboard' => route('home'), 'Website pages' => route('page')]">
+    <x-slot:actions>
+        <x-admin.button icon="plus" :href="route('add-page')">Create page</x-admin.button>
+    </x-slot:actions>
+</x-admin.page-head>
 
-@if(session('success'))
-<div class="alert alert-success">{{ session('success') }}</div>
-@endif
-@if(session('error'))
-<div class="alert alert-danger">{{ session('error') }}</div>
-@endif
-<div class="col-lg-3 mb-4">
-    <a href="{{ route('add-page') }}" class="btn btn-primary button">Create New Page</a>
-</div>
-<div class="row">
-    <div class="col-lg-12">
-        <div class="table-responsive">
-            <table class="table text-center datatable dataTable" id="datatable">
-             
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Title</th>
-                            <th>Slug</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($pages as $page)
-                            <tr>
-                                <td>{{ $page->id }}</td>
-                                <td>{{ $page->page_title }}</td>
-                                <td>{{ $page->page_slug }}</td>
-                                <td>
-                                    <ul class="actionalbls">
-                                        <li>
-                                            <a href="{{ route('page.edit', $page) }}" ><i class="fas fa-edit"></i></a>
-                                        </li>
-                                    </ul>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-        </div>
-    </div>
-</div>
-
-
+<x-admin.table-card id="tblPages" search="Search title, slug or route…" :total="$pages->count()">
+    <table class="ax-table" data-stack-sm id="tblPages" data-ax-table data-per-page="15" data-hide-sm="2 4">
+        <thead>
+            <tr>
+                <th data-sort="text">Page</th>
+                <th data-sort="text">Route</th>
+                <th>SEO</th>
+                <th data-sort="date">Last updated</th>
+                <th class="is-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($pages as $page)
+                @php $hasSeo = filled($page->meta_title) && filled($page->meta_description); @endphp
+                <tr>
+                    <td>
+                        <div class="ax-cell">
+                            <span class="ax-tile ax-tile--sm ax-tone-navy"><x-admin.icon name="file-text" /></span>
+                            <div>
+                                <p class="ax-name">{{ $page->page_title }}</p>
+                                <p class="ax-sub ax-mono">/{{ ltrim($page->page_slug, '/') }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td>@if($page->route)<span class="ax-mono">{{ $page->route }}</span>@else<span class="ax-muted">—</span>@endif</td>
+                    <td>
+                        @if($hasSeo)<x-admin.badge tone="green" dot>Complete</x-admin.badge>@else<x-admin.badge tone="amber" dot>Missing meta</x-admin.badge>@endif
+                    </td>
+                    <td data-v="{{ optional($page->updated_at ?? $page->created_at)->toIso8601String() }}">
+                        <span class="ax-small" style="color:var(--ax-ink-2)">{{ optional($page->updated_at ?? $page->created_at)->format('d M Y') ?? '—' }}</span>
+                    </td>
+                    <td class="is-right">
+                        <div class="ax-actions">
+                            <x-admin.button variant="ghost" size="sm" icon="pencil" :href="route('page.edit', $page)" title="Edit page" aria-label="Edit {{ $page->page_title }}" />
+                            <form method="POST" action="{{ route('page.destroy', $page->id) }}" style="margin:0"
+                                  data-ax-confirm-title="Delete this page?" data-ax-confirm="“{{ $page->page_title }}” is deleted for good.{{ $page->route ? ' The website page itself stays open, but Google will see the default title and description instead of the ones saved here.' : '' }}" data-ax-confirm-text="Yes, delete">
+                                @csrf @method('DELETE')
+                                <x-admin.button type="submit" variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost" title="Delete" aria-label="Delete {{ $page->page_title }}" />
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr class="ax-empty-row"><td colspan="5">
+                    <x-admin.empty icon="file-text" title="No pages yet" text="Create the first website page and its SEO settings.">
+                        <x-admin.button size="sm" icon="plus" :href="route('add-page')">Create page</x-admin.button>
+                    </x-admin.empty>
+                </td></tr>
+            @endforelse
+        </tbody>
+    </table>
+</x-admin.table-card>
 @endsection

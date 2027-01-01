@@ -2,69 +2,37 @@
     Admin menu permission tree (Add/Edit User and Role forms).
     Needs: $permissionTree (AdminAccessService::permissionTree()), $checked (array of permission names).
 --}}
-<style>
-    .perm-card { border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; padding: 14px 16px; height: 100%; }
-    .perm-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 10px; }
-    .perm-card__head label { font-family: "Outfit", sans-serif; font-weight: 700; color: #18225f; font-size: .95rem; margin: 0; cursor: pointer; }
-    .perm-card__head i { color: #34939F; width: 18px; text-align: center; }
-    .perm-card__count { font-size: .75rem; font-weight: 700; color: #64748b; white-space: nowrap; }
-    .perm-card .form-check { margin-bottom: 6px; }
-    .perm-card .form-check-label { font-size: .88rem; font-weight: 600; color: #1e293b; cursor: pointer; }
-    .perm-card .perm-sub { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #64748b; margin: 10px 0 6px; }
-    .perm-tools { display: flex; gap: 8px; flex-wrap: wrap; }
-    #permTree .form-check-input { border: 1.5px solid #94a3b8; opacity: 1; }
-    #permTree .form-check-input:checked,
-    #permTree .form-check-input:indeterminate { background-color: #34939F !important; border-color: #34939F !important; }
-    #permTree .form-check-input:focus { box-shadow: 0 0 0 .2rem rgba(52, 147, 159, .2); }
-</style>
-
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div class="perm-tools">
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-perm-all="1">Select all</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-perm-all="0">Clear all</button>
-    </div>
+<div class="ax-permbar">
+    <span class="ax-small" style="flex:1"><b data-perm-total>0</b> selected</span>
+    <x-admin.button variant="ghost" size="sm" data-perm-all="1">Select all</x-admin.button>
+    <x-admin.button variant="ghost" size="sm" data-perm-all="0">Clear</x-admin.button>
 </div>
 
-<div class="row g-3" id="permTree">
+<div class="ax-permgrid" id="permTree">
     @forelse($permissionTree as $gi => $group)
         @php
             $main = collect($group['items'])->whereNull('requires');
             $actions = collect($group['items'])->whereNotNull('requires');
         @endphp
-        <div class="col-md-6 col-xl-4">
-            <div class="perm-card" data-perm-group>
-                <div class="perm-card__head">
-                    <div class="form-check m-0">
-                        <input class="form-check-input" type="checkbox" id="perm_group_{{ $gi }}" data-perm-group-toggle>
-                        <label for="perm_group_{{ $gi }}"><i class="{{ $group['icon'] ?: 'fa-solid fa-folder' }} me-1"></i> {{ $group['title'] }}</label>
-                    </div>
-                    <span class="perm-card__count" data-perm-count></span>
-                </div>
-
+        <section class="ax-permgroup" data-perm-group>
+            <header class="ax-permgroup__head">
+                <label class="ax-check"><input type="checkbox" data-perm-group-toggle><span>{{ $group['title'] }}</span></label>
+                <span class="ax-small" data-perm-count></span>
+            </header>
+            <div class="ax-permgroup__list" style="max-height:none">
                 @foreach($main as $item)
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $item['permission'] }}"
-                               id="perm_{{ $gi }}_{{ $loop->index }}" data-perm
-                               {{ in_array($item['permission'], $checked, true) ? 'checked' : '' }}>
-                        <label class="form-check-label" for="perm_{{ $gi }}_{{ $loop->index }}">{{ $item['label'] }}</label>
-                    </div>
+                    <label class="ax-check ax-permitem"><input type="checkbox" name="permissions[]" value="{{ $item['permission'] }}" data-perm @checked(in_array($item['permission'], $checked, true))><span>{{ $item['label'] }}</span></label>
                 @endforeach
-
                 @if($actions->count())
-                    <div class="perm-sub">Actions</div>
+                    <p class="ax-caption" style="margin:8px 0 4px">Actions</p>
                     @foreach($actions as $item)
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $item['permission'] }}"
-                                   id="perm_{{ $gi }}_a{{ $loop->index }}" data-perm data-requires="{{ $item['requires'] }}"
-                                   {{ in_array($item['permission'], $checked, true) ? 'checked' : '' }}>
-                            <label class="form-check-label" for="perm_{{ $gi }}_a{{ $loop->index }}">{{ $item['label'] }}</label>
-                        </div>
+                        <label class="ax-check ax-permitem"><input type="checkbox" name="permissions[]" value="{{ $item['permission'] }}" data-perm data-requires="{{ $item['requires'] }}" @checked(in_array($item['permission'], $checked, true))><span>{{ $item['label'] }}</span></label>
                     @endforeach
                 @endif
             </div>
-        </div>
+        </section>
     @empty
-        <div class="col-12 text-center text-muted py-4">No admin menus found.</div>
+        <x-admin.empty icon="key-round" title="No admin menus found" />
     @endforelse
 </div>
 
@@ -76,6 +44,8 @@
     function boxes(scope) { return Array.prototype.slice.call(scope.querySelectorAll('input[data-perm]')); }
 
     function refresh() {
+        var total = document.querySelector('[data-perm-total]');
+        if (total) total.textContent = boxes(tree).filter(function (b) { return b.checked; }).length;
         tree.querySelectorAll('[data-perm-group]').forEach(function (card) {
             var list = boxes(card), on = list.filter(function (b) { return b.checked; }).length;
             var toggle = card.querySelector('[data-perm-group-toggle]');

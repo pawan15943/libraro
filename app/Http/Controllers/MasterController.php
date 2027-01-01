@@ -48,22 +48,17 @@ class MasterController extends Controller
             return response()->json($city);
         }
     }
+    /** Old "assign permissions" page: a plan's features are now ticked on the plan form. */
     public function index()
     {
-        $subscriptions = Subscription::all();
-        $permissions = Permission::where('guard_name','library')->get();
-        $users = User::all();
-
-        return view('master.subscriptionPermission', compact('subscriptions', 'permissions', 'users'));
+        return redirect()->route('admin.subscriptions');
     }
 
-    public function showPlanwisePermission($id){
-       
-        // $subscriptions = Subscription::all();
-        $subscriptions = Subscription::where('id',$id)->get();
-        $permissions = Permission::where('guard_name','library')->get();
-        $users = User::all();
-        return view('master.showPlanwisePermissions', compact('subscriptions', 'permissions', 'users'));
+    public function showPlanwisePermission($id)
+    {
+        return Subscription::withTrashed()->whereKey($id)->exists()
+            ? redirect()->route('subscriptions.edit', $id)
+            : redirect()->route('admin.subscriptions');
     }
     public function subscriptionMaster(){
         $subscriptions = Subscription::withTrashed()->get();
@@ -153,10 +148,12 @@ class MasterController extends Controller
     public function storeOrUpdateCategory(Request $request, $categoryId = null)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:255|unique:permission_categories,name,' . $categoryId,
+            'name' => 'required|string|max:191|unique:permission_categories,name,' . $categoryId,
         ]);
 
-        PermissionCategory::updateOrCreate(['id' => $categoryId], $data);
+        $categoryId
+            ? PermissionCategory::findOrFail($categoryId)->update($data)
+            : PermissionCategory::create($data);
 
         return redirect()->route('permission-categories.index')->with('success', 'Permission Category saved successfully.');
     }
@@ -182,7 +179,10 @@ class MasterController extends Controller
         }
         $permissions = $query->orderBy('id', 'desc')->get();
         $categories = PermissionCategory::all();
-        return view('master.permissions.index', compact('permissions', 'categories'));
+        // how many subscription plans include each permission (shown in the list, warned on delete)
+        $planUse = DB::table('subscription_permission')->select('permission_id', DB::raw('COUNT(*) AS n'))
+            ->groupBy('permission_id')->pluck('n', 'permission_id');
+        return view('master.permissions.index', compact('permissions', 'categories', 'planUse'));
     }
 
     public function permissionCreate()
@@ -193,7 +193,7 @@ class MasterController extends Controller
 
     public function permissionEdit($id)
     {
-        $permission = Permission::findOrFail($id);
+        $permission = Permission::where('guard_name', 'library')->findOrFail($id);
         $categories = PermissionCategory::all();
         return view('master.permissions.form', compact('permission', 'categories'));
     }
@@ -201,17 +201,26 @@ class MasterController extends Controller
     public function storeOrUpdatePermission(Request $request, $permissionId = null)
     {
         $request->validate([
-            'name'                   => 'required|string|max:255',
-            'description'            => 'nullable|string',
+            'name'                   => [
+                'required', 'string', 'max:191',
+                // adding an existing name keeps its own warning below; renaming onto one is stopped here
+                $permissionId
+                    ? \Illuminate\Validation\Rule::unique('permissions', 'name')->where('guard_name', (string) $request->input('guard_name'))->ignore($permissionId)
+                    : 'min:1',
+            ],
+            'description'            => 'nullable|string|max:255',
             'permission_category_id' => 'required|exists:permission_categories,id',
-            'slug'                   => 'nullable|string',
-            'guard_name'             => 'required|string',
+            'slug'                   => 'nullable|string|max:255',
+            'guard_name'             => 'required|string|in:library,web,learner',
+        ], [
+            'name.unique' => 'Another permission already has this name.',
         ]);
 
         $slug = $request->slug ?? \Illuminate\Support\Str::slug($request->name);
 
         if ($permissionId) {
-            $permission = Permission::findOrFail($permissionId);
+            // this page lists library permissions only; admin permissions have their own page
+            $permission = Permission::where('guard_name', 'library')->findOrFail($permissionId);
             $permission->update([
                 'name'                   => $request->name,
                 'description'            => $request->description,
@@ -240,8 +249,11 @@ class MasterController extends Controller
 
     public function deletePermission($permissionId)
     {
-        $permission = Permission::findOrFail($permissionId);
-        $permission->delete();
+        $permission = Permission::where('guard_name', 'library')->findOrFail($permissionId);
+        DB::transaction(function () use ($permission) {
+            DB::table('subscription_permission')->where('permission_id', $permission->id)->delete();
+            $permission->delete();
+        });
 
         return redirect()->route('permissions')->with('success', 'Permission deleted successfully.');
     }
@@ -1165,11 +1177,11 @@ class MasterController extends Controller
     {
        
         $rules = [
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('features', 'name')->whereNull('deleted_at')->ignore($id)],
             'image' => 'nullable|file|mimes:jpeg,png,jpg,gif|max:2048',
         ];
     
-        $request->validate($rules);
+        $request->validate($rules, ['name.required' => 'Enter the feature name.', 'name.unique' => 'This feature already exists.']);
     
         $data = $request->only('name');
 

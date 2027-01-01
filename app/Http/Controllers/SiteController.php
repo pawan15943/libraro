@@ -224,7 +224,7 @@ class SiteController extends Controller
         } else {
             // If $id does not exist, create a new page
             Page::create($data);
-            $message = 'Page Crete successfully!';
+            $message = 'Page created successfully!';
         }
 
         // Redirect or return with success message
@@ -262,12 +262,14 @@ class SiteController extends Controller
             'schema_type'      => 'nullable|string|max:100',
             'author_name'      => 'nullable|string|max:255',
             'status'           => 'required|in:published,draft,scheduled',
-            'published_at'     => 'nullable|date',
+            'published_at'     => 'nullable|required_if:status,scheduled|date',
             'is_featured'      => 'nullable|boolean',
             'image_alt'        => 'nullable|string|max:255',
             'header_image'     => $id ? 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072' : 'required|image|mimes:jpg,jpeg,png,webp|max:3072',
             'categories_id'    => 'nullable|array',
             'categories_id.*'  => 'nullable|integer|exists:categories,id',
+        ], [
+            'published_at.required_if' => 'Choose the date and time the post should go live.',
         ]);
 
         $data['is_featured'] = $request->has('is_featured') ? 1 : 0;
@@ -330,7 +332,52 @@ class SiteController extends Controller
         $blog->save();
 
         $message = $id ? 'Blog updated successfully with SEO settings!' : 'Blog created successfully with SEO settings!';
+        if ($blog->live_status === 'scheduled') {
+            $message = 'Post saved. It goes live by itself on ' . $blog->published_at->format('d M Y, h:i A') . '.';
+        }
         return redirect()->route('blogs')->with('success', $message);
+    }
+
+    public function blogDestroy($id)
+    {
+        $blog = Blog::findOrFail($id);
+        $this->keepDeletedCopy('blog', $blog);
+        $blog->delete();
+
+        return redirect()->route('blogs')->with('success', 'Post "' . $blog->page_title . '" deleted.');
+    }
+
+    public function pageDestroy($id)
+    {
+        $page = Page::findOrFail($id);
+        $this->keepDeletedCopy('page', $page);
+        $page->delete();
+
+        return redirect()->route('page')->with('success', 'Page "' . $page->page_title . '" deleted.');
+    }
+
+    public function videoDestroy($id)
+    {
+        $video = Setting::findOrFail($id);
+        $file = basename((string) $video->video);
+        $this->keepDeletedCopy('video', $video);
+        $video->delete();
+
+        if ($file !== '' && ! Setting::where('video', $video->video)->exists() && is_file(public_path('uploade/' . $file))) {
+            @unlink(public_path('uploade/' . $file));
+        }
+
+        return redirect()->route('videos.index')->with('success', 'Video "' . ($video->video_titel ?: 'Untitled video') . '" deleted.');
+    }
+
+    /** Deletes are permanent: keep the row as JSON in storage/app/deleted-content so a mistake can be undone by hand. */
+    private function keepDeletedCopy(string $kind, $row): void
+    {
+        $saved = \Illuminate\Support\Facades\Storage::disk('local')->put(
+            "deleted-content/{$kind}-{$row->id}-" . now()->format('Ymd-His') . '.json',
+            json_encode($row->getAttributes(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
+        );
+        abort_unless($saved, 500, 'Could not keep a backup copy, so nothing was deleted.');
     }
 
     public function listBlog()
@@ -745,9 +792,14 @@ class SiteController extends Controller
         
         $data = $request->validate([
             'video_titel' => 'required|string|max:255',
-            // 'youtube_link' => 'nullable|url',
-             'youtube_link' => 'nullable',
+            'youtube_link' => 'nullable|required_without:video|url|max:255',
             'video' => 'nullable|mimes:mp4,mov,avi,wmv|max:51200', // 50MB max
+        ], [
+            'video_titel.required' => 'Enter the video title.',
+            'youtube_link.required_without' => 'Paste a YouTube link or choose a video file.',
+            'youtube_link.url' => 'Paste a full link, for example https://youtu.be/...',
+            'video.mimes' => 'The video must be an MP4, MOV, AVI or WMV file.',
+            'video.max' => 'The video must be 50 MB or smaller.',
         ]);
 
         if ($request->hasFile('video')) {

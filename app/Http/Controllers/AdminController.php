@@ -11,13 +11,14 @@ use Illuminate\Http\Request;
 use DB;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AdminController extends Controller
 {
      public function index(Request $request)
     {
-        $query = Library::leftJoin('library_transactions', 'libraries.id', '=', 'library_transactions.library_id')
+        // withTrashed: the list's "Deleted" filter needs soft-deleted libraries (hidden by default in the view) for Restore
+        $query = Library::withTrashed()->leftJoin('library_transactions', 'libraries.id', '=', 'library_transactions.library_id')
            
             ->select(
                 'libraries.id', 
@@ -30,7 +31,12 @@ class AdminController extends Controller
                 'libraries.referral_code',
                 'libraries.is_app_verified',
                 'libraries.app_verification_code',
-                DB::raw('MAX(library_transactions.id) as latest_transaction_id')
+                'libraries.email_verified_at',
+                'libraries.library_owner',
+                'libraries.created_at',
+                'libraries.deleted_at',
+                // the latest PAID transaction; an abandoned online attempt (unpaid) must not hide it
+                DB::raw('COALESCE(MAX(CASE WHEN library_transactions.is_paid = 1 THEN library_transactions.id END), MAX(library_transactions.id)) as latest_transaction_id')
             )
             ->groupBy(
                 'libraries.id', 
@@ -42,7 +48,11 @@ class AdminController extends Controller
                 'libraries.email_otp',
                 'libraries.referral_code',
                 'libraries.is_app_verified',
-                'libraries.app_verification_code'
+                'libraries.app_verification_code',
+                'libraries.email_verified_at',
+                'libraries.library_owner',
+                'libraries.created_at',
+                'libraries.deleted_at'
             )->orderByDesc('libraries.id');
     
           
@@ -55,7 +65,11 @@ class AdminController extends Controller
     
         // Filter by Payment Status
         if ($request->filled('is_paid')) {
-            $query->where('library_transactions.is_paid', $request->is_paid);
+            // paid = has at least one paid transaction (same meaning as the Paid / Unpaid label in the list)
+            $paidIds = DB::table('library_transactions')->where('is_paid', 1)->whereNotNull('library_id')->select('library_id');
+            (string) $request->is_paid === '1'
+                ? $query->whereIn('libraries.id', $paidIds)
+                : $query->whereNotIn('libraries.id', $paidIds);
         }
     
         // Filter by Active/Expired
@@ -68,7 +82,7 @@ class AdminController extends Controller
         }
     
         // Search by Name, Mobile, or Email
-        if ($request->filled('search')) {
+        if (is_string($request->search) && $request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('libraries.library_name', 'LIKE', "%{$search}%")
@@ -79,53 +93,20 @@ class AdminController extends Controller
         
         $libraries = $query->get();
         $planslibrary = Subscription::get();
-       
-        return view('administrator.index', compact('libraries', 'planslibrary'));
+
+        // display data loaded once (instead of 2 queries per row in the view)
+        $latestTx = \App\Models\LibraryTransaction::withoutGlobalScopes()
+            ->whereIn('id', $libraries->pluck('latest_transaction_id')->filter())
+            ->get()->keyBy('id');
+        $branchStats = DB::table('branches')->whereNull('deleted_at')
+            ->whereIn('library_id', $libraries->pluck('id'))
+            ->select('library_id', DB::raw('COUNT(*) AS n'), DB::raw('MIN(id) AS first_id'))->groupBy('library_id')
+            ->get()->keyBy('library_id');
+        $branchCounts = $branchStats->map(fn ($r) => (int) $r->n);
+        $firstBranchIds = $branchStats->map(fn ($r) => (int) $r->first_id); // ⋮ menu: Shifts / Plans links
+
+        return view('administrator.index', compact('libraries', 'planslibrary', 'latestTx', 'branchCounts', 'firstBranchIds'));
     }
-
-     // library register from admin side
-    public function libraryStore(Request $request)
-    {
-        // Define validation rules
-        $rules = [
-            'library_name'       => 'required|string|max:255',
-            'email'              => 'required|email|max:255|unique:libraries,email',
-            'library_mobile'     => 'required|digits:10',
-            'state_id'           => 'nullable|exists:states,id',
-            'city_id'            => 'nullable|exists:cities,id',
-            'library_address'    => 'nullable|string|max:500',
-            'library_zip'        => 'nullable|digits:6',
-            'library_type'       => 'nullable|string|max:255',
-            'library_owner'      => 'nullable|string|max:255',
-            'library_logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:200|dimensions:width=250,height=250',
-            'password'           => 'required|string|min:8',
-            'library_owner_email'=> 'nullable|email|max:255',
-            'library_owner_contact' => 'nullable|digits:10',
-        ];
-
-        // Perform validation
-        $validatedData = Validator::make($request->all(), $rules);
-
-        // Check if validation fails
-        if ($validatedData->fails()) {
-            // Redirect back with validation errors
-            return redirect()->back()->withErrors($validatedData)->withInput();
-        }
-
-        // Access validated data
-        $validated = $validatedData->validated();
-
-        // Hash the password
-        $validated['password'] = Hash::make($validated['password']);
-        $validated['original_password'] = $validated['password'];
-
-        // Store the validated data in the Library model
-        $library = Library::create($validated);
-
-        // Redirect with success message
-        return redirect()->route('library')->with('success', 'Library Created successfully processed.');
-    }
-
 
     public function selectLibrary($id, Request $request)
     {
@@ -310,11 +291,14 @@ class AdminController extends Controller
         if(isset($request->library_type) && isset($request->month) && !empty($request->library_type) && !empty($request->month)){
         
             $data=Subscription::where('id',$request->library_type)->first();
-            if($request->month=='monthly'){
-                $amount=$data->monthly_fees;
-            }elseif($request->month=='yearly'){
-                $amount=$data->yearly_fees;
+            $feeColumn = [
+                'monthly' => 'monthly_fees', '1' => 'monthly_fees', '3' => 'three_monthly_fees', '6' => 'six_monthly_fees',
+                'yearly' => 'yearly_fees', '12' => 'yearly_fees', '24' => 'two_yearly_fees',
+            ][is_scalar($request->month) ? (string) $request->month : ''] ?? null;
+            if (!$data || !$feeColumn) {
+                return response()->json(['status' => 'error', 'message' => 'Choose a valid plan and duration.'], 422);
             }
+            $amount = (float) $data->{$feeColumn};
 
             $gst_discount = DB::table('gst_discount')->first(); 
 
@@ -344,13 +328,12 @@ class AdminController extends Controller
         
     }
 
-    public function libraryUpgrade($id, Request $request){
-   
-        if (Library::find($id)) {
-            $request->session()->put('selected_library_id', $id);
-        }
-        $plans=Subscription::get();
-        return view('library.library-upgrade',compact('plans'));
+    /** Old "upgrade" link: plans are sold and renewed on the library's payment page. */
+    public function libraryUpgrade($id = null)
+    {
+        return $id && Library::whereKey($id)->exists()
+            ? redirect()->route('library.payment', $id)
+            : redirect()->route('library');
     }
 
     public function libraryVerify(Request $request)
@@ -359,19 +342,25 @@ class AdminController extends Controller
         // Validate the input
         $request->validate([
             'email' => 'required|email',
-            'email_otp' => 'required',
+            'email_otp' => 'required|string',
         ]);
+
+        // at most 5 wrong codes per email in 10 minutes
+        $attemptKey = 'admin-library-otp:' . strtolower((string) $request->email);
+        if (RateLimiter::tooManyAttempts($attemptKey, 5)) {
+            return redirect()->back()->withErrors(['email_otp' => 'Too many wrong codes. Try again in ' . ceil(RateLimiter::availableIn($attemptKey) / 60) . ' minute(s).']);
+        }
 
         // Find the library by email
         $library = Library::where('email', $request->email)->first();
-     
 
         if (!$library) {
             return redirect()->back()->withErrors(['email' => 'Library not found']);
         }
         
         // Check if the OTP matches
-        if ($library->email_otp == $request->email_otp) {
+        if ($library->email_otp && hash_equals((string) $library->email_otp, (string) $request->email_otp)) {
+            RateLimiter::clear($attemptKey);
             // Mark email as verified
             $library->email_verified_at = now();
             $library->save();
@@ -382,8 +371,10 @@ class AdminController extends Controller
             }
 
             // Redirect to dashboard or wherever you want
-            return redirect()->route('library')->with('success', 'Library Created successfully processed.');
+            return redirect()->route('library.show', $library->id)->with('success', "{$library->library_name}: email verified.");
         } else {
+            RateLimiter::hit($attemptKey, 600);
+
             return redirect()->back()->withErrors(['email_otp' => 'Invalid OTP. Please try again.']);
         }
     }

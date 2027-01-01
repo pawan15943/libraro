@@ -16,24 +16,25 @@
     ])->values()->all();
 @endphp
 
-<form method="GET" class="mb-5 flex flex-wrap items-center gap-2.5">
+<div data-crm-live="list" data-crm-live-main>
+<form method="GET" action="{{ route('crm.calls.index') }}" data-crm-live-form="filters" class="crm-toolbar mb-5 flex flex-wrap items-center gap-2.5">
     <x-ui.segmented :links="$rangeLinks" class="w-full sm:w-auto" />
     <input type="hidden" name="range" value="{{ $range }}">
     @if($range === 'custom')
         <input type="date" name="from" value="{{ request('from') }}" class="ui-input w-[calc(50%-5px)] sm:w-40" aria-label="From">
         <input type="date" name="to" value="{{ request('to') }}" class="ui-input w-[calc(50%-5px)] sm:w-40" aria-label="To">
     @endif
-    <select name="disposition" onchange="this.form.submit()" class="ui-select w-[calc(50%-5px)] sm:w-auto sm:min-w-[150px]" aria-label="Result">
+    <select name="disposition" onchange="this.form.requestSubmit()" class="ui-select w-[calc(50%-5px)] sm:w-auto sm:min-w-[150px]" aria-label="Result">
         <option value="">All results</option>
         @foreach($crm['dispositions'] as $d)<option value="{{ $d->id }}" @selected(request('disposition') == $d->id)>{{ $d->name }}</option>@endforeach
     </select>
-    <select name="connected" onchange="this.form.submit()" class="ui-select w-[calc(50%-5px)] sm:w-auto sm:min-w-[150px]" aria-label="Connected">
+    <select name="connected" onchange="this.form.requestSubmit()" class="ui-select w-[calc(50%-5px)] sm:w-auto sm:min-w-[150px]" aria-label="Connected">
         <option value="">Connected + not</option>
         <option value="1" @selected(request('connected') === '1')>Connected</option>
         <option value="0" @selected(request('connected') === '0')>Not connected</option>
     </select>
     @if($crm['seesAll'])
-        <select name="agent" onchange="this.form.submit()" class="ui-select w-[calc(50%-5px)] sm:w-auto sm:min-w-[150px]" aria-label="Agent">
+        <select name="agent" onchange="this.form.requestSubmit()" class="ui-select w-[calc(50%-5px)] sm:w-auto sm:min-w-[150px]" aria-label="Agent">
             <option value="">Everyone</option>
             @foreach($crm['agents'] as $a)<option value="{{ $a->id }}" @selected(request('agent') == $a->id)>{{ $a->name }}</option>@endforeach
         </select>
@@ -63,7 +64,7 @@
                     <td class="is-nowrap"><div class="tabular-nums">{{ $c->called_at->format('g:i A') }}</div><div class="ui-table__sub">{{ $c->called_at->format('j M') }}</div></td>
                     <td class="min-w-[180px]">
                         @if($c->lead)
-                            <a href="{{ route('crm.leads.show', $c->lead_id) }}" class="ui-table__title">{{ $c->lead->display_name }}</a>
+                            <a href="{{ route('crm.leads.show', $c->lead_id) }}" class="ui-table__title ax-lib">{{ $c->lead->display_name }}</a>
                             <div class="ui-table__sub crm-mono">+91 {{ $c->lead->mobile }}</div>
                         @else
                             <span class="text-label-4">Deleted lead</span>
@@ -85,7 +86,7 @@
                     <a href="{{ $c->lead ? route('crm.leads.show', $c->lead_id) : '#' }}" class="ui-row items-start !py-3">
                         <span class="ui-row__main">
                             <span class="flex items-baseline justify-between gap-3">
-                                <span class="ui-row__title">{{ $c->lead->display_name ?? 'Deleted lead' }}</span>
+                                <span class="ui-row__title ax-lib">{{ $c->lead->display_name ?? 'Deleted lead' }}</span>
                                 <span class="shrink-0 text-xs text-label-3 tabular-nums">{{ $c->called_at->format('j M, g:i A') }}</span>
                             </span>
                             <span class="mt-1.5 flex flex-wrap items-center gap-2 text-[12.5px] text-label-3">
@@ -102,4 +103,5 @@
     </x-ui.card>
     {{ $calls->links('pagination::ui') }}
 @endif
+</div>
 @endsection

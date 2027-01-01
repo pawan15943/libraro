@@ -275,11 +275,16 @@
         var sel = $('[data-crm-template]', sheet), t = CFG.templates.filter(function (x) { return String(x.id) === sel.value; })[0];
         var lead = current || {};
         $('[data-crm-text]', sheet).value = t ? t.body
-            .replace(/\{name\}/g, lead.contact || lead.library || 'there')
-            .replace(/\{library\}/g, lead.library || 'your library')
-            .replace(/\{agent\}/g, CFG.agent)
-            .replace(/\{mobile\}/g, lead.mobile || '')
-            .replace(/\{login_link\}/g, CFG.loginLink) : '';
+            // {name} is the library: the contact name of a sign-up is often empty or not a real name
+            .replace(/\{(name|library|agent|mobile|login_link)\}/g, function (all, key) {
+                return {
+                    name: lead.library || lead.contact || 'there',
+                    library: lead.library || 'your library',
+                    agent: CFG.agent,
+                    mobile: lead.mobile || '',
+                    login_link: CFG.loginLink
+                }[key];
+            }) : '';
         updateSend(sheet);
     }
 

@@ -1,216 +1,239 @@
 @extends('layouts.admin')
+
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+
 @section('content')
 @php
-     use Carbon\Carbon;
+    $axUser = auth()->user();
+    $isSuper = $axUser && ($axUser->hasRole('superadmin') || $axUser->hasRole('Super Admin'));
+    $plansById = $planslibrary->keyBy('id');
+    $today = \Carbon\Carbon::today();
+
+    // one pass: everything the row + strip needs
+    $rowsData = $libraries->map(function ($lib) use ($latestTx, $plansById, $today, $branchCounts) {
+        $tx = $latestTx[$lib->latest_transaction_id] ?? null;
+        $end = ($tx && $tx->end_date) ? \Carbon\Carbon::parse($tx->end_date) : null;
+        return (object) [
+            'lib' => $lib,
+            'tx' => $tx,
+            'plan' => $plansById[$lib->library_type]->name ?? null,
+            'end' => $end,
+            'days' => $end ? $today->diffInDays($end, false) : null,
+            'paid' => $tx && (int) $tx->is_paid === 1,
+            'deleted' => ! is_null($lib->deleted_at),
+            'branches' => (int) ($branchCounts[$lib->id] ?? 0),
+        ];
+    });
+    $live = $rowsData->where('deleted', false);
+    $activeN = $live->filter(fn ($r) => (int) $r->lib->status === 1)->count();
+    $pendingN = $live->filter(fn ($r) => ! $r->lib->email_verified_at)->count();
+    $expiringN = $live->filter(fn ($r) => $r->days !== null && $r->days >= 0 && $r->days <= 7)->count();
+    $canRemind = fn ($r) => ! $r->deleted && $r->paid && \App\Services\Admin\RenewalReminderService::isDue($r->days);
+    $reminded = app(\App\Services\Admin\RenewalReminderService::class)->lastSent($live->filter($canRemind)->map(fn ($r) => $r->lib->id));
+    $deletedN = $rowsData->count() - $live->count();
 @endphp
-<!-- Breadcrumb -->
 
-<div class="row">
-    <div class="col-lg-12">
-        <div class="filter-box bg-white">
-        
-            <h4 class="mb-3">Filter Library By</h4>
-            <form action="{{ route('library') }}" method="GET">
-                <div class="row">
-                    <div class="col-lg-3">
-                        <label for="">Filter By Plan</label>
-                        <select name="plan_id" id="plan_id" class="form-select">
-                            <option value="">Choose Plan</option>
-                           
-                            @foreach($planslibrary as $plan)
-                                <option value="{{ $plan->id }}" {{ old('plan_id', request('plan_id')) == $plan->id ? 'selected' : '' }}>
-                                    {{ $plan->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-lg-3">
-                        <label for="">Filter By Payment Status</label>
-                        <select name="is_paid" id="is_paid" class="form-select">
-                            <option value="">Choose Payment Status</option>
-                            <option value="1" {{ old('is_paid', request('is_paid')) == '1' ? 'selected' : '' }}>Paid</option>
-                            <option value="0" {{ old('is_paid', request('is_paid')) == '0' ? 'selected' : '' }}>Unpaid</option>
-                        </select>
-                    </div>
-                    <div class="col-lg-3">
-                        <label for="">Filter By Active / Expired</label>
-                        <select name="status" id="status" class="form-select">
-                            <option value="">Choose Status</option>
-                            <option value="active" {{ old('status', request('status')) == 'active' ? 'selected' : '' }}>Active</option>
-                            <option value="expired" {{ old('status', request('status')) == 'expired' ? 'selected' : '' }}>Expired</option>
-                        </select>
-                    </div>
-                    <div class="col-lg-3">
-                        <label for="">Search By Name, Mobile &amp; Email</label>
-                        <input type="text" class="form-control" name="search" placeholder="Enter Name, Mobile or Email" value="{{ old('search', request('search')) }}">
-                    </div>
-                </div>
-                <div class="row mt-3">
-                    <div class="col-lg-2">
-                        <button class="btn btn-primary button"><i class="fa fa-search"></i> Search Records</button>
-                    </div>
-                </div>
-            </form>
-            
-        </div>
-        
-        
-        <div class="heading-list py-4">
-            <h4 class="">Library List </h4>
-            <a href="{{route('library.create')}}" class="btn btn-primary button w-15"><i class="fa-solid fa-plus"></i> Add Library</a>
-        </div>
-        <div class="table-responsive mb-4">
-            <table class="table text-center" id="datatable">
-                <thead>
-                    <tr>
-                        <th>S.No.</th>
-                        <th>Library Name</th>
-                        <th>Contact Info</th>
-                        <th>Plan</th>
-                        <th>Starts On</th>
-                        <th>Expired On</th>
-                        <th>App Status</th>
-                        <th>OTP</th>
-                        <th style="width:30%">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($libraries as $key => $value)
-                    @php
-                    
-                        $today = Carbon::today();
-                         $libraryplan=App\Models\Subscription::where('id',$value->library_type)->value('name');
-                         $libraryplanData=DB::table('library_transactions')->where('id',$value->latest_transaction_id)->first();
-                        
-                         $endDate = ($libraryplanData && $libraryplanData->end_date != null) ? Carbon::parse($libraryplanData->end_date) : null;
-                         $diffInDays = $endDate ? $today->diffInDays($endDate, false) : 0;
-                   @endphp
+<x-admin.page-head title="Libraries" subtitle="Every library on Libraro — plan, validity, verification and quick actions."
+    :crumbs="['Dashboard' => route('home'), 'Libraries' => route('library')]">
+    <x-slot:actions>
+        <x-admin.button icon="plus" :href="route('library.create')">Add library</x-admin.button>
+    </x-slot:actions>
+</x-admin.page-head>
 
-                    <tr>
-                        <td>{{$key+1}}</td>
-                        <td><span class="uppercase truncate d-block m-auto" data-bs-toggle="tooltip" data-bs-title="{{$value->library_name}}" data-bs-placement="bottom"> {{$value->library_name}}</span>
-                          
-                            <small>{{!empty($libraryplanData) && ($libraryplanData->is_paid==1) ? 'Paid' : 'Not Paid'}}</small>
-                           
-                           
-                        </td>
-                        <td><span class=" d-block m-auto" data-bs-toggle="tooltip" data-bs-title="{{$value->email}}" data-bs-placement="bottom">
-                            @if($value->email_verified_at !='')
-                            <i class="fa-solid fa-check text-success"></i>
-                            @else
-                            <i class="fa-solid fa-times text-danger"></i>
-                            @endif
-                           
-                                 {{$value->email}}</span>
-                            <small>+91-{{$value->library_mobile}}</small>
-                        </td>
-                        <td>{{$libraryplan ?? 'NA'}}<br>
-                           
-                            @if($libraryplanData && $libraryplanData->month == 12)
-                                <small>Yearly</small>
-                            @else
-                                <small>Monthly</small>
-                            @endif
-                        
-                            
-                        </td>
-                        <td>
-                            <span class="d-block m-auto">
-                            @if($libraryplanData && $libraryplanData->start_date != null)
-                            
-                                {{ \Carbon\Carbon::parse($libraryplanData->start_date)->toFormattedDateString() }}
-                            @else
-                             NA
-                            @endif
-                             </span>
-                            @if($value->status==1)
-                            <small class="text-success">Active</small>
-                            
-                            @else
-                            <small>Dactive </small>
-                            @endif
-                           
-                        </td>
-                        <td>
-                            {{ $endDate ? $endDate->toFormattedDateString() : 'End Date : NA' }}
-                           
-                            <br>
-                            
-                            @if ($diffInDays > 0)
-                            <small class="text-success ">{{ $diffInDays }} Days Left</small>
-                            @elseif ($diffInDays < 0)
-                                <small class="text-danger ">Expired {{ abs($diffInDays) }} Days ago</small>
-                            @elseif($diffInDays == 0 && ($value->status > 0))
-                                <small class="text-warning ">Expires today</small>
-                            @else
-                            <small>Not Paid</small>
-                            @endif
-                            
-                        </td>
-                        <td>
-                            @if($value->is_app_verified)
-                                <span class="badge bg-success" style="font-weight: 600;"><i class="fas fa-mobile-alt me-1"></i> Verified</span>
-                            @else
-                                <span class="badge bg-warning text-dark" style="font-weight: 600;"><i class="fas fa-mobile-alt me-1"></i> Unverified</span>
-                            @endif
-                            @if($value->app_verification_code)
-                                <br><small class="text-primary" style="font-weight: 600;">Code: <b>{{ $value->app_verification_code }}</b></small>
-                            @endif
-                        </td>
-                        <td>{{$value->email_otp}}</td>
-
-                        <td>
-                            
-                            <ul class="actionalbls">
-                                <!-- View Library Info -->
-                                <li><a href="{{route('library.show',$value->id)}}" data-bs-toggle="tooltip" data-bs-title="View Library Details" data-bs-placement="bottom"><i class="fas fa-eye"></i></a>
-                                </li>
-
-                                <!-- View Branches -->
-                                <li><a href="{{route('library.branches',$value->id)}}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="" data-original-title="View Branches"><i class="fas fa-building"></i></a>
-                                </li>
-
-                                <!-- Generate App Verification Code -->
-                                <li>
-                                    <form action="{{ route('library.generateAppVerificationCode', $value->id) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm p-0 border-0 text-primary" data-bs-toggle="tooltip" title="Generate Verification Code" onclick="return confirm('Are you sure you want to generate a new verification code for {{ $value->library_name }}?');">
-                                            <i class="fas fa-key"></i>
-                                        </button>
-                                    </form>
-                                </li>
-
-
-                                <!-- Upgrde Plan-->
-                                {{-- <li><a href="{{route('library.upgrade',$value->id)}}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="" data-original-title="Upgrade Plan"><i class="fa fa-arrow-up-short-wide"></i></a></li> --}}
-
-                              
-
-                                <!-- Deletr learners -->
-                                <li><a href="#" data-id="{{$value->id}}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete learners" class="delete-learners" data-original-title="Delete learners"><i class="fas fa-trash"></i></a></li>
-
-                                <!-- Delete masters -->
-                                <li><a href="#" data-id="{{$value->id}}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete library masters" class="delete-masters" data-original-title="Delete masters"><i class="fas fa-trash"></i></a></li>
-                                 <!-- Delete library -->
-                                <li><a href="#" data-id="{{$value->id}}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Delete Library" class="delete-library" data-original-title="Delete Library"><i class="fas fa-trash"></i></a></li>
-
-                                <!-- Make Payment -->
-                                <li><a href="{{ route('library.payment', $value->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title=""  data-original-title="Make Payment"> <i class="fas fa-credit-card"></i> </a></li>
-
-                                {{-- <!-- Sent Mail -->
-                                <li><a href="#" data-id="11" data-bs-toggle="tooltip" data-bs-placement="bottom" title=""  data-original-title="Library-message"><i class="fas fa-envelope"></i></a></li>
-                                <!-- Sent Mail -->
-                                <li><a href="#" data-id="11" data-bs-toggle="tooltip" data-bs-placement="bottom" title=""  data-original-title="Library-message-whatsapp"><i class="fa-brands fa-whatsapp"></i></a></li> --}}
-                                {{-- <li><a href="{{ route('configration.upload', $value->id) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="upload library configration" class="configration" data-original-title="upload library configration"> <i class="fas fa-upload"></i> </a></li> --}}
-                            </ul>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+<div class="ax-stack" style="gap:24px">
+    <div class="ax-card ax-strip">
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-navy"><x-admin.icon name="library" /></span><div><p class="ax-caption">Libraries</p><p class="ax-strip__val" data-ax-count="{{ $live->count() }}">{{ $live->count() }}</p></div></div>
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-green"><x-admin.icon name="circle-check" /></span><div><p class="ax-caption">Active</p><p class="ax-strip__val" data-ax-count="{{ $activeN }}">{{ $activeN }}</p></div></div>
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-amber"><x-admin.icon name="mail" /></span><div><p class="ax-caption">E-mail pending</p><p class="ax-strip__val" data-ax-count="{{ $pendingN }}">{{ $pendingN }}</p></div></div>
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-red"><x-admin.icon name="hourglass" /></span><div><p class="ax-caption">Expiring in 7 days</p><p class="ax-strip__val" data-ax-count="{{ $expiringN }}">{{ $expiringN }}</p></div></div>
     </div>
-</div>
-@include('library.script')
 
+    <x-admin.table-card class="ax-card--filters" id="tblLibraries" search="Search name, owner, mobile, e-mail or code…" :total="$live->count()">
+        <x-slot:filters>
+            <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#tblLibraries" data-col="plan" aria-label="Plan">
+                <option value="">All plans</option>
+                @foreach($planslibrary as $p)<option value="{{ $p->id }}" @selected((string) request('plan_id') === (string) $p->id)>{{ $p->name }}</option>@endforeach
+            </select>
+            <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#tblLibraries" data-col="paid" aria-label="Payment">
+                <option value="">Paid &amp; unpaid</option>
+                <option value="1" @selected(request('is_paid') === '1')>Paid</option>
+                <option value="0" @selected(request('is_paid') === '0')>Unpaid</option>
+            </select>
+            <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#tblLibraries" data-col="status" aria-label="Status">
+                <option value="">Any status</option>
+                <option value="active" @selected(request('status') === 'active')>Active</option>
+                <option value="inactive" @selected(request('status') === 'expired')>Inactive</option>
+            </select>
+            <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#tblLibraries" data-col="due" aria-label="Validity">
+                <option value="">Any validity</option>
+                <option value="soon" @selected(request('due') === 'soon')>Ending in {{ \App\Services\Admin\RenewalReminderService::WINDOW_DAYS }} days</option>
+                <option value="ended" @selected(request('due') === 'ended')>Plan ended</option>
+            </select>
+            <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#tblLibraries" data-col="email" aria-label="E-mail verification">
+                <option value="">Any e-mail</option>
+                <option value="verified">E-mail verified</option>
+                <option value="pending">E-mail pending</option>
+            </select>
+            <select class="ax-select ax-input--sm ax-pill-select" data-ax-filter="#tblLibraries" data-col="scope" aria-label="Show">
+                <option value="live">Current libraries</option>
+                <option value="deleted">Deleted ({{ $deletedN }})</option>
+            </select>
+        </x-slot:filters>
+
+        <table class="ax-table ax-table--dense" data-stack-sm id="tblLibraries" data-ax-table data-per-page="20" data-hide-sm="2 5">
+            <thead>
+                <tr>
+                    <th data-sort="text">Library</th>
+                    <th>Contact</th>
+                    <th data-sort="text">Plan</th>
+                    <th data-sort="date">Valid till</th>
+                    <th>Verification</th>
+                    <th class="is-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($rowsData as $r)
+                    @php $lib = $r->lib; $hub = route('library.show', $lib->id); @endphp
+                    <tr class="{{ $r->deleted ? 'ax-row-muted' : '' }}"
+                        data-plan="{{ $lib->library_type }}" data-paid="{{ $r->paid ? '1' : '0' }}"
+                        data-status="{{ (int) $lib->status === 1 ? 'active' : 'inactive' }}"
+                        data-due="{{ $r->days === null ? '' : ($r->days < 0 ? 'ended' : ($r->days <= \App\Services\Admin\RenewalReminderService::WINDOW_DAYS ? 'soon' : 'later')) }}"
+                        data-email="{{ $lib->email_verified_at ? 'verified' : 'pending' }}"
+                        data-scope="{{ $r->deleted ? 'deleted' : 'live' }}">
+                        <td class="ax-col-lib">
+                            <div class="ax-cell">
+                                <x-admin.avatar :name="$lib->library_name" :tone="$r->deleted ? null : ((int) $lib->status === 1 ? 'teal' : null)" />
+                                <div class="ax-min0">
+                                    <a class="ax-name ax-name--link" href="{{ $hub }}">{{ $lib->library_name }}</a>
+                                    <p class="ax-sub">
+                                        <span class="ax-mono">#{{ $lib->id }}</span>@if($lib->referral_code) · <span class="ax-mono">{{ $lib->referral_code }}</span>@endif
+                                    </p>
+                                    <p class="ax-sub">@if($r->deleted)<span>{{ $r->branches }} {{ $r->branches === 1 ? 'branch' : 'branches' }}</span>@else<a class="ax-link" style="white-space:nowrap" href="{{ route('library.branches', $lib->id) }}">{{ $r->branches }} {{ $r->branches === 1 ? 'branch' : 'branches' }}</a>@endif</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="ax-col-contact">
+                            @if($lib->library_owner)<p class="ax-line"><b>{{ $lib->library_owner }}</b></p>@endif
+                            <p class="ax-line ax-small">
+                                @if($lib->email_verified_at)
+                                    <span class="ax-ok" title="E-mail verified"><x-admin.icon name="circle-check" size="sm" /></span>
+                                @else
+                                    <span class="ax-warn" title="E-mail not verified"><x-admin.icon name="circle-x" size="sm" /></span>
+                                @endif
+                                <span class="ax-ellipsis" style="max-width:200px" title="{{ $lib->email }}">{{ $lib->email }}</span>
+                            </p>
+                            <p class="ax-sub"><a class="ax-link" href="tel:{{ $lib->library_mobile }}">+91 {{ $lib->library_mobile }}</a></p>
+                        </td>
+                        <td data-v="{{ $r->plan ?? 'zzz' }}">
+                            <p class="ax-line" style="white-space:nowrap"><b>{{ $r->plan ?? 'No plan' }}</b></p>
+                            <p class="ax-sub" style="white-space:nowrap">
+                                <span class="ax-paydot {{ $r->paid ? 'is-paid' : '' }}">{{ $r->paid ? 'Paid' : 'Unpaid' }}</span>@if($r->tx && (int) $r->tx->month > 0) · {{ (int) $r->tx->month === 12 ? 'Yearly' : ((int) $r->tx->month === 1 ? 'Monthly' : $r->tx->month . ' months') }}@endif
+                            </p>
+                        </td>
+                        <td data-v="{{ $r->end ? $r->end->toDateString() : '' }}">
+                            @if($r->end)
+                                <p class="ax-line">{{ $r->end->format('d M Y') }}</p>
+                                @if($r->days > 7)
+                                    <x-admin.badge tone="green">{{ $r->days }} days left</x-admin.badge>
+                                @elseif($r->days > 0)
+                                    <x-admin.badge tone="amber">{{ $r->days }} {{ $r->days == 1 ? 'day' : 'days' }} left</x-admin.badge>
+                                @elseif($r->days == 0)
+                                    <x-admin.badge tone="amber">Expires today</x-admin.badge>
+                                @else
+                                    <x-admin.badge tone="red">Expired {{ abs($r->days) }}d ago</x-admin.badge>
+                                @endif
+                                @if($canRemind($r))
+                                    <p class="ax-sub ax-remind" data-nosearch><button type="button" class="ax-remind__btn" data-ax-remind="{{ $lib->id }}" aria-label="Send renewal reminder to {{ $lib->library_name }}"><x-admin.icon name="bell-ring" size="sm" />Remind</button><span data-ax-reminded="{{ $lib->id }}" @if(! isset($reminded[$lib->id])) hidden @endif>{{ isset($reminded[$lib->id]) ? 'Reminded ' . $reminded[$lib->id] : '' }}</span></p>
+                                @endif
+                            @else
+                                <span class="ax-muted">—</span>
+                            @endif
+                        </td>
+                        <td>
+                            <div class="ax-chips">
+                                @if($lib->email_verified_at)
+                                    <x-admin.badge tone="green" icon="mail-check">E-mail</x-admin.badge>
+                                @else
+                                    <x-admin.badge tone="amber" icon="mail" title="OTP {{ $lib->email_otp }}">OTP {{ $lib->email_otp ?: '—' }}</x-admin.badge>
+                                @endif
+                                @if($lib->is_app_verified)
+                                    <x-admin.badge tone="green" icon="smartphone">App</x-admin.badge>
+                                @elseif($lib->app_verification_code)
+                                    <x-admin.badge tone="blue" icon="smartphone">Code {{ $lib->app_verification_code }}</x-admin.badge>
+                                @else
+                                    <x-admin.badge tone="neutral" icon="smartphone">App pending</x-admin.badge>
+                                @endif
+                            </div>
+                        </td>
+                        <td class="is-right" data-nosearch>
+                            <div class="ax-actions">
+                                <x-admin.button variant="ghost" size="sm" icon="eye" :href="$hub" title="Open library" aria-label="Open {{ $lib->library_name }}" />
+                                @if($r->deleted)
+                                    @if($isSuper)
+                                        <form method="POST" action="{{ route('library.manage.restore', $lib->id) }}"
+                                              data-ax-confirm-title="Restore {{ mb_strtoupper($lib->library_name) }}?" data-ax-confirm="The owner will be able to log in again." data-ax-confirm-text="Restore">
+                                            @csrf @method('PATCH')
+                                            <x-admin.button type="submit" variant="ghost" size="sm" icon="archive-restore" title="Restore" aria-label="Restore {{ $lib->library_name }}" />
+                                        </form>
+                                    @endif
+                                @else
+                                    <x-admin.button variant="ghost" size="sm" icon="building-2" :href="route('library.branches', $lib->id)" title="Branches" aria-label="Branches of {{ $lib->library_name }}" />
+                                    @php
+                                        // the ⋮ menu is the same for many libraries, so it is printed once per kind (below) and filled on click
+                                        $menuKey = ($lib->email_verified_at ? 1 : 0) . '-' . ($lib->is_app_verified ? 1 : 0) . '-' . $r->branches;
+                                        $menuKinds[$menuKey] = $r;
+                                    @endphp
+                                    <div class="dropdown" data-lib-menu="{{ $menuKey }}" data-id="{{ $lib->id }}" data-name="{{ mb_strtoupper($lib->library_name) }}" data-mail="{{ $lib->email }}" data-branch="{{ $firstBranchIds[$lib->id] ?? '' }}">
+                                        <button type="button" class="ax-btn ax-btn--ghost ax-btn--sm ax-btn--icon" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                                                title="More actions" aria-label="More actions for {{ $lib->library_name }}"><x-admin.icon name="ellipsis-vertical" /></button>
+                                    </div>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr class="ax-empty-row"><td colspan="6">
+                        <x-admin.empty icon="library" title="No libraries yet" text="Libraries that sign up, or that you add, show up here.">
+                            <x-admin.button size="sm" icon="plus" :href="route('library.create')">Add library</x-admin.button>
+                        </x-admin.empty>
+                    </td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </x-admin.table-card>
+</div>
+
+{{-- one ⋮ menu per kind (e-mail verified, app verified, number of branches); LIBID / LIBNAME / LIBMAIL / LIBBRANCH are filled on click --}}
+@foreach($menuKinds ?? [] as $menuKey => $r)
+    @php
+        $menuLib = (new \App\Models\Library)->forceFill([
+            'id' => 'LIBID', 'library_name' => 'LIBNAME', 'email' => 'LIBMAIL', 'deleted_at' => null,
+            'email_verified_at' => $r->lib->email_verified_at, 'is_app_verified' => $r->lib->is_app_verified,
+        ]);
+        $menuLib->setKeyType('string');
+    @endphp
+    <template data-lib-menu-tpl="{{ $menuKey }}">@include('administrator.libraries.partials.actions-menu', ['lib' => $menuLib, 'isSuper' => $isSuper, 'context' => 'list', 'branchCount' => $r->branches, 'firstBranchId' => $r->branches ? 'LIBBRANCH' : null])</template>
+@endforeach
+<script>
+(function () {
+    // Put the menu into its row just before Bootstrap opens it (window capture runs first).
+    function fill(e) {
+        var btn = e.target.closest && e.target.closest('[data-lib-menu] > [data-bs-toggle="dropdown"]');
+        if (!btn || btn.parentNode.querySelector('.dropdown-menu')) return;
+        var box = btn.parentNode, d = box.dataset, tpl = document.querySelector('[data-lib-menu-tpl="' + d.libMenu + '"]');
+        if (!tpl) return;
+        var menu = tpl.content.querySelector('.dropdown-menu').cloneNode(true);
+        var put = function (s) { return s.replace(/LIB(ID|NAME|MAIL|BRANCH)/g, function (m, k) { return { ID: d.id, NAME: d.name, MAIL: d.mail, BRANCH: d.branch }[k]; }); };
+        [menu].concat([].slice.call(menu.querySelectorAll('*'))).forEach(function (el) {
+            [].forEach.call(el.attributes, function (a) { if (a.value.indexOf('LIB') > -1) a.value = put(a.value); });
+        });
+        box.appendChild(menu);
+    }
+    window.addEventListener('click', fill, true);
+    window.addEventListener('keydown', fill, true);
+})();
+</script>
+@include('administrator.libraries.partials.remind-drawer')
+@include('administrator.libraries.partials.actions-script')
 @endsection

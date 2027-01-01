@@ -1,59 +1,58 @@
 @extends('layouts.admin')
 
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+@section('ax_flash_no_errors', '1')
+
 @section('content')
-<link rel="stylesheet" href="{{ asset('public/css/library-style.css') }}">
+@php
+    $libName = $library->library_name;
+    $branchName = $branch->display_name ?: $branch->name;
+    $curHour = (int) old('hour', $hourRow->hour ?? 0);
+    $floorRows = old('floors') !== null
+        ? (array) old('floors')
+        : $branchFloors->map(fn ($f) => ['id' => $f->id, 'name' => $f->name, 'from' => $f->from_seat, 'to' => $f->to_seat])->all();
+    $floorRows = $floorRows ?: [[]];
+@endphp
 
-<div class="actions mb-4">
-    <div class="upper-box">
-        <div class="d-flex justify-content-between align-items-center">
-            <h4 class="mb-3">{{ $branch->display_name ?? $branch->name }} — Seats & Operating Hours</h4>
-            <a href="javascript:void(0);" class="go-back" onclick="window.history.back();">Go Back <i class="fa-solid fa-backward pl-2"></i></a>
-        </div>
-    </div>
-</div>
+<x-admin.page-head :lib="$libName" title="Seats, hours & floors" :subtitle="$branchName . ' · ' . $libName"
+    :crumbs="['Dashboard' => route('home'), 'Libraries' => route('library'), $libName => route('library.show', $library->id), 'Seats, hours & floors' => route('library.branch.seatHour', $branch->id)]">
+    <x-slot:actions>
+        <x-admin.button variant="secondary" icon="chevron-left" :href="route('library.show', $library->id)">Back to library</x-admin.button>
+        <x-admin.button variant="secondary" icon="clock" :href="route('library.branch.plantypes', $branch->id)">Shifts</x-admin.button>
+    </x-slot:actions>
+</x-admin.page-head>
 
-@if(session('success'))
-<div class="alert alert-success">{{ session('success') }}</div>
-@endif
-@if(session('error'))
-<div class="alert alert-danger">{{ session('error') }}</div>
-@endif
-@if($errors->any())
-<div class="alert alert-danger">
-    <ul class="m-0">
-        @foreach ($errors->all() as $error)
-        <li>{{ $error }}</li>
-        @endforeach
-    </ul>
-</div>
-@endif
-
-<div class="card p-3">
-    @if(!$hourRow)
-    <p class="text-danger m-0">No operating-hour record exists yet for this branch. It's normally created when the branch is first set up.</p>
-    @else
-    <form method="POST" action="{{ route('library.branch.seatHour.save', $branch->id) }}">
+<div class="ax-stack" style="gap:24px">
+    <form method="POST" action="{{ route('library.branch.seatHour.save', $branch->id) }}" novalidate>
         @csrf
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <label>Total Seats <span>*</span></label>
-                <input type="number" min="1" class="form-control" name="seats" value="{{ old('seats', $hourRow->seats) }}" required>
-                <small class="text-muted">Note: seat count can only be increased, not decreased, once set.</small>
+        <x-admin.card title="Seats & operating hours" subtitle="Seats can be increased, never decreased." icon="armchair" icon-tone="teal">
+            <div class="ax-fgrid">
+                <x-admin.field label="Total seats" name="seats" required>
+                    <input type="number" id="seats" name="seats" min="{{ $hourRow->seats ?? 1 }}" max="5000" class="ax-input @error('seats') is-invalid @enderror" value="{{ old('seats', $hourRow->seats ?? '') }}">
+                </x-admin.field>
+                <x-admin.field label="Operating hours" name="hour" required help="Hours the branch is open each day.">
+                    <select id="hour" name="hour" class="ax-select @error('hour') is-invalid @enderror">
+                        <option value="">Select hours</option>
+                        @if($curHour && $curHour < 10)<option value="{{ $curHour }}" selected>{{ $curHour }}</option>@endif
+                        @for($h = 10; $h <= ($allow24 ? 24 : 23); $h++)
+                            <option value="{{ $h }}" @selected($curHour === $h)>{{ $h }}</option>
+                        @endfor
+                    </select>
+                </x-admin.field>
             </div>
-            <div class="col-lg-6">
-                <label>Operating Hours <span>*</span></label>
-                <select class="form-select" name="hour" required>
-                    <option value="">Select Hour</option>
-                    @for($h = 10; $h <= 24; $h++)
-                    <option value="{{ $h }}" {{ old('hour', $hourRow->hour) == $h ? 'selected' : '' }}>{{ $h }}</option>
-                    @endfor
-                </select>
-            </div>
-        </div>
-        <div class="mt-3">
-            <button type="submit" class="btn btn-primary">Save</button>
-        </div>
+            <x-slot:footer><span></span><x-admin.button type="submit" icon="check">Save seats &amp; hours</x-admin.button></x-slot:footer>
+        </x-admin.card>
     </form>
+
+    @if($hourRow)
+        <form method="POST" action="{{ route('library.branch.floors.save', $branch->id) }}" id="floors" novalidate>
+            @csrf
+            <x-admin.card title="Floors" subtitle="Optional. Which seat numbers are on which floor." icon="layers" icon-tone="navy">
+                @include('administrator.libraries.partials.floor-rows', ['floorSeats' => $hourRow->seats])
+                <x-slot:footer><span class="ax-small">Floors removed here are deleted when you save.</span><x-admin.button type="submit" icon="check">Save floors</x-admin.button></x-slot:footer>
+            </x-admin.card>
+        </form>
     @endif
 </div>
 @endsection

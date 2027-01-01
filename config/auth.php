@@ -25,6 +25,7 @@ return [
             'driver' => 'session',
             'provider' => 'users',
             'session' => 'session_web',
+            'remember' => 60 * 24 * 7, // "Keep me signed in" on the admin login: 7 days
         ],
         'library' => [
             'driver' => 'session',

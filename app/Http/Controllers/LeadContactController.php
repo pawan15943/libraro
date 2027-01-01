@@ -169,16 +169,12 @@ class LeadContactController extends Controller
             $lead->update(['is_contact_saved' => true]);
         }
 
-        $vcard = "BEGIN:VCARD
-            VERSION:3.0
-            N:{$lead->name}
-            FN:{$lead->name}
-            TEL;TYPE=CELL:{$lead->mobile}
-            END:VCARD";
+        $name = str_replace(["\r", "\n", '"'], ' ', (string) $lead->library_name);
+        $vcard = implode("\r\n", ['BEGIN:VCARD', 'VERSION:3.0', "N:{$name}", "FN:{$name}", "TEL;TYPE=CELL:{$lead->mobile}", 'END:VCARD', '']);
 
         return response($vcard)
             ->header('Content-Type', 'text/vcard')
-            ->header('Content-Disposition', 'attachment; filename="{$lead->name}.vcf"');
+            ->header('Content-Disposition', 'attachment; filename="' . (\Illuminate\Support\Str::slug($name) ?: 'contact') . '.vcf"');
     }
 
 

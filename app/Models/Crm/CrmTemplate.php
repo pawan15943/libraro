@@ -4,7 +4,7 @@ namespace App\Models\Crm;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** WhatsApp / SMS text with {name}, {library}, {agent}, {mobile}, {login_link} placeholders. */
+/** WhatsApp / SMS text with {name} (library name, else the contact person), {library}, {agent}, {mobile}, {login_link} placeholders. */
 class CrmTemplate extends Model
 {
     protected $guarded = [];
@@ -21,7 +21,7 @@ class CrmTemplate extends Model
     public function render(CrmLead $lead, ?string $agent = null): string
     {
         return strtr($this->body, [
-            '{name}' => $lead->contact_name ?: ($lead->library_name ?: 'there'),
+            '{name}' => $lead->library_name ?: ($lead->contact_name ?: 'there'),
             '{library}' => $lead->library_name ?: 'your library',
             '{agent}' => $agent ?: 'Team',
             '{mobile}' => $lead->mobile,

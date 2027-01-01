@@ -38,7 +38,7 @@ class LibraryUserController extends Controller
             $user->branch_names = Branch::whereIn('id', $user->branch_id)->pluck('name')->toArray();
             $user->permissions_array = $user->permissions->pluck('name')->toArray();
         }
-        $subscription = Subscription::find(auth()->user()->library_type);
+        $subscription = Subscription::withTrashed()->find(auth()->user()->library_type);
         $groupedPermissions = collect();
 
         if ($subscription) {
@@ -61,7 +61,7 @@ class LibraryUserController extends Controller
             $editUser->load('roles');
         }
 
-        $subscription = Subscription::find(Auth::user()->library_type);
+        $subscription = Subscription::withTrashed()->find(Auth::user()->library_type);
 
         $groupedPermissions = collect();
 
@@ -179,7 +179,7 @@ class LibraryUserController extends Controller
     {
         $user = LibraryUser::with('permissions')->where('library_id', getLibraryId())->findOrFail($id);
 
-        $subscription = Subscription::find(auth()->user()->library_type);
+        $subscription = Subscription::withTrashed()->find(auth()->user()->library_type);
         $groupedPermissions = collect();
 
         if ($subscription) {

@@ -42,13 +42,17 @@ class CrmLeadController extends CrmBaseController
         $q = match ($tab) {
             'due' => $q->orderBy('next_follow_up_at'),
             'new' => $q->orderByRaw("FIELD(priority,'hot','warm','cold')")->latest('id'),
-            default => $q->orderByRaw('next_follow_up_at IS NULL')->orderBy('next_follow_up_at')->orderBy('last_called_at'),
+            default => $q->toCallFirst(),
         };
 
+        $page = $q->paginate(20)->withQueryString();
+        $this->leads->attachLibraryInfo($page->items());
+
         return view('crm.queue', [
-            'leads' => $q->paginate(20)->withQueryString(),
+            'leads' => $page,
             'tab' => $tab,
             'counts' => $counts,
+            'grouped' => ! in_array($tab, ['due', 'new'], true),
         ]);
     }
 
@@ -67,8 +71,9 @@ class CrmLeadController extends CrmBaseController
     {
         $leads = $this->filtered($request)
             ->with(['stage', 'subStage', 'agent', 'lastDisposition'])
-            ->paginate((int) $request->get('per_page', 25))
+            ->paginate(max(10, min(100, $request->integer('per_page', 25))))
             ->withQueryString();
+        $this->leads->attachLibraryInfo($leads->items());
 
         $active = collect($request->only(['stage', 'sub', 'source', 'agent', 'priority', 'follow', 'from', 'to', 'city', 'district']))->filter(fn ($v) => $v !== null && $v !== '')->count()
             + ($request->get('status', 'open') !== 'open' ? 1 : 0);
@@ -76,6 +81,7 @@ class CrmLeadController extends CrmBaseController
         return view('crm.leads.index', [
             'leads' => $leads,
             'activeFilters' => $active,
+            'sort' => $this->sort($request),
             'cities' => $this->placeOptions('city'),
             'districts' => $this->placeOptions('district'),
         ]);
@@ -139,7 +145,8 @@ class CrmLeadController extends CrmBaseController
             default => null,
         };
 
-        match ($request->get('sort', 'latest')) {
+        match ($this->sort($request)) {
+            'smart' => $q->toCallFirst(),
             'follow' => $q->orderByRaw('next_follow_up_at IS NULL')->orderBy('next_follow_up_at'),
             'called' => $q->orderByRaw('last_called_at IS NULL DESC')->orderBy('last_called_at'),
             'name' => $q->orderBy('library_name'),
@@ -147,6 +154,16 @@ class CrmLeadController extends CrmBaseController
         };
 
         return $q;
+    }
+
+    /** Leads to call come first; the Closed tab has nothing to call, so there the newest come first. */
+    private function sort(Request $request): string
+    {
+        $sort = $request->get('sort');
+
+        return in_array($sort, ['smart', 'latest', 'follow', 'called', 'name'], true)
+            ? $sort
+            : ($request->get('status', 'open') === 'closed' ? 'latest' : 'smart');
     }
 
     private function search(Builder $q, string $term): Builder
@@ -190,7 +207,12 @@ class CrmLeadController extends CrmBaseController
         if (! CrmLeadService::can($this->user(), 'crm-assign-leads')) {
             $data['assigned_to'] = $this->user()->id; // agents add leads for themselves
         }
-        $lead = $this->leads->create($data, $this->user(), $data['source'] ?? 'manual');
+        $source = $data['source'] ?? 'manual';
+        if ($lead = $this->leads->bringBackDeleted($data, $this->user(), $source)) {
+            return redirect()->route('crm.leads.show', $lead->id)
+                ->with('success', 'This number was deleted earlier, so that lead is back with its old history and your new details.');
+        }
+        $lead = $this->leads->create($data, $this->user(), $source);
 
         return redirect()->route('crm.leads.show', $lead->id)->with('success', 'Lead added.');
     }
@@ -216,7 +238,7 @@ class CrmLeadController extends CrmBaseController
             'sub_stage_id' => ['nullable', 'integer'],
             'note' => ['nullable', 'string', 'max:2000'],
             'priority' => ['nullable', Rule::in(array_keys(CrmLead::PRIORITIES))],
-        ]);
+        ], ['stage_id.required' => 'Choose a stage.']);
         $lead = $this->leads->findVisible($this->user(), $id);
         if (! empty($data['priority']) && $data['priority'] !== $lead->priority) {
             $lead->update(['priority' => $data['priority']]);
@@ -249,10 +271,10 @@ class CrmLeadController extends CrmBaseController
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],
             'agent_id' => ['nullable', 'integer', 'exists:users,id'],
-        ]);
+        ], ['ids.required' => 'Select at least one lead.'], ['agent_id' => 'agent']);
         $n = $this->leads->assign($data['ids'], $data['agent_id'] ?? null, $this->user());
 
-        return back()->with('success', $n.' '.str('lead')->plural($n).' assigned.');
+        return back()->with('success', $n.' '.str('lead')->plural($n).(empty($data['agent_id']) ? ' moved to the open pool.' : ' assigned.'));
     }
 
     public function sync()

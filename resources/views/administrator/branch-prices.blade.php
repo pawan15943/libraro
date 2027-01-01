@@ -1,193 +1,210 @@
 @extends('layouts.admin')
 
+@section('ax_hide_head', '1')
+@section('ax_flash', '1')
+@section('ax_flash_no_errors', '1')
+
 @section('content')
-<link rel="stylesheet" href="{{ asset('public/css/library-style.css') }}">
+@php
+    $libName = $library->library_name ?? ('Library #' . $branch->library_id);
+    $branchName = $branch->display_name ?: $branch->name;
+    $saveUrl = route('library.branch.prices.save', $branch->id);
+    $failed = $errors->any();
+    $live = $prices->whereNull('deleted_at');
+    $deletedPrices = $prices->whereNotNull('deleted_at');
+    $planOrder = $branchPlansForSelect->pluck('id')->flip();
+    $byShift = $live->groupBy('plan_type_id');
+    $axTime = function ($t) {
+        if (! $t) return null;
+        try { return \Carbon\Carbon::createFromFormat(strlen($t) > 5 ? 'H:i:s' : 'H:i', $t)->format('g:i A'); } catch (\Throwable $e) { return $t; }
+    };
+    // prices whose shift is gone (deleted shift) are listed in their own group at the end
+    $orphans = $live->filter(fn ($p) => ! $branchShifts->contains('id', $p->plan_type_id));
+    $money = fn ($v) => '₹' . number_format((float) $v, fmod((float) $v, 1) ? 2 : 0);
+@endphp
 
-<div class="actions mb-4">
-    <div class="upper-box">
-        <div class="d-flex justify-content-between align-items-center">
-            <h4 class="mb-3">{{ $branch->display_name ?? $branch->name }} — Plan Prices</h4>
-            <a href="javascript:void(0);" class="go-back" onclick="window.history.back();">Go Back <i class="fa-solid fa-backward pl-2"></i></a>
-        </div>
+<x-admin.page-head :lib="$libName" title="Prices" :subtitle="$branchName . ' · ' . $libName . ' — what each plan costs on each shift.'"
+    :crumbs="['Dashboard' => route('home'), 'Libraries' => route('library'), $libName => route('library.show', $branch->library_id), 'Prices' => route('library.branch.prices', $branch->id)]">
+    <x-slot:actions>
+        <x-admin.button variant="secondary" icon="chevron-left" :href="route('library.show', $branch->library_id) . '#shifts'">Back to library</x-admin.button>
+        <x-admin.button icon="plus" data-ax-drawer="#drwPrice">Add price</x-admin.button>
+    </x-slot:actions>
+</x-admin.page-head>
+
+<div class="ax-stack" style="gap:24px">
+    <div class="ax-card ax-strip" style="--cols:3">
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="indian-rupee" /></span><div><p class="ax-caption">Prices set</p><p class="ax-strip__val">{{ $live->count() }}</p></div></div>
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-navy"><x-admin.icon name="clock" /></span><div><p class="ax-caption">Shifts</p><p class="ax-strip__val">{{ $branchShifts->count() }}</p></div></div>
+        <div class="ax-strip__item"><span class="ax-tile ax-tile--sm ax-tone-amber"><x-admin.icon name="layers" /></span><div><p class="ax-caption">Plans</p><p class="ax-strip__val">{{ $branchPlansForSelect->count() }}</p></div></div>
     </div>
-</div>
 
-@if(session('success'))
-<div class="alert alert-success">{{ session('success') }}</div>
-@endif
-@if(session('error'))
-<div class="alert alert-danger">{{ session('error') }}</div>
-@endif
-@if($errors->any())
-<div class="alert alert-danger">
-    <ul class="m-0">
-        @foreach ($errors->all() as $error)
-        <li>{{ $error }}</li>
+    @if($branchShifts->isEmpty() || $branchPlansForSelect->isEmpty())
+        <x-admin.alert tone="warning" title="Set up plans and shifts first">
+            A price joins one plan with one shift.
+            @if($branchPlansForSelect->isEmpty())<a class="ax-link" href="{{ route('library.branch.plans', $branch->id) }}">Add plans</a>@endif
+            @if($branchShifts->isEmpty())<a class="ax-link" href="{{ route('library.branch.plantypes', $branch->id) }}">Add shifts</a>@endif
+        </x-admin.alert>
+    @endif
+
+    <x-admin.card title="Prices by shift" subtitle="Each shift lists the plans it is sold with. Learners pay the price of their plan on their shift." icon="indian-rupee" icon-tone="teal" :flush="true">
+        <x-slot:actions>
+            <x-admin.button variant="secondary" size="sm" icon="clock" :href="route('library.branch.plantypes', $branch->id)">Shifts</x-admin.button>
+            <x-admin.button variant="secondary" size="sm" icon="layers" :href="route('library.branch.plans', $branch->id)">Plans</x-admin.button>
+        </x-slot:actions>
+
+        @if($branchShifts->isEmpty() && $orphans->isEmpty())
+            <x-admin.empty icon="indian-rupee" title="No shifts yet" text="Prices are set per shift. Add the branch's shifts first." />
+        @endif
+
+        @foreach($branchShifts as $s)
+            @php
+                $adv = in_array((int) $s->id, $advancedShifts, true);
+                $rowsFor = ($byShift->get($s->id) ?? collect())->sortBy(fn ($p) => $planOrder[$p->plan_id] ?? 9999);
+            @endphp
+            <div class="ax-shifts__branch">
+                <div class="ax-shifts__head">
+                    <div class="ax-min0">
+                        <p class="ax-line"><b>{{ $s->name }}</b>
+                            @if($adv)<x-admin.badge tone="blue" icon="lock">Advanced · read-only</x-admin.badge>@endif</p>
+                        <p class="ax-sub">@if($s->start_time){{ $axTime($s->start_time) }} – {{ $axTime($s->end_time) }} · @endif{{ $rowsFor->count() }} {{ $rowsFor->count() === 1 ? 'price' : 'prices' }}</p>
+                    </div>
+                    @unless($adv)
+                        <x-admin.button variant="ghost" size="sm" icon="plus" data-ax-drawer="#drwPrice" data-ax-title="Add price · {{ $s->name }}"
+                            data-ax-action="{{ $saveUrl }}" data-ax-method="POST"
+                            :data-ax-fill="json_encode(['id' => '', 'plan_id' => '', 'plan_type_id' => $s->id, 'price' => ''])">Add</x-admin.button>
+                    @endunless
+                </div>
+                @if($rowsFor->isEmpty())
+                    <p class="ax-small ax-shifts__none">No prices for this shift yet.</p>
+                @else
+                    <div class="ax-pricelist">
+                        @foreach($rowsFor as $p)
+                            <div class="ax-pricerow">
+                                <span class="ax-pricerow__plan">{{ optional($p->plan)->name ?? 'Plan #' . $p->plan_id }}
+                                    @if(optional($p->plan)->deleted_at)<x-admin.badge tone="neutral">Plan deleted</x-admin.badge>@endif</span>
+                                <span class="ax-pricerow__amt">{{ $money($p->price) }}</span>
+                                <span class="ax-actions">
+                                    @unless($adv)
+                                        <x-admin.button variant="ghost" size="sm" icon="pencil" title="Edit" aria-label="Edit price"
+                                            data-ax-drawer="#drwPrice" data-ax-title="Edit price" data-ax-action="{{ $saveUrl }}" data-ax-method="POST"
+                                            :data-ax-fill="json_encode(['id' => $p->id, 'plan_id' => $p->plan_id, 'plan_type_id' => $p->plan_type_id, 'price' => (float) $p->price])" />
+                                        <x-admin.button variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost price-delete" title="Delete" aria-label="Delete price"
+                                            data-url="{{ route('library.branch.prices.delete', $p->id) }}" data-name="{{ (optional($p->plan)->name ?? 'Plan') . ' · ' . $s->name }}" />
+                                    @endunless
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         @endforeach
-    </ul>
+
+        @if($orphans->isNotEmpty())
+            <div class="ax-shifts__branch">
+                <div class="ax-shifts__head"><div class="ax-min0"><p class="ax-line"><b>Shift removed</b></p><p class="ax-sub">These prices point to a shift that was deleted.</p></div></div>
+                <div class="ax-pricelist">
+                    @foreach($orphans as $p)
+                        <div class="ax-pricerow">
+                            <span class="ax-pricerow__plan">{{ optional($p->plan)->name ?? 'Plan #' . $p->plan_id }} · <span class="ax-muted">{{ optional($p->planType)->name ?? 'Shift #' . $p->plan_type_id }}</span></span>
+                            <span class="ax-pricerow__amt">{{ $money($p->price) }}</span>
+                            <span class="ax-actions">
+                                <x-admin.button variant="ghost" size="sm" icon="trash-2" class="ax-btn--danger-ghost price-delete" title="Delete" aria-label="Delete price"
+                                    data-url="{{ route('library.branch.prices.delete', $p->id) }}" data-name="{{ optional($p->plan)->name ?? 'this price' }}" />
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </x-admin.card>
+
+    @if($deletedPrices->isNotEmpty())
+        <details class="ax-card ax-disclosure">
+            <summary><x-admin.icon name="trash-2" /> Deleted prices ({{ $deletedPrices->count() }})</summary>
+            <div class="ax-pricelist">
+                @foreach($deletedPrices as $p)
+                    <div class="ax-pricerow ax-row-muted">
+                        <span class="ax-pricerow__plan">{{ optional($p->plan)->name ?? 'Plan #' . $p->plan_id }} · {{ optional($p->planType)->name ?? 'Shift #' . $p->plan_type_id }}</span>
+                        <span class="ax-pricerow__amt">{{ $money($p->price) }}</span>
+                        <span class="ax-small">{{ \Carbon\Carbon::parse($p->deleted_at)->format('d M Y') }}</span>
+                    </div>
+                @endforeach
+            </div>
+        </details>
+    @endif
 </div>
-@endif
 
-<div class="card p-3 mb-4">
-    <div class="d-flex justify-content-between align-items-center">
-        <h5 class="m-0" id="priceFormTitle">Add Plan Price</h5>
-        <button type="button" class="btn btn-sm btn-primary" id="togglePriceForm"><i class="fa-solid fa-plus"></i> Add Plan Price</button>
-    </div>
-
-    <form id="priceForm" method="POST" action="{{ route('library.branch.prices.save', $branch->id) }}" class="mt-3" style="display:none;">
+<aside class="ax-drawer" id="drwPrice" role="dialog" aria-labelledby="drwPriceT" @if($failed) data-ax-reopen @endif>
+    <form method="POST" action="{{ $saveUrl }}" data-ax-create="{{ $saveUrl }}" class="ax-stack" style="height:100%;gap:0" @if($failed) data-ax-keep @endif>
         @csrf
-        <input type="hidden" name="id" id="price_id_field" value="">
-        <div class="row g-4">
-            <div class="col-lg-4">
-                <label>Plan <span>*</span></label>
-                <select class="form-select" name="plan_id" id="price_plan_id" required>
-                    <option value="">Select Plan</option>
-                    @foreach($branchPlansForSelect as $plan)
-                    <option value="{{ $plan->id }}">{{ $plan->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-lg-4">
-                <label>Plan Type / Shift <span>*</span></label>
-                <select class="form-select" name="plan_type_id" id="price_plan_type_id" required>
-                    <option value="">Select Plan Type</option>
-                    @foreach($branchPlanTypesForSelect as $planType)
-                    <option value="{{ $planType->id }}">{{ $planType->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-lg-4">
-                <label>Price <span>*</span></label>
-                <input type="number" min="0" step="0.01" class="form-control" name="price" id="price_amount" required>
-            </div>
+        <input type="hidden" name="id" value="{{ old('id') }}" data-ax-clear="">
+        <div class="ax-drawer__head">
+            <span class="ax-tile ax-tile--sm ax-tone-teal"><x-admin.icon name="indian-rupee" /></span>
+            <h2 id="drwPriceT" data-ax-drawer-title data-create="Add price">{{ old('id') ? 'Edit price' : 'Add price' }}</h2>
+            <button type="button" class="ax-iconbtn" data-ax-drawer-close aria-label="Close"><x-admin.icon name="x" /></button>
         </div>
-        <div class="mt-3">
-            <button type="submit" class="btn btn-primary" id="savePriceBtn">Add Plan Price</button>
+        <div class="ax-drawer__body">
+            <x-admin.field label="Shift" name="plan_type_id" required>
+                <select id="plan_type_id" name="plan_type_id" class="ax-select @error('plan_type_id') is-invalid @enderror" data-ax-clear="">
+                    <option value="">Choose a shift</option>
+                    @foreach($branchPlanTypesForSelect as $s)
+                        <option value="{{ $s->id }}" @selected((string) old('plan_type_id') === (string) $s->id)>{{ $s->name }}@if($s->start_time) ({{ $axTime($s->start_time) }} – {{ $axTime($s->end_time) }})@endif</option>
+                    @endforeach
+                </select>
+            </x-admin.field>
+            <x-admin.field label="Plan" name="plan_id" required>
+                <select id="plan_id" name="plan_id" class="ax-select @error('plan_id') is-invalid @enderror" data-ax-clear="">
+                    <option value="">Choose a plan</option>
+                    @foreach($branchPlansForSelect as $pl)
+                        <option value="{{ $pl->id }}" @selected((string) old('plan_id') === (string) $pl->id)>{{ $pl->name }}</option>
+                    @endforeach
+                </select>
+            </x-admin.field>
+            <p class="ax-small ax-alert-inline" id="priceDupNote" hidden>This plan already has a price on this shift. Saving will be refused; edit the existing price instead.</p>
+            <x-admin.field label="Price" name="price" required>
+                <div class="ax-suffix">
+                    <input type="number" id="price" name="price" min="0" step="0.01" class="ax-input @error('price') is-invalid @enderror" value="{{ old('price') }}" data-ax-clear="" placeholder="0">
+                    <span class="ax-suffix__u">₹</span>
+                </div>
+            </x-admin.field>
+        </div>
+        <div class="ax-drawer__foot">
+            <x-admin.button variant="secondary" data-ax-drawer-close>Cancel</x-admin.button>
+            <x-admin.button type="submit" icon="check"><span data-ax-submit-label data-create="Add price">{{ old('id') ? 'Save changes' : 'Add price' }}</span></x-admin.button>
         </div>
     </form>
-</div>
-
-@if($prices->isEmpty())
-<div class="no-data-found">
-    <h4>No plan prices added for this branch yet.</h4>
-</div>
-@else
-<div class="row g-4 mb-4">
-    @foreach($prices as $key => $price)
-    @php
-        $isInactive = (bool) $price->deleted_at;
-        $planDuration = optional($price->plan)->name ?? '1 MONTH';
-        $shiftName = optional($price->planType)->name ?? '—';
-        $priceFormatted = number_format((float)($price->price ?? 0));
-    @endphp
-    <div class="col-lg-4 col-md-6">
-        <div class="plan-price-card">
-            <div>
-                <!-- Card Header: Title & Status -->
-                <div class="plan-card-header">
-                    <h4 class="plan-card-title">Plan {{ $key + 1 }} Price</h4>
-                    @if($isInactive)
-                    <span class="plan-status-badge inactive">
-                        <span class="status-dot"></span> INACTIVE
-                    </span>
-                    @else
-                    <span class="plan-status-badge active">
-                        <span class="status-dot"></span> ACTIVE
-                    </span>
-                    @endif
-                </div>
-
-                <!-- Plan Duration Badge -->
-                <div class="plan-duration-badge mb-3">
-                    <i class="fa-regular fa-calendar me-1.5" style="color: #18225f;"></i> {{ strtoupper($planDuration) }}
-                </div>
-
-                <!-- Shift Name Meta -->
-                <div class="plan-meta-section">
-                    <div class="plan-meta-label">Shift Name</div>
-                    <div class="plan-meta-value text-truncate" title="{{ $shiftName }}">{{ $shiftName }}</div>
-                </div>
-
-                <!-- Plan Price Meta -->
-                <div class="plan-price-section">
-                    <div class="plan-price-label">Plan Price</div>
-                    <div class="plan-price-amount">₹{{ $priceFormatted }}</div>
-                </div>
-            </div>
-
-            <!-- Bottom Action Buttons Row -->
-            <div class="plan-card-actions">
-                <a href="javascript:void(0)" class="btn-plan-action btn-action-edit price-edit"
-                    data-id="{{ $price->id }}"
-                    data-plan-id="{{ $price->plan_id }}"
-                    data-plan-type-id="{{ $price->plan_type_id }}"
-                    data-price="{{ $price->price }}"
-                    title="Edit Plan Price">
-                    <i class="fa-solid fa-pen-to-square me-1"></i> Edit
-                </a>
-
-                <a href="javascript:void(0)" class="btn-plan-action btn-action-delete price-delete"
-                    data-url="{{ route('library.branch.prices.delete', $price->id) }}"
-                    title="Delete Plan Price">
-                    <i class="fa-solid fa-trash me-1"></i> Delete
-                </a>
-            </div>
-        </div>
-    </div>
-    @endforeach
-</div>
-@endif
+</aside>
 
 <script>
-function resetPriceForm() {
-    document.getElementById('price_id_field').value = '';
-    document.getElementById('priceForm').reset();
-    document.getElementById('priceFormTitle').textContent = 'Add Plan Price';
-    document.getElementById('savePriceBtn').textContent = 'Add Plan Price';
-}
-
-document.getElementById('togglePriceForm').addEventListener('click', function () {
-    const form = document.getElementById('priceForm');
-    form.style.display = form.style.display === 'none' ? 'block' : 'none';
-    resetPriceForm();
-});
-
-document.querySelectorAll('.price-edit').forEach(function (link) {
-    link.addEventListener('click', function () {
-        document.getElementById('priceForm').style.display = 'block';
-        document.getElementById('price_id_field').value = this.dataset.id;
-        document.getElementById('price_plan_id').value = this.dataset.planId;
-        document.getElementById('price_plan_type_id').value = this.dataset.planTypeId;
-        document.getElementById('price_amount').value = this.dataset.price;
-        document.getElementById('priceFormTitle').textContent = 'Edit Plan Price';
-        document.getElementById('savePriceBtn').textContent = 'Update Plan Price';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+(function () {
+    // warn early about a plan + shift pair that already has a price (the server refuses it too)
+    var taken = @json($live->map(fn ($p) => ['id' => (int) $p->id, 'k' => $p->plan_id . ':' . $p->plan_type_id])->values());
+    var form = document.querySelector('#drwPrice form'), note = document.getElementById('priceDupNote');
+    function check() {
+        var k = form.elements.plan_id.value + ':' + form.elements.plan_type_id.value, id = +form.elements.id.value || 0;
+        note.hidden = !taken.some(function (t) { return t.k === k && t.id !== id; });
+    }
+    form.addEventListener('change', check);
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-ax-drawer="#drwPrice"]')) return;
+        setTimeout(function () {
+            check();
+            if (!form.elements.id.value) form.querySelector('[data-ax-submit-label]').textContent = 'Add price'; // per-shift "Add" uses fill mode
+        }, 0);
     });
-});
+    check();
 
-document.querySelectorAll('.price-delete').forEach(function (link) {
-    link.addEventListener('click', function () {
-        const url = this.dataset.url;
-        Swal.fire({
-            title: 'Delete this plan price?',
-            text: 'This cannot be undone.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Yes, delete'
-        }).then(function (result) {
-            if (result.isConfirmed) {
-                fetch(url, {
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json',
-                    }
-                }).then(function (res) { return res.json(); })
-                  .then(function () { window.location.reload(); })
-                  .catch(function () { Swal.fire('Error', 'Failed to delete plan price.', 'error'); });
-            }
-        });
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('.price-delete'); if (!b) return;
+        var go = function () {
+            fetch(b.getAttribute('data-url'), { method: 'DELETE', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (j) { axToast(j.status ? 'success' : 'error', j.message || 'Done'); if (j.status) setTimeout(function () { location.reload(); }, 600); })
+                .catch(function () { axToast('error', 'Failed to delete the price.'); });
+        };
+        if (window.Swal) Swal.fire({ title: 'Delete this price?', text: b.getAttribute('data-name') + ' will no longer be offered.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete', confirmButtonColor: '#c62828' }).then(function (r) { if (r.isConfirmed) go(); });
+        else if (confirm('Delete this price?')) go();
     });
-});
+})();
 </script>
 @endsection

@@ -1,180 +1,55 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('layouts.admin-auth')
+@section('title', 'Admin login')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <link rel="icon" href="{{ asset('public/img/favicon.ico') }}" type="image/x-icon">
+@section('content')
+<h1>Log in to your account</h1>
+<p class="ax-auth__sub">For authorised Libraro team members only.</p>
 
-    <title>Login Admin</title>
-    <link rel="canonical" href="https://www.libraro.in/library/login" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css" rel="stylesheet">
+@if($errors->has('error'))
+    <div class="ax-alert ax-alert--danger" role="alert"><x-admin.icon name="triangle-alert" /><div class="ax-alert__body">{{ $errors->first('error') }}</div></div>
+@elseif(session('session_expired'))
+    <div class="ax-alert ax-alert--warning" role="alert"><x-admin.icon name="clock" /><div class="ax-alert__body">{{ session('session_expired') }}</div></div>
+@elseif(session('success'))
+    <div class="ax-alert ax-alert--success" role="status"><x-admin.icon name="circle-check" /><div class="ax-alert__body">{{ session('success') }}</div></div>
+@endif
 
-    <link href="{{ asset('public/css/style.css') }}" rel="stylesheet">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <style>
-        .left {
-            position: relative;
-            z-index: 1;
-        }
+<form method="POST" action="{{ route('login.store') }}" data-main>
+    @csrf
+    <input type="hidden" name="user_type" value="superadmin">
+    <div class="ax-auth__trap" aria-hidden="true"><label>Company URL <input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></div>
 
-        .left::after {
-            position: absolute;
-            left: 0;
-            top: 0;
-            background: linear-gradient(0deg, black, transparent);
-            content: '';
-            z-index: -1;
-            width: 100%;
-            height: 100%;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="adminstrator-login">
-        <div class="left">
-            <div class="top">
-                <a href="{{ url('/') }}">
-                    <img src="{{ asset('public/img/libraro-white.webp') }}" alt="Libraro Logo" class="logo"></a>
-            </div>
-            <div class="content">
-                <h2>Empower Learning,<br>
-                    Shape Futures: <br>
-                    Your Library, Your Legacy.</h2>
-            </div>
+    <x-admin.field label="Email address" name="email">
+        <div class="ax-input-wrap">
+            <x-admin.icon name="mail" size="sm" />
+            <input id="email" type="email" name="email" value="{{ old('email') }}" maxlength="191" required autocomplete="username" @if(! old('email')) autofocus @endif class="ax-input @error('email') is-invalid @enderror" placeholder="Enter your email">
         </div>
-        <div class="right">
-
-            <div class="middle">
-                <h5>Welcome Back, </h5>
-                <h2>Library Administrator!</h2>
-                <small>We're happy to see you again! 🌟</small>
-                @if(session('success'))
-                <div class="alert alert-success mb-0 mt-1">
-                    {{ session('success') }}
-                </div>
-                @elseif(session('session_expired'))
-                <div class="alert alert-warning mb-0 mt-1">
-                    {{ session('session_expired') }}
-                </div>
-                @elseif($errors->has('error'))
-                <div class="alert alert-danger mb-0 mt-1">
-                    {{ $errors->first('error') }}
-                </div>
-                @endif
-                <form method="POST" action="{{ route('login.store') }}" class="validateForm">
-                    @csrf
-                    <input type="hidden" name="user_type" value="superadmin">
-                    <div class="row g-3 mt-1">
-                        <div class="col-lg-12">
-                            <label for="">Email Address</label>
-                            <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" autocomplete="email" autofocus>
-                            @error('email')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                            @enderror
-                        </div>
-                        <div class="col-lg-12">
-                            <label for="">Password</label>
-                            <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" autocomplete="current-password">
-                            @error('password')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                            @enderror
-                        </div>
-                        <div class="col-lg-12">
-                            <div class="form-group">
-                                <input class="form-check-input no-validate" type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
-                                <label class="form-check-label" for="remember">
-                                    Remember Me
-                                </label>
-                                <div class="error-msg"></div>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-12">
-                            <button type="submit" class="btn btn-primary button"><em>Login Now</em>
-                            </button>
-                        </div>
-
-                    </div>
-                </form>
-            </div>
-
+    </x-admin.field>
+    <x-admin.field label="Password" name="password">
+        <div class="ax-input-wrap ax-input-wrap--end">
+            <x-admin.icon name="lock" size="sm" />
+            <input id="password" type="password" name="password" maxlength="200" required autocomplete="current-password" placeholder="Enter your password" @if(old('email')) autofocus @endif class="ax-input @error('password') is-invalid @enderror">
+            <button type="button" class="ax-iconbtn" id="pwEye" aria-label="Show password" aria-pressed="false"><x-admin.icon name="eye" /></button>
         </div>
-    </div>
+        <span class="ax-help ax-auth__caps" id="capsNote" role="status" hidden>Caps Lock is on.</span>
+    </x-admin.field>
+    <label class="ax-check"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Keep me signed in</label>
+    <x-admin.button type="submit" size="lg" class="ax-btn--block">Log in</x-admin.button>
+</form>
+<p class="ax-auth__note">Forgot your password? Ask a super admin.</p>
+@endsection
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.21.0/jquery.validate.min.js"></script>
-
-    <script src="{{ url('public/js/main-scripts.js') }}"></script>
-    <script src="{{ url('public/js/main-validation.js') }}"></script>
-
-    <script>
-        $(document).ready(function() {
-            $('input').attr('autocomplete', 'off');
-        });
-    </script>
-    <script>
-        $(document).ready(function() {
-            var images = [
-                '{{url("public/img/login-slider/super-admin.webp")}}',
-            ];
-
-            var currentIndex = 0;
-
-            function changeBackground() {
-                $('.left').css('background-image', 'url(' + images[currentIndex] + ')');
-                $('.left').css('background-size', 'cover');
-                currentIndex = (currentIndex + 1) % images.length;
-            }
-
-            changeBackground();
-            setInterval(changeBackground, 5000);
-        });
-
-        // Auto-reload if page was restored from browser bfcache (Back/Forward Cache)
-        window.addEventListener('pageshow', function(event) {
-            if (event.persisted || (window.performance && window.performance.navigation && window.performance.navigation.type === 2)) {
-                window.location.reload();
-            }
-        });
-
-        // Auto-refresh CSRF token if user returns to an idle tab
-        document.addEventListener('visibilitychange', function() {
-            if (document.visibilityState === 'visible') {
-                fetch('{{ route("csrf.refresh") }}', { credentials: 'same-origin' })
-                    .then(function(res) { return res.json(); })
-                    .then(function(data) {
-                        if (data && data.token) {
-                            $('input[name="_token"]').val(data.token);
-                            $('meta[name="csrf-token"]').attr('content', data.token);
-                        }
-                    })
-                    .catch(function() {});
-            }
-        });
-
-        // Prevent double submission which causes session CSRF race conditions
-        $('.validateForm').on('submit', function() {
-            if ($(this).valid && !$(this).valid()) {
-                return;
-            }
-            var $btn = $(this).find('button[type="submit"]');
-            if ($btn.data('is-submitting')) {
-                return false;
-            }
-            $btn.data('is-submitting', true);
-            setTimeout(function() {
-                $btn.data('is-submitting', false);
-            }, 5000);
-        });
-    </script>
-</body>
-
-</html>
+@push('scripts')
+<script nonce="{{ $cspNonce ?? '' }}">
+(function () {
+    var pw = document.getElementById('password'), eye = document.getElementById('pwEye'), caps = document.getElementById('capsNote');
+    eye.addEventListener('click', function () {
+        var show = pw.type === 'password'; pw.type = show ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', show ? 'true' : 'false'); eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        var use = eye.querySelector('use'); use.setAttribute('href', use.getAttribute('href').replace(/#.*/, show ? '#i-eye-off' : '#i-eye'));
+        pw.focus();
+    });
+    ['keydown', 'keyup'].forEach(function (n) { pw.addEventListener(n, function (e) { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); }); });
+    pw.addEventListener('blur', function () { caps.hidden = true; });
+})();
+</script>
+@endpush

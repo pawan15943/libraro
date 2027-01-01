@@ -186,7 +186,7 @@ $(document).ready(function () {
         },
         columns: [
         
-            { data: 'library_name' },
+            { data: 'library_name', className: 'ax-lib' },
             { data: 'mobile' },
             { data: 'city' },
             { data: 'status_display', orderable:false },

@@ -1560,7 +1560,7 @@ class LibraryController extends Controller
         $data = Library::where('id', getAuthenticatedUser()->id)
         ->with('subscription.permissions')  // Fetch associated subscription and permissions
         ->first();
-        $plan=Subscription::where('id',$data->library_type)->first();
+        $plan=Subscription::withTrashed()->where('id',$data->library_type)->first();
         $transaction=LibraryTransaction::where('library_id',getAuthenticatedUser()->id)->where('is_paid',1)->orderBy('id', 'desc')->get();
         return view('library.transaction',compact('transaction','plan','data'));
     }
@@ -1571,7 +1571,7 @@ class LibraryController extends Controller
         $month=LibraryTransaction::where('library_id',getAuthenticatedUser()->id)->where('is_paid',1) ->orderBy('id', 'desc')
         ->first();
         
-        $plan=Subscription::where('id',$data->library_type)->first();
+        $plan=Subscription::withTrashed()->where('id',$data->library_type)->first();
 
        
        
@@ -1601,7 +1601,14 @@ class LibraryController extends Controller
                     ->where('library_id', $libraryId)
                     ->delete();
     
-                // Step 2: Force delete the learners — now their learner_detail will auto-delete
+                // Step 2: Delete their bookings. The database has no cascade for these, so without this the
+                // old active bookings stayed behind and kept seats, shifts and plans locked.
+                if (\Illuminate\Support\Facades\Schema::hasTable('learner_detail_slots')) {
+                    DB::table('learner_detail_slots')->where('library_id', $libraryId)->delete();
+                }
+                DB::table('learner_detail')->where('library_id', $libraryId)->delete();
+
+                // Step 3: Force delete the learners
                 Learner::where('library_id', $libraryId)
                     ->withTrashed()
                     ->forceDelete();
@@ -1623,7 +1630,8 @@ class LibraryController extends Controller
         // Check if there are any learners associated with this library
         $learnerCount = Learner::where('library_id', $libraryId)->count();
         $learnerDetailCount = LearnerDetail::withoutGlobalScopes()->where('library_id', $libraryId)->count();
-        $learnerTransCount = LearnerTransaction::withoutGlobalScopes()->where('library_id', $libraryId)->count();
+        // payments already removed by "Delete all learners" are soft-deleted rows and must not block this
+        $learnerTransCount = LearnerTransaction::withoutGlobalScopes()->whereNull('deleted_at')->where('library_id', $libraryId)->count();
 
         if ($learnerCount == 0 && $learnerDetailCount == 0 && $learnerTransCount == 0) {
             DB::beginTransaction();

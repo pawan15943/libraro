@@ -71,90 +71,37 @@ class DashboardController extends Controller
         }
 
         if ($user && ($user->hasRole('superadmin') || $user->hasRole('admin') || \Illuminate\Support\Facades\Gate::allows('has-permission', ['view-dashboard']))) {
-            $totalregistration = Library::count();
-            $paidregistration = Library::where('is_paid', 1)->count();
-            $unpaidregistration = Library::where('is_paid', 0)->count();
-            $renewCount = Library::leftJoin('library_transactions', 'libraries.id', '=', 'library_transactions.library_id')
-                ->where('libraries.is_paid', 1)
-                ->where('end_date', '<=', date('Y-m-d'))
-                ->count();
+            $dash = app(\App\Services\AdminDashboardService::class);
+            $period = $dash->period(request());
 
-            // Overall Total Revenue from paid library transactions
-            $overallRevenue = DB::table('library_transactions')
-                ->where('is_paid', 1)
-                ->sum('paid_amount');
-
-            // 1. Plan-wise Revenue & Registration Summary
-            $subscriptions = Subscription::withCount([
-                'libraries' => function ($query) {
-                    $query->whereNull('deleted_at');
+            // Calling summary — only for admins who may open the CRM dashboard (agents see their own numbers)
+            $crm = null;
+            if ($user instanceof \App\Models\User && \Illuminate\Support\Facades\Gate::allows('has-permission', ['crm-view-dashboard'])) {
+                try {
+                    $crmService = app(\App\Services\Crm\CrmDashboardService::class);
+                    $crm = [
+                        'kpis' => $crmService->kpis($user, $period['from'], $period['to']),
+                        'top' => $crmService->leaderboard(now()->startOfWeek(), now()->endOfWeek()),
+                    ];
+                } catch (\Throwable $e) {
+                    report($e); // a CRM problem must never take the home dashboard down
                 }
-            ])->get();
-
-            $planwiseData = [];
-            foreach ($subscriptions as $plan) {
-                $planRevenue = DB::table('libraries')
-                    ->join('library_transactions', 'libraries.id', '=', 'library_transactions.library_id')
-                    ->where('libraries.library_type', $plan->id)
-                    ->where('library_transactions.is_paid', 1)
-                    ->sum('library_transactions.paid_amount');
-
-                $activeLibs = Library::where('library_type', $plan->id)->where('status', 1)->count();
-                $paidLibs = Library::where('library_type', $plan->id)->where('is_paid', 1)->count();
-
-                $planwiseData[] = [
-                    'plan'                => $plan,
-                    'total_registrations' => $plan->libraries_count,
-                    'active_libraries'    => $activeLibs,
-                    'paid_libraries'      => $paidLibs,
-                    'revenue'             => $planRevenue,
-                ];
             }
 
-            // 2. Monthly Registration Progress for Selected / Current Year
-            $selectedYear = request('year', date('Y'));
-            $monthlyProgressData = DB::table('libraries')
-                ->selectRaw('MONTH(created_at) as month_num, COUNT(*) as count')
-                ->whereYear('created_at', $selectedYear)
-                ->groupBy('month_num')
-                ->pluck('count', 'month_num')
-                ->toArray();
+            $renewals = $dash->renewalsDue();
 
-            $monthlyProgress = [];
-            $maxMonthlyCount = max(array_values($monthlyProgressData) ?: [1]);
-            for ($m = 1; $m <= 12; $m++) {
-                $monthName = Carbon::create()->month($m)->format('F');
-                $count = $monthlyProgressData[$m] ?? 0;
-                $percentage = $maxMonthlyCount > 0 ? round(($count / $maxMonthlyCount) * 100) : 0;
-                $monthlyProgress[] = [
-                    'month_num'  => $m,
-                    'month_name' => $monthName,
-                    'count'      => $count,
-                    'percentage' => $percentage,
-                ];
-            }
-
-            $today = Carbon::now()->format('Y-m-d');
-            $tenDaysLater = Carbon::now()->addDays(10)->format('Y-m-d');
-            $upcoming_registration = Library::with(['library_transactions', 'subscription'])
-                ->whereHas('library_transactions', function ($query) use ($today, $tenDaysLater) {
-                    $query->whereBetween('end_date', [$today, $tenDaysLater]);
-                })->take(5)->get();
-
-            $recent_registrations = Library::with(['subscription'])->orderBy('id', 'desc')->take(5)->get();
-
-            return view('dashboard.administrator', compact(
-                'totalregistration',
-                'paidregistration',
-                'unpaidregistration',
-                'renewCount',
-                'overallRevenue',
-                'planwiseData',
-                'monthlyProgress',
-                'selectedYear',
-                'upcoming_registration',
-                'recent_registrations'
-            ));
+            return view('dashboard.administrator', [
+                'period' => $period,
+                'kpi' => $dash->kpis($period),
+                'funnel' => $dash->funnel(),
+                'trend' => $dash->trend(),
+                'subPlans' => $dash->plans(), // not 'plans': a shared view composer also sends $plans
+                'renewals' => $renewals,
+                'renewalsLater' => $dash->renewalsLater(5 - $renewals->count()),
+                'winBack' => $dash->winBack(),
+                'recent' => $dash->recentSignups(),
+                'crm' => $crm,
+            ]);
         }
 
         if ($user->hasRole('learner')) {
@@ -1316,28 +1263,15 @@ class DashboardController extends Controller
         
     }
 
+    /** Old count links: the libraries list shows the same libraries with its own filters. */
     public function libraryView(Request $request){
-        $type = $request->get('type');
-        switch ($type) {
-            case 'total':
-               
-                $result=Library::get();
+        $filter = [
+            'paid_registration' => ['is_paid' => 1],
+            'unpaid_registration' => ['is_paid' => 0],
+            'pending_renew' => ['status' => 'expired'],
+        ][is_string($request->get('type')) ? $request->get('type') : ''] ?? [];
 
-            break;
-            case 'paid_registration':
-                $result=Library::leftJoin('library_transactions','library.id','=','library_transactions.library_id')->where('library.is_paid',1)->get();
-             
-            break;
-            case 'unpaid_registration':
-                $result=Library::leftJoin('library_transactions','library.id','=','library_transactions.library_id')->where('library.is_paid',0)->get();
-            
-            break;
-            case 'pending_renew':
-                $result=Library::leftJoin('library_transactions','libraries.id','=','library_transactions.library_id')->where('libraries.is_paid',1)->where('end_date','<=',date('Y-m-d'))->get();
-
-            break;
-        }
-        return view('library.count-list', compact('result', 'type'));
+        return redirect()->route('library', $filter);
     }
 
     public function libraryGetData(Request $request){

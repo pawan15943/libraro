@@ -11,8 +11,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="{{ asset('public/vendor/fontawesome-free/css/all.min.css') }}">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('public/css/style.css') }}?v={{ time() }}">
-    <link rel="stylesheet" href="{{ asset('public/css/mobile-sidebar.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('public/css/style.css') }}?v={{ @filemtime(public_path('css/style.css')) }}">
+    <script>document.documentElement.classList.add('ax-js')</script>
+    @if(Auth::guard('web')->check())
+        {{-- dark mode: set before the first paint, so a dark page never flashes white --}}
+        <script>try{var t=localStorage.getItem('ax.theme');if(t==='dark'||t==='black'){if(t==='black')document.documentElement.setAttribute('data-shade','black');document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-bs-theme','dark')}}catch(e){}</script>
+    @endif
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/2.1.6/css/dataTables.dataTables.css" />
@@ -25,71 +29,13 @@
     <link href="https://www.richtexteditor.com/rte/themes/default/rte.css" rel="stylesheet" />
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="stylesheet" href="{{ asset('public/css/notification-header.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('public/css/notification-header.css') }}?v={{ @filemtime(public_path('css/notification-header.css')) }}">
 
-    <script type="text/javascript">
-        (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).function(){(c[a].q=c[a].q||[])};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", "umcz2tm3mc");
-    </script>
+    {{-- Microsoft Clarity removed here: its snippet had a syntax error, so it never ran and only raised a console
+         error on every admin page. Adding a working one would record admin screens (phones, OTPs). --}}
 
     <!-- Root Level Whitespace Fix CSS -->
     <style>
-        html, body {
-            height: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-            background-color: #18225f !important;
-        }
-
-        .library-dashbaord {
-            display: flex !important;
-            height: 100vh !important;
-            max-height: 100vh !important;
-            width: 100vw !important;
-            overflow: hidden !important;
-        }
-
-        .library-dashbaord .content-area {
-            flex: 1 !important;
-            height: 100vh !important;
-            max-height: 100vh !important;
-            overflow-y: auto !important;
-            overflow-x: hidden !important;
-            display: flex !important;
-            flex-direction: column !important;
-            justify-content: space-between !important;
-            background-color: #f5f5ff !important;
-        }
-
-        .content-area .content {
-            flex: 1 0 auto !important;
-        }
-
-        .content-area .footer {
-            flex-shrink: 0 !important;
-            margin-top: auto !important;
-        }
-
-        @media (max-width: 768px) {
-            html, body {
-                overflow: auto !important;
-                height: auto !important;
-            }
-            .library-dashbaord {
-                height: auto !important;
-                max-height: none !important;
-            }
-            .library-dashbaord .content-area {
-                height: auto !important;
-                max-height: none !important;
-                overflow-y: visible !important;
-            }
-        }
-
         /* Professional DataTables & Bootstrap 5 Pagination Custom Styling */
         .pagination {
             margin-bottom: 0 !important;
@@ -331,175 +277,52 @@
             padding: 0.85rem 1rem !important;
         }
 
-        /* Sidebar Menu Rules for Expanded and Collapsed (.w-120) States */
-        .sidebar a.btn-toggle,
-        .sidebar .btn-toggle,
-        .sidebar li a,
-        .sidebar .btn-toggle span,
-        .sidebar i,
-        .sidebar .fa-angle-right,
-        .sidebar .fa-angle-down {
-            color: #ffffff !important;
-        }
-
-        /* Expanded Sidebar Mode (Default) */
-        .sidebar:not(.w-120) .btn-toggle,
-        .sidebar:not(.w-120) a.btn-toggle {
-            box-shadow: none !important;
-            border-radius: 0 !important;
-            transform: none !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            display: flex !important;
-            flex-direction: row !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            font-family: 'Outfit', sans-serif !important;
-            font-weight: 500 !important;
-            padding: 0.6rem 0.8rem !important;
-            background: transparent !important;
-            color: #ffffff !important;
-            border: none !important;
-            text-align: left !important;
-        }
-
-        .sidebar:not(.w-120) .btn-toggle span,
-        .sidebar:not(.w-120) a.btn-toggle span {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 0.6rem !important;
-        }
-
-        .sidebar:not(.w-120) .btn-toggle .fa-angle-right,
-        .sidebar:not(.w-120) a.btn-toggle .fa-angle-right,
-        .sidebar:not(.w-120) .btn-toggle .fa-angle-down,
-        .sidebar:not(.w-120) a.btn-toggle .fa-angle-down {
-            margin-left: auto !important;
-            margin-right: 0 !important;
-            display: inline-block !important;
-        }
-
-        .sidebar .btn-toggle:hover,
-        .sidebar a.btn-toggle:hover,
-        .sidebar > ul > li > a:hover {
-            box-shadow: none !important;
-            transform: none !important;
-            background: transparent !important;
-            background-color: transparent !important;
-            color: #ffffff !important;
-        }
-
-        .sidebar .btn-toggle-nav a {
-            font-weight: 400 !important;
-            box-shadow: none !important;
-            border-radius: 0 !important;
-            transform: none !important;
-            color: #ffffff !important;
-        }
-
-        /* Collapsed Sidebar Mode (.w-120) */
-        .sidebar.w-120 .btn-toggle,
-        .sidebar.w-120 a.btn-toggle,
-        .sidebar.w-120 ul.list-unstyled.ps-0 > li > a {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: center !important;
-            text-align: center !important;
-            padding: 0.75rem 0.2rem !important;
-            width: 100% !important;
-        }
-
-        .sidebar.w-120 .btn-toggle span,
-        .sidebar.w-120 a.btn-toggle span,
-        .sidebar.w-120 ul.list-unstyled.ps-0 > li > a span {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            text-align: center !important;
-            font-size: 0.78rem !important;
-            line-height: 1.25 !important;
-        }
-
-        .sidebar.w-120 .btn-toggle span i,
-        .sidebar.w-120 a.btn-toggle span i,
-        .sidebar.w-120 ul.list-unstyled.ps-0 > li > a i {
-            font-size: 1.25rem !important;
-            margin-right: 0 !important;
-            margin-bottom: 0.35rem !important;
-        }
-
-        .sidebar.w-120 .fa-angle-right,
-        .sidebar.w-120 .fa-angle-down {
-            display: none !important;
-        }
-
-        /* Remove Padding From Main Sidebar Menu Container */
-        .sidebar,
-        .library-dashbaord .sidebar,
-        .sidebar-wrapper,
-        #sidebar {
-            padding: 0 !important;
-        }
-
-        .sidebar ul,
-        .sidebar .list-unstyled {
-            padding-left: 0 !important;
-            padding-right: 0 !important;
-            margin-bottom: 0 !important;
-        }
-
-        /* Remove Navbar / Header Padding */
-        .header,
-        .content-area .header,
-        #header,
-        .navbar {
-            padding: 0 !important;
-            z-index: 1040 !important;
-        }
-
-        .header .d-flex {
-            padding-top: 0.25rem !important;
-            padding-bottom: 0.25rem !important;
-        }
     </style>
+    <link rel="stylesheet" href="{{ asset('public/css/admin-ui.css') }}?v={{ @filemtime(public_path('css/admin-ui.css')) }}">
     @stack('styles')
+    {{-- last, so it also covers the styles pages push; only acts when <html data-theme="dark"> --}}
+    <link rel="stylesheet" href="{{ asset('public/css/admin-dark.css') }}?v={{ @filemtime(public_path('css/admin-dark.css')) }}">
 </head>
 
-<body>
+<body class="ax">
+    <script>try{if(localStorage.getItem('ax.side.collapsed')==='1'&&window.innerWidth>=992)document.body.classList.add('ax-side-collapsed');if(localStorage.getItem('ax.dock.off')==='1')document.documentElement.classList.add('ax-dock-off')}catch(e){}</script>
 
-    <!-- New Design Dahsbard Library -->
-    <div class="support-container">
-        <div class="support-icon" onclick="toggleSupportCard()">
-            <i class="fa-solid fa-phone-volume"></i>
-        </div>
-        <div class="support-card" id="supportCard" style="display:none;">
-            <p><strong><i class="fa-solid fa-phone-volume"></i> Contact Libraro At:</strong></p>
-            <p>Phone: <a href="tel:+91-8114479678">+91-8114479678</a></p>
-            <p>Email: <a href="mailto:info@libraro.com">info@libraro.com</a></p>
+    <div class="ax-shell">
+        @include('partials.admin.sidebar')
+        <div class="ax-backdrop" id="sidebarBackdrop"></div>
+
+        <div class="ax-main content-area">
+            @include('partials.admin.topbar')
+
+            <main class="content" id="axContent">
+                <div class="ax-page">
+                    <div class="container-fluid">
+                        @include('partials.admin.page-head')
+                        @yield('content')
+                    </div>
+                </div>
+            </main>
+            {{-- start the entrance of what is on screen now, not after the scripts at the end of the page have loaded --}}
+            <script>document.querySelectorAll('[data-ax-reveal]').forEach(function(el){[].forEach.call(el.children,function(c,i){c.style.setProperty('--i',i)});if(el.getBoundingClientRect().top<innerHeight)el.classList.add('is-in')})</script>
+
+            @include('partials.admin.footer')
         </div>
     </div>
 
-    <div class="library-dashbaord">
-        <!-- Sidebar -->
-        @include('partials.sidebar')
-        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    @include('partials.admin.dock')
+    @hasSection('ax_flash')
+        @include('partials.admin.flash')
+    @endif
 
-        <div class="content-area">
-            <!-- Header -->
-            @include('partials.header')
-
-            <!-- Begin Page Content -->
-            <div class="content">
-                <div class="container-fluid">
-                    @include('partials.breadcrumbs')
-                    @yield('content')
-                </div>
-            </div>
-
-            <!-- Footer  -->
-            @include('partials.footer')
+    <div class="ax-support">
+        <div class="ax-support__card" id="supportCard">
+            <p class="ax-h3" style="font-size:14px">Contact Libraro</p>
+            <p>Phone: <a href="tel:+91-8114479678">+91-8114479678</a></p>
+            <p>Email: <a href="mailto:info@libraro.com">info@libraro.com</a></p>
         </div>
+        <button type="button" class="ax-support__btn" onclick="toggleSupportCard()" aria-label="Contact Libraro support" title="Contact support">
+            <x-admin.icon name="headset" />
+        </button>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
@@ -569,35 +392,6 @@
                 $(this).next('.info-card').toggle();
             });
 
-            $('#sidebar').on('click', function(e) {
-                e.stopPropagation();
-                if (window.innerWidth <= 991) {
-                    $('.sidebar').toggleClass('sidebar-open-mob');
-                    $('#sidebarBackdrop').toggleClass('active', $('.sidebar').hasClass('sidebar-open-mob'));
-                } else {
-                    $('.sidebar').toggleClass('w-120');
-                }
-            });
-
-            $('#sidebar_mob, #sidebarBackdrop').on('click', function(e) {
-                e.stopPropagation();
-                if (window.innerWidth <= 991) {
-                    $('.sidebar').removeClass('sidebar-open-mob');
-                    $('#sidebarBackdrop').removeClass('active');
-                } else {
-                    $('.sidebar').addClass('w-120');
-                }
-            });
-
-            // Close mobile sidebar when clicking outside on content area
-            $(document).on('click', function(e) {
-                if (window.innerWidth <= 991) {
-                    if (!$(e.target).closest('.sidebar, #sidebar').length && $('.sidebar').hasClass('sidebar-open-mob')) {
-                        $('.sidebar').removeClass('sidebar-open-mob');
-                        $('#sidebarBackdrop').removeClass('active');
-                    }
-                }
-            });
         });
     </script>
 
@@ -630,23 +424,11 @@
             });
         });
 
-        $(document).ready(function() {
-            function handleSidebarResize() {
-                if ($(window).width() > 991) {
-                    $('.sidebar').removeClass('sidebar-open-mob');
-                    $('#sidebarBackdrop').removeClass('active');
-                }
-            }
-
-            $(window).resize(function() {
-                handleSidebarResize();
-            });
-        });
     </script>
 
     <script>
         function toggleSupportCard() {
-            $('#supportCard').toggle();
+            document.getElementById('supportCard').classList.toggle('is-open');
         }
     </script>
 
@@ -654,6 +436,11 @@
         {{-- Calling CRM follow-up reminders: toast + browser notification on every admin page --}}
         <script src="{{ asset('public/js/admin-crm-notify.js') }}?v={{ @filemtime(public_path('js/admin-crm-notify.js')) }}" data-due-url="{{ route('crm.reminders.due') }}" defer></script>
     @endif
+    @if(Auth::guard('web')->check())
+        {{-- login holds for 1 hour after the last activity: warning, keep-alive while working, then the admin login page --}}
+        <script src="{{ asset('public/js/admin-session.js') }}?v={{ @filemtime(public_path('js/admin-session.js')) }}" data-url="{{ route('admin.session') }}" data-left="{{ \App\Http\Middleware\EnsureAdminUserActive::secondsLeft(request()) }}"></script>
+    @endif
+    <script src="{{ asset('public/js/admin-ui.js') }}?v={{ @filemtime(public_path('js/admin-ui.js')) }}"></script>
     @stack('scripts')
 </body>
 </html>

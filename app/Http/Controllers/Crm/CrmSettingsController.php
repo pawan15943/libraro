@@ -41,6 +41,7 @@ class CrmSettingsController extends CrmBaseController
             'outcome' => ['nullable', 'in:open,won,lost'],
         ]);
         $parent = ! empty($data['parent_id']) ? CrmStage::find($data['parent_id']) : null;
+        $this->stageNameFree($data['name'], $parent?->id);
         $outcome = $data['outcome'] ?? 'open';
 
         CrmStage::create([
@@ -65,6 +66,9 @@ class CrmSettingsController extends CrmBaseController
             'sort' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
+        if (mb_strtolower(trim($data['name'])) !== mb_strtolower(trim($stage->name))) {
+            $this->stageNameFree($data['name'], $stage->parent_id, $stage->id);
+        }
         $stage->update([
             'name' => $data['name'],
             'color' => $data['color'] ?? $stage->color,
@@ -76,6 +80,16 @@ class CrmSettingsController extends CrmBaseController
         }
 
         return redirect()->route('crm.settings.index', ['tab' => 'stages'])->with('success', 'Saved.');
+    }
+
+    /** two stages (or two sub-stages of one stage) cannot share a name: nobody could tell them apart */
+    private function stageNameFree(string $name, ?int $parentId, ?int $ignoreId = null): void
+    {
+        $taken = CrmStage::where('parent_id', $parentId)->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($name))])
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['name' => ($parentId ? 'This sub-stage' : 'This stage').' already exists.']);
+        }
     }
 
     public function storeDisposition(Request $request)
