@@ -167,7 +167,7 @@ All of `/api/v1` also runs the `api` group (Sanctum stateful, `throttle:api`, `N
 - `X-API-KEY` (also accepts `api-key` / `api_key`): must equal `config('app.api_key')` = env `APP_API_KEY`. ⚠️ `APP_API_KEY` is **not present in the local `.env`**. If it's not set elsewhere (cached config), every API call returns 403 `API_SECURITY_FAILED` locally.
 - `Authorization: Bearer <sanctum token>` (token name `library_token` for owner/staff).
 - `X-Platform` (`android`|`ios`) + `X-Device-Id`: required where `device.check` / `api_security` apply.
-- `X-App-Version`: checked on `learner/*` routes when `LEARNER_FORCE_UPDATE` is on (min: `LEARNER_APP_ANDROID_VERSION` / `LEARNER_APP_IOS_VERSION`), on all other routes when `LIBRARY_FORCE_UPDATE` is on (min: `LIBRARY_MIN_*_VERSION`) → 426 `APP_UPDATE_REQUIRED`.
+- `X-App-Version`: checked on `learner/*` routes when `LEARNER_FORCE_UPDATE` is on (min: `LEARNER_APP_ANDROID_VERSION` / `LEARNER_APP_IOS_VERSION`), on all other routes when `LIBRARY_FORCE_UPDATE` is on (min: `LIBRARY_MIN_*_VERSION`); values saved in admin > App settings (`app_settings`) replace these env values → 426 `APP_UPDATE_REQUIRED`.
 - Learner app (`api_security`) also needs `X-Timestamp` (ms, ±5 min), `X-Nonce` (single-use, cached 5 min), `X-Signature` = `hmac_sha256("METHOD|URI|TIMESTAMP|NONCE|BODY", APP_HMAC_SECRET)`.
 
 ### 7.3 Response conventions (how we write API responses)

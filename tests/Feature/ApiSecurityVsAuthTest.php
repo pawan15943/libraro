@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\Learner;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 
 class ApiSecurityVsAuthTest extends TestCase
 {
+    use DatabaseTransactions;
+
     private string $secret;
     private string $apiKey;
     private string $uri = '/api/v1/learner/dashboard';
@@ -14,6 +18,7 @@ class ApiSecurityVsAuthTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        DB::table('app_settings')->delete(); // the tests set config values; rolled back after each test
         $this->secret = config('app.hmac_secret', config('app.api_key', 'libraro_secret_key_2026'));
         $this->apiKey = config('app.api_key', 'libraro_secret_key_2026');
     }

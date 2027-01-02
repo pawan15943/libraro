@@ -12,14 +12,14 @@ use Illuminate\Validation\Rule;
 
 /**
  * Admin > App Management > Banners (library app + learner app sliders), stored in app_banners.
- * The apps' API is not changed and still sends its hardcoded banners; these rows are ready for when it reads them.
+ * The apps' API reads them through App\Support\AppBanners, so changes show in the apps at once.
  * Images are saved under public/upload/app_banners; the seeded rows point at the existing public/img/slider files,
  * which are never deleted from here.
  */
 class AppBannerController extends Controller
 {
     public const SLOTS = [
-        'library' => ['dashboard_slider' => 'Dashboard slider'],
+        'library' => ['dashboard_slider' => 'Dashboard slider', 'profile_slider' => 'Top banners'],
         'learner' => ['home_slider' => 'Home slider', 'profile_slider' => 'Profile banners'],
     ];
 

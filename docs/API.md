@@ -53,6 +53,8 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 **Controller:** `LibraryAuthController@setting`
 **Auth:** `api_key`, `throttle:60,1`
 
+Values are managed in the admin panel (App Management > App settings, table `app_settings`). Until a field is saved, the server default is sent (`.env` for versions, force update and maintenance). Links can be an empty string and lists an empty array.
+
 **Request payload**
 | Field | Type | Required | Notes |
 |---|---|---|---|
@@ -64,7 +66,7 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | status | boolean | |
 | message | string | |
 | data.app_version | string | |
-| data.force_update | boolean | Library app only (`LIBRARY_FORCE_UPDATE`) |
+| data.force_update | boolean | Library app only. Default: `LIBRARY_FORCE_UPDATE` |
 | data.youtube | string | |
 | data.linkedin | string | |
 | data.instagram | string | |
@@ -456,6 +458,8 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 **Controller:** `LibraryController@about`
 **Auth:** `api_key`, `throttle:60,1`
 
+Values are managed in the admin panel (App Management > App settings, table `app_settings`); the built-in text is sent until they are saved.
+
 **Request payload**
 | Field | Type | Required | Notes |
 |---|---|---|---|
@@ -475,6 +479,8 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 ### `GET /api/v1/library/support`
 **Controller:** `LibraryController@support`
 **Auth:** `api_key`, `throttle:60,1`
+
+Values are managed in the admin panel (App Management > App settings, table `app_settings`); the built-in text is sent until they are saved.
 
 **Request payload**
 | Field | Type | Required | Notes |
@@ -516,6 +522,8 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 **Controller:** `LibraryController@videoTutorial`
 **Auth:** `api_key`, `throttle:60,1`
 
+`title` and `description` are managed in App Management > App settings. The videos are the rows of admin > Videos (table `settings`), the same list the library panel shows, in one section. `sections` is an empty array when there are no videos.
+
 **Request payload**
 | Field | Type | Required | Notes |
 |---|---|---|---|
@@ -530,11 +538,13 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | data.description | string | |
 | data.sections[].title | string | |
 | data.sections[].videos[].title | string | |
-| data.sections[].videos[].url | string | |
+| data.sections[].videos[].url | string | YouTube link when one is set, otherwise the direct URL of the uploaded file (mp4/mov/avi/wmv) — the app must be able to play both |
 
 ### `GET /api/v1/library/faq`
 **Controller:** `LibraryController@faq`
 **Auth:** `api_key`, `throttle:60,1`
+
+Values are managed in the admin panel (App Management > App settings, table `app_settings`); the built-in text is sent until they are saved.
 
 **Request payload**
 | Field | Type | Required | Notes |
@@ -3672,7 +3682,7 @@ Same field set as the web QR booking form (`QrEntryController::store`) and the u
 **Controller:** `Api\V1\Auth\LearnerAuthController@setting`
 **Auth:** `api_key`, `throttle:60,1` (public)
 
-Fetches general app configuration, app versions, force update flag, support contact details, social links, and privacy policy URLs for the Learner app. (Also available at `GET /api/v1/learner/settings`).
+Fetches general app configuration, app versions, force update flag, support contact details, social links, and privacy policy URLs for the Learner app. (Also available at `GET /api/v1/learner/settings`). Values are managed in the admin panel (App Management > App settings, table `app_settings`). Until a field is saved, the server default is sent (`.env` for versions, force update and maintenance). Links can be an empty string and lists an empty array.
 
 **Request payload**
 None — no request body
@@ -3682,9 +3692,9 @@ None — no request body
 |---|---|---|
 | status | boolean | |
 | message | string | |
-| data.android_version | string | Minimum Android version (`LEARNER_APP_ANDROID_VERSION`), enforced when `force_update` is true |
-| data.ios_version | string | Minimum iOS version (`LEARNER_APP_IOS_VERSION`), enforced when `force_update` is true |
-| data.force_update | boolean | Learner app only (`LEARNER_FORCE_UPDATE`); independent of the library app |
+| data.android_version | string | Minimum Android version (default `LEARNER_APP_ANDROID_VERSION`), enforced when `force_update` is true |
+| data.ios_version | string | Minimum iOS version (default `LEARNER_APP_IOS_VERSION`), enforced when `force_update` is true |
+| data.force_update | boolean | Learner app only; independent of the library app. Default: `LEARNER_FORCE_UPDATE` |
 | data.privacy_policy | string | Privacy Policy URL |
 | data.terms_and_conditions | string | Terms and Conditions URL |
 | data.support_email | array\<string\> | Support email addresses |

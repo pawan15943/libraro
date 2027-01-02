@@ -71,6 +71,8 @@ return [
 
     'is_maintenance' => filter_var(env('APP_MAINTENANCE', false), FILTER_VALIDATE_BOOLEAN),
 
+    'learner_is_maintenance' => filter_var(env('APP_LEARNER_MAINTENANCE', env('APP_MAINTENANCE', false)), FILTER_VALIDATE_BOOLEAN),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

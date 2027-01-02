@@ -10,10 +10,10 @@
     use App\Support\AppSettingsSchema as S;
     $appLabel = S::APPS[$app];
     $fields = S::fields($app);
-    $differs = collect($fields)->filter(fn ($f, $k) => isset($stored[$k]) && S::display($f, $values[$k]) !== S::display($f, $f['live']))->count();
+    $differs = collect($fields)->filter(fn ($f, $k) => isset($stored[$k]) && S::display($f, $values[$k]) !== S::display($f, $f['default']))->count();
 @endphp
 
-<x-admin.page-head title="App settings" subtitle="Version, maintenance, support contact and links for the Libraro mobile apps."
+<x-admin.page-head title="App settings" subtitle="Version, maintenance, support contact, links and help content for the Libraro mobile apps."
     :crumbs="['Dashboard' => route('home'), 'App Management' => route('admin.app.settings'), 'App settings' => route('admin.app.settings', ['app' => $app])]">
     <x-slot:actions>
         @can('has-permission', 'manage-app-banners')<x-admin.button variant="secondary" icon="image" :href="route('admin.app.banners', ['app' => $app])">Banners</x-admin.button>@endcan
@@ -22,9 +22,8 @@
 </x-admin.page-head>
 
 <div class="ax-stack" style="gap:24px">
-    <x-admin.alert tone="info" title="Saved for the app update">
-        The apps still read these values from the server settings, shown as <strong>App now gets</strong> under each field.
-        What you save here is kept ready and goes live when the apps' API starts reading it. Sample files at the bottom are the exception: they change at once.
+    <x-admin.alert tone="info" title="Live in the apps">
+        What you save here goes to the app at once, including force update and maintenance mode. After the first save, the matching values in the server's .env file are no longer used.
     </x-admin.alert>
 
     @if($errors->any())
@@ -47,14 +46,18 @@
                     'release' => 'Turn on force update after a new version is live in the store.',
                     'contact' => 'Shown on the help and contact screens.',
                     'legal' => 'Opened from the app menu and sign-up screens.',
+                    'about' => 'Shown on the About Libraro screen.',
+                    'support' => 'Shown on the help and support screen.',
+                    'videos' => 'Heading of the video tutorial screen. The videos themselves are added on the Videos page.',
+                    'faq' => 'Shown in this order on the FAQ screen.',
                     default => 'Leave a link empty to hide that icon.',
                 }">
                     <div class="ax-fgrid">
                         @foreach($group['fields'] as $key => $field)
                             @php
                                 $current = old($key, $field['type'] === 'list' ? implode("\n", (array) $values[$key]) : $values[$key]);
-                                $liveText = S::display($field, $field['live']);
-                                $isDiff = isset($stored[$key]) && S::display($field, $values[$key]) !== $liveText;
+                                $defaultText = S::display($field, $field['default']);
+                                $isDiff = $field['type'] !== 'rows' && isset($stored[$key]) && S::display($field, $values[$key]) !== $defaultText;
                             @endphp
                             @if($field['type'] === 'bool')
                                 <div class="ax-field ax-setbool {{ $isDiff ? 'is-diff' : '' }}">
@@ -64,18 +67,34 @@
                                         <span>{{ $field['label'] }}</span>
                                     </label>
                                     <span class="ax-help">{{ $field['help'] ?? '' }}</span>
-                                    <span class="ax-setlive">App now gets: <b>{{ $liveText }}</b>@if($isDiff) <x-admin.badge tone="amber">Changed here</x-admin.badge>@endif</span>
+                                    @if($isDiff)<span class="ax-setlive">Server default: <b>{{ $defaultText }}</b></span>@endif
+                                </div>
+                            @elseif($field['type'] === 'rows')
+                                <div class="ax-field is-full" data-rows="{{ $key }}">
+                                    <span class="ax-label">{{ $field['label'] }}</span>
+                                    @php($rowErrors = collect($errors->get($key . '.*'))->flatten()->merge($errors->get($key))->unique())
+                                    @foreach($rowErrors as $message)<span class="ax-help ax-help--error">{{ $message }}</span>@endforeach
+                                    <div class="ax-setrows" data-rows-list>
+                                        @foreach(array_values((array) $current) as $i => $row)
+                                            @include('administrator.app.partials.setting-row', ['i' => $i, 'row' => $row])
+                                        @endforeach
+                                    </div>
+                                    <template>@include('administrator.app.partials.setting-row', ['i' => '__i__', 'row' => []])</template>
+                                    <div><x-admin.button variant="secondary" size="sm" icon="plus" data-rows-add>Add row</x-admin.button></div>
+                                    @if(! empty($field['help']))<span class="ax-help">{{ $field['help'] }}</span>@endif
                                 </div>
                             @else
-                                <x-admin.field :label="$field['label']" :name="$key" :required="$field['type'] === 'version'" >
-                                    @if($field['type'] === 'list')
+                                <x-admin.field :label="$field['label']" :name="$key" :required="$field['type'] === 'version'" :class="$field['type'] === 'text' ? 'is-full' : ''">
+                                    @if($field['type'] === 'text')
+                                        <textarea id="{{ $key }}" name="{{ $key }}" rows="3" maxlength="2000" class="ax-textarea @error($key) is-invalid @enderror">{{ $current }}</textarea>
+                                    @elseif($field['type'] === 'list')
                                         <textarea id="{{ $key }}" name="{{ $key }}" rows="2" class="ax-textarea @error($key) is-invalid @enderror">{{ $current }}</textarea>
                                     @else
                                         <input type="{{ $field['type'] === 'url' ? 'url' : 'text' }}" id="{{ $key }}" name="{{ $key }}" class="ax-input @error($key) is-invalid @enderror"
-                                               value="{{ $current }}" @if($field['type'] === 'version') maxlength="20" placeholder="1.0.0" inputmode="decimal" @else maxlength="255" placeholder="https://" @endif autocomplete="off">
+                                               value="{{ $current }}" @if($field['type'] === 'version') maxlength="20" placeholder="1.0.0" inputmode="decimal" @else maxlength="255" @if($field['type'] === 'url') placeholder="https://" @endif @endif autocomplete="off">
                                     @endif
                                     @unless($errors->has($key))
-                                        <span class="ax-setlive">@if(! empty($field['help'])){{ $field['help'] }} · @endif App now gets: <b>{{ $liveText !== '' ? str_replace("\n", ', ', $liveText) : '—' }}</b>@if($isDiff) <x-admin.badge tone="amber">Changed here</x-admin.badge>@endif</span>
+                                        @if(! empty($field['help']) || $isDiff)<span class="ax-setlive">{{ $field['help'] ?? '' }}@if($isDiff) Server default: <b>{{ $defaultText !== '' ? str_replace("\n", ', ', $defaultText) : '—' }}</b>@endif</span>@endif
                                     @endunless
                                 </x-admin.field>
                             @endif
@@ -88,7 +107,7 @@
         <div class="ax-actionbar">
             <span class="ax-actionbar__note">
                 @if($savedAt) Last saved {{ \Carbon\Carbon::parse($savedAt)->format('d M Y, h:i A') }}@else Not saved yet. The form shows what the {{ strtolower($appLabel) }} gets today.@endif
-                @if($differs) · {{ $differs }} {{ $differs === 1 ? 'value differs' : 'values differ' }} from the app @endif
+                @if($differs) · {{ $differs }} {{ $differs === 1 ? 'value differs' : 'values differ' }} from the server default @endif
             </span>
             @can('has-permission', 'edit-app-settings')<x-admin.button type="submit" icon="check" id="appSettingsSave">Save {{ strtolower($appLabel) }} settings</x-admin.button>@endcan
         </div>
@@ -141,6 +160,17 @@
             if (!input.files.length) return;
             var form = input.closest('form');
             if (form.requestSubmit) form.requestSubmit(); else form.submit();
+        });
+    });
+    // repeating rows (FAQ, numbers): add and remove
+    document.querySelectorAll('[data-rows]').forEach(function (box) {
+        var list = box.querySelector('[data-rows-list]'), tpl = box.querySelector('template'), next = list.children.length;
+        box.addEventListener('click', function (e) {
+            var del = e.target.closest('[data-rows-del]');
+            if (del) { del.closest('[data-rows-row]').remove(); return; }
+            if (!e.target.closest('[data-rows-add]')) return;
+            list.insertAdjacentHTML('beforeend', tpl.innerHTML.replace(/__i__/g, next++));
+            list.lastElementChild.querySelector('input,textarea').focus();
         });
     });
     var form = document.getElementById('appSettingsForm');

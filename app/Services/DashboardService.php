@@ -1534,23 +1534,24 @@ class DashboardService
 
             ];
         }
-         $banners[] = [
-            'type' => 'image',
-            'tital' => 'image',
-            'description' => '',
-            'birthday_user' => '',
-            'seat_no' => '',
-            'subscription_type' => '',
-            'subscription_status' => '',
-            'days_in_left' => '',
-            'dob' => '',
-            'mobile' => '',
-            'image_resource' =>asset('public/img/slider/topbanner.jpeg'),
-            'banner_link' =>"",
-            'progress_percentage' =>0,
-            'branch_id'=>getCurrentBranch()
-
-        ];
+        foreach (\App\Support\AppBanners::active('library', 'profile_slider') as $imgBanner) {
+            $banners[] = [
+                'type' => 'image',
+                'tital' => $imgBanner['tital'] ?: 'image',
+                'description' => $imgBanner['description'],
+                'birthday_user' => '',
+                'seat_no' => '',
+                'subscription_type' => '',
+                'subscription_status' => '',
+                'days_in_left' => '',
+                'dob' => '',
+                'mobile' => '',
+                'image_resource' =>$imgBanner['image'],
+                'banner_link' => $imgBanner['link'],
+                'progress_percentage' =>0,
+                'branch_id'=>getCurrentBranch()
+            ];
+        }
         $banners[] = [
             'type' => 'subscription',
             'tital' => 'subscription',
@@ -1576,38 +1577,7 @@ class DashboardService
 
     private function lastBanner(): array
     {
-        return [
-            [
-                'tital' => 'Welcome to Libraro',
-                'description' => '',
-                'image' => asset('public/img/slider/last_banner_1.webp'),
-                'link' => '',
-            ],
-            [
-                'tital' => 'Quick QR Seat Booking',
-                'description' => '',
-                'image' => asset('public/img/slider/last_banner_2.webp'),
-                'link' => '',
-            ],
-            [
-                'tital' => 'Quick QR Attendance',
-                'description' => '',
-                'image' => asset('public/img/slider/last_banner_3.webp'),
-                'link' => '',
-            ],
-             [
-                'tital' => 'Libraro top features',
-                'description' => '',
-                'image' => asset('public/img/slider/last_banner_4.webp'),
-                'link' => '',
-            ],
-            [
-                'tital' => 'Why fear Libraro is here',
-                'description' => '',
-                'image' => asset('public/img/slider/last_banner_5.webp'),
-                'link' => '',
-            ],
-        ];
+        return \App\Support\AppBanners::active('library', 'dashboard_slider');
     }
 
         

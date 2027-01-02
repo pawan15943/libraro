@@ -197,25 +197,27 @@ class LearnerAuthController extends Controller
 
     public function setting()
     {
+        $settings = \App\Support\AppSettings::all('learner');
+
         return response()->json([
             'status'  => true,
             'message' => 'Learner settings fetched successfully.',
             'data'    => [
-                'android_version'      => (string) config('app.learner_min_versions.android', '1.0.0'),
-                'ios_version'          => (string) config('app.learner_min_versions.ios', '1.0.0'),
-                'force_update'         => filter_var(config('app.learner_force_update', false), FILTER_VALIDATE_BOOLEAN),
-                'privacy_policy'       => 'https://www.libraro.in/privacy-policy',
-                'terms_and_conditions' => 'https://www.libraro.in/terms-and-condition',
+                'android_version'      => $settings['android_version'],
+                'ios_version'          => $settings['ios_version'],
+                'force_update'         => $settings['force_update'],
+                'privacy_policy'       => $settings['privacy_policy'],
+                'terms_and_conditions' => $settings['terms_and_conditions'],
                 'delete_account_url'   => url('delete-account/learner'),
-                'support_email'        => ['support@libraro.in'],
-                'support_number'       => ['+91-8114479678'],
-                'web_url'              => 'https://www.libraro.in',
-                'youtube'              => 'https://www.youtube.com/@Libraroindia',
-                'linkedin'             => 'https://www.linkedin.com/in/libraro/',
-                'instagram'            => 'https://www.instagram.com/libraro.in/',
-                'facebook'             => 'https://www.facebook.com/libraro.in',
-                'whatsapp'             => 'https://wa.me/+918114479678',
-                'isMaintenance'        => filter_var(env('APP_LEARNER_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN),
+                'support_email'        => $settings['support_email'],
+                'support_number'       => $settings['support_number'],
+                'web_url'              => $settings['web_url'],
+                'youtube'              => $settings['youtube'],
+                'linkedin'             => $settings['linkedin'],
+                'instagram'            => $settings['instagram'],
+                'facebook'             => $settings['facebook'],
+                'whatsapp'             => $settings['whatsapp'],
+                'isMaintenance'        => $settings['maintenance'],
                 'attendance_sounds' => \App\Services\AttendanceService::soundUrls(),
             ]
         ], 200);

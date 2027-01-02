@@ -1187,48 +1187,36 @@ class LibraryController extends Controller
 
     public function about()
     {
+        $settings = \App\Support\AppSettings::all('library');
+
         return response()->json([
             'status' => true,
             'message' => 'About Libraro fetched successfully',
             'data' => [
-                'title' => 'About Libraro',
-                'description' => 'At Libraro, we are dedicated to transforming how libraries operate by providing an intuitive, all-in-one solution for library management. Our goal is to make library operations efficient and effortless for everyone, helping them save time and resources while focusing on what truly matters - their learners.',
-                'stats' => [
-                    ['label' => 'Library Registered', 'value' => '270+'],
-                    ['label' => 'Learners Enrolled', 'value' => '4000+'],
-                    ['label' => 'City Covered', 'value' => '50+'],
-                ],
-                'website' => 'https://www.libraro.in',
+                'title' => $settings['about_title'],
+                'description' => $settings['about_description'],
+                'stats' => $settings['about_stats'],
+                'website' => $settings['about_website'],
             ],
         ]);
     }
 
     public function support()
     {
+        $settings = \App\Support\AppSettings::all('library');
+
         return response()->json([
             'status' => true,
             'message' => 'Support details fetched successfully',
             'data' => [
-                'title' => 'How can we help you?',
-                'subtitle' => 'Our support team is here to assist you. Connect with us.',
+                'title' => $settings['support_title'],
+                'subtitle' => $settings['support_subtitle'],
                 'channels' => [
-                    [
-                        'type' => 'call',
-                        'title' => 'Call Support',
-                        'value' => '+91-8149476982, +91-9428640636',
-                    ],
-                    [
-                        'type' => 'email',
-                        'title' => 'Mail Support',
-                        'value' => 'support@libraro.in',
-                    ],
-                    [
-                        'type' => 'whatsapp',
-                        'title' => 'WhatsApp Support',
-                        'value' => 'support@libraro.in',
-                    ],
+                    ['type' => 'call', 'title' => 'Call Support', 'value' => $settings['support_call']],
+                    ['type' => 'email', 'title' => 'Mail Support', 'value' => $settings['support_mail']],
+                    ['type' => 'whatsapp', 'title' => 'WhatsApp Support', 'value' => $settings['support_whatsapp']],
                 ],
-                'note' => 'We value your time and trust we usually respond in 15-30 min during working hours.',
+                'note' => $settings['support_note'],
             ],
         ]);
     }
@@ -1280,29 +1268,24 @@ class LibraryController extends Controller
 
     public function videoTutorial()
     {
+        $settings = \App\Support\AppSettings::all('library');
+
+        // same list as the library panel's video page (admin > Videos, table `settings`)
+        $videos = \App\Models\Setting::orderBy('id')->get()
+            ->map(fn ($v) => [
+                'title' => (string) ($v->video_titel ?: 'Untitled video'),
+                'url' => (string) ($v->youtube_link ?: ($v->video ? asset('public/uploade/' . $v->video) : '')),
+            ])
+            ->where('url', '!=', '')->values();
+        $sections = $videos->isEmpty() ? [] : [['title' => 'How to Use', 'videos' => $videos]];
+
         return response()->json([
             'status' => true,
             'message' => 'Video tutorials fetched successfully',
             'data' => [
-                'title' => 'Video Tutorial',
-                'description' => 'Libraro video tutorials help you understand and use every feature of the platform with ease.',
-                'sections' => [
-                    [
-                        'title' => 'Registration Process',
-                        'videos' => [
-                            ['title' => 'Registration Process', 'url' => 'https://www.youtube.com/watch?v=demo_registration'],
-                            ['title' => 'Create Branch', 'url' => 'https://www.youtube.com/watch?v=demo_branch'],
-                            ['title' => 'Create Shifts', 'url' => 'https://www.youtube.com/watch?v=demo_shift'],
-                        ],
-                    ],
-                    [
-                        'title' => 'How to Use',
-                        'videos' => [
-                            ['title' => 'Seat Booking', 'url' => 'https://www.youtube.com/watch?v=demo_seat_booking'],
-                            ['title' => 'Reporting', 'url' => 'https://www.youtube.com/watch?v=demo_reporting'],
-                        ],
-                    ],
-                ],
+                'title' => $settings['video_title'],
+                'description' => $settings['video_description'],
+                'sections' => $sections,
             ],
         ]);
     }
@@ -1346,29 +1329,14 @@ class LibraryController extends Controller
 
     public function faq()
     {
+        $settings = \App\Support\AppSettings::all('library');
+
         return response()->json([
             'status' => true,
             'message' => 'FAQ fetched successfully',
             'data' => [
-                'title' => 'Frequently Asked Questions',
-                'items' => [
-                    [
-                        'question' => 'How do I book a seat?',
-                        'answer' => 'Go to learner section, choose plan and seat, then complete booking.',
-                    ],
-                    [
-                        'question' => 'How can I renew a learner?',
-                        'answer' => 'Open learner details and select renew operation with plan and payment details.',
-                    ],
-                    [
-                        'question' => 'How to change branch?',
-                        'answer' => 'Use library branch switch API from profile/dashboard section.',
-                    ],
-                    [
-                        'question' => 'How to contact support?',
-                        'answer' => 'Use call, email or WhatsApp options in support section.',
-                    ],
-                ],
+                'title' => $settings['faq_title'],
+                'items' => $settings['faq_items'],
             ],
         ]);
     }

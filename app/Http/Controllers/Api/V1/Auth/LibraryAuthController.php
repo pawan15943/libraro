@@ -60,28 +60,29 @@ class LibraryAuthController extends Controller
     }
     public function setting()
     {
-       
+        $settings = \App\Support\AppSettings::all('library');
+
         return response()->json([
             'status' => true,
             'message' => 'Settings fetched successfully.',
             'data' => [
-                'app_version'     => (string) config('app.min_versions.android', '1.0.0'),
-                'android_version' => (string) config('app.min_versions.android', '1.0.0'),
-                'ios_version'     => (string) config('app.min_versions.ios', '1.0.0'),
-                'force_update'    => filter_var(config('app.force_update', false), FILTER_VALIDATE_BOOLEAN),
-                'youtube' => 'https://www.youtube.com/@Libraroindia',
-                'linkedin' => 'https://www.linkedin.com/in/libraro/',
-                'instagram' => 'https://www.instagram.com/libraro.in/',
-                'facebook' => 'https://www.facebook.com/libraro.in',
-                'whatsapp'=>'https://wa.me/+918114479678',
+                'app_version'     => $settings['android_version'],
+                'android_version' => $settings['android_version'],
+                'ios_version'     => $settings['ios_version'],
+                'force_update'    => $settings['force_update'],
+                'youtube' => $settings['youtube'],
+                'linkedin' => $settings['linkedin'],
+                'instagram' => $settings['instagram'],
+                'facebook' => $settings['facebook'],
+                'whatsapp'=>$settings['whatsapp'],
                 'master_sample' => url('public/sample/master.csv'),
                 'learner_sample' => url('public/sample/learner.csv'),
-                'privacy_policy' => 'https://www.libraro.in/privacy-policy',
-                'terms_and_conditions' => 'https://www.libraro.in/terms-and-condition',
+                'privacy_policy' => $settings['privacy_policy'],
+                'terms_and_conditions' => $settings['terms_and_conditions'],
                 'delete_account_url' => url('delete-account/library'),
-                'contact_number' => ['+91-8114479678'],
-                'contact_email' => ['support@libraro.in'],
-                'isMaintenance' => filter_var(env('APP_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN),
+                'contact_number' => $settings['contact_number'],
+                'contact_email' => $settings['contact_email'],
+                'isMaintenance' => $settings['maintenance'],
                 'attendance_sounds' => \App\Services\AttendanceService::soundUrls(),
                 // 'address' => '955, Vinoba Bhave Nagar, Kota, Landmark: New Balaji Computer Classes'
             ]

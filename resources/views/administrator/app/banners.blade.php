@@ -23,7 +23,7 @@
     $slotHelp = [
         'dashboard_slider' => 'Slides at the bottom of the library app dashboard.',
         'home_slider' => 'Slides on the learner app home screen.',
-        'profile_slider' => 'Image banners on the learner profile screen.',
+        'profile_slider' => $app === 'library' ? 'Image banners in the top slider of the library app dashboard.' : 'Image banners on the learner profile screen.',
     ];
     $imgUrl = fn ($path) => asset('public/' . ltrim($path, '/'));
 @endphp
@@ -36,8 +36,8 @@
 </x-admin.page-head>
 
 <div class="ax-stack" style="gap:24px">
-    <x-admin.alert tone="info" title="Ready for the app update">
-        The apps still show their built-in banners today. This list started with exactly those, and goes live when the apps' API starts reading it.
+    <x-admin.alert tone="info" title="Live in the apps">
+        Changes here show in the apps the next time the screen loads. To show nothing in a place, hide its banners: if you delete all of them, the built-in ones come back.
     </x-admin.alert>
 
     <div class="ax-card ax-strip" style="--cols:3">
@@ -70,7 +70,7 @@
                 @can('has-permission', 'add-banners')<x-admin.button variant="secondary" size="sm" icon="plus" data-ax-drawer="#drwBanner" data-add-slot="{{ $slot }}">Add</x-admin.button>@endcan
             </x-slot:actions>
             @if($list->isEmpty())
-                <x-admin.empty icon="image" title="No banners here" text="The app shows nothing in this place until you add one.">
+                <x-admin.empty icon="image" title="No banners here" text="The app shows its built-in banners in this place until you add one.">
                     @can('has-permission', 'add-banners')<x-admin.button size="sm" icon="plus" data-ax-drawer="#drwBanner" data-add-slot="{{ $slot }}">Add banner</x-admin.button>@endcan
                 </x-admin.empty>
             @else

@@ -559,7 +559,7 @@ Route::middleware(['auth:web', 'admin.active'])->group(function () {
     Route::delete('{id}', 'destroy')->whereNumber('id')->middleware($can('delete-help-topics'))->name('admin.masters.howto.destroy');
   });
 
-  // App Management (admin only): app settings, banners, festivals. The apps' API is not changed by these pages.
+  // App Management (admin only): app settings, banners, festivals. The apps' API reads what these pages save.
   Route::prefix('administrator/app')->group(function () use ($can) { // each page has its own permission
     Route::get('settings', [\App\Http\Controllers\Admin\AppSettingsController::class, 'index'])->middleware($can('manage-app'))->name('admin.app.settings');
     Route::put('settings/{app}', [\App\Http\Controllers\Admin\AppSettingsController::class, 'update'])->whereIn('app', ['library', 'learner'])->middleware($can('edit-app-settings'))->name('admin.app.settings.update');

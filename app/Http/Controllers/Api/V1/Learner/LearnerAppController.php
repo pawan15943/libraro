@@ -236,26 +236,7 @@ class LearnerAppController extends Controller
         $extendDays = (int) ($branch?->extend_days ?? (function_exists('getExtendDays') ? getExtendDays($learner->branch_id) : 0));
         $profileImageUrl = $learner->profile_picture ? upload_url($learner->profile_picture) : null;
 
-        $banners = [
-            [
-                'tital'       => 'Welcome to Libraro',
-                'description' => '',
-                'image'       => asset('public/img/slider/last_banner_1.webp'),
-                'link'        => '',
-            ],
-            [
-                'tital'       => 'Libraro top features',
-                'description' => '',
-                'image'       => asset('public/img/slider/last_banner_4.webp'),
-                'link'        => '',
-            ],
-            [
-                'tital'       => 'Why fear Libraro is here',
-                'description' => '',
-                'image'       => asset('public/img/slider/last_banner_5.webp'),
-                'link'        => '',
-            ],
-        ];
+        $banners = \App\Support\AppBanners::active('learner', 'home_slider');
 
         return response()->json([
             'status'  => true,
@@ -386,29 +367,14 @@ class LearnerAppController extends Controller
             ];
 
             // 4. Image Banners (Top Banner / Slider Images)
-            $topBannerImage = asset('public/img/slider/topbanner.jpeg');
-            $imageBanners = [
-                [
-                    'tital' => '',
-                    'image' => asset('public/img/slider/last_banner_4.webp'),
-                ],
-            ];
-
-            if (file_exists(public_path('img/slider/topbanner.jpeg'))) {
-                array_unshift($imageBanners, [
-                    'tital' => '',
-                    'image' => $topBannerImage,
-                ]);
-            }
-
-            foreach ($imageBanners as $imgBanner) {
+            foreach (\App\Support\AppBanners::active('learner', 'profile_slider') as $imgBanner) {
                 $banners[] = [
                     'type'           => 'image',
-                    'tital'          => (string) ($imgBanner['tital'] ?? ''),
-                    'description'    => '',
+                    'tital'          => $imgBanner['tital'],
+                    'description'    => $imgBanner['description'],
                     'days_in_left'   => '',
-                    'image_resource' => (string) ($imgBanner['image'] ?? ''),
-                    'banner_link'    => '',
+                    'image_resource' => $imgBanner['image'],
+                    'banner_link'    => $imgBanner['link'],
                 ];
             }
 
@@ -1291,44 +1257,8 @@ class LearnerAppController extends Controller
      */
     public function faq(Request $request)
     {
-        $faqs = [
-            [
-                'id'          => 1,
-                'question'    => 'How do I check my seat details and plan duration?',
-                'answer'      => 'View your assigned seat number, plan name, shift details, and subscription end date directly on your Learner App dashboard home screen.',
-                'category'    => 'General',
-            ],
-            [
-                'id'          => 2,
-                'question'    => 'How can I renew my subscription plan?',
-                'answer'      => 'Tap on the Renew button on your dashboard or navigate to the Subscriptions tab to choose your plan and complete your renewal.',
-                'category'    => 'Subscription & Billing',
-            ],
-            [
-                'id'          => 3,
-                'question'    => 'How do I mark daily attendance?',
-                'answer'      => 'Go to the Attendance section in the app and scan the QR code displayed at your library branch entrance to mark your attendance.',
-                'category'    => 'Attendance',
-            ],
-            [
-                'id'          => 4,
-                'question'    => 'How do I update my profile or password?',
-                'answer'      => 'Navigate to Profile Settings from the app menu where you can update your contact information, upload a profile picture, or change your password.',
-                'category'    => 'Account',
-            ],
-            [
-                'id'          => 5,
-                'question'    => 'How can I view my payment history and receipts?',
-                'answer'      => 'Go to the Transactions tab in the app to view all your previous payments, pending dues, and download payment receipts.',
-                'category'    => 'Subscription & Billing',
-            ],
-            [
-                'id'          => 6,
-                'question'    => 'Who do I contact if I face an issue at the library?',
-                'answer'      => 'You can reach out directly to your library administration or branch manager using the support details provided in your profile.',
-                'category'    => 'Support',
-            ],
-        ];
+        $faqs = collect(\App\Support\AppSettings::all('learner')['faq_items'])->values()
+            ->map(fn ($faq, $i) => ['id' => $i + 1] + $faq);
 
         return response()->json([
             'status'  => true,

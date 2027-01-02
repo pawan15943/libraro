@@ -12,10 +12,9 @@ use Illuminate\Support\Facades\File;
 /**
  * Admin > App Management > App settings (library app + learner app).
  *
- * Values are saved in app_settings. The apps' API is not changed and does not read them yet,
- * so the page shows next to each field what the app gets today.
- * Sample CSVs are the exception: they are files at fixed URLs, so replacing one changes
- * what the library app downloads straight away (the old file is kept as a backup).
+ * Values are saved in app_settings and the apps' API reads them through App\Support\AppSettings,
+ * so a save is live at once. Until a field is saved the API sends its server default.
+ * Sample CSVs are files at fixed URLs; the old file is kept as a backup when one is replaced.
  */
 class AppSettingsController extends Controller
 {
@@ -27,7 +26,7 @@ class AppSettingsController extends Controller
 
         $values = [];
         foreach (AppSettingsSchema::fields($app) as $key => $field) {
-            $values[$key] = isset($stored[$key]) ? AppSettingsSchema::decode($field, $stored[$key]->value) : $field['live'];
+            $values[$key] = isset($stored[$key]) ? AppSettingsSchema::decode($field, $stored[$key]->value) : $field['default'];
         }
         $savedAt = $stored->max('updated_at');
 
@@ -54,6 +53,14 @@ class AppSettingsController extends Controller
         abort_unless(array_key_exists($app, AppSettingsSchema::APPS), 404);
         $fields = AppSettingsSchema::fields($app);
 
+        // rows fields: drop rows left completely empty, every other cell is required
+        foreach ($fields as $key => $field) {
+            if ($field['type'] === 'rows') {
+                $rows = collect($request->input($key))->filter(fn ($row) => is_array($row) && collect($row)->contains(fn ($v) => filled($v)));
+                $request->merge([$key => $rows->values()->all()]);
+            }
+        }
+
         $rules = [];
         $messages = [];
         foreach ($fields as $key => $field) {
@@ -62,8 +69,15 @@ class AppSettingsController extends Controller
                 'url' => ['nullable', 'url', 'max:255'],
                 'bool' => ['nullable', 'in:0,1'],
                 'list' => ['nullable', 'string', 'max:1000'],
+                'text' => ['nullable', 'string', 'max:2000'],
+                'rows' => ['nullable', 'array', 'max:100'],
                 default => ['nullable', 'string', 'max:255'],
             };
+            foreach ($field['columns'] ?? [] as $col => $colLabel) {
+                $rules["{$key}.*.{$col}"] = ['required', 'string', 'max:1000'];
+                $messages["{$key}.*.{$col}.required"] = "{$field['label']}, row :position: fill in {$colLabel}, or clear the whole row.";
+                $messages["{$key}.*.{$col}.max"] = "{$field['label']}, row :position: {$colLabel} is too long.";
+            }
             if ($field['type'] === 'version') {
                 $messages[$key . '.regex'] = $field['label'] . ' must look like 1.2.3';
             }
@@ -97,6 +111,7 @@ class AppSettingsController extends Controller
                 $value = match ($field['type']) {
                     'bool' => ! empty($data[$key]) ? '1' : '0',
                     'list' => json_encode(array_values($data[$key] ?? [])),
+                    'rows' => json_encode(collect($data[$key] ?? [])->map(fn ($row) => collect($field['columns'])->map(fn ($l, $col) => (string) $row[$col])->all())->values()->all(), JSON_UNESCAPED_UNICODE),
                     default => (string) ($data[$key] ?? ''),
                 };
                 $row = ['value' => $value, 'updated_by' => $adminId, 'updated_at' => $now];
@@ -107,7 +122,7 @@ class AppSettingsController extends Controller
             }
         });
 
-        return redirect()->route('admin.app.settings', ['app' => $app])->with('success', AppSettingsSchema::APPS[$app] . ' settings saved.');
+        return redirect()->route('admin.app.settings', ['app' => $app])->with('success', AppSettingsSchema::APPS[$app] . ' settings saved. The app gets them from now on.');
     }
 
     /** replace a sample CSV the library app downloads; the same columns are required so imports keep working */
