@@ -61,6 +61,14 @@ return [
         'ios'     => env('LIBRARY_MIN_IOS_VERSION', '1.0.0'),
     ],
 
+    // Learner app (the two settings above are for the library app)
+    'learner_force_update' => filter_var(env('LEARNER_FORCE_UPDATE', false), FILTER_VALIDATE_BOOLEAN),
+
+    'learner_min_versions' => [
+        'android' => env('LEARNER_APP_ANDROID_VERSION', '1.0.0'),
+        'ios'     => env('LEARNER_APP_IOS_VERSION', '1.0.0'),
+    ],
+
     'is_maintenance' => filter_var(env('APP_MAINTENANCE', false), FILTER_VALIDATE_BOOLEAN),
 
     /*

@@ -64,7 +64,7 @@ Middleware: `api_key`, `throttle:60,1` (no auth guard).
 | status | boolean | |
 | message | string | |
 | data.app_version | string | |
-| data.force_update | boolean | |
+| data.force_update | boolean | Library app only (`LIBRARY_FORCE_UPDATE`) |
 | data.youtube | string | |
 | data.linkedin | string | |
 | data.instagram | string | |
@@ -3628,6 +3628,10 @@ Distinct from the staff/library app documented above. These endpoints are used b
 
 Auth token: obtained from `POST learner/login`, sent as `Authorization: Bearer <token>` on the `learner_api`-guarded routes below. Throttle key `learner_api` is keyed by the authenticated learner (120 req/min), same pattern as `library_api`.
 
+**Session lifetime:** the token has no time limit. It stays valid until the learner logs in again (any device), logs out, resets the password, or is deleted. The app should return to the login screen only on HTTP 401, not on 403, "Too Many Attempts." or network errors.
+
+**Deleted learner:** a soft-deleted learner no longer authenticates, so an existing token gets the standard `401` (`state_code: USER_UNAUTHENTICATED`) on every route below. Expired/inactive learners are not blocked, so they can still renew.
+
 ### `POST /api/v1/learner/book-seat/{uuid}`
 **Controller:** `Api\V1\Learner\LearnerBookingController@store`
 **Auth:** `api_key`, `throttle:60,1` (public — no login required; `{uuid}` is the branch's public QR uuid)
@@ -3678,9 +3682,9 @@ None — no request body
 |---|---|---|
 | status | boolean | |
 | message | string | |
-| data.android_version | string | Minimum / target Android app version |
-| data.ios_version | string | Minimum / target iOS app version |
-| data.force_update | boolean | Force app update flag |
+| data.android_version | string | Minimum Android version (`LEARNER_APP_ANDROID_VERSION`), enforced when `force_update` is true |
+| data.ios_version | string | Minimum iOS version (`LEARNER_APP_IOS_VERSION`), enforced when `force_update` is true |
+| data.force_update | boolean | Learner app only (`LEARNER_FORCE_UPDATE`); independent of the library app |
 | data.privacy_policy | string | Privacy Policy URL |
 | data.terms_and_conditions | string | Terms and Conditions URL |
 | data.support_email | array\<string\> | Support email addresses |
@@ -3696,9 +3700,9 @@ None — no request body
 
 ### `POST /api/v1/learner/login`
 **Controller:** `Api\V1\Auth\LearnerAuthController@login`
-**Auth:** `api_key`, `throttle:60,1` (public)
+**Auth:** `api_key`, `throttle:learner_login` (public) — 10 attempts/min per learner (`uid`/`identifier`) + IP, and 60/min per IP across all learners; other public calls do not count. Over the limit: HTTP 200 `{"status":false,"message":"Too Many Attempts."}`
 
-Self-service learner login using Username (`uid`: Learner No or Email) and Password (`mobile`: registered mobile number). Requires `device-type` and `device-token` in request headers. Enforces single-device login by revoking previous tokens.
+Self-service learner login using Username (`uid`: Learner No or Email) and Password (`mobile`: registered mobile number). Requires `device-type` and `device-token` in request headers. Enforces single-device login by revoking previous tokens, only when the login succeeds; a refused login leaves the existing session active.
 
 **Headers**
 | Header | Required | Notes |

@@ -104,26 +104,6 @@ class LearnerAuthController extends Controller
             ], 200);
         }
 
-        // Single device login enforcement: revoke all previous tokens for this learner
-        $learner->tokens()->delete();
-
-        // Record or update device token mapping if device token provided
-        if ($deviceToken) {
-            \DB::table('device_tokens')->updateOrInsert(
-                [
-                    'user_id'   => $learner->id,
-                    'user_type' => get_class($learner),
-                    'guard_name'=> 'learner_api',
-                ],
-                [
-                    'device_id'   => $deviceToken,
-                    'device_type' => $deviceType,
-                    'updated_at'  => now(),
-                    'created_at'  => now(),
-                ]
-            );
-        }
-
         // App verification & Pro Plan check for Learner's Library
         $libraryId = $learner->library_id ?? null;
         if (!$libraryId && $learner->branch_id) {
@@ -150,6 +130,27 @@ class LearnerAuthController extends Controller
                 'app_verification_status' => 'NOT_ELIGIBLE',
                 'message'                 => 'Your library is not eligible to use this App. Please contact your library.',
             ], 200);
+        }
+
+        // Single device login enforcement: revoke all previous tokens for this learner.
+        // Only after every check has passed, so a refused login keeps the existing session.
+        $learner->tokens()->delete();
+
+        // Record or update device token mapping if device token provided
+        if ($deviceToken) {
+            \DB::table('device_tokens')->updateOrInsert(
+                [
+                    'user_id'   => $learner->id,
+                    'user_type' => get_class($learner),
+                    'guard_name'=> 'learner_api',
+                ],
+                [
+                    'device_id'   => $deviceToken,
+                    'device_type' => $deviceType,
+                    'updated_at'  => now(),
+                    'created_at'  => now(),
+                ]
+            );
         }
 
         $token = $learner->createToken('learner_token')->plainTextToken;
@@ -200,9 +201,9 @@ class LearnerAuthController extends Controller
             'status'  => true,
             'message' => 'Learner settings fetched successfully.',
             'data'    => [
-                'android_version'      => env('LEARNER_APP_ANDROID_VERSION', '1.0.0'),
-                'ios_version'          => env('LEARNER_APP_IOS_VERSION', '1.0.0'),
-                'force_update'         => filter_var(config('app.force_update', false), FILTER_VALIDATE_BOOLEAN),
+                'android_version'      => (string) config('app.learner_min_versions.android', '1.0.0'),
+                'ios_version'          => (string) config('app.learner_min_versions.ios', '1.0.0'),
+                'force_update'         => filter_var(config('app.learner_force_update', false), FILTER_VALIDATE_BOOLEAN),
                 'privacy_policy'       => 'https://www.libraro.in/privacy-policy',
                 'terms_and_conditions' => 'https://www.libraro.in/terms-and-condition',
                 'delete_account_url'   => url('delete-account/learner'),

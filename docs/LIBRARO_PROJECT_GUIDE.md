@@ -157,7 +157,7 @@ Scheduler (`app/Console/Kernel.php`): `DailyStatusUpdateJob` daily 07:53 (learne
 | Group | Middleware | Used for |
 |---|---|---|
 | Public | `api_key`, `throttle:60,1` | app-settings, login/register/OTP/password reset, master static data, states/cities, plans/prices/seats lookup, info pages, demo booking, guest learner booking `learner/book-seat/{uuid}` |
-| Public + device | + `device.check` | learner app-settings, learner login (`throttle:10,1`), branch seat-map/plans |
+| Public + device | + `device.check` | learner app-settings, learner login (`throttle:learner_login`), branch seat-map/plans |
 | Library app (owner + staff) | `auth:library_api,library_user_api`, `library_user.active`, `api_key`, `throttle:library_api` (120/min per user) | everything under library/*, masters (floor/plan/plantype/planprice/exam/expense), learners/*, attendance, qr-bookings, reports, referral, feedback, toggle-features |
 | Learner app | `api_security`, `auth:learner_api`, `device.check`, `throttle:60,1`, prefix `learner/` | profile, dashboard, renew, notifications, subscriptions, transactions, attendance (incl. qr-scan), faq |
 
@@ -167,7 +167,7 @@ All of `/api/v1` also runs the `api` group (Sanctum stateful, `throttle:api`, `N
 - `X-API-KEY` (also accepts `api-key` / `api_key`): must equal `config('app.api_key')` = env `APP_API_KEY`. ⚠️ `APP_API_KEY` is **not present in the local `.env`**. If it's not set elsewhere (cached config), every API call returns 403 `API_SECURITY_FAILED` locally.
 - `Authorization: Bearer <sanctum token>` (token name `library_token` for owner/staff).
 - `X-Platform` (`android`|`ios`) + `X-Device-Id`: required where `device.check` / `api_security` apply.
-- `X-App-Version`: checked when `LIBRARY_FORCE_UPDATE` is on → 426 `APP_UPDATE_REQUIRED`.
+- `X-App-Version`: checked on `learner/*` routes when `LEARNER_FORCE_UPDATE` is on (min: `LEARNER_APP_ANDROID_VERSION` / `LEARNER_APP_IOS_VERSION`), on all other routes when `LIBRARY_FORCE_UPDATE` is on (min: `LIBRARY_MIN_*_VERSION`) → 426 `APP_UPDATE_REQUIRED`.
 - Learner app (`api_security`) also needs `X-Timestamp` (ms, ±5 min), `X-Nonce` (single-use, cached 5 min), `X-Signature` = `hmac_sha256("METHOD|URI|TIMESTAMP|NONCE|BODY", APP_HMAC_SECRET)`.
 
 ### 7.3 Response conventions (how we write API responses)

@@ -47,6 +47,18 @@ class RouteServiceProvider extends ServiceProvider
             );
         });
 
+        // Learners of one library share the same WiFi IP, so count login attempts per
+        // learner; the higher per-IP limit still stops someone trying many accounts.
+        RateLimiter::for('learner_login', function (Request $request) {
+            $identifier = $request->input('identifier', $request->input('uid', ''));
+            $identifier = is_scalar($identifier) ? strtolower(trim((string) $identifier)) : '';
+
+            return [
+                Limit::perMinute(10)->by('learner:' . $identifier . '|' . $request->ip()),
+                Limit::perMinute(60)->by('ip:' . $request->ip()),
+            ];
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

@@ -63,7 +63,10 @@ Route::middleware(['api_key','throttle:60,1'])->group(function () {
     Route::middleware(['device.check'])->group(function () {
         Route::get('learner/app-settings', [LearnerAuthController::class, 'setting']);
        
-        Route::post('learner/login', [LearnerAuthController::class, 'login'])->middleware('throttle:10,1');
+        // Only learner_login applies here: the group limits are per IP and shared with every public route.
+        Route::post('learner/login', [LearnerAuthController::class, 'login'])
+            ->middleware('throttle:learner_login')
+            ->withoutMiddleware(['throttle:api', 'throttle:60,1']);
 
         Route::post('learner/branch/seat-map', [LearnerBranchController::class, 'seatMap']);
         Route::post('learner/branch/plans', [LearnerBranchController::class, 'plans']);

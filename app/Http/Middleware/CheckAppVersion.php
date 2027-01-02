@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AppVersionPolicy;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,9 +23,9 @@ class CheckAppVersion
         $version = $request->header('X-App-Version') ?? $request->header('App-Version');
         $platform = strtolower(trim((string) ($request->header('X-Platform') ?? $request->header('Platform') ?? '')));
 
-        $forceUpdate = (bool) config('app.force_update', false);
+        $forceUpdate = AppVersionPolicy::forceUpdate($request);
         if ($forceUpdate && !empty($version)) {
-            $minVersion = config("app.min_versions.{$platform}", '1.0.1');
+            $minVersion = AppVersionPolicy::minVersion($request, $platform);
             if ($minVersion && version_compare($version, $minVersion, '<')) {
                 return response()->json([
                     'status'       => false,

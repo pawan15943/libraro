@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AppVersionPolicy;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -53,7 +54,7 @@ class ApiSecurityMiddleware
 
         // 3. Force Update & App Version Validation (Exempt app-settings routes so client can fetch initial settings)
         $isSettingsRoute = $request->is('api/v1/learner/app-settings', 'api/v1/library/app-settings', '*/app-settings');
-        $forceUpdateEnabled = (bool) config('app.force_update', false);
+        $forceUpdateEnabled = AppVersionPolicy::forceUpdate($request);
         if ($forceUpdateEnabled && !$isSettingsRoute) {
             if (!$appVersion) {
                 return response()->json([
@@ -65,7 +66,7 @@ class ApiSecurityMiddleware
                 ], 403);
             }
 
-            $minVersion = config("app.min_versions.{$platform}", '1.0.1');
+            $minVersion = AppVersionPolicy::minVersion($request, $platform);
             if (version_compare($appVersion, $minVersion, '<')) {
                 return response()->json([
                     'status'       => false,

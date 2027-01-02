@@ -52,9 +52,9 @@ class AppSettingsSchema
 
         return [
             'release' => ['label' => 'Version & status', 'fields' => [
-                'android_version' => ['label' => 'Android version', 'type' => 'version', 'live' => (string) env('LEARNER_APP_ANDROID_VERSION', '1.0.0')],
-                'ios_version'     => ['label' => 'iOS version', 'type' => 'version', 'live' => (string) env('LEARNER_APP_IOS_VERSION', '1.0.0')],
-                'force_update'    => ['label' => 'Force update', 'type' => 'bool', 'help' => 'Users on an older version must update before they can continue.', 'live' => filter_var(config('app.force_update', false), FILTER_VALIDATE_BOOLEAN)],
+                'android_version' => ['label' => 'Android version', 'type' => 'version', 'live' => (string) config('app.learner_min_versions.android', '1.0.0')],
+                'ios_version'     => ['label' => 'iOS version', 'type' => 'version', 'live' => (string) config('app.learner_min_versions.ios', '1.0.0')],
+                'force_update'    => ['label' => 'Force update', 'type' => 'bool', 'help' => 'Users on an older version must update before they can continue.', 'live' => filter_var(config('app.learner_force_update', false), FILTER_VALIDATE_BOOLEAN)],
                 'maintenance'     => ['label' => 'Maintenance mode', 'type' => 'bool', 'help' => 'The app shows a maintenance screen instead of the home page.', 'live' => filter_var(env('APP_LEARNER_MAINTENANCE') ?? config('app.is_maintenance', false), FILTER_VALIDATE_BOOLEAN)],
             ]],
             'contact' => ['label' => 'Support contact', 'fields' => [

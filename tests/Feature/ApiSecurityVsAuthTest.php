@@ -248,7 +248,7 @@ class ApiSecurityVsAuthTest extends TestCase
      */
     public function test_l_app_version_is_optional_when_force_update_false()
     {
-        config(['app.force_update' => false]);
+        config(['app.learner_force_update' => false]);
         $headers = $this->generateSignedHeaders('POST', $this->uri, '[]');
         unset($headers['X-App-Version']);
         $response = $this->postJson($this->uri, [], $headers);
@@ -267,8 +267,8 @@ class ApiSecurityVsAuthTest extends TestCase
     public function test_m_outdated_app_version_returns_426_when_force_update_true()
     {
         config([
-            'app.force_update' => true,
-            'app.min_versions.android' => '2.0.0'
+            'app.learner_force_update' => true,
+            'app.learner_min_versions.android' => '2.0.0'
         ]);
         $headers = $this->generateSignedHeaders('POST', $this->uri, '', [
             'X-App-Version' => '1.0.0',
@@ -289,7 +289,7 @@ class ApiSecurityVsAuthTest extends TestCase
      */
     public function test_n_app_settings_does_not_require_app_version_even_if_force_update_is_true()
     {
-        config(['app.force_update' => true]);
+        config(['app.learner_force_update' => true]);
         $settingsUri = '/api/v1/learner/app-settings';
         $headers = [
             'Accept'       => 'application/json',
@@ -304,5 +304,47 @@ class ApiSecurityVsAuthTest extends TestCase
             ->assertJson([
                 'status' => true,
             ]);
+    }
+
+    /**
+     * Test O: library force update must not block the learner app
+     */
+    public function test_o_library_force_update_does_not_affect_learner_app()
+    {
+        config([
+            'app.force_update' => true,
+            'app.min_versions.android' => '2.0.0',
+            'app.learner_force_update' => false,
+        ]);
+
+        $this->postJson($this->uri, [], $this->generateSignedHeaders('POST', $this->uri, '[]'))
+            ->assertStatus(401)
+            ->assertJson(['state_code' => 'USER_UNAUTHENTICATED']);
+
+        $this->postJson('/api/v1/library/login', [], $this->generateSignedHeaders('POST', '/api/v1/library/login', '[]'))
+            ->assertJson(['state_code' => 'APP_UPDATE_REQUIRED', 'data' => ['min_version' => '2.0.0']]);
+    }
+
+    /**
+     * Test P: learner force update must not block the library app
+     */
+    public function test_p_learner_force_update_does_not_affect_library_app()
+    {
+        config([
+            'app.force_update' => false,
+            'app.learner_force_update' => true,
+            'app.learner_min_versions.android' => '3.0.0',
+        ]);
+        $headers = $this->generateSignedHeaders('GET', '/api/v1/library/app-settings');
+
+        $this->postJson('/api/v1/library/login', [], $headers)
+            ->assertJsonMissing(['state_code' => 'APP_UPDATE_REQUIRED']);
+        $this->postJson('/api/v1/learner/login', [], $headers)
+            ->assertJson(['state_code' => 'APP_UPDATE_REQUIRED', 'data' => ['min_version' => '3.0.0']]);
+
+        $this->getJson('/api/v1/library/app-settings', $headers)->assertJsonPath('data.force_update', false);
+        $this->getJson('/api/v1/learner/app-settings', $headers)
+            ->assertJsonPath('data.force_update', true)
+            ->assertJsonPath('data.android_version', '3.0.0');
     }
 }
